@@ -355,7 +355,7 @@ export default function Chapter() {
       <p>
         Modern CPUs have 256-bit (AVX2) or 512-bit (AVX-512) vector registers: 8 or 16 FP32 lanes. The saving is not only arithmetic; it is also 16× fewer
         instructions to fetch and decode. GPUs push the idea further: one instruction drives 32 threads at once, a group NVIDIA calls a
-        <Term tip="A group of 32 GPU threads that execute the same instruction together, each on its own data. Part D covers warps in depth."> warp</Term>.
+        <Term tip="A group of 32 GPU threads that execute the same instruction together, each on its own data. Part C covers warps in depth."> warp</Term>.
       </p>
       <Analogy>
         <p>

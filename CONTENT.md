@@ -25,24 +25,26 @@ The owner's goals, in his words and in order of importance:
 
 | Part | Title | State |
 |---|---|---|
-| A | Foundations | ✅ Rewritten to this standard (19 chapters) |
-| B | Transformer inference | ✅ Rewritten to this standard (14 chapters); *Beyond attention* lesson is placeholders |
-| C | Model optimization | ⏳ Old concise style, needs the same treatment |
-| D | CPU and GPU platforms | ⏳ Old style |
-| E | Accelerators and co-design | ⏳ Old style |
-| F | Serving systems | ⏳ Old style |
-| G | Emerging paradigms | ⏳ Old style |
-| H | Systems at scale | ⏳ Old style |
+| A | Foundations | ✅ Rewritten to this standard |
+| B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
+| C | CPU and GPU platforms | ⏳ Old concise style, needs the same treatment |
+| D | Model optimization | ⏳ Old style |
+| E | Serving systems | ⏳ Old style (its *Inference beyond chat* lesson starts with the rewritten agentic-workloads chapter) |
+| F | Accelerators and co-design | ⏳ Old style |
+| G | Systems at scale | ⏳ Old style |
+| H | Emerging paradigms | ⏳ Old style |
 
-Work one part at a time, in order (each part builds on the previous ones).
+**Why this order:** each part only uses ideas from earlier parts. You learn what a model computes (A, B), then the hardware it runs on (C),
+then how to make the model cheaper on that hardware (D), then how to serve it to many users across many GPUs (E),
+then specialised chips and compilers (F), datacenter-scale systems (G), and finally research frontiers (H).
+Work one part at a time, in order.
 
-**Placeholder chapters (no file yet, shown as "being written"):** 17 planned chapters were added to `curriculum.ts` to fill known gaps.
-Write them when their part is rewritten:
+**Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
 - B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
-- D: Profiling with Nsight; *On-device inference* lesson (NPUs and Apple silicon, llama.cpp and GGUF, fitting a model in 8 GB)
-- E: Model formats and runtimes (ONNX, TensorRT, GGUF); *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in)
-- F: Multi-LoRA serving, structured output, cold starts and autoscaling; *Inference beyond chat* lesson (reasoning and test-time compute, diffusion, vision/speech/embeddings)
-- H: Energy, power and total cost
+- C: launch overhead and CUDA graphs; one decode step on a GPU, kernel by kernel; profiling with Nsight; *On-device inference* lesson (NPUs and Apple silicon, llama.cpp and GGUF, fitting a model in 8 GB)
+- E: multi-LoRA serving; structured output; request routing; cold starts and autoscaling; *Inference beyond chat* lesson (reasoning and test-time compute, diffusion, vision/speech/embeddings)
+- F: *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in); model formats and runtimes (ONNX, TensorRT, GGUF)
+- G: rack-scale systems (NVL72, pods); energy, power and total cost
 
 **Best reference chapters** (match their quality):
 - `src/content/lessons/what-is-inference/neural-networks-from-zero.tsx`: the original quality bar

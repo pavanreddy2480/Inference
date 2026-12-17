@@ -465,7 +465,7 @@ export default function Chapter() {
         &quot;bits and number formats&quot; chapter. Llama 3 8B in BF16 is 8.03B × 2 bytes ≈ <strong>16 GB</strong>. Llama 3 70B in BF16 is about
         <strong> 141 GB</strong>: too big for one 80 GB H100.
       </p>
-      <Figure caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part C).">
+      <Figure caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part D).">
         <MemoryFormats />
       </Figure>
       <p>

@@ -271,7 +271,7 @@ export default function Chapter() {
         So far we have pictured inference as one question in, one answer out. More and more AI use no longer looks like that. An
         <strong> agent</strong> is a model that works on a task in steps: it thinks, uses a tool (searches the web, runs code, reads a file,
         calls an API), looks at the result, and goes again, sometimes dozens of times, before it answers. To the hardware and the serving
-        software, this is a very different workload, and understanding why is a great way to tie together everything in this lesson.
+        software, this is a very different workload, and understanding why ties together prefill, decode, the KV cache and the serving techniques from this part.
       </p>
 
       <h2>A chatbot answers; an agent works</h2>
@@ -368,7 +368,7 @@ export default function Chapter() {
       />
       <Callout>
         Agents shift the pressure from "write tokens fast" to <strong>read long contexts, hold big KV caches and reuse them</strong>. Batching,
-        memory tiers and request routing all get redesigned because of it. Part F of this course covers those serving techniques.
+        memory tiers and request routing all get redesigned because of it. The earlier lessons of this part covered those serving techniques; agents push all of them at once.
       </Callout>
       <Callout kind="warn" title="Simplification">
         The prefix-cache figure assumes every call hits the cache perfectly. In practice caches get evicted, histories get edited or summarised,
@@ -395,7 +395,7 @@ export default function Chapter() {
         <>The cost is memory: tens of GB of KV cache per long session, which must be kept, offloaded or dropped while tools run.</>,
         <>Latency and tail risk compound across many calls, so per-call delays matter far more than in chat.</>,
       ]} />
-      <p>That completes the tour of how a computer runs a model. Next lesson: counting FLOPs and bytes precisely, so we can predict performance before running anything.</p>
+      <p>Next: reasoning models, which, like agents, spend far more tokens per answer, but all of them inside a single call.</p>
     </>
   );
 }

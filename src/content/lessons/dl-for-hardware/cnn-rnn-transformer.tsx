@@ -417,7 +417,7 @@ export default function Chapter() {
         <>Transformers process all tokens together and mix them with attention, whose cost grows with the square of the context length.</>,
         <>Prefill is CNN-like (compute-bound); decode is RNN-like (memory-bound). Batching is how decode gets its reuse back.</>,
       ]} />
-      <p>Next: what changes when the model is not just answering a single question, but working as an agent across many calls.</p>
+      <p>That completes the tour of how a computer runs a model. Next lesson: counting FLOPs and bytes precisely, so we can predict performance before running anything.</p>
     </>
   );
 }

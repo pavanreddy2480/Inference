@@ -1,0 +1,505 @@
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Design tokens.
+ *
+ * Canonical roles: --bg, --bg-sunken, --card, --card-strong, --panel,
+ * --ink, --ink-soft, --muted, --muted-strong, --line, --line-strong,
+ * --accent*, --success, --danger, --warning, --info, --plum.
+ * Palette, accent, density, radius, and fonts switch through data-* attributes
+ * on <html> written by the settings init script.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f1e7;
+  --bg-sunken: #efe8da;
+  --panel: #fbf7ef;
+  --card: #fffcf6;
+  --card-strong: #ffffff;
+  --hover: #f1eadc;
+  --ink: #1e1a15;
+  --ink-soft: #3f392f;
+  --muted: #6e665b;
+  --muted-strong: #8c8376;
+  --line: #e6ddcc;
+  --line-strong: #d6cab3;
+
+  --ochre: #c0841a;
+  --sage: #5b8a5e;
+  --clay: #b5523b;
+  --ink-blue: #2f5d8a;
+  --plum: #7a4e7e;
+  --teal: #2e7d74;
+
+  --success: #4f7f52;
+  --danger: #a9442f;
+  --warning: #b06a12;
+  --info: var(--ink-blue);
+
+  --shadow-sm: 0 1px 0 rgba(60, 44, 20, 0.04), 0 1px 2px rgba(60, 44, 20, 0.06);
+  --shadow-md: 0 1px 0 rgba(60, 44, 20, 0.04), 0 6px 18px -6px rgba(60, 44, 20, 0.16);
+  --shadow-lg: 0 24px 60px -18px rgba(40, 28, 10, 0.28), 0 2px 6px rgba(40, 28, 10, 0.06);
+  --backdrop: rgba(40, 32, 20, 0.34);
+
+  --code-bg: #f3ede1;
+  --code-border: #e3d8c4;
+  --inline-bg: #f0e8d8;
+  --inline-border: #e2d6bf;
+  --highlight: rgba(236, 190, 90, 0.38);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #1b1916;
+  --bg-sunken: #151411;
+  --panel: #201e1a;
+  --card: #23211d;
+  --card-strong: #2a2823;
+  --hover: #2c2a25;
+  --ink: #ede5d6;
+  --ink-soft: #d3cabb;
+  --muted: #a39a8b;
+  --muted-strong: #867d70;
+  --line: #34312b;
+  --line-strong: #464138;
+
+  --ochre: #e0a544;
+  --sage: #8fbb8f;
+  --clay: #e08a70;
+  --ink-blue: #8ab4de;
+  --plum: #c49ac6;
+  --teal: #72c1b5;
+
+  --success: #8fbb8f;
+  --danger: #ea8a74;
+  --warning: #e5a857;
+  --info: var(--ink-blue);
+
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 70px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --backdrop: rgba(8, 7, 5, 0.6);
+
+  --code-bg: #181713;
+  --code-border: #302c26;
+  --inline-bg: #2b2823;
+  --inline-border: #3b372f;
+  --highlight: rgba(224, 165, 68, 0.28);
+}
+
+/* Palette presets */
+[data-theme="light"][data-palette="sepia"] {
+  --bg: #f1e7d3;
+  --bg-sunken: #e8dcc3;
+  --panel: #f6eddb;
+  --card: #fbf4e4;
+  --card-strong: #fffaf0;
+  --hover: #ecdfc6;
+  --line: #e0d0b2;
+  --line-strong: #cfbb97;
+  --ink: #2b2115;
+  --muted: #74624a;
+}
+
+[data-theme="dark"][data-palette="sepia"] {
+  --bg: #1f1a13;
+  --bg-sunken: #18140e;
+  --panel: #251f17;
+  --card: #29231a;
+  --card-strong: #30291f;
+  --hover: #342c21;
+  --line: #3d3528;
+  --line-strong: #52473a;
+  --ink: #f0e2c8;
+}
+
+[data-theme="light"][data-palette="slate"] {
+  --bg: #f3f4f5;
+  --bg-sunken: #e9ebed;
+  --panel: #f8f9fa;
+  --card: #ffffff;
+  --card-strong: #ffffff;
+  --hover: #eceef0;
+  --ink: #1b1f24;
+  --ink-soft: #363c44;
+  --muted: #5f6873;
+  --muted-strong: #838b95;
+  --line: #e1e4e8;
+  --line-strong: #cdd2d8;
+  --code-bg: #f1f3f5;
+  --code-border: #dfe3e7;
+  --inline-bg: #eceff2;
+  --inline-border: #dde1e6;
+}
+
+[data-theme="dark"][data-palette="slate"] {
+  --bg: #15171a;
+  --bg-sunken: #101214;
+  --panel: #1a1d20;
+  --card: #1d2024;
+  --card-strong: #23272c;
+  --hover: #262a2f;
+  --ink: #e6e9ec;
+  --ink-soft: #c5cad0;
+  --muted: #959ca5;
+  --muted-strong: #7a818a;
+  --line: #2c3036;
+  --line-strong: #3b4047;
+  --code-bg: #121417;
+  --code-border: #2a2e33;
+  --inline-bg: #24282d;
+  --inline-border: #343940;
+}
+
+[data-theme="light"][data-palette="contrast"] {
+  --bg: #ffffff;
+  --bg-sunken: #f2f2f2;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --card-strong: #ffffff;
+  --hover: #eeeeee;
+  --ink: #000000;
+  --ink-soft: #111111;
+  --muted: #3d3d3d;
+  --muted-strong: #555555;
+  --line: #9a9a9a;
+  --line-strong: #555555;
+}
+
+[data-theme="dark"][data-palette="contrast"] {
+  --bg: #000000;
+  --bg-sunken: #000000;
+  --panel: #0a0a0a;
+  --card: #0d0d0d;
+  --card-strong: #151515;
+  --hover: #1d1d1d;
+  --ink: #ffffff;
+  --ink-soft: #f0f0f0;
+  --muted: #c8c8c8;
+  --muted-strong: #aaaaaa;
+  --line: #6a6a6a;
+  --line-strong: #a0a0a0;
+}
+
+/*
+ * Night Owl (after Sarah Drasner's editor theme): deep navy with soft neon
+ * accents in dark mode, and its Light Owl companion in light mode. Unlike the
+ * other presets it also retunes the accent hues so they match the theme.
+ */
+[data-theme="light"][data-palette="night-owl"] {
+  --bg: #f7f8fa;
+  --bg-sunken: #eef0f4;
+  --panel: #fbfbfc;
+  --card: #ffffff;
+  --card-strong: #ffffff;
+  --hover: #eceff4;
+  --ink: #403f53;
+  --ink-soft: #4f4e66;
+  --muted: #5f6b7e;
+  --muted-strong: #8a93a5;
+  --line: #e1e5ec;
+  --line-strong: #c9d0db;
+
+  --ochre: #b8770f;
+  --sage: #08916a;
+  --clay: #c96765;
+  --ink-blue: #4876d6;
+  --plum: #994cc3;
+  --teal: #0c969b;
+
+  --success: #08916a;
+  --danger: #d3423e;
+  --warning: #b06a12;
+
+  --code-bg: #f4f5f8;
+  --code-border: #e1e5ec;
+  --inline-bg: #eef0f5;
+  --inline-border: #dde2ea;
+  --highlight: rgba(72, 118, 214, 0.18);
+}
+
+[data-theme="dark"][data-palette="night-owl"] {
+  --bg: #011627;
+  --bg-sunken: #010f1c;
+  --panel: #04192d;
+  --card: #0b2942;
+  --card-strong: #10304d;
+  --hover: #13344f;
+  --ink: #d6deeb;
+  --ink-soft: #b9c6d8;
+  --muted: #8ea5bd;
+  --muted-strong: #6c88a3;
+  --line: #15324b;
+  --line-strong: #23435f;
+
+  --ochre: #ecc48d;
+  --sage: #addb67;
+  --clay: #f78c6c;
+  --ink-blue: #82aaff;
+  --plum: #c792ea;
+  --teal: #7fdbca;
+
+  --success: #addb67;
+  --danger: #ef5350;
+  --warning: #ffcb8b;
+
+  --shadow-md: 0 8px 24px -10px rgba(0, 4, 10, 0.7);
+  --shadow-lg: 0 30px 70px -20px rgba(0, 4, 10, 0.8), 0 0 0 1px rgba(130, 170, 255, 0.05);
+  --backdrop: rgba(1, 8, 16, 0.65);
+
+  --code-bg: #011221;
+  --code-border: #15324b;
+  --inline-bg: #0b2942;
+  --inline-border: #1d3b53;
+  --highlight: rgba(127, 219, 202, 0.2);
+}
+
+/* Accent */
+:root {
+  --accent: var(--ochre);
+}
+
+[data-accent="sage"] { --accent: var(--sage); }
+[data-accent="clay"] { --accent: var(--clay); }
+[data-accent="ink"] { --accent: var(--ink-blue); }
+[data-accent="plum"] { --accent: var(--plum); }
+[data-accent="teal"] { --accent: var(--teal); }
+
+:root,
+[data-theme] {
+  --accent-strong: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  --accent-ink: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-muted: var(--accent-soft);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, var(--line));
+  --accent-contrast: #fffaf0;
+  --focus: color-mix(in srgb, var(--accent) 80%, var(--ink-blue));
+  --success-soft: color-mix(in srgb, var(--success) 15%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 15%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+
+  /* Track accents */
+  --track-sde: var(--ochre);
+  --track-ml: var(--sage);
+  --track-genai: var(--plum);
+  --track-dsa: var(--ink-blue);
+
+  /* Legacy role aliases used by feature stylesheets */
+  --surface: var(--bg);
+  --surface-strong: var(--bg-sunken);
+  --surface-muted: var(--panel);
+  --action: var(--accent);
+  --action-strong: var(--accent-strong);
+  --action-contrast: var(--accent-contrast);
+  --metric: var(--warning);
+  --metric-soft: var(--warning-soft);
+  --signal: var(--success);
+  --signal-soft: var(--success-soft);
+  --track-accent: var(--accent);
+  --practice-sde: var(--ochre);
+  --practice-dl: var(--ink-blue);
+
+  --reader-base: var(--bg);
+  --reader-mantle: var(--panel);
+  --reader-crust: var(--bg-sunken);
+  --reader-surface-0: var(--line);
+  --reader-surface-1: var(--line-strong);
+  --reader-surface-2: var(--muted-strong);
+  --reader-overlay-0: var(--muted-strong);
+  --reader-overlay-1: var(--muted-strong);
+  --reader-overlay-2: var(--muted);
+  --reader-subtext-0: var(--muted);
+  --reader-subtext-1: var(--ink-soft);
+  --reader-text: var(--ink);
+  --reader-lavender: var(--muted);
+  --reader-blue: var(--ink-blue);
+  --reader-sapphire: var(--ink-blue);
+  --reader-teal: var(--teal);
+  --reader-green: var(--sage);
+  --reader-yellow: var(--ochre);
+  --reader-pink: var(--clay);
+  --reader-mauve: var(--plum);
+  --reader-maroon: var(--clay);
+  --reader-peach: var(--warning);
+  --reader-red: var(--danger);
+  --reader-rosewater: var(--clay);
+}
+
+/* Dark themes have light accents, so text on a solid accent fill must be dark. */
+[data-theme="dark"] {
+  --accent-contrast: #14120e;
+}
+
+[data-theme="dark"][data-palette="night-owl"] {
+  --accent-contrast: #011627;
+}
+
+/* Shape, density, and layout */
+:root {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --reader-radius: var(--radius-sm);
+  --density: 1;
+  --touch-target: 2.5rem;
+  --control-h: calc(2.25rem * var(--density));
+  --page-width: 72rem;
+  --page-width-narrow: 64rem;
+  --page-width-wide: 80rem;
+  --sidebar-width: 15rem;
+  --sidebar-rail-width: 3.75rem;
+  --topbar-h: 3.25rem;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-radius="sharp"] {
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+}
+
+[data-density="compact"] {
+  --density: 0.86;
+  --touch-target: 2.15rem;
+}
+
+[data-targets="large"] {
+  --touch-target: 2.9rem;
+  --control-h: 2.75rem;
+}
+
+/* Fonts */
+:root {
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-read: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-code: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-ibm-plex-sans: var(--font-ui);
+  --font-jetbrains-mono: var(--font-code);
+}
+
+[data-ui-font="inter"] { --font-ui: var(--font-inter), ui-sans-serif, system-ui, sans-serif; }
+[data-ui-font="plex"] { --font-ui: var(--font-plex), ui-sans-serif, system-ui, sans-serif; }
+[data-ui-font="jetbrains"] { --font-ui: var(--font-jetbrains), ui-monospace, monospace; }
+[data-ui-font="system"] { --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+[data-read-font="source-serif"] { --font-read: var(--font-source-serif), Georgia, serif; }
+[data-read-font="literata"] { --font-read: var(--font-literata), Georgia, serif; }
+[data-read-font="jetbrains"] { --font-read: var(--font-jetbrains), ui-monospace, monospace; }
+[data-read-font="atkinson"] { --font-read: var(--font-atkinson), ui-sans-serif, sans-serif; }
+[data-read-font="geist"] { --font-read: var(--font-geist), ui-sans-serif, sans-serif; }
+
+[data-code-font="fira"] { --font-code: var(--font-fira), ui-monospace, monospace; }
+[data-code-font="plex-mono"] { --font-code: var(--font-plex-mono), ui-monospace, monospace; }
+
+/* Reading scale */
+:root {
+  --reader-scale: 1;
+  --reader-line-height: 1.7;
+  --reader-measure: 76ch;
+  --reader-letter-spacing: 0;
+  --reader-content-width: 46rem;
+  --reader-checklist-width: 78rem;
+  --reader-typeset-base: 17px;
+  --reader-code-base: 13px;
+  --reader-table-base: 14px;
+  --reader-nav-base: 13px;
+  --reader-ui-base: 13px;
+  --reader-header-base: 13px;
+  --reader-h1-base: 38px;
+  --reader-h1-section-base: 26px;
+  --reader-h2-base: 26px;
+  --reader-h3-base: 20px;
+  --reader-h4-base: 16.5px;
+  --reader-typeset-size: calc(var(--reader-typeset-base) * var(--reader-scale));
+  --reader-code-size: calc(var(--reader-code-base) * var(--reader-scale));
+  --reader-table-size: calc(var(--reader-table-base) * var(--reader-scale));
+  --reader-nav-size: var(--reader-nav-base);
+  --reader-ui-size: var(--reader-ui-base);
+  --reader-header-size: var(--reader-header-base);
+  --reader-h1-size: calc(var(--reader-h1-base) * var(--reader-scale));
+  --reader-h1-section-size: calc(var(--reader-h1-section-base) * var(--reader-scale));
+  --reader-h2-size: calc(var(--reader-h2-base) * var(--reader-scale));
+  --reader-h3-size: calc(var(--reader-h3-base) * var(--reader-scale));
+  --reader-h4-size: calc(var(--reader-h4-base) * var(--reader-scale));
+}
+
+[data-read-font="jetbrains"] {
+  --reader-typeset-base: 15px;
+  --reader-letter-spacing: -0.01em;
+  --reader-measure: 80ch;
+  --reader-line-height: 1.75;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sunken: var(--bg-sunken);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-card-strong: var(--card-strong);
+  --color-hover: var(--hover);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-plum: var(--plum);
+  --color-sage: var(--sage);
+  --color-ochre: var(--ochre);
+  --color-clay: var(--clay);
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-display);
+  --font-read: var(--font-read);
+  --font-mono: var(--font-code);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  --ease-out: var(--ease-out);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --reader-typeset-base: 16px;
+    --reader-code-base: 12.5px;
+    --reader-table-base: 13px;
+    --reader-h1-base: 30px;
+    --reader-h1-section-base: 22px;
+    --reader-h2-base: 22px;
+    --reader-h3-base: 18px;
+  }
+}

@@ -1,32 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { allLessons, findLesson, lessonNumber } from "@/content/curriculum";
+import { allLessons, findLesson, lessonNumber, partColor } from "@/content/curriculum";
+import { LessonChapters } from "@/components/pages/LessonChapters";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => allLessons.map((l) => ({ lesson: l.slug }));
-
+export async function generateMetadata({ params }: { params: Promise<{ lesson: string }> }) {
+  return { title: findLesson((await params).lesson)?.title };
+}
 export default async function LessonPage({ params }: { params: Promise<{ lesson: string }> }) {
-  const { lesson } = await params;
-  const l = findLesson(lesson);
+  const l = findLesson((await params).lesson);
   if (!l) notFound();
   return (
-    <div className="mx-auto max-w-3xl px-5 py-12 lg:px-10">
-      <p className="font-mono text-xs text-muted">LESSON {lessonNumber(l.slug)} · PART {l.part.id}</p>
-      <h1 className="mt-2 font-serif text-4xl tracking-tight">{l.title}</h1>
-      <p className="mt-3 font-serif text-xl text-soft">{l.summary}</p>
-      <ol className="mt-10 divide-y divide-line rounded-2xl border border-line bg-card">
-        {l.chapters.map((c, i) => (
-          <li key={c.slug}>
-            <Link href={`/lesson/${l.slug}/${c.slug}/`} className="flex gap-4 p-4 hover:bg-hover first:rounded-t-2xl last:rounded-b-2xl">
-              <span className="font-mono text-sm text-muted pt-0.5">{i + 1}</span>
-              <span>
-                <span className="block font-medium">{c.title}</span>
-                <span className="block text-sm text-muted">{c.summary}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+    <div className="mx-auto w-full max-w-[46rem]">
+      <header className="mb-8">
+        <Link href={`/part/${l.part.id.toLowerCase()}/`} className="text-[11.5px] font-semibold uppercase tracking-[0.1em] no-underline" style={{ color: partColor(l.part) }}>
+          Part {l.part.id} · {l.part.title}
+        </Link>
+        <h1 className="font-display mt-2 text-[clamp(2rem,4vw,2.6rem)] leading-[1.08] text-ink">
+          <span className="tabular mr-3 text-muted">{String(lessonNumber(l.slug)).padStart(2, "0")}</span>{l.title}
+        </h1>
+        <p className="mt-3 max-w-[38rem] text-[15px] leading-relaxed text-muted">{l.summary}</p>
+      </header>
+      <LessonChapters slug={l.slug} />
     </div>
   );
 }

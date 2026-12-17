@@ -1,0 +1,112 @@
+/* Styles that utilities cannot express: pseudo-elements, :has(), and third-party hooks. */
+
+.ui-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1.5px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+}
+
+.ui-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1.5px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+}
+
+.settings-section:not(:has([data-setting-item])) {
+  display: none;
+}
+
+.settings-results:not(:has([data-setting-item])) + .settings-empty {
+  display: block;
+}
+
+.page-search-hit--active {
+  border-radius: 4px;
+  background: var(--highlight);
+  box-shadow: 0 0 0 4px var(--highlight);
+  transition: background 300ms ease;
+}
+
+.app-main--solver {
+  padding: 0;
+}
+
+.app-main--focus {
+  padding-top: 4.5rem;
+}
+
+/* Hide feature-level chrome that marks itself as secondary during focus reading. */
+[data-reader-focus="true"] [data-focus-hide] {
+  display: none !important;
+}
+
+/* Center the reader column when sidebar + outline are hidden in focus mode. */
+[data-reader-focus="true"] .reader {
+  max-width: none;
+}
+
+[data-reader-focus="true"] .reader-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: center;
+}
+
+.reader-highlight {
+  color: inherit;
+  background: var(--highlight);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+.selection-toolbar {
+  animation: rise-in 140ms var(--ease-out);
+}
+
+/* Paragraph spotlight in focus reading. */
+[data-reader-focus="true"][data-spotlight="true"] [data-reader-markdown] :is(p, li, pre, table, blockquote, h2, h3, h4) {
+  opacity: 0.32;
+  transition: opacity 220ms ease;
+}
+
+[data-reader-focus="true"][data-spotlight="true"] [data-reader-markdown] .is-spotlit,
+[data-reader-focus="true"][data-spotlight="true"] [data-reader-markdown] .is-spotlit :is(p, li, pre, table, blockquote) {
+  opacity: 1;
+}
+
+/* Deep-linked practice item (see src/lib/note-deep-link.ts). */
+.is-focus-target {
+  border-radius: var(--radius);
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+  animation: focus-target-fade 2.6s ease-out;
+}
+
+@keyframes focus-target-fade {
+  0%,
+  60% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media print {
+  .app-sidebar,
+  .app-topbar,
+  .mobile-tabs,
+  .focus-pill,
+  .focus-outline {
+    display: none !important;
+  }
+}

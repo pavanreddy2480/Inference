@@ -240,3 +240,8 @@ export const allLessons = parts.flatMap((p) => p.lessons.map((l) => ({ ...l, par
 export const lessonNumber = (slug: string) => allLessons.findIndex((l) => l.slug === slug) + 1;
 export const findLesson = (slug: string) => allLessons.find((l) => l.slug === slug);
 export const flatChapters = allLessons.flatMap((l) => l.chapters.map((ch) => ({ lesson: l, chapter: ch })));
+
+/** CSS colour for a part's accent. */
+export const partColor = (p: Part) => `var(--${p.color === "blue" ? "ink-blue" : p.color})`;
+export const findPart = (id: string) => parts.find((p) => p.id.toLowerCase() === id.toLowerCase());
+export const chapterId = (lesson: string, chapter: string) => `${lesson}/${chapter}`;

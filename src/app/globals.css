@@ -1,56 +1,6 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
-
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
-/* Design language borrowed from Pondr: warm paper, serif reading, calm accents. */
-:root, [data-theme="light"] {
-  color-scheme: light;
-  --bg: #f6f1e7; --bg-sunken: #efe8da; --panel: #fbf7ef; --card: #fffcf6; --card-strong: #ffffff;
-  --hover: #f1eadc; --ink: #1e1a15; --ink-soft: #3f392f; --muted: #6e665b; --muted-strong: #8c8376;
-  --line: #e6ddcc; --line-strong: #d6cab3;
-  --ochre: #c0841a; --sage: #5b8a5e; --clay: #b5523b; --blue: #2f5d8a; --plum: #7a4e7e; --teal: #2e7d74;
-  --accent: var(--clay);
-  --shadow-md: 0 1px 0 rgba(60,44,20,.04), 0 6px 18px -6px rgba(60,44,20,.16);
-  --code-bg: #f3ede1; --code-border: #e3d8c4;
-}
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #1b1916; --bg-sunken: #151411; --panel: #201e1a; --card: #23211d; --card-strong: #2a2823;
-  --hover: #2c2a25; --ink: #ede5d6; --ink-soft: #d3cabb; --muted: #a39a8b; --muted-strong: #867d70;
-  --line: #34312b; --line-strong: #464138;
-  --ochre: #e0a544; --sage: #8fbb8f; --clay: #e08a70; --blue: #8ab4de; --plum: #c49ac6; --teal: #72c1b5;
-  --shadow-md: 0 8px 24px -10px rgba(0,0,0,.6);
-  --code-bg: #181713; --code-border: #302c26;
-}
-
-@theme inline {
-  --color-bg: var(--bg); --color-sunken: var(--bg-sunken); --color-panel: var(--panel);
-  --color-card: var(--card); --color-hover: var(--hover); --color-ink: var(--ink);
-  --color-soft: var(--ink-soft); --color-muted: var(--muted); --color-line: var(--line);
-  --color-line2: var(--line-strong); --color-ochre: var(--ochre); --color-sage: var(--sage);
-  --color-clay: var(--clay); --color-blue: var(--blue); --color-plum: var(--plum); --color-teal: var(--teal);
-  --font-sans: "Geist Variable", system-ui, sans-serif;
-  --font-serif: "Newsreader Variable", Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
-}
-
-html { background: var(--bg); color: var(--ink); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-::selection { background: color-mix(in srgb, var(--ochre) 35%, transparent); }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-
-/* Reading column typography */
-.prose-lesson { font-family: var(--font-serif); font-size: 1.1875rem; line-height: 1.7; color: var(--ink-soft); }
-.prose-lesson p { margin: 0 0 1.1em; }
-.prose-lesson h2 { font-family: var(--font-sans); font-size: 1.5rem; font-weight: 650; letter-spacing: -0.015em; color: var(--ink); margin: 2.4em 0 .6em; scroll-margin-top: 5rem; }
-.prose-lesson h3 { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 650; color: var(--ink); margin: 1.8em 0 .4em; }
-.prose-lesson strong { color: var(--ink); font-weight: 600; }
-.prose-lesson ul, .prose-lesson ol { margin: 0 0 1.1em; padding-left: 1.4em; }
-.prose-lesson li { margin: .3em 0; }
-.prose-lesson code { font-family: var(--font-mono); font-size: .85em; background: var(--code-bg); border: 1px solid var(--code-border); padding: .1em .35em; border-radius: 5px; }
-.prose-lesson a { color: var(--blue); text-underline-offset: 3px; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-}
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+@import "../styles/ui.css";
+@import "../styles/lesson.css";

@@ -143,7 +143,7 @@ export type Tone = keyof typeof palette;
 
 export function Svg({ w, h, children, label }: { w: number; h: number; children: ReactNode; label: string }) {
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-full" style={{ fontFamily: "var(--font-sans)" }}>
+    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-full" style={{ fontFamily: "var(--font-ui)" }}>
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />

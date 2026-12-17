@@ -1,0 +1,242 @@
+/**
+ * The whole course map. Chapter *content* lives in
+ * src/content/lessons/<lesson-slug>/<chapter-slug>.tsx (default export = React component).
+ * A chapter listed here without a file renders a "being written" placeholder.
+ */
+export type Chapter = { slug: string; title: string; summary: string };
+export type Lesson = { slug: string; title: string; summary: string; chapters: Chapter[] };
+export type Part = { id: string; title: string; blurb: string; color: "clay" | "ochre" | "sage" | "blue" | "plum" | "teal"; lessons: Lesson[] };
+
+const c = (slug: string, title: string, summary: string): Chapter => ({ slug, title, summary });
+
+export const parts: Part[] = [
+  {
+    id: "A", title: "Foundations", color: "clay",
+    blurb: "What inference is, how to measure it, and the two numbers that govern everything: compute and memory bandwidth.",
+    lessons: [
+      { slug: "what-is-inference", title: "What is AI inference?", summary: "Training vs inference, what a forward pass costs, and the metrics that matter.",
+        chapters: [
+          c("training-vs-inference", "Training vs inference", "Same network, very different jobs and constraints."),
+          c("anatomy-of-a-request", "Anatomy of a request", "Follow one request from API call to returned result."),
+          c("latency-throughput-cost", "Latency, throughput and cost", "TTFT, TPOT, tokens/s, QPS and cost per token, and why they trade off."),
+        ] },
+      { slug: "dl-for-hardware", title: "Deep learning from a hardware view", summary: "CNNs, RNNs, Transformers and agents seen as memory and compute patterns.",
+        chapters: [
+          c("computational-graphs", "Models as computational graphs", "Tensors, operators and how a network becomes a graph."),
+          c("cnn-rnn-transformer", "CNN, RNN, Transformer patterns", "Three architectures, three very different data-reuse stories."),
+          c("von-neumann-bottleneck", "The von Neumann bottleneck", "Why moving data costs more than computing on it."),
+          c("agentic-workloads", "Agentic and multi-step workloads", "Tool calls, long contexts and what they do to the serving stack."),
+        ] },
+      { slug: "workload-analysis", title: "Workload analysis and the roofline", summary: "Count operations and bytes, then predict performance before running anything.",
+        chapters: [
+          c("counting-flops-and-bytes", "Counting FLOPs and bytes", "Operation counting for matmul, conv and attention."),
+          c("blas-levels", "BLAS levels: GEMV vs GEMM", "Why matrix-vector and matrix-matrix behave so differently."),
+          c("roofline-model", "The roofline model", "Arithmetic intensity, ridge points, and compute- vs memory-bound."),
+          c("benchmarking-mlperf", "Benchmarking and MLPerf", "How to measure honestly, and what benchmarks hide."),
+        ] },
+      { slug: "number-systems", title: "Number systems and arithmetic", summary: "FP32 to INT4: what each format stores, costs and breaks.",
+        chapters: [
+          c("floating-point", "Floating point: FP32, FP16, BF16, FP8", "Sign, exponent, mantissa, and the range/precision trade."),
+          c("integer-formats", "Integer formats: INT8 and INT4", "Scales, zero-points and where integers win."),
+          c("hardware-cost-of-arithmetic", "Hardware cost of multipliers and MACs", "Area and energy per operation, by format."),
+        ] },
+    ],
+  },
+  {
+    id: "B", title: "Transformer inference", color: "ochre",
+    blurb: "How LLMs actually generate text, and why decoding is a memory problem.",
+    lessons: [
+      { slug: "transformer-anatomy", title: "Transformer anatomy", summary: "Embeddings, attention, MLP blocks and where the parameters live.",
+        chapters: [
+          c("tokens-and-embeddings", "Tokens and embeddings", "From text to vectors."),
+          c("self-attention", "Self-attention step by step", "Q, K, V and the attention matrix, animated."),
+          c("mlp-and-layers", "MLP blocks, norms and residuals", "The rest of the layer and where compute and parameters concentrate."),
+          c("parameter-and-flop-budget", "Parameter and FLOP budget", "Count a real model: 7B, 70B and a mixture-of-experts."),
+        ] },
+      { slug: "autoregressive-decoding", title: "Autoregressive decoding", summary: "Prefill, decode and the KV cache.",
+        chapters: [
+          c("prefill-and-decode", "Prefill vs decode", "Two phases with opposite bottlenecks."),
+          c("kv-cache", "The KV cache", "What is cached, why, and how fast it grows."),
+          c("sampling", "Sampling strategies", "Greedy, temperature, top-k, top-p and beam search."),
+          c("decode-is-memory-bound", "Why decode is memory-bound", "Roofline applied to one generated token."),
+        ] },
+      { slug: "attention-variants", title: "Efficient attention", summary: "MQA, GQA, MLA, sliding windows and FlashAttention.",
+        chapters: [
+          c("mha-mqa-gqa", "MHA, MQA and GQA", "Shrinking the KV cache by sharing heads."),
+          c("flash-attention", "FlashAttention", "Tiling attention so the full matrix never hits HBM."),
+          c("long-context", "Long context techniques", "Sliding windows, sparse attention, RoPE scaling and MLA."),
+        ] },
+    ],
+  },
+  {
+    id: "C", title: "Model optimization", color: "sage",
+    blurb: "Make the model itself cheaper: fewer bits, fewer weights, fewer steps.",
+    lessons: [
+      { slug: "quantization", title: "Quantization", summary: "PTQ, QAT, weight vs activation quantization and sub-8-bit formats.",
+        chapters: [
+          c("quantization-basics", "Quantization basics", "Mapping real numbers to a small grid."),
+          c("ptq-methods", "Post-training methods: GPTQ, AWQ, SmoothQuant", "Calibrating without retraining."),
+          c("qat-and-low-bit", "QAT and sub-8-bit", "Training through rounding; FP4, INT4, ternary."),
+          c("kv-cache-quantization", "KV cache quantization", "Shrinking the other half of memory."),
+        ] },
+      { slug: "sparsity-and-distillation", title: "Pruning, sparsity and distillation", summary: "Remove weights, or teach a smaller model.",
+        chapters: [
+          c("pruning", "Unstructured and structured pruning", "What can be removed and what hardware can exploit."),
+          c("structured-sparsity-2-4", "2:4 structured sparsity", "How tensor cores skip zeros."),
+          c("distillation", "Knowledge distillation", "Small student, large teacher."),
+          c("nas", "Hardware-aware NAS", "Searching architectures against a latency budget."),
+        ] },
+      { slug: "speculative-decoding", title: "Speculative decoding", summary: "Trade spare compute for fewer sequential steps.",
+        chapters: [
+          c("draft-and-verify", "Draft and verify", "Why guessing several tokens helps."),
+          c("acceptance-and-speedup", "Acceptance rate and speedup", "The math of expected tokens per step."),
+          c("medusa-eagle", "Medusa, EAGLE and self-speculation", "Drafting without a second model."),
+        ] },
+      { slug: "mixture-of-experts", title: "Mixture of experts", summary: "Sparse activation: big capacity, small per-token compute.",
+        chapters: [
+          c("moe-basics", "Routing and experts", "How tokens choose experts."),
+          c("moe-serving", "Serving MoE", "Memory-heavy, compute-light, communication-heavy."),
+        ] },
+    ],
+  },
+  {
+    id: "D", title: "CPU and GPU platforms", color: "blue",
+    blurb: "The general-purpose processors that run most inference today.",
+    lessons: [
+      { slug: "cpus-for-inference", title: "CPUs for ML inference", summary: "SIMD, caches and data layout.",
+        chapters: [
+          c("simd-and-vector", "SIMD, vector and VLIW", "Doing many operations per instruction."),
+          c("multicore", "Multicore execution", "Threads, NUMA and scaling limits."),
+          c("cache-and-layout", "Caches, prefetching and data layout", "Blocking a matmul for the cache hierarchy."),
+        ] },
+      { slug: "gpu-architecture", title: "GPU architecture", summary: "SIMT, warps, SMs and the memory hierarchy.",
+        chapters: [
+          c("simt-and-warps", "SIMT, warps and SMs", "How thousands of threads are organized."),
+          c("gpu-memory-hierarchy", "GPU memory hierarchy", "Registers, shared memory, L2, HBM."),
+          c("occupancy-and-divergence", "Occupancy and divergence", "Keeping the machine busy."),
+          c("edge-vs-cloud-gpus", "Edge vs cloud GPUs", "Jetson to H100: what changes."),
+        ] },
+      { slug: "advanced-gpu", title: "Advanced GPU microarchitecture", summary: "Tensor cores, async copy, HBM and warp specialization.",
+        chapters: [
+          c("tensor-cores", "Tensor cores and mixed precision", "Matrix units inside the SM."),
+          c("hbm-and-async-copy", "HBM controllers and async copy", "Overlapping data movement with math."),
+          c("warp-specialization", "Warp specialization", "Producer and consumer warps."),
+        ] },
+      { slug: "cuda-kernels", title: "CUDA programming and kernel optimization", summary: "Write and tune the kernels that matter.",
+        chapters: [
+          c("threads-blocks-grids", "Threads, blocks and grids", "The CUDA execution model."),
+          c("optimized-gemm", "Optimizing GEMM", "From naive to tiled to tensor-core."),
+          c("softmax-and-fused-attention", "Softmax and fused attention", "Fusion in practice."),
+          c("cublas-cudnn", "cuBLAS, cuDNN and CUTLASS", "Libraries vs hand-written kernels."),
+        ] },
+    ],
+  },
+  {
+    id: "E", title: "Accelerators and co-design", color: "plum",
+    blurb: "Hardware built specifically for tensor workloads, and the software that targets it.",
+    lessons: [
+      { slug: "systolic-arrays", title: "Systolic arrays and TPUs", summary: "Data reuse by construction.",
+        chapters: [
+          c("systolic-dataflow", "How a systolic array computes", "Animated matrix multiply on a grid of MACs."),
+          c("tpu-architecture", "TPU architecture", "Matrix unit, vector unit, on-chip memory, host interface."),
+        ] },
+      { slug: "dataflow-accelerators", title: "Dataflow and spatial accelerators", summary: "Stationary dataflows and reconfigurable hardware.",
+        chapters: [
+          c("stationary-dataflows", "Weight, output, input and row stationary", "Which operand stays put, and what it costs."),
+          c("spatial-chips", "SambaNova, Cerebras and Groq", "Three takes on spatial compute."),
+        ] },
+      { slug: "mapping-and-dse", title: "Mapping, tiling and design-space exploration", summary: "Choosing how a layer runs on hardware.",
+        chapters: [
+          c("loop-nests-and-tiling", "Loop nests and tiling", "The same math in many schedules."),
+          c("cost-models", "Timeloop and Accelergy cost models", "Predicting latency and energy."),
+          c("pareto-fronts", "Latency-energy Pareto fronts", "Exploring the design space for transformers."),
+        ] },
+      { slug: "hw-sw-codesign", title: "Hardware-software co-design", summary: "Algorithms shaped by the chip, and chips shaped by the algorithm.",
+        chapters: [
+          c("codesign-principles", "Co-design principles", "Sub-8-bit formats, sparsity and hardware-aware design."),
+        ] },
+      { slug: "ml-compilers", title: "ML compilers", summary: "From a graph to fast code.",
+        chapters: [
+          c("ir-levels", "Graph, tensor and hardware IR", "The stack of intermediate representations."),
+          c("xla-tvm-mlir", "XLA, TVM and MLIR", "Three compiler families compared."),
+          c("fusion-and-autotuning", "Operator fusion, memory planning and autotuning", "Where compilers win."),
+          c("torch-compile-triton", "torch.compile and Triton", "The pragmatic path on GPUs."),
+        ] },
+    ],
+  },
+  {
+    id: "F", title: "Serving systems", color: "teal",
+    blurb: "Turning a model into a service: batching, scheduling, memory management and parallelism.",
+    lessons: [
+      { slug: "batching", title: "Batching and scheduling", summary: "Static, dynamic and continuous batching.",
+        chapters: [
+          c("why-batch", "Why batching works", "Amortizing weight reads across requests."),
+          c("continuous-batching", "Continuous batching", "Iteration-level scheduling, animated."),
+          c("scheduling-and-slos", "Scheduling, queues and SLOs", "Fairness, priorities and tail latency."),
+        ] },
+      { slug: "kv-memory-management", title: "KV memory management", summary: "PagedAttention, prefix caching and offloading.",
+        chapters: [
+          c("fragmentation", "Fragmentation and PagedAttention", "Virtual memory for the KV cache."),
+          c("prefix-caching", "Prefix and radix caching", "Reusing shared prompts."),
+          c("kv-offload", "Offloading and compression", "Moving KV to CPU, SSD or remote memory."),
+        ] },
+      { slug: "parallelism-for-inference", title: "Multi-GPU inference", summary: "Tensor, pipeline, expert and sequence parallelism.",
+        chapters: [
+          c("tensor-parallel", "Tensor parallelism", "Splitting layers across GPUs."),
+          c("pipeline-expert-parallel", "Pipeline and expert parallelism", "Splitting depth and experts."),
+          c("disaggregated-serving", "Disaggregated prefill and decode", "Different hardware for different phases."),
+        ] },
+      { slug: "serving-engines", title: "Serving engines in practice", summary: "vLLM, TensorRT-LLM, SGLang and llama.cpp.",
+        chapters: [
+          c("engine-landscape", "The engine landscape", "What each engine optimizes for."),
+          c("capacity-planning", "Capacity planning and cost", "From traffic to GPU count."),
+          c("observability", "Observability and debugging", "What to measure in production."),
+        ] },
+    ],
+  },
+  {
+    id: "G", title: "Emerging paradigms", color: "plum",
+    blurb: "Compute where the data lives, or compute with something other than electrons on logic gates.",
+    lessons: [
+      { slug: "in-memory-computing", title: "Near- and in-memory computing", summary: "Digital and analog approaches to the memory wall.",
+        chapters: [
+          c("memory-wall", "The memory wall", "Processing-in-DRAM and near-cache compute."),
+          c("digital-imc", "Digital in-memory computing", "SRAM bit-serial and bit-parallel macros."),
+          c("analog-imc", "Analog in-memory computing", "ReRAM, PCM, MRAM crossbars, ADC/DAC and noise."),
+        ] },
+      { slug: "neuromorphic", title: "Neuromorphic computing", summary: "Spikes, events and sparse activity.",
+        chapters: [
+          c("spiking-networks", "Spiking neural networks", "Neurons that fire, and how to train them."),
+          c("neuromorphic-chips", "Loihi 2, SpiNNaker 2 and TrueNorth", "Chips built around events."),
+        ] },
+      { slug: "photonic", title: "Photonic accelerators", summary: "Computing with light.",
+        chapters: [
+          c("photonic-compute", "MZI meshes and microrings", "Matrix multiply in optics."),
+          c("photonic-interconnect", "Photonic interconnects and co-packaged optics", "Where light helps first."),
+        ] },
+    ],
+  },
+  {
+    id: "H", title: "Systems at scale", color: "blue",
+    blurb: "Memory systems, interconnects and datacenters.",
+    lessons: [
+      { slug: "memory-and-interconnect", title: "Memory systems and interconnects", summary: "HBM, chiplets, NVLink and MIG.",
+        chapters: [
+          c("hbm-and-3d", "HBM and 3D memory", "Stacking for bandwidth."),
+          c("chiplets-noc", "Chiplets and networks-on-chip", "Splitting a big die."),
+          c("nvlink-mig", "NVLink, NVSwitch and MIG", "Scale-up links and partitioning."),
+        ] },
+      { slug: "distributed-and-datacenter", title: "Distributed training and ML datacenters", summary: "Parallelism, collectives and fabrics.",
+        chapters: [
+          c("training-parallelism", "Data, tensor, pipeline and expert parallelism", "How big models are trained."),
+          c("collectives", "Collectives and NCCL", "All-reduce, all-gather and friends."),
+          c("fabrics-and-reliability", "Network fabrics and reliability", "Running thousands of chips."),
+        ] },
+    ],
+  },
+];
+
+export const allLessons = parts.flatMap((p) => p.lessons.map((l) => ({ ...l, part: p })));
+export const lessonNumber = (slug: string) => allLessons.findIndex((l) => l.slug === slug) + 1;
+export const findLesson = (slug: string) => allLessons.find((l) => l.slug === slug);
+export const flatChapters = allLessons.flatMap((l) => l.chapters.map((ch) => ({ lesson: l, chapter: ch })));

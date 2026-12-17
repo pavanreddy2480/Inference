@@ -26,7 +26,7 @@ The owner's goals, in his words and in order of importance:
 | Part | Title | State |
 |---|---|---|
 | A | Foundations | ✅ Rewritten to this standard (19 chapters) |
-| B | Transformer inference | ✅ Rewritten to this standard (14 chapters) |
+| B | Transformer inference | ✅ Rewritten to this standard (14 chapters); *Beyond attention* lesson is placeholders |
 | C | Model optimization | ⏳ Old concise style, needs the same treatment |
 | D | CPU and GPU platforms | ⏳ Old style |
 | E | Accelerators and co-design | ⏳ Old style |
@@ -35,6 +35,14 @@ The owner's goals, in his words and in order of importance:
 | H | Systems at scale | ⏳ Old style |
 
 Work one part at a time, in order (each part builds on the previous ones).
+
+**Placeholder chapters (no file yet, shown as "being written"):** 17 planned chapters were added to `curriculum.ts` to fill known gaps.
+Write them when their part is rewritten:
+- B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
+- D: Profiling with Nsight; *On-device inference* lesson (NPUs and Apple silicon, llama.cpp and GGUF, fitting a model in 8 GB)
+- E: Model formats and runtimes (ONNX, TensorRT, GGUF); *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in)
+- F: Multi-LoRA serving, structured output, cold starts and autoscaling; *Inference beyond chat* lesson (reasoning and test-time compute, diffusion, vision/speech/embeddings)
+- H: Energy, power and total cost
 
 **Best reference chapters** (match their quality):
 - `src/content/lessons/what-is-inference/neural-networks-from-zero.tsx`: the original quality bar

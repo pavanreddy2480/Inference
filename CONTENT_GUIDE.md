@@ -23,6 +23,8 @@ Study these finished examples first and match their quality and tone:
 ## Foundations standard (Part A) — overrides the length rules above
 Pavan's direction for Foundations: write so that a complete beginner ("even a 5-year-old") builds a clear, neat
 mental picture. No length limit; depth and clarity win over brevity, but never pad.
+- Write it like a story: each section answers the question the previous one raised, so the reader always knows why they are reading the next part. Plain words, short sentences, a concrete worked example for every idea.
+- Use an analogy only when it genuinely maps onto the idea (and say where it breaks down if that matters); never force one in just to have one.
 - Build from an everyday picture → the precise idea → numbers on real hardware/models.
 - A diagram or animation for every key idea (aim for 5–8 figures per chapter), each with a caption telling the reader what to do or notice.
 - Extra blocks in the kit: `Analogy` (everyday comparison), `Picture` (the mental model to keep),

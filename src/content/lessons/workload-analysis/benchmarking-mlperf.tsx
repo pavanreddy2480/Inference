@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette } from "@/components/kit";
+import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, palette, type Tone, Analogy, Picture, Recap, Quiz, Stats, Choice } from "@/components/kit";
 
 /** Why GPU timing needs synchronisation and warm-up. */
 function TimingDemo() {
@@ -66,7 +66,7 @@ function LoadLatency() {
   const W = 600, H = 300, L = 56, R = 16, T = 16, B = 46, YM = 500;
   const X = (v: number) => L + (v / mu) * (W - L - R);
   const Y = (v: number) => T + (1 - Math.min(v, YM) / YM) * (H - T - B);
-  const path = (q: number) => Array.from({ length: 100 }, (_, i) => `${i ? "L" : "M"} ${X(i)} ${Y(lat(i, q))}`).join(" ");
+  const path = (q: number) => Array.from({ length: 100 }, (_, i) => `${i ? "L" : "M"} ${X(i).toFixed(1)} ${Y(lat(i, q)).toFixed(1)}`).join(" ");
   const p99 = lat(load, 0.99);
   return (
     <div>
@@ -96,78 +96,235 @@ function LoadLatency() {
   );
 }
 
+
+/* ----------------------------------------------------------------------------
+ * Latency distribution: mean vs p50 vs p99.
+ * ------------------------------------------------------------------------- */
+/** Deterministic pseudo-random numbers so server and client render the same thing. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function samples(tail: number) {
+  const r = rng(7);
+  const out: number[] = [];
+  for (let i = 0; i < 2000; i++) {
+    // Box–Muller normal → lognormal body; occasional slow outliers scaled by `tail`.
+    const u = Math.max(r(), 1e-9), v = r();
+    const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    let x = 100 * Math.exp(0.18 * z);
+    if (r() < 0.03 * tail) x += 150 + r() * 350 * tail;
+    out.push(x);
+  }
+  return out.sort((a, b) => a - b);
+}
+function Distribution() {
+  const [tail, setTail] = useState(1);
+  const xs = samples(tail);
+  const pct = (q: number) => xs[Math.min(xs.length - 1, Math.floor(q * xs.length))];
+  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const bins = 40, maxX = 700, bw = maxX / bins;
+  const counts = Array(bins).fill(0);
+  xs.forEach((x) => { counts[Math.min(bins - 1, Math.floor(x / bw))]++; });
+  const maxC = Math.max(...counts);
+  const W = 620, L = 30, H = 230, B = 40, X = (v: number) => L + (v / maxX) * (W - L - 10);
+  const marks: [string, number, Tone][] = [["p50", pct(0.5), "sage"], ["mean", mean, "blue"], ["p99", pct(0.99), "clay"]];
+  return (
+    <div>
+      <Svg w={W} h={H} label="Histogram of request latencies with median, mean and 99th percentile marked">
+        {counts.map((c, i) => {
+          const h = c === 0 ? 0 : Math.max(3, Math.sqrt(c / maxC) * (H - B - 40));
+          return <motion.rect key={i} x={X(i * bw) + 1} width={Math.max(1, X(bw) - X(0) - 2)} rx={2} initial={false} animate={{ y: H - B - h, height: h }}
+            fill={i * bw >= pct(0.99) ? palette.clay : palette.muted} fillOpacity={0.45} />;
+        })}
+        <line x1={L} x2={W - 10} y1={H - B} y2={H - B} stroke={palette.line} />
+        {[0, 100, 200, 300, 400, 500, 600, 700].map((v) => <Label key={v} x={X(v)} y={H - B + 16} size={11}>{v}</Label>)}
+        <Label x={W / 2} y={H - 6} size={11}>latency of one request (ms) · bar height ∝ √count so rare slow requests stay visible</Label>
+        {marks.map(([k, v, t], i) => (
+          <motion.g key={k} initial={false} animate={{ x: X(v) }}>
+            <line x1={0} x2={0} y1={20 + i * 14} y2={H - B} stroke={palette[t]} strokeWidth={2} strokeDasharray={k === "mean" ? "4 3" : undefined} />
+            <text x={4} y={30 + i * 14} fontSize={11} fontWeight={700} fill={palette[t]}>{`${k} ${v.toFixed(0)} ms`}</text>
+          </motion.g>
+        ))}
+      </Svg>
+      <Slider label="Slow outliers" value={tail} min={0} max={3} step={0.25} onChange={setTail} format={(v) => (v === 0 ? "none" : `${v}×`)} />
+      <Stats items={[["Median (p50)", `${pct(0.5).toFixed(0)} ms`], ["Mean", `${mean.toFixed(0)} ms`], ["p99", `${pct(0.99).toFixed(0)} ms`]]} />
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * MLPerf scenarios: four traffic patterns on a timeline.
+ * ------------------------------------------------------------------------- */
+type Scn = "single" | "multi" | "server" | "offline";
+function Scenarios() {
+  const [sc, setSc] = useState<Scn>("server");
+  const W = 620, L = 20, T = 600;
+  const X = (t: number) => L + (t / T) * (W - L - 20);
+  const r = rng(3);
+  let queries: { t: number; n: number }[] = [];
+  if (sc === "single") { let t = 0; while (t < T) { queries.push({ t, n: 1 }); t += 70 + r() * 30; } }
+  if (sc === "multi") { for (let t = 0; t < T; t += 100) queries.push({ t, n: 4 }); }
+  if (sc === "server") { let t = 0; while (t < T) { queries.push({ t, n: 1 }); t += -Math.log(Math.max(r(), 1e-6)) * 30; } }
+  if (sc === "offline") queries = [{ t: 0, n: 24 }];
+  const desc: Record<Scn, [string, string]> = {
+    single: ["One query at a time: the next is sent only when the previous answer returns.", "Reported: latency (90th percentile). Like a phone assistant used by one person."],
+    multi: ["A fixed group of queries (here 4) arrives at regular ticks, and all must finish before the next tick.", "Reported: how many streams fit. Like a car processing several cameras every frame."],
+    server: ["Queries arrive at random times, sometimes in clumps (a Poisson process), like real users.", "Reported: highest arrival rate that still meets the latency limit."],
+    offline: ["Everything is handed over at once; order and timing don't matter.", "Reported: raw throughput. Like processing a night's worth of photos."],
+  };
+  return (
+    <div>
+      <Choice value={sc} onChange={setSc} options={[{ value: "single", label: "Single-stream" }, { value: "multi", label: "Multi-stream" }, { value: "server", label: "Server" }, { value: "offline", label: "Offline" }]} />
+      <Svg w={W} h={150} label="Arrival pattern of queries for the selected MLPerf scenario">
+        <line x1={L} x2={W - 20} y1={110} y2={110} stroke={palette.line} />
+        <Label x={L} y={134} anchor="start" size={11}>time →</Label>
+        {queries.map((q, i) => (
+          <motion.g key={sc + i} initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+            {Array.from({ length: q.n }).map((_, k) => (
+              <rect key={k} x={X(q.t) + (sc === "offline" ? (k % 12) * 18 : 0)} y={96 - (sc === "offline" ? Math.floor(k / 12) * 16 : k * 14)} width={sc === "offline" ? 14 : 10} height={11} rx={3}
+                fill={palette.clay} fillOpacity={0.6} stroke={palette.clay} />
+            ))}
+          </motion.g>
+        ))}
+      </Svg>
+      <div className="mt-2 rounded-xl bg-sunken p-4 text-sm leading-relaxed text-soft">
+        <div>{desc[sc][0]}</div><div className="mt-1 font-medium text-ink">{desc[sc][1]}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
       <p>
-        A prediction from the roofline is only useful if you can check it against a measurement you trust. Measuring inference honestly is harder than it looks:
-        clocks lie, averages hide tails, and a single headline number can describe a workload nobody runs.
+        The previous chapters gave you a way to <em>predict</em> performance: count FLOPs and bytes, place the work on the roofline. A prediction
+        is only useful if you can check it against a measurement you trust. Measuring inference honestly is harder than it looks: clocks lie,
+        averages hide the slow requests users actually notice, and one headline number can describe a workload nobody runs. This chapter is
+        about measuring well, and about reading other people&apos;s benchmarks with the right amount of suspicion.
       </p>
 
-      <h2>Measure the right thing</h2>
+      <h2>Start the stopwatch at the right moment</h2>
+      <Analogy>
+        <p>
+          Timing a sprinter, you start the watch at the gun and stop it when they cross the line. If you stopped it the moment you finished
+          shouting "go", you would record a world record every time, and it would mean nothing.
+        </p>
+      </Analogy>
       <p>
-        GPU work is queued asynchronously, so the obvious timing code often measures nothing. The animation below shows the two classic mistakes: stopping the clock too early and
-        timing a cold start.
+        GPU timing invites exactly that mistake. When a program asks the GPU to run some work (a <strong>kernel</strong>), the CPU just drops the
+        request in a queue and carries on immediately. The work happens later. A timer read right after the request measures only the shout, not the race.
       </p>
       <Figure caption="Step through. The green line is where the timer stops.">
         <TimingDemo />
       </Figure>
       <ul>
-        <li><strong>Synchronise</strong> before reading the clock, or use device-side timing events.</li>
-        <li><strong>Warm up</strong>, then time many iterations; report the median and a tail percentile (p95/p99), with the spread.</li>
-        <li><strong>Fix the conditions</strong>: clocks and thermals (sustained load can throttle), input shapes, batch size, precision, and which numbers include data transfer or tokenization.</li>
-        <li><strong>Compare to the roofline</strong>: if you measure above the roof, the measurement is wrong; if far below, you have found an optimisation target.</li>
+        <li><strong>Synchronise</strong> (wait for the GPU to finish) before reading the clock, or use timing events recorded on the GPU itself.</li>
+        <li><strong>Warm up</strong> first. Early runs pay one-off costs: compiling kernels, allocating memory, filling caches, clocks ramping up.</li>
+        <li><strong>Repeat</strong> many times and report a distribution, not one number.</li>
+        <li><strong>Fix the conditions</strong>: input lengths, batch size, precision, clocks and temperature (chips slow down when hot), and say whether times include tokenization and network.</li>
+        <li><strong>Sanity-check against the roofline</strong>: a result above the roof means the measurement is wrong; far below it means there is something to fix.</li>
       </ul>
 
-      <h2>Latency, throughput and the knee</h2>
+      <h2>Averages lie: percentiles</h2>
       <p>
-        Throughput (requests or tokens per second) and latency pull against each other. A system pushed to full utilisation has queues, and queues have long tails.
-        The honest question is therefore: <em>what is the highest throughput at which latency still meets the target?</em>
+        Run the same request a thousand times and you get a thousand slightly different times. Most cluster together, but a few are much slower:
+        a queue happened to be long, memory had to be cleaned up, another job shared the chip. Those slow ones are the ones users remember.
       </p>
-      <Figure caption="Toy single-server queue (Poisson arrivals, exponential service). Raise the load, then tighten the target and watch usable throughput shrink.">
+      <p>
+        A <strong>percentile</strong> answers "how slow is it for the unluckiest X%?". The <strong>p50</strong> (median) is the time that half of requests
+        beat. The <strong>p99</strong> is the time that 99 of every 100 requests beat, so 1 in 100 is slower still. The <strong>mean</strong> (average) mixes everything together and is pulled around by outliers.
+      </p>
+      <Figure caption="2,000 simulated request latencies. Add slow outliers and watch p99 run away while the median barely moves.">
+        <Distribution />
+      </Figure>
+      <Picture>
+        <p>
+          Picture a crowd crossing a finish line. p50 is when half have crossed; p99 is when all but the last one in a hundred have. A service
+          that one person uses a hundred times a day will hit its p99 every single day.
+        </p>
+      </Picture>
+
+      <h2>Throughput, latency and the knee</h2>
+      <p>
+        Recall from <em>Latency, throughput and cost</em> that pushing more work through a system raises throughput but also lengthens queues.
+        Near full capacity, latency (especially p99) shoots up. The honest question is never "what is the maximum throughput?" but
+        <em> "what is the highest throughput at which latency still meets the target?"</em>
+      </p>
+      <Figure caption="Toy single-server queue (random arrivals and service times). Raise the load toward capacity, then tighten the target and watch usable throughput shrink.">
         <LoadLatency />
       </Figure>
       <Callout>
-        Peak throughput and useful throughput differ. Quote throughput <em>at a stated latency bound</em> (sometimes called goodput); otherwise the number is just the system with its queue allowed to grow.
+        Always quote throughput <em>at a stated latency limit</em> (often called <strong>goodput</strong>). Without the limit, "throughput" just means
+        "the system with its queue allowed to grow forever".
       </Callout>
       <p>
-        For LLM serving the latency target splits in two: <strong>time to first token</strong> (TTFT, dominated by prefill and queueing) and <strong>time per output token</strong> (TPOT, the decode pace the user feels while streaming).
-        A fair report states both bounds alongside tokens per second, and the input and output length distribution used.
+        For LLM serving the latency limit has two halves: <strong>time to first token</strong> (TTFT: queueing plus prefill) and <strong>time per
+        output token</strong> (TPOT: the decode pace the user feels while text streams). A fair report gives both, alongside tokens per second and
+        the input and output lengths used.
       </p>
 
-      <h2>MLPerf: a shared yardstick</h2>
+      <h2>MLPerf: a shared rulebook</h2>
       <p>
-        <strong>MLPerf</strong> (run by MLCommons) fixes the model, dataset, accuracy target and measurement rules so that vendors' results are comparable.
-        The inference suite defines four scenarios that mirror how systems are used:
+        If every company measured its own way, no two numbers could be compared. <strong>MLPerf Inference</strong>, run by the MLCommons consortium,
+        fixes the rules: the same models, the same datasets, a minimum accuracy, and precise traffic patterns. Results are reviewed by other submitters before publication.
       </p>
+      <p>The traffic patterns, called <strong>scenarios</strong>, mirror how systems are used in real life:</p>
+      <Figure caption="Pick a scenario to see how queries arrive. Each square is one query.">
+        <Scenarios />
+      </Figure>
       <DataTable
         head={["Scenario", "Traffic pattern", "What is reported"]}
         rows={[
-          ["Single-stream", "One query at a time, next after the previous finishes", "Latency (a high percentile)"]
-          ,["Multi-stream", "A fixed number of streams issuing queries at regular intervals", "Streams supported within latency bound"]
-          ,["Server", "Random (Poisson) arrivals, like real traffic", "Max query rate meeting a latency bound"]
-          ,["Offline", "All inputs available up front", "Raw throughput"],
+          ["Single-stream", "One query at a time, next after the previous finishes", "Latency (a high percentile)"],
+          ["Multi-stream", "A fixed group of queries at regular intervals", "Latency of each group (a high percentile)"],
+          ["Server", "Random (Poisson) arrivals, like real traffic", "Highest query rate meeting the latency limit"],
+          ["Offline", "All inputs available up front", "Raw throughput"],
         ]}
       />
-      <p>
-        Results land in a <strong>closed</strong> division (same model and accuracy target for everyone, strict rules) or an <strong>open</strong> division (changes to the model allowed, less directly comparable).
-        Accuracy is part of the benchmark: a result only counts if outputs stay within a set fraction of the reference quality, which is what stops "faster" from meaning "worse".
-        Newer rounds include LLM tasks with TTFT and TPOT limits.
-      </p>
+      <p>Three more rules keep results honest:</p>
+      <ul>
+        <li><strong>Accuracy is part of the test.</strong> A result only counts if its outputs stay within a set fraction (for example 99%) of the reference model&apos;s quality, so "faster" cannot quietly mean "worse".</li>
+        <li><strong>Divisions.</strong> The <em>closed</em> division requires the same model and rules for everyone (directly comparable). The <em>open</em> division allows changing the model (interesting, but less comparable).</li>
+        <li><strong>LLM tasks</strong> in recent rounds set limits on both TTFT and TPOT in the server scenario, with stricter "interactive" variants for chat-like use.</li>
+      </ul>
 
       <h2>What a benchmark does not tell you</h2>
       <ul>
-        <li><strong>Your workload is not theirs.</strong> Sequence lengths, batch mix, and model size drive the bound (see the roofline). A chip that wins offline throughput may lose at batch 1.</li>
-        <li><strong>System vs chip.</strong> Results are for whole systems (accelerators, host, interconnect, tuned software). Dividing by accelerator count is not a per-chip rating.</li>
-        <li><strong>Tuning effort is invisible.</strong> Submitters hand-optimise for the benchmark models, including quantization within the accuracy target.</li>
-        <li><strong>Missing axes.</strong> Cost, power and operational complexity are not in the headline number; power is an optional separate measurement.</li>
-        <li><strong>Averages hide tails.</strong> Insist on percentiles, and on the load at which they were taken.</li>
+        <li><strong>Your workload is not theirs.</strong> Sequence lengths, batch sizes and model size decide where you sit on the roofline. A chip that wins offline throughput may lose at batch 1.</li>
+        <li><strong>Systems, not chips.</strong> Results are for whole machines: accelerators, host CPUs, network and heavily tuned software. Dividing by the number of accelerators is not a per-chip rating.</li>
+        <li><strong>Invisible tuning effort.</strong> Submitters spend months optimising for exactly these models, including quantizing as far as the accuracy rule allows.</li>
+        <li><strong>Missing axes.</strong> Price, power and operational complexity are not in the headline number (power is a separate, optional measurement).</li>
+        <li><strong>Averages hide tails.</strong> Insist on percentiles and on the load at which they were measured.</li>
       </ul>
       <Callout kind="warn">
-        Treat a published benchmark as a prior, then measure your own model, shapes and traffic with the discipline above. The closer your test resembles production, the less the vendor chart matters.
+        Treat a published benchmark as a starting guess, then measure your own model, input lengths and traffic with the discipline above. The closer your test is to production, the less the vendor chart matters.
       </Callout>
+
+      <Quiz
+        q="Your measured p50 is 100 ms, p99 is 900 ms. A user sends 50 requests during a session. Roughly how likely is it that at least one takes 900 ms or more?"
+        choices={["About 1%", "About 10%", "About 40%", "About 99%"]}
+        answer={2}
+        explain="Each request has about a 1% chance; the chance none of 50 is slow is 0.99⁵⁰ ≈ 0.61, so about 39% of sessions see at least one."
+      />
+      <Quiz
+        q="A timing loop launches a GPU kernel and reads the clock right after the launch call returns. The result is 8 microseconds. What was measured?"
+        choices={["The kernel's run time", "Mostly the launch overhead; the kernel had barely started", "The time to copy results back", "The warm-up cost"]}
+        answer={1}
+        explain="Launches are asynchronous. Without synchronising, the timer stops before the GPU has done the work."
+      />
+
+      <Recap items={[
+        <>GPU work is asynchronous: synchronise before stopping the clock, warm up, repeat, and fix the conditions.</>,
+        <>Report distributions. p50 is the typical case; p99 is what frequent users will regularly hit. The mean is pulled around by outliers.</>,
+        <>Throughput only means something at a stated latency limit (goodput). For LLMs, state both TTFT and TPOT.</>,
+        <>MLPerf fixes models, accuracy targets and four traffic scenarios (single-stream, multi-stream, server, offline) so results can be compared.</>,
+        <>Benchmarks are systems tuned for specific models; always re-measure on your own workload.</>,
+      ]} />
       <p>
-        With counting, intensity and measurement in hand, the next lesson turns to the numbers themselves: how formats from FP32 down to INT4 change both bytes and arithmetic.
+        That completes Foundations. You now have the full toolkit: what a network computes, how numbers are stored, how a computer moves and processes them,
+        and how to predict and measure performance. Part B applies it to the engine behind every chatbot: the Transformer.
       </p>
     </>
   );

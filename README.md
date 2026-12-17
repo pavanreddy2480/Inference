@@ -9,5 +9,5 @@ npm run build    # static export to ./out
 ```
 
 Stack: Next.js (static export), React, Tailwind v4, `motion` for animation, KaTeX for math.
-Course map: `src/content/curriculum.ts`. Chapters: `src/content/lessons/**`. Authoring rules: `CONTENT_GUIDE.md`.
+Course map: `src/content/curriculum.ts`. Chapters: `src/content/lessons/**`. Writing and design guidelines: `CONTENT.md`.
 Design language adapted from Pondr (warm paper palette, serif reading text).

@@ -142,9 +142,9 @@ function useAxes(W: number, H: number, xr: [number, number], yr: [number, number
  * ------------------------------------------------------------------------- */
 const KERNELS = [
   { name: "elementwise add", ai: 1 / 6, dy: 18 },
-  { name: "decode, 1 user", ai: 1, dy: -12 },
+  { name: "decode, 1 user", ai: 1, dy: -16 },
   { name: "decode, 64 users", ai: 62, dy: 18 },
-  { name: "prefill 2k tokens", ai: 1000, dy: 18 },
+  { name: "prefill 2k tokens", ai: 1000, dy: 20 },
 ];
 function Roofline() {
   const [batch, setBatch] = useState(1);
@@ -164,9 +164,9 @@ function Roofline() {
         {axes([0.1, 1, 10, 100, 1000], [1e11, 1e12, 1e13, 1e14, 1e15], "Arithmetic intensity (FLOP per byte moved)", "attainable FLOP/s")}
         <path d={`${roof} L ${X(4096)} ${Y(1e10)} L ${X(s0)} ${Y(1e10)} Z`} fill={palette.sunken} fillOpacity={0.6} />
         <motion.path d={roof} fill="none" stroke={palette.ink} strokeWidth={2.5} animate={{ d: roof }} />
-        <Label x={X(ridge)} y={Y(peak) - 10} size={11} tone="plum" bold>ridge ≈ {ridge.toFixed(0)} FLOP/B</Label>
-        <Label x={X(0.6)} y={Y(bw * 0.6) - 12} size={11} tone="ochre" bold anchor="start">memory roof: slope = bandwidth</Label>
-        <Label x={X(2000)} y={Y(peak) + 16} size={11} tone="clay" bold anchor="end">compute roof: peak FLOP/s</Label>
+        <Label x={X(ridge)} y={Y(peak) - 10} size={11} tone="plum" bold anchor="end">ridge ≈ {ridge.toFixed(0)} FLOP/B</Label>
+        <Label x={X(4)} y={Y(bw * 4) + 30} size={11} tone="ochre" bold anchor="start">memory roof: slope = bandwidth</Label>
+        <Label x={X(4000)} y={Y(peak) - 10} size={11} tone="clay" bold anchor="end">compute roof</Label>
         {KERNELS.map((k) => {
           const p = Math.min(peak, bw * k.ai);
           return (

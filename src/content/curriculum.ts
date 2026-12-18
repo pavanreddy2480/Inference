@@ -93,6 +93,7 @@ export const parts: Part[] = [
           c("simd-and-vector", "SIMD, vector and VLIW", "Doing many operations per instruction."),
           c("multicore", "Multicore execution", "Threads, NUMA and scaling limits."),
           c("cache-and-layout", "Caches, prefetching and data layout", "Blocking a matmul for the cache hierarchy."),
+          c("cpu-matrix-units", "Matrix units on CPUs: AMX and SME", "Why new CPUs grew small matrix engines, and when a CPU is the right place to run a model."),
         ] },
       { slug: "gpu-architecture", title: "GPU architecture", summary: "SIMT, warps, SMs and the memory hierarchy.",
         chapters: [

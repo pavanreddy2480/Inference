@@ -27,7 +27,7 @@ The owner's goals, in his words and in order of importance:
 |---|---|---|
 | A | Foundations | ✅ Rewritten to this standard |
 | B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
-| C | CPU and GPU platforms | ⏳ Old concise style, needs the same treatment |
+| C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
 | D | Model optimization | ⏳ Old style |
 | E | Serving systems | ⏳ Old style (its *Inference beyond chat* lesson starts with the rewritten agentic-workloads chapter) |
 | F | Accelerators and co-design | ⏳ Old style |
@@ -41,7 +41,6 @@ Work one part at a time, in order.
 
 **Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
 - B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
-- C: launch overhead and CUDA graphs; one decode step on a GPU, kernel by kernel; profiling with Nsight; *On-device inference* lesson (NPUs and Apple silicon, llama.cpp and GGUF, fitting a model in 8 GB)
 - E: multi-LoRA serving; structured output; request routing; cold starts and autoscaling; *Inference beyond chat* lesson (reasoning and test-time compute, diffusion, vision/speech/embeddings)
 - F: *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in); model formats and runtimes (ONNX, TensorRT, GGUF)
 - G: rack-scale systems (NVL72, pods); energy, power and total cost

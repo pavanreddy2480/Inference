@@ -15,7 +15,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const pathname = usePathname();
   const { settings, update, resolvedTheme } = useSettings();
   const { partDone, completed, total } = useProgress();
-  const rail = settings.sidebar === "rail";
+  const rail = settings.appearance.sidebar === "rail";
 
   return (
     <aside
@@ -32,7 +32,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         </Link>
         {!rail ? (
           <button type="button" className="ml-auto grid size-7 place-items-center rounded-[var(--radius-sm)] text-muted-strong hover:bg-hover hover:text-ink"
-            onClick={() => update({ sidebar: "rail" })} aria-label="Collapse sidebar"><PanelLeftClose size={15} /></button>
+            onClick={() => update("appearance", { sidebar: "rail" })} aria-label="Collapse sidebar"><PanelLeftClose size={15} /></button>
         ) : null}
       </div>
 
@@ -73,14 +73,14 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       <div className="mt-auto flex flex-col gap-0.5 border-t border-line px-2 py-2">
         {SECONDARY_NAV.map((item) => <SidebarLink key={item.id} item={item} active={item.match(pathname)} rail={rail} />)}
         <div className={cn("flex items-center gap-1", rail ? "flex-col" : "px-1 pt-1")}>
-          <button type="button" onClick={() => update({ theme: resolvedTheme === "dark" ? "light" : "dark" })}
+          <button type="button" onClick={() => update("appearance", { theme: resolvedTheme === "dark" ? "light" : "dark" })}
             className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-muted hover:bg-hover hover:text-ink"
             aria-label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             {resolvedTheme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
           </button>
           {rail ? (
             <button type="button" className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-muted hover:bg-hover hover:text-ink"
-              onClick={() => update({ sidebar: "expanded" })} aria-label="Expand sidebar"><PanelLeftOpen size={15} /></button>
+              onClick={() => update("appearance", { sidebar: "expanded" })} aria-label="Expand sidebar"><PanelLeftOpen size={15} /></button>
           ) : null}
         </div>
       </div>

@@ -249,6 +249,10 @@ export default function Chapter() {
 - The UI shell (`src/app`, `src/components/{shell,pages,ui,providers}`, `src/styles`) follows the **Pondr** design language and is
   maintained separately. **Content work must not change the shell or layout.**
 - Reading typography comes from `.prose-lesson` in `src/styles/lesson.css` (serif body, h2 for outline).
+- The reader (Pondr's) builds its outline, section jumps (N / P), in-chapter search (/) and highlights from the chapter's
+  own `<h2>` / `<h3>` and text. Headings inside a `<figure>` or `<svg>` are left out of the outline. Add `data-no-outline`
+  to a heading, or `data-no-highlight` to a block, to opt it out. Readers pick their own font, size, line height and line
+  length, so diagrams must scale with the column width (an `Svg` with a viewBox already does).
 
 ---
 

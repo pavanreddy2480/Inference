@@ -1,7 +1,9 @@
 "use client";
 
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import { formatBinding } from "@/lib/commands";
 import { cn } from "@/lib/ui";
+import { useBinding } from "../keys/KeybindingProvider";
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "info" | "plum";
 
@@ -86,12 +88,6 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
   );
 }
 
-function formatBinding(binding: string | null | undefined): string[][] {
-  if (!binding) return [];
-  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-  return [binding.split("+").map((k) => (k === "Mod" ? (mac ? "⌘" : "Ctrl") : k === "Shift" ? (mac ? "⇧" : "Shift") : k))];
-}
-
 export function KeyCombo({ binding, className }: { binding: string | null | undefined; className?: string }) {
   const sequence = formatBinding(binding);
   if (sequence.length === 0) return null;
@@ -110,8 +106,6 @@ export function KeyCombo({ binding, className }: { binding: string | null | unde
 }
 
 export function CommandKey({ command, className }: { command: string; className?: string }) {
-  const binding = COMMAND_KEYS[command];
-  return binding ? <KeyCombo binding={binding} className={className} /> : null;
+  const binding = useBinding(command);
+  return <KeyCombo binding={binding} className={className} />;
 }
-
-const COMMAND_KEYS: Record<string, string> = { "palette.open": "Mod+K", "theme.toggle": "Mod+Shift+L", "sidebar.toggle": "Mod+B" };

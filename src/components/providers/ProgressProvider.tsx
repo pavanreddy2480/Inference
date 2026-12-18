@@ -3,8 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { allLessons, flatChapters, parts } from "@/content/curriculum";
 
 const KEY = "inference:progress:v2";
-type State = { done: Record<string, number>; recent: string[] };
-const empty: State = { done: {}, recent: [] };
+/** done/saved: chapter id → time. notes: chapter id → Markdown (highlights are `>` quote blocks). */
+type State = { done: Record<string, number>; recent: string[]; saved: Record<string, number>; notes: Record<string, string> };
+const empty: State = { done: {}, recent: [], saved: {}, notes: {} };
 
 type Ctx = {
   ready: boolean;
@@ -12,6 +13,12 @@ type Ctx = {
   setDone: (id: string, done: boolean) => void;
   visit: (id: string) => void;
   recent: string[];
+  isSaved: (id: string) => boolean;
+  setSaved: (id: string, saved: boolean) => void;
+  saved: Record<string, number>;
+  notesFor: (id: string) => string;
+  setNotes: (id: string, notes: string) => void;
+  notes: Record<string, string>;
   total: number;
   completed: number;
   lessonDone: (lessonSlug: string) => { done: number; total: number };
@@ -34,6 +41,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const d = { ...s.done }; if (done) d[id] = Date.now(); else delete d[id];
     return { ...s, done: d };
   }), [save]);
+  const setSaved = useCallback((id: string, on: boolean) => save((s) => {
+    const d = { ...s.saved }; if (on) d[id] = Date.now(); else delete d[id];
+    return { ...s, saved: d };
+  }), [save]);
+  const setNotes = useCallback((id: string, text: string) => save((s) => {
+    const d = { ...s.notes }; if (text.trim()) d[id] = text; else delete d[id];
+    return { ...s, notes: d };
+  }), [save]);
   const visit = useCallback((id: string) => save((s) => ({ ...s, recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 12) })), [save]);
 
   const value = useMemo<Ctx>(() => {
@@ -52,11 +67,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const first = flatChapters.find((x) => !isDone(`${x.lesson.slug}/${x.chapter.slug}`));
     return {
       ready, isDone, setDone, visit, recent: state.recent,
+      isSaved: (id: string) => !!state.saved[id], setSaved, saved: state.saved,
+      notesFor: (id: string) => state.notes[id] ?? "", setNotes, notes: state.notes,
       total: flatChapters.length, completed: Object.keys(state.done).length,
       lessonDone, partDone,
       next: first ? { lesson: first.lesson.slug, chapter: first.chapter.slug, title: first.chapter.title } : null,
     };
-  }, [state, ready, setDone, visit]);
+  }, [state, ready, setDone, visit, setSaved, setNotes]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 export function useProgress() {

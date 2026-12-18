@@ -133,8 +133,10 @@ export const parts: Part[] = [
       { slug: "quantization", title: "Quantization", summary: "PTQ, QAT, weight vs activation quantization and sub-8-bit formats.",
         chapters: [
           c("quantization-basics", "Quantization basics", "Mapping real numbers to a small grid."),
+          c("low-bit-formats", "Low-bit number formats: FP8, MXFP4, NVFP4", "Small floats, shared scales, and what the hardware can run."),
           c("ptq-methods", "Post-training methods: GPTQ, AWQ, SmoothQuant", "Calibrating without retraining."),
-          c("qat-and-low-bit", "QAT and sub-8-bit", "Training through rounding; FP4, INT4, ternary."),
+          c("qat-and-low-bit", "QAT and sub-8-bit", "Training through rounding; 4-bit, 2-bit and ternary weights."),
+          c("quantized-kernels", "Running quantized models fast", "Where the speedup really comes from: dequantizing inside the matmul."),
           c("kv-cache-quantization", "KV cache quantization", "Shrinking the other half of memory."),
         ] },
       { slug: "sparsity-and-distillation", title: "Pruning, sparsity and distillation", summary: "Remove weights, or teach a smaller model.",

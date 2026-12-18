@@ -229,7 +229,7 @@ function WeightMatrices() {
               <motion.rect x={x} y={40} height={d * S} rx={4} fill={palette[m.tone]} fillOpacity={0.3} stroke={palette[m.tone]} strokeWidth={1.5}
                 animate={{ width: w }} transition={{ duration: 0.5 }} />
               <Label x={x} y={30} anchor="start" size={13} tone="ink" bold>{m.n}</Label>
-              <Label x={x} y={190} anchor="start" size={11} tone="ink">{d.toLocaleString()} × {m.cols.toLocaleString()}</Label>
+              <Label x={x} y={190} anchor="start" size={11} tone="ink">{d.toLocaleString("en-US")} × {m.cols.toLocaleString("en-US")}</Label>
               <Label x={x} y={206} anchor="start" size={11}>{fmt(d * m.cols)} numbers</Label>
               <Label x={x} y={222} anchor="start" size={11}>{m.what}</Label>
             </g>
@@ -302,7 +302,7 @@ function FlopCrossover() {
         <line x1={X(0)} y1={Y(0)} x2={X(maxS)} y2={Y(att(maxS))} stroke={palette.ochre} strokeWidth={2.5} />
         <Label x={X(11000)} y={Y(att(11000)) - 10} anchor="end" size={12} tone="ochre" bold>scores + mixing: 4·d·S</Label>
         <line x1={X(cross)} y1={Bt} x2={X(cross)} y2={Y(proj)} stroke={palette.muted} strokeDasharray="4 4" />
-        <Label x={X(cross) + 6} y={Bt - 8} anchor="start" size={11}>equal at about {Math.round(cross).toLocaleString()} tokens</Label>
+        <Label x={X(cross) + 6} y={Bt - 8} anchor="start" size={11}>equal at about {Math.round(cross).toLocaleString("en-US")} tokens</Label>
         <motion.line x1={X(S)} x2={X(S)} y1={T0} y2={Bt} stroke={palette.ink} strokeWidth={1} animate={{ x1: X(S), x2: X(S) }} />
         <circle cx={X(S)} cy={Y(att(S))} r={5} fill={palette.ochre} />
         <circle cx={X(S)} cy={Y(proj)} r={5} fill={palette.clay} />

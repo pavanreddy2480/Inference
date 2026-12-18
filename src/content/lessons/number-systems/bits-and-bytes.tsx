@@ -143,11 +143,11 @@ function HowManyValues() {
             animate={{ fillOpacity: k < lit ? 0.75 : 0.12 }} transition={{ duration: 0.25, delay: k < lit ? Math.min(k, 128) * 0.003 : 0 }} fill={palette.clay} />
         ))}
         <Label x={320} y={178} size={12} tone="ink" bold>
-          {count <= 256 ? `${count} of these 256 dots are reachable with ${n} bit${n > 1 ? "s" : ""}` : `the whole grid ×${(count / 256).toLocaleString()} = ${count.toLocaleString()} values`}
+          {count <= 256 ? `${count} of these 256 dots are reachable with ${n} bit${n > 1 ? "s" : ""}` : `the whole grid ×${(count / 256).toLocaleString("en-US")} = ${count.toLocaleString("en-US")} values`}
         </Label>
       </Svg>
       <Slider label="Number of bits" value={n} min={1} max={16} onChange={setN} />
-      <Stats items={[["Bits", n], ["Different values", count.toLocaleString()], ["Unsigned range", `0 … ${(count - 1).toLocaleString()}`]]} />
+      <Stats items={[["Bits", n], ["Different values", count.toLocaleString("en-US")], ["Unsigned range", `0 … ${(count - 1).toLocaleString("en-US")}`]]} />
     </div>
   );
 }

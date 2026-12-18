@@ -405,10 +405,10 @@ function CostCalc() {
         ))}
         <Label x={L} y={112} anchor="start" size={11}>one layer, one prefill of n tokens, no mask savings</Label>
       </Svg>
-      <Slider label="Tokens n" value={lg} min={7} max={17} onChange={setLg} format={(v) => (2 ** v).toLocaleString()} />
+      <Slider label="Tokens n" value={lg} min={7} max={17} onChange={setLg} format={(v) => (2 ** v).toLocaleString("en-US")} />
       <Stats items={[
         ["Attention share", `${Math.round((core / (core + proj)) * 100)}%`],
-        ["Break-even n = 2d", (2 * d).toLocaleString()],
+        ["Break-even n = 2d", (2 * d).toLocaleString("en-US")],
         ["Score matrix (all heads, 2 B)", fmt(scoreBytes, "B")],
         ["Decode: core per new token", fmt(4 * n * d, "FLOP")],
       ]} />

@@ -163,7 +163,7 @@ function SinClocks() {
           const period = (2 * Math.PI) / w;
           return (
             <Dial key={i} cx={42 + i * 82} cy={50} r={32} angle={p * w} label={`pair ${i + 1}`}
-              sub={period < 100 ? `turn: ${period.toFixed(1)}` : `turn: ${Math.round(period).toLocaleString()}`} />
+              sub={period < 100 ? `turn: ${period.toFixed(1)}` : `turn: ${Math.round(period).toLocaleString("en-US")}`} />
           );
         })}
         <Label x={330} y={136} size={12} tone="ink" bold>{`the 16 numbers added for position ${p}  (sin, cos of each hand)`}</Label>
@@ -326,10 +326,10 @@ function ContextLimit() {
           );
         })}
         <Label x={330} y={180} size={12} tone={beyond ? "clay" : "sage"} bold>
-          {beyond ? `position ${p.toLocaleString()}: some hands point where training never went` : `position ${p.toLocaleString()}: every hand is inside familiar territory`}
+          {beyond ? `position ${p.toLocaleString("en-US")}: some hands point where training never went` : `position ${p.toLocaleString("en-US")}: every hand is inside familiar territory`}
         </Label>
       </Svg>
-      <Slider label="Position" value={p} min={0} max={131072} step={512} onChange={setP} format={(v) => v.toLocaleString()} />
+      <Slider label="Position" value={p} min={0} max={131072} step={512} onChange={setP} format={(v) => v.toLocaleString("en-US")} />
     </div>
   );
 }

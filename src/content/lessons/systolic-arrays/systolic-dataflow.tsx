@@ -95,7 +95,7 @@ function Utilization() {
         <Slider label="Reduction length K" value={k} min={16} max={4096} step={16} onChange={setK} />
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-        {[["Latency", `${cycles} cycles`], ["MACs done", `${(n * n * k).toLocaleString()}`], ["PE utilisation", `${(util * 100).toFixed(0)}%`]].map(([a, b]) => (
+        {[["Latency", `${cycles} cycles`], ["MACs done", `${(n * n * k).toLocaleString("en-US")}`], ["PE utilisation", `${(util * 100).toFixed(0)}%`]].map(([a, b]) => (
           <div key={a} className="rounded-xl bg-sunken p-3"><div className="text-xs text-muted">{a}</div><div className="font-mono text-sm text-ink">{b}</div></div>
         ))}
       </div>

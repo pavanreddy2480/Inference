@@ -321,7 +321,7 @@ function LayerBudget() {
       </Svg>
       <div className="mt-2 space-y-2">
         <Slider label="Model width d" value={dl} min={9} max={14} onChange={setDl} format={() => String(d)} />
-        <Slider label="Context length n" value={nl} min={7} max={17} onChange={setNl} format={() => n.toLocaleString()} />
+        <Slider label="Context length n" value={nl} min={7} max={17} onChange={setNl} format={() => n.toLocaleString("en-US")} />
       </div>
       <Stats items={[["Weights in layer", fmt(12 * d * d)], ["2 × weights", fmt(24 * d * d)], ["Attention share", `${Math.round((attn / total) * 100)}%`]]} />
     </div>

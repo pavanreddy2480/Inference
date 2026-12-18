@@ -94,7 +94,8 @@ function DequantWhere() {
           const sw = 2 + (x.gb / w16) * 10;
           return (
             <motion.g key={`${p}-${i}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.35 }}>
-              <line x1={x.dir === "r" ? 172 : 468} x2={x.dir === "r" ? 462 : 178} y1={y} y2={y} stroke={palette[x.tone]} strokeWidth={sw} strokeOpacity={0.55} markerEnd="url(#arrow)" />
+              <line x1={x.dir === "r" ? 172 : 468} x2={x.dir === "r" ? 452 : 188} y1={y} y2={y} stroke={palette[x.tone]} strokeWidth={sw} strokeOpacity={0.55} />
+              <polygon points={x.dir === "r" ? `450,${(y - sw / 2 - 4).toFixed(1)} 466,${y} 450,${(y + sw / 2 + 4).toFixed(1)}` : `190,${(y - sw / 2 - 4).toFixed(1)} 174,${y} 190,${(y + sw / 2 + 4).toFixed(1)}`} fill={palette[x.tone]} fillOpacity={0.75} />
               <Label x={320} y={y - sw / 2 - 5} size={11} tone="ink">{x.label}</Label>
             </motion.g>
           );
@@ -271,7 +272,7 @@ function SchemePicker() {
         {op(20, "weights stored as", s.w, "ochre")}
         {op(20 + 170, "activations as", s.a, "blue")}
         <line x1={346} x2={420} y1={73} y2={73} stroke={palette.muted} strokeWidth={1.8} markerEnd="url(#arrow)" />
-        {conv && <Label x={383} y={62} size={11} tone="clay">unpack {s.w}→{s.core.split("/")[0]}</Label>}
+        {conv && <><Label x={383} y={62} size={11} tone="clay">unpack</Label><Label x={383} y={92} size={11} tone="clay">{s.w}→{s.core.split("/")[0]}</Label></>}
         <rect x={426} y={30} width={194} height={86} rx={12} fill={palette.clay} fillOpacity={0.14} stroke={palette.clay} strokeWidth={1.5} />
         <text x={523} y={58} textAnchor="middle" fontSize={12} fill={palette.muted}>tensor core multiplies in</text>
         <text x={523} y={84} textAnchor="middle" fontSize={16} fontWeight={700} fill={palette.ink}>{s.core}</text>

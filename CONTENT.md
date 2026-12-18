@@ -28,7 +28,7 @@ The owner's goals, in his words and in order of importance:
 | A | Foundations | ✅ Rewritten to this standard |
 | B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
 | C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
-| D | Model optimization | ⏳ Old style |
+| D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
 | E | Serving systems | ⏳ Old style (its *Inference beyond chat* lesson starts with the rewritten agentic-workloads chapter) |
 | F | Accelerators and co-design | ⏳ Old style |
 | G | Systems at scale | ⏳ Old style |

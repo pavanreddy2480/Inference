@@ -12,7 +12,6 @@ import { MobileTabs } from "./MobileTabs";
 import { isReaderPath } from "./navigation";
 import { ShortcutsOverlay } from "./ShortcutsOverlay";
 import { Sidebar } from "./Sidebar";
-import { SmoothScroll } from "./SmoothScroll";
 import { TopBar } from "./TopBar";
 import { TopBarSlotProvider } from "./TopBarSlot";
 
@@ -24,7 +23,6 @@ export function AppShell({ children }: PropsWithChildren) {
           <KeybindingProvider>
             <TopBarSlotProvider>
               <Layout>{children}</Layout>
-              <SmoothScroll />
             </TopBarSlotProvider>
           </KeybindingProvider>
         </FocusModeProvider>

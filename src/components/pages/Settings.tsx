@@ -422,13 +422,6 @@ function AccessibilitySection() {
           ]}
         />
       </SettingItem>
-      <SettingItem
-        label="Smooth scrolling"
-        description="Eases mouse-wheel scrolling. Always off when motion is reduced."
-        keywords="scroll smooth wheel lenis inertia"
-      >
-        <Switch label="Smooth scrolling" checked={x.smoothScroll} onChange={(smoothScroll) => update("accessibility", { smoothScroll })} />
-      </SettingItem>
       <SettingItem label="Underline links" keywords="links underline">
         <Switch label="Underline links" checked={x.underlineLinks} onChange={(underlineLinks) => update("accessibility", { underlineLinks })} />
       </SettingItem>

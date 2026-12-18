@@ -431,25 +431,3 @@ html[data-sidebar="rail"] .app-sidebar[data-pending] {
 }
 
 }
-
-/* Lenis smooth scrolling (src/components/shell/SmoothScroll.tsx), from lenis/dist/lenis.css. */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-.lenis.lenis-stopped {
-  overflow: clip;
-}
-
-.lenis [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.lenis.lenis-smooth iframe {
-  pointer-events: none;
-}

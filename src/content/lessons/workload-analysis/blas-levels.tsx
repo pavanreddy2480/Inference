@@ -96,7 +96,7 @@ function LevelScaling() {
   const l3 = (2 * n * n * n) / (S * 3 * n * n);
   return (
     <div>
-      <Slider label="Size n" value={lg} min={2} max={14} onChange={setLg} format={() => n.toLocaleString()} />
+      <Slider label="Size n" value={lg} min={2} max={14} onChange={setLg} format={() => n.toLocaleString("en-US")} />
       <div className="mt-4">
         <Bars log max={RIDGE * 20} format={(v) => `${v < 10 ? v.toFixed(2) : v.toFixed(0)} FLOP/B`} items={[
           { label: "Level 1: dot product of two n-vectors", value: l1, tone: "clay" },
@@ -198,7 +198,7 @@ function Tiling() {
         </Label>
       </Svg>
       <div className="mt-2">{btn}</div>
-      <Stats items={[["Output tiles", tiles], ["Numbers fetched from memory", loads.toLocaleString()], ["vs. no tiling", `${(naiveLoads / loads).toFixed(0)}× fewer`]]} />
+      <Stats items={[["Output tiles", tiles], ["Numbers fetched from memory", loads.toLocaleString("en-US")], ["vs. no tiling", `${(naiveLoads / loads).toFixed(0)}× fewer`]]} />
     </div>
   );
 }

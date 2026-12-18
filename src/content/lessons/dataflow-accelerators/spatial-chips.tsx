@@ -84,7 +84,7 @@ function Capacity() {
             {chips.map((c) => (
               <tr key={c.name}>
                 <td className="px-3 py-2 text-ink">{c.name}</td><td className="px-3 py-2 text-soft">{c.where}</td>
-                <td className="px-3 py-2 font-mono text-soft">{Math.ceil(w / c.cap).toLocaleString()}</td>
+                <td className="px-3 py-2 font-mono text-soft">{Math.ceil(w / c.cap).toLocaleString("en-US")}</td>
                 <td className="px-3 py-2 font-mono text-soft">{fmt(c.bw / c.cap)}</td>
               </tr>
             ))}

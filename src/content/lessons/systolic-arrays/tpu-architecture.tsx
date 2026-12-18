@@ -49,7 +49,7 @@ function PeakCalc() {
         <Slider label="Matrix dimension" value={m} min={8} max={1024} onChange={setM} />
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-        {[["MACs", (n * n).toLocaleString()], ["Peak", `${(peak / 1e12).toFixed(1)} TOPS`], ["Tile efficiency", `${(eff * 100).toFixed(0)}%`]].map(([a, b]) => (
+        {[["MACs", (n * n).toLocaleString("en-US")], ["Peak", `${(peak / 1e12).toFixed(1)} TOPS`], ["Tile efficiency", `${(eff * 100).toFixed(0)}%`]].map(([a, b]) => (
           <div key={a} className="rounded-xl bg-sunken p-3"><div className="text-xs text-muted">{a}</div><div className="font-mono text-sm text-ink">{b}</div></div>
         ))}
       </div>

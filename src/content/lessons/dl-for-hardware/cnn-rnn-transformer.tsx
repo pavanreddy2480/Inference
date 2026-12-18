@@ -242,14 +242,14 @@ function AttentionGrowth() {
   const pairs = (n * (n + 1)) / 2;
   return (
     <div>
-      <Slider label="Context length (tokens)" value={Math.log2(n)} min={7} max={17} onChange={(v) => setN(2 ** v)} format={() => n.toLocaleString()} />
+      <Slider label="Context length (tokens)" value={Math.log2(n)} min={7} max={17} onChange={(v) => setN(2 ** v)} format={() => n.toLocaleString("en-US")} />
       <div className="mt-4">
         <Bars log format={(v) => fmt(v)} items={[
           { label: "Tokens (work in the matmul layers grows like this)", value: n, tone: "blue" },
           { label: "Token pairs that interact in attention (grows like N²/2)", value: pairs, tone: "ochre" },
         ]} />
       </div>
-      <Stats items={[["Tokens", n.toLocaleString()], ["Pairs", fmt(pairs)], ["Double the tokens →", "4× the pairs"]]} />
+      <Stats items={[["Tokens", n.toLocaleString("en-US")], ["Pairs", fmt(pairs)], ["Double the tokens →", "4× the pairs"]]} />
     </div>
   );
 }

@@ -152,7 +152,7 @@ function FetchStepper() {
               animate={{ cx: gqa ? 490 : hx[s === 0 ? 0 : k], cy: gqa ? 98 : 124, opacity: [0, 1, 1, 0] }}
               transition={{ duration: 1.1, delay: k * 0.25 }} />
           ))}
-          <Label x={20} y={238} anchor="start" size={12} tone="ink">Bytes fetched per cached token: <tspan fontWeight={700}>{s === 0 ? "512 (so far)" : bytes.toLocaleString()}</tspan></Label>
+          <Label x={20} y={238} anchor="start" size={12} tone="ink">Bytes fetched per cached token: <tspan fontWeight={700}>{s === 0 ? "512 (so far)" : bytes.toLocaleString("en-US")}</tspan></Label>
           <Label x={650} y={238} anchor="end" size={12} tone={gqa ? "sage" : "clay"} bold>{s === 3 ? "≈ 4 FLOP per byte" : gqa ? "1 fetch, 4 uses" : "≈ 1 FLOP per byte"}</Label>
         </Svg>
       );

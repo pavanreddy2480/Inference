@@ -42,7 +42,7 @@ function TensorRanks() {
         <Label x={460} y={70} size={20} tone="ink" bold>{t.name}</Label>
         <text x={460} y={100} textAnchor="middle" fontSize={15} fontFamily="var(--font-code)" fill={palette.clay}>{`shape ${t.shape}`}</text>
         <Label x={460} y={130} size={12}>{t.ex}</Label>
-        <Label x={460} y={160} size={12} tone="ink">{`${t.n.toLocaleString()} numbers`}</Label>
+        <Label x={460} y={160} size={12} tone="ink">{`${t.n.toLocaleString("en-US")} numbers`}</Label>
         <Label x={460} y={180} size={12}>{`= ${fmt(t.n * 2, "B")} in FP16`}</Label>
         <Label x={160} y={212} size={11}>{r === 1 ? "drawing shows 16 of 4,096" : r >= 2 ? "drawing is shrunk; the shape is real" : ""}</Label>
       </Svg>

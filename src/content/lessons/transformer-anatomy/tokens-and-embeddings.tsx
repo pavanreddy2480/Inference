@@ -327,8 +327,8 @@ function TableSize() {
           return (
             <g>
               <motion.rect x={20} y={14} animate={{ width: Math.max(4, w), height: Math.max(4, h) }} rx={4} fill={palette.plum} fillOpacity={0.25} stroke={palette.plum} strokeWidth={1.5} />
-              <Label x={30 + Math.max(4, w)} y={24} anchor="start" size={11}>{`← d = ${d.toLocaleString()} numbers per row →`}</Label>
-              <Label x={30 + Math.max(4, w)} y={42} anchor="start" size={11}>{`V = ${V.toLocaleString()} rows (one per token)`}</Label>
+              <Label x={30 + Math.max(4, w)} y={24} anchor="start" size={11}>{`← d = ${d.toLocaleString("en-US")} numbers per row →`}</Label>
+              <Label x={30 + Math.max(4, w)} y={42} anchor="start" size={11}>{`V = ${V.toLocaleString("en-US")} rows (one per token)`}</Label>
               <Label x={630} y={142} anchor="end" size={11}>{"drawn to scale (max 262K × 8,192)"}</Label>
             </g>
           );
@@ -466,7 +466,7 @@ export default function Chapter() {
         decode steps for the same answer.
       </p>
       <Figure caption="Vocabulary sizes of some well-known models (Gemma 3's report gives about 262K entries).">
-        <Bars format={(v) => v.toLocaleString()} items={[
+        <Bars format={(v) => v.toLocaleString("en-US")} items={[
           { label: "Llama 2 (2023)", value: 32000, tone: "blue" },
           { label: "GPT-2 (2019)", value: 50257, tone: "blue" },
           { label: "Llama 3 (2024)", value: 128256, tone: "clay" },

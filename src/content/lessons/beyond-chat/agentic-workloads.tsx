@@ -121,12 +121,12 @@ function ContextStack() {
               <motion.g key={i} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
                 <rect x={60} y={y} width={180} height={h - 1} rx={3} fill={palette[b.tone]} fillOpacity={0.45} stroke={palette[b.tone]} />
                 <line x1={242} x2={268} y1={y + h / 2} y2={y + h / 2} stroke={palette.line} />
-                <Label x={272} y={y + h / 2 + 4} anchor="start" size={11} tone="ink">{`${b.label} (${b.tok.toLocaleString()})`}</Label>
+                <Label x={272} y={y + h / 2 + 4} anchor="start" size={11} tone="ink">{`${b.label} (${b.tok.toLocaleString("en-US")})`}</Label>
               </motion.g>
             );
           })}
-          <Label x={150} y={266} size={12} tone="ink" bold>{`context: ${total.toLocaleString()} tokens`}</Label>
-          <Label x={590} y={250} anchor="end" size={11} tone="ochre" bold>{`written by the model: ${written.toLocaleString()}`}</Label>
+          <Label x={150} y={266} size={12} tone="ink" bold>{`context: ${total.toLocaleString("en-US")} tokens`}</Label>
+          <Label x={590} y={250} anchor="end" size={11} tone="ochre" bold>{`written by the model: ${written.toLocaleString("en-US")}`}</Label>
         </Svg>
       );
     }} />

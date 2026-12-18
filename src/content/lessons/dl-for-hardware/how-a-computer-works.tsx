@@ -326,7 +326,7 @@ function FlopsCalc() {
       <p className="mt-3 text-center font-mono text-xs text-muted">
         {cfg.cores} cores × {cfg.ghz.toFixed(2)} GHz × {cfg.lanes} lanes × {cfg.fma} FMA × 2 FLOPs per FMA
       </p>
-      <Stats items={[["Peak", fmt(flops, "FLOP/s")], ["FLOPs per tick (whole chip)", (cfg.cores * cfg.lanes * cfg.fma * 2).toLocaleString()]]} />
+      <Stats items={[["Peak", fmt(flops, "FLOP/s")], ["FLOPs per tick (whole chip)", (cfg.cores * cfg.lanes * cfg.fma * 2).toLocaleString("en-US")]]} />
     </div>
   );
 }

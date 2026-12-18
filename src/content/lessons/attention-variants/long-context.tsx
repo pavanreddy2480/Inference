@@ -255,7 +255,7 @@ function RopeDials() {
       </Svg>
       <div className="mt-2 space-y-2">
         <Slider label="Target length" value={s} min={1} max={8} onChange={setS} format={(v) => `${(LTRAIN * v) / 1024}K (×${v})`} />
-        <Slider label="Position" value={frac} min={0} max={1} step={0.01} onChange={setFrac} format={() => pos.toLocaleString()} />
+        <Slider label="Position" value={frac} min={0} max={1} step={0.01} onChange={setFrac} format={() => pos.toLocaleString("en-US")} />
       </div>
       <p className="mt-2 text-center text-xs text-muted">Model trained on 4,096 tokens; head size 128, base 10,000. Green arc = angles the dial reached during training.</p>
     </div>

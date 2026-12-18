@@ -290,7 +290,7 @@ function ParamCounter() {
         <Slider label="Neurons per hidden layer" value={hid} min={4} max={8192} step={4} onChange={setHid} />
         <Slider label="Outputs" value={out} min={1} max={1000} onChange={setOut} />
       </div>
-      <Stats items={[["Parameters (weights + biases)", params.toLocaleString()], ["Memory at 2 bytes each", fmt(params * 2, "B")], ["Multiply-adds per input", params.toLocaleString()]]} />
+      <Stats items={[["Parameters (weights + biases)", params.toLocaleString("en-US")], ["Memory at 2 bytes each", fmt(params * 2, "B")], ["Multiply-adds per input", params.toLocaleString("en-US")]]} />
     </div>
   );
 }

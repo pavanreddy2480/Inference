@@ -214,7 +214,7 @@ function Amdahl() {
       </Svg>
       <div className="mt-3 space-y-2">
         <Slider label="Parallel fraction" value={p} min={0.5} max={0.999} step={0.001} onChange={setP} format={(v) => `${(v * 100).toFixed(1)}%`} />
-        <Slider label="Workers" value={Math.log2(nw)} min={0} max={14} onChange={(v) => setNw(2 ** v)} format={() => nw.toLocaleString()} />
+        <Slider label="Workers" value={Math.log2(nw)} min={0} max={14} onChange={(v) => setNw(2 ** v)} format={() => nw.toLocaleString("en-US")} />
       </div>
       <Stats items={[["Speedup", `${S(nw).toFixed(1)}×`], ["Efficiency", `${((S(nw) / nw) * 100).toFixed(1)}%`], ["Ceiling (∞ workers)", `${(1 / (1 - p)).toFixed(0)}×`]]} />
     </div>
@@ -298,10 +298,10 @@ function FeedingProblem() {
         <Label x={L + 6} y={120} anchor="start" size={11}>{fmt(supply, "B/s")} (H100 HBM3)</Label>
       </Svg>
       <div className="mt-2 space-y-2">
-        <Slider label="Arithmetic lanes" value={Math.log2(lanes)} min={0} max={15} onChange={(v) => setLanes(2 ** v)} format={() => lanes.toLocaleString()} />
+        <Slider label="Arithmetic lanes" value={Math.log2(lanes)} min={0} max={15} onChange={(v) => setLanes(2 ** v)} format={() => lanes.toLocaleString("en-US")} />
         <Slider label="Uses per fetched value" value={Math.log2(reuse)} min={0} max={10} onChange={(v) => setReuse(2 ** v)} format={() => `${reuse}×`} />
       </div>
-      <Stats items={[["Lanes kept busy", `${(busy * 100).toFixed(busy < 0.1 ? 1 : 0)}%`], ["Lanes actually working", Math.round(lanes * busy).toLocaleString()]]} />
+      <Stats items={[["Lanes kept busy", `${(busy * 100).toFixed(busy < 0.1 ? 1 : 0)}%`], ["Lanes actually working", Math.round(lanes * busy).toLocaleString("en-US")]]} />
       <p className="mt-2 text-center text-xs text-muted">Each lane does one 16-bit multiply-add per tick at 1.8 GHz. Try 16,384 lanes (about an H100&apos;s FP32 units) with 1 use, then raise the reuse.</p>
     </div>
   );

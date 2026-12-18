@@ -21,7 +21,7 @@ const PER_LAYER = {
  * ------------------------------------------------------------------------- */
 function Ladder() {
   return (
-    <Bars log format={(v) => `${v.toLocaleString()} numbers`} items={[
+    <Bars log format={(v) => `${v.toLocaleString("en-US")} numbers`} items={[
       { label: "MHA: 128 heads, each its own K and V (2 × 128 × 128)", value: PER_LAYER.mha, tone: "clay", note: "every head distinct, huge cache" },
       { label: "GQA with 8 KV heads (2 × 8 × 128)", value: PER_LAYER.gqa8, tone: "ochre", note: "16 query heads share each K,V" },
       { label: "MLA: one 512-number latent + one 64-number position key", value: PER_LAYER.mla, tone: "sage", note: "every head still gets its own K and V, rebuilt from the latent" },

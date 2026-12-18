@@ -103,7 +103,7 @@ export function CommandPalette({ open, initialQuery, onOpenChange }: {
             className="h-12 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted" />
           <Kbd>Esc</Kbd>
         </div>
-        <ul ref={list} className="max-h-[24rem] overflow-y-auto p-1.5" data-lenis-prevent>
+        <ul ref={list} className="max-h-[24rem] overflow-y-auto p-1.5">
           {results.length === 0 ? (
             <li className="px-3 py-6 text-center text-[13px] text-muted">
               {mode === "page" && q.length <= 1 ? "Type a word to find it in this chapter." : `Nothing matches “${mode === "all" ? q : q.slice(1)}”.`}

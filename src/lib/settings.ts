@@ -43,7 +43,6 @@ export type AppSettings = {
   };
   accessibility: {
     reduceMotion: (typeof REDUCE_MOTION_OPTIONS)[number];
-    smoothScroll: boolean;
     underlineLinks: boolean;
     strongFocus: boolean;
     largeTargets: boolean;
@@ -57,7 +56,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   typography: { readFont: "newsreader", readerScale: 1, lineHeight: 1.72, measure: 72 },
   keybindings: { preset: "default" },
   reading: { spotlight: false, autoAdvance: false, celebrate: true },
-  accessibility: { reduceMotion: "system", smoothScroll: true, underlineLinks: false, strongFocus: false, largeTargets: false },
+  accessibility: { reduceMotion: "system", underlineLinks: false, strongFocus: false, largeTargets: false },
 };
 
 export const SETTINGS_KEY = "inference:settings";
@@ -116,7 +115,6 @@ export function normalizeSettings(input: unknown): AppSettings {
     },
     accessibility: {
       reduceMotion: pick(REDUCE_MOTION_OPTIONS, x.reduceMotion, d.accessibility.reduceMotion),
-      smoothScroll: bool(x.smoothScroll, d.accessibility.smoothScroll),
       underlineLinks: bool(x.underlineLinks, d.accessibility.underlineLinks),
       strongFocus: bool(x.strongFocus, d.accessibility.strongFocus),
       largeTargets: bool(x.largeTargets, d.accessibility.largeTargets),

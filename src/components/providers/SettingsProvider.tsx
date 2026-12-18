@@ -1,37 +1,64 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from "@/lib/settings";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  applySettingsToDocument, DEFAULT_SETTINGS, normalizeSettings, readSettings, resolveTheme, writeSettings,
+  type AppSettings, type SettingsGroup,
+} from "@/lib/settings";
 
-type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void; resolvedTheme: "light" | "dark" };
+type Ctx = {
+  settings: AppSettings;
+  /** True once this browser's saved settings are applied (first client frame). */
+  hydrated: boolean;
+  resolvedTheme: "light" | "dark";
+  update: <G extends SettingsGroup>(group: G, patch: Partial<AppSettings[G]>) => void;
+  resetGroup: (group: SettingsGroup) => void;
+  resetAll: () => void;
+};
 const SettingsCtx = createContext<Ctx | null>(null);
 
-function apply(s: Settings): "light" | "dark" {
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const theme = s.theme === "system" ? (dark ? "dark" : "light") : s.theme;
-  const d = document.documentElement;
-  d.dataset.theme = theme; d.dataset.palette = s.palette; d.dataset.accent = s.accent; d.dataset.sidebar = s.sidebar;
-  d.style.setProperty("--reader-scale", String(s.readerScale));
-  return theme;
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [hydrated, setHydrated] = useState(false);
+  const [prefersDark, setPrefersDark] = useState(false);
+  const latest = useRef(settings);
+
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const s = readSettings();
+    latest.current = s;
+    setSettings(s); setPrefersDark(media.matches); setHydrated(true);
+    applySettingsToDocument(s);
+    const onMedia = () => { setPrefersDark(media.matches); applySettingsToDocument(latest.current); };
+    media.addEventListener("change", onMedia);
+    // Another tab changed settings: follow it.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "inference:settings") return;
+      const next = readSettings(); latest.current = next; setSettings(next); applySettingsToDocument(next);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => { media.removeEventListener("change", onMedia); window.removeEventListener("storage", onStorage); };
+  }, []);
+
+  const commit = useCallback((next: AppSettings) => {
+    latest.current = next;
+    setSettings(next);
+    applySettingsToDocument(next);
+    writeSettings(next);
+  }, []);
+
+  const update = useCallback(<G extends SettingsGroup>(group: G, patch: Partial<AppSettings[G]>) => {
+    commit(normalizeSettings({ ...latest.current, [group]: { ...latest.current[group], ...patch } }));
+  }, [commit]);
+  const resetGroup = useCallback((group: SettingsGroup) => commit({ ...latest.current, [group]: DEFAULT_SETTINGS[group] }), [commit]);
+  const resetAll = useCallback(() => commit(DEFAULT_SETTINGS), [commit]);
+
+  const value = useMemo<Ctx>(() => ({
+    settings, hydrated, update, resetGroup, resetAll,
+    resolvedTheme: resolveTheme(settings.appearance.theme, prefersDark),
+  }), [settings, hydrated, update, resetGroup, resetAll, prefersDark]);
+  return <SettingsCtx.Provider value={value}>{children}</SettingsCtx.Provider>;
 }
 
-export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [resolvedTheme, setResolved] = useState<"light" | "dark">("light");
-  useEffect(() => {
-    let s = DEFAULT_SETTINGS;
-    try { s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; } catch {}
-    setSettings(s); setResolved(apply(s));
-  }, []);
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((cur) => {
-      const next = { ...cur, ...patch };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-      setResolved(apply(next));
-      return next;
-    });
-  }, []);
-  return <SettingsCtx.Provider value={{ settings, update, resolvedTheme }}>{children}</SettingsCtx.Provider>;
-}
 export function useSettings() {
   const c = useContext(SettingsCtx);
   if (!c) throw new Error("useSettings outside provider");

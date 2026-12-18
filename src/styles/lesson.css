@@ -2,6 +2,10 @@
   --font-geist: "Geist Variable";
   --font-newsreader: "Newsreader Variable";
   --font-jetbrains: "JetBrains Mono Variable";
+  --font-source-serif: "Source Serif 4 Variable";
+  --font-literata: "Literata Variable";
+  --font-atkinson: "Atkinson Hyperlegible Next Variable";
+  --reader-body-base: 1.1875rem;
   /* aliases used by the diagram kit */
   --blue: var(--ink-blue);
   --line-strong-alias: var(--line-strong);
@@ -15,10 +19,23 @@
 :root { --shadow-md: 0 1px 0 rgba(60,44,20,.04), 0 6px 18px -6px rgba(60,44,20,.16); }
 
 /* Reading typography for chapters */
-.prose-lesson { font-family: var(--font-read); font-size: calc(1.1875rem * var(--reader-scale, 1)); line-height: 1.72; color: var(--ink-soft); }
+.prose-lesson { font-family: var(--font-read); font-size: calc(var(--reader-body-base) * var(--reader-scale, 1)); line-height: var(--reader-line-height, 1.72); color: var(--ink-soft); overflow-wrap: break-word; font-feature-settings: "kern" 1, "liga" 1; }
+[data-read-font="jetbrains"] { --reader-body-base: 1rem; }
+[data-read-font="atkinson"], [data-read-font="geist"] { --reader-body-base: 1.0625rem; }
+
+/* Reader column (Pondr): `ch` resolves against the reading font, so the column follows
+   the chosen line length and widens with the text size. Diagrams fill the same width. */
+.reader-column { max-width: var(--reader-measure, 72ch); font-family: var(--font-read); font-size: calc(var(--reader-body-base) * var(--reader-scale, 1)); }
+.reader-column > * { font-family: var(--font-ui); font-size: 1rem; }
+
+/* Saved highlights, painted with the CSS Custom Highlight API (no DOM changes). */
+::highlight(reader-highlight) { background-color: var(--highlight); color: inherit; }
+
+/* Outline rail: show the current section's sub-headings only. */
+.reader-outline__list { scrollbar-width: thin; }
 .prose-lesson p { margin: 0 0 1.1em; }
-.prose-lesson h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 500; letter-spacing: -0.012em; line-height: 1.2; color: var(--ink); margin: 2.4em 0 .6em; scroll-margin-top: calc(var(--topbar-h) + 1.5rem); }
-.prose-lesson h3 { font-family: var(--font-ui); font-size: 1.05rem; font-weight: 650; color: var(--ink); margin: 1.8em 0 .4em; }
+.prose-lesson h2 { font-family: var(--font-display); font-size: 1.5em; font-weight: 500; letter-spacing: -0.012em; line-height: 1.2; color: var(--ink); margin: 2.4em 0 .6em; scroll-margin-top: calc(var(--topbar-h) + 1.5rem); }
+.prose-lesson h3 { font-family: var(--font-ui); font-size: 0.9em; scroll-margin-top: calc(var(--topbar-h) + 1.5rem); font-weight: 650; color: var(--ink); margin: 1.8em 0 .4em; }
 .prose-lesson strong { color: var(--ink); font-weight: 600; }
 .prose-lesson em { color: var(--ink); }
 .prose-lesson ul, .prose-lesson ol { margin: 0 0 1.1em; padding-left: 1.4em; }

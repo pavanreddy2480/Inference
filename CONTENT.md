@@ -124,26 +124,23 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 5. **No decorative diagrams.** No stock-photo-style illustration.
 6. **Consistency across the course.** The same thing should look the same everywhere (see colour semantics).
 
-### Scenes: the new diagram style (pilot)
-Pavan supplied a gallery of eight example drawings (2026-12-23). The first two chapters of Foundations use that style, and
-the rest of the site waits for Pavan's go-ahead. A scene is a full-colour panel from `src/components/kit/scene.tsx`:
-one flat ground colour, a paler stage, labels on the parts instead of a legend, big controls, and one live sentence that says what just happened.
-Pick the technique that fits the idea:
+### Plates: the new diagram style (pilot)
+The first two chapters of Foundations use this style, and the rest of the site waits for Pavan's go-ahead (2026-12-23).
+It replaced a first version that copied eight example drawings, each in its own loud colour. Three ideas matter more than the look:
 
-| Technique | Ground | Use it for | Example |
-|---|---|---|---|
-| Turn it in your hands | `sky` | a physical or stacked thing | `MemoryStack` |
-| Live wires | `night` | signals, on/off, what drives what | `Neuron`, `TwoJobs` |
-| Camera tour (`Tour`) | `pink` | a journey through several stages | `ForwardPass`, `TrainingStep` |
-| Ladder of abstraction | `paper` | one case, then all cases, then a map | `WhyBend`, `Descent` |
-| Waterfall | `plum` | work over time, waiting, parallelism | `LayerAsMatrix` |
-| Zoom | `teal` | the same thing at different scales | `EverythingIsNumbers` |
-| Guess first | `yellow` | a surprising size or ratio | `GuessScale`, `ComputeBalance` |
-| Sentence you can drag (`Sentence`, `DragNumber`) | `coral` | a formula with 2 to 4 inputs | `ParamCounter`, `Lifetime` |
+1. **One running example per lesson, and make it real.** These chapters share a tiny digit-reading network (`src/lib/digit-net`,
+   910 parameters) that runs and trains in the browser. The reader's own drawing (`useDigit`) follows them through every figure and into the next chapter.
+2. **Touch the thing itself.** Drag the arrow, the ball or the flag; click the answer to ask "why not?". Use a slider only when there is nothing to grab.
+3. **Fewer, stronger figures.** Each one makes a single claim, and the claim is its title. If the text already says it, cut the figure.
 
-`Scene` replaces `Figure` (it draws its own title and hint, so no caption). Scenes keep the same colours in light and dark mode,
-so hex colours are fine inside them. Stage width is `SW` = 540 and stage text is 18 or larger. In isometric scenes orange is
-inputs, purple is weights, green is results, yellow is gradients and red is error (`hue`).
+A `Plate` (`src/components/kit/plate.tsx`) has a claim as its title, one large drawing, few buttons, and one live sentence about what just happened.
+It replaces `Figure`, so it needs no caption. One visual language, built from theme variables only:
+- **Ink darkness = size of a value** (`ink`), like ink on paper.
+- **Clay = positive, blue = negative** (`sign`, `POS`, `NEG`), for weights and votes.
+- **Ochre = look here** (`LOOK`): the marked row, the ball, the correction. One thing at a time.
+
+`Draw` lays an SVG out in real pixels at the current width, so labels stay 12 px or larger on a phone. `Cells` draws a grid of values,
+`NetView` draws the whole digit network, and `useEase` animates numbers and respects reduced motion.
 
 ### Which figure for which job
 | Teaching job | Use |

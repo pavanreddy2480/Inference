@@ -124,6 +124,27 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 5. **No decorative diagrams.** No stock-photo-style illustration.
 6. **Consistency across the course.** The same thing should look the same everywhere (see colour semantics).
 
+### Scenes: the new diagram style (pilot)
+Pavan supplied a gallery of eight example drawings (2026-12-23). The first two chapters of Foundations use that style, and
+the rest of the site waits for Pavan's go-ahead. A scene is a full-colour panel from `src/components/kit/scene.tsx`:
+one flat ground colour, a paler stage, labels on the parts instead of a legend, big controls, and one live sentence that says what just happened.
+Pick the technique that fits the idea:
+
+| Technique | Ground | Use it for | Example |
+|---|---|---|---|
+| Turn it in your hands | `sky` | a physical or stacked thing | `MemoryStack` |
+| Live wires | `night` | signals, on/off, what drives what | `Neuron`, `TwoJobs` |
+| Camera tour (`Tour`) | `pink` | a journey through several stages | `ForwardPass`, `TrainingStep` |
+| Ladder of abstraction | `paper` | one case, then all cases, then a map | `WhyBend`, `Descent` |
+| Waterfall | `plum` | work over time, waiting, parallelism | `LayerAsMatrix` |
+| Zoom | `teal` | the same thing at different scales | `EverythingIsNumbers` |
+| Guess first | `yellow` | a surprising size or ratio | `GuessScale`, `ComputeBalance` |
+| Sentence you can drag (`Sentence`, `DragNumber`) | `coral` | a formula with 2 to 4 inputs | `ParamCounter`, `Lifetime` |
+
+`Scene` replaces `Figure` (it draws its own title and hint, so no caption). Scenes keep the same colours in light and dark mode,
+so hex colours are fine inside them. Stage width is `SW` = 540 and stage text is 18 or larger. In isometric scenes orange is
+inputs, purple is weights, green is results, yellow is gradients and red is error (`hue`).
+
 ### Which figure for which job
 | Teaching job | Use |
 |---|---|

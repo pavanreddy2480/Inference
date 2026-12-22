@@ -1,285 +1,292 @@
 "use client";
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Callout, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, fmt,
+  Scene, Stage, T, SButton, SRow, SPick, SSlider, Sentence, DragNumber, PlainBars, Tour, Block, Track, useTween, face, hue, iso, rgb, SW, type RGB,
 } from "@/components/kit";
 
-const r1 = (v: number) => Math.round(v * 10) / 10;
-const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-/** 3.8e25 -> "3.8 × 10²⁵" */
-const sci = (v: number) => {
-  const e = Math.floor(Math.log10(v)), m = v / 10 ** e;
-  return `${m.toFixed(1)} × 10${String(e).split("").map((d) => SUP[+d]).join("")}`;
-};
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /* ----------------------------------------------------------------------------
- * 1. Two jobs: learning a recipe vs cooking from it.
+ * 1. Two jobs on one network: the training wires light up, or stay dark.
  * ------------------------------------------------------------------------- */
+const HOT = "#ff5da2", COLD = "#4b7bf0", OFF = "#3d3d4a";
+
 function TwoJobs() {
-  const [job, setJob] = useState<"train" | "infer">("train");
-  const train = job === "train";
+  const [train, setTrain] = useState(true);
+  const [w, setW] = useState(0.5);
+  const [runs, setRuns] = useState(0);
+  const [ph, setPh] = useState(0); // 0 idle, 1 forward, 2 compare, 3 nudge back, 4 finished
+  const last = useRef({ guess: 1.5, from: 0.5, to: 0.5 });
+  useEffect(() => {
+    if (ph === 0 || ph === 4) return;
+    const id = setTimeout(() => {
+      if (ph === 3) setW(last.current.to);
+      setPh(!train ? 4 : ph + 1);
+    }, 750);
+    return () => clearTimeout(id);
+  }, [ph, train]);
+  const send = () => { last.current = { guess: 3 * w, from: w, to: w + 0.18 * (6 - 3 * w) }; setRuns(runs + 1); setPh(1); };
+  const sw = (t: boolean) => { setTrain(t); setPh(0); };
+  const guess = last.current.guess, ran = ph > 0;
+  const fwd = ran ? HOT : OFF, cmp = train && ph >= 2 ? HOT : OFF, back = train && ph >= 3 ? COLD : OFF;
+  const dark = train ? 1 : 0.35, busy = ran && ph < 4;
+  const wire = (d: string, c: string, o = 1) => <path d={d} fill="none" stroke={c} strokeWidth={16} opacity={o} style={{ transition: "stroke .3s" }} />;
   return (
-    <div>
-      <Choice value={job} onChange={setJob} options={[{ value: "train", label: "Training: learning the recipe" }, { value: "infer", label: "Inference: cooking from it" }]} />
-      <Svg w={660} h={230} label={train ? "Training loop: guess, compare to the right answer, measure the error, nudge the weights, repeat" : "Inference: input goes through frozen weights to an answer, once"}>
-        {train ? (
-          <g>
-            <Box x={10} y={30} w={110} h={56} label="Example" sub="input + right answer" tone="blue" fill />
-            <Box x={160} y={30} w={120} h={56} label="Forward pass" sub="make a guess" tone="clay" fill />
-            <Box x={320} y={30} w={110} h={56} label="Compare" sub="how wrong? (loss)" tone="ochre" fill />
-            <Box x={470} y={30} w={130} h={56} label="Backward pass" sub="who is to blame?" tone="plum" fill />
-            <Box x={400} y={140} w={200} h={56} label="Nudge every weight" sub="a tiny step to be less wrong" tone="sage" fill />
-            <Arrow x1={120} y1={58} x2={158} y2={58} />
-            <Arrow x1={280} y1={58} x2={318} y2={58} />
-            <Arrow x1={430} y1={58} x2={468} y2={58} />
-            <Arrow x1={535} y1={86} x2={535} y2={138} />
-            <motion.path d="M 400 168 H 220 V 90" fill="none" stroke={palette.sage} strokeWidth={2} strokeDasharray="6 4" markerEnd="url(#arrow)"
-              animate={{ strokeDashoffset: [0, -20] }} transition={{ duration: 1, repeat: 3, ease: "linear" }} />
-            <Label x={300} y={190} size={12} tone="sage" bold>repeat millions of times</Label>
-            <Label x={20} y={222} anchor="start" size={11}>weights change on every loop</Label>
-          </g>
-        ) : (
-          <g>
-            <Box x={20} y={60} w={120} h={60} label="New input" sub="never seen before" tone="blue" fill />
-            <Box x={210} y={60} w={200} h={60} label="Forward pass" sub="one trip, left to right" tone="clay" fill />
-            <Box x={480} y={60} w={140} h={60} label="Answer" sub="a word, a label" tone="sage" fill />
-            <Arrow x1={140} y1={90} x2={208} y2={90} />
-            <Arrow x1={410} y1={90} x2={478} y2={90} />
-            <rect x={230} y={160} width={160} height={40} rx={10} fill={palette.sunken} stroke={palette.line} strokeDasharray="4 3" />
-            <text x={310} y={185} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>🔒 frozen weights</text>
-            <Arrow x1={310} y1={160} x2={310} y2={124} dashed />
-            <Label x={330} y={30} size={12} tone="muted">no right answer to compare to, no blame, no nudging</Label>
-          </g>
-        )}
-      </Svg>
-    </div>
+    <Scene ground="night" title="Same network, two jobs" hint="Pink carries the guess forward and blue carries the correction back. Send a few examples in each job and watch the weight."
+      controls={<><SPick value={train ? 1 : 0} onChange={(v) => sw(v === 1)} options={[[1, "Training"], [0, "Inference"]]} />
+        <SRow><SButton onClick={send} disabled={busy}>{train ? "Send an example" : "Send a question"}</SButton><SButton disabled={busy} onClick={() => { setW(0.5); setRuns(0); setPh(0); }}>Reset weight</SButton></SRow></>}
+      say={!ran ? (train ? "The right answer is 6, so the perfect weight is 2. The network does not know that yet." : `The weight is locked at ${w.toFixed(2)}. Questions only read it.`)
+        : ph === 1 ? `Forward: 3 × ${last.current.from.toFixed(2)} = ${guess.toFixed(2)}.`
+        : !train ? `Out came ${guess.toFixed(2)}, and that is the whole job. The weight is still ${w.toFixed(2)}, ready for the next question.`
+        : ph === 2 ? `Compare: the answer should be 6, so the guess is off by ${(6 - guess).toFixed(2)}.`
+        : ph === 3 ? "Backward: the error travels back to the weight that caused it."
+        : `The weight moved from ${last.current.from.toFixed(2)} to ${w.toFixed(2)}. ${runs > 5 ? "The steps are tiny now, because the guess is almost right." : "Send another example to get closer to 2."}`}>
+      <Stage ground="night" h={300} label="Input, weight and guess in a row, with a correction loop below that is active only in training">
+        {wire("M120 88H214", fwd)}{wire("M326 88H424", fwd)}
+        {wire("M470 120V222", cmp, dark)}{wire("M400 238H270V130", back, dark)}
+        <rect x={14} y={54} width={116} height={68} rx={4} fill="#fff" />
+        <T x={72} y={82} size={20} fill="#101014">{train ? "Example" : "Question"}</T><T x={72} y={109} size={24} fill="#101014">3</T>
+        <rect x={210} y={38} width={120} height={100} rx={4} fill={ph === 3 ? "#fff" : "#101014"} stroke="#fff" strokeWidth={3} strokeDasharray={train ? undefined : "2 5"} style={{ transition: "fill .3s" }} />
+        <T x={270} y={68} size={20} fill={ph === 3 ? "#101014" : "#fff"}>Weight</T><T x={270} y={108} size={36} fill={ph === 3 ? "#101014" : "#fff"}>{w.toFixed(2)}</T>
+        <T x={270} y={26} size={19} fill="#fff">{train ? "Can change" : "Locked"}</T>
+        <rect x={414} y={54} width={112} height={68} rx={4} fill={ran ? HOT : "#1b1b22"} stroke={ran ? HOT : "#8a8a98"} strokeWidth={2} style={{ transition: "all .3s" }} />
+        <T x={470} y={82} size={20} fill="#fff">Guess</T><T x={470} y={110} size={24} fill="#fff">{ran ? guess.toFixed(2) : "?"}</T>
+        <g opacity={dark}>
+          <rect x={390} y={204} width={136} height={68} rx={4} fill="#1b1b22" stroke={cmp === HOT ? HOT : "#8a8a98"} strokeWidth={2} />
+          <T x={458} y={232} size={20} fill="#fff">Should be 6</T><T x={458} y={260} size={22} fill="#fff">{train && ph >= 2 ? `off by ${(6 - guess).toFixed(2)}` : "off by ?"}</T>
+        </g>
+        <T x={train ? 252 : 14} y={train ? 212 : 230} a={train ? "end" : "start"} size={20} fill={train ? "#fff" : "#c9c9d4"}>{train ? "Nudge the weight" : "No answer to compare"}</T>
+        {!train && <T x={14} y={254} a="start" size={20} fill="#c9c9d4">with, so this loop is off</T>}
+        {train && <T x={14} y={286} a="start" size={20} fill="#c9c9d4">{`Examples seen: ${runs}`}</T>}
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 2. Gradient descent on one weight: fit y = w·x to a few points.
+ * 2. Gradient descent on one weight, on three rungs.
  * ------------------------------------------------------------------------- */
 const DATA: [number, number][] = [[1, 2.1], [2, 3.9], [3, 6.2], [4, 7.8]]; // best w ≈ 2
 const loss = (w: number) => DATA.reduce((a, [x, y]) => a + (w * x - y) ** 2, 0) / DATA.length;
 const grad = (w: number) => DATA.reduce((a, [x, y]) => a + 2 * (w * x - y) * x, 0) / DATA.length;
+const trail = (w0: number, lr: number, n: number) => { const h = [w0]; for (let i = 0; i < n; i++) h.push(h[i] - lr * grad(h[i])); return h; };
+const LRS = range(20).map((i) => 0.0075 * (i + 1)), STARTS = range(11).map((i) => -0.5 + i * 0.5);
+const HEAT = STARTS.map((s) => LRS.map((l) => { const v = loss(trail(s, l, 10)[10]); return Math.round(clamp((Math.log10(v) + 1.6) / 4, 0, 1) * 100); }));
 
 function Descent() {
-  const [w, setW] = useState(0.2);
-  const [lr, setLr] = useState(0.03);
-  const [hist, setHist] = useState<number[]>([0.2]);
-  const stepOnce = () => { const nw = w - lr * grad(w); setW(nw); setHist((h) => [...h, nw].slice(-25)); };
-  const reset = (v = 0.2) => { setW(v); setHist([v]); };
-
-  // left panel: data + line
-  const lx = (x: number) => 30 + x * 55, ly = (y: number) => 200 - y * 20;
-  // right panel: loss curve over w in [-0.5, 4.5]
-  const wx = (v: number) => 330 + ((v + 0.5) / 5) * 300;
-  const maxL = loss(-0.5);
-  const lyy = (l: number) => 200 - Math.min(1, l / maxL) * 170;
-  const curve = Array.from({ length: 101 }, (_, i) => -0.5 + (i * 5) / 100).map((v, i) => `${i ? "L" : "M"} ${r1(wx(v))} ${r1(lyy(loss(v)))}`).join(" ");
-  const g = grad(w);
-  const clampW = Math.max(-0.5, Math.min(4.5, w));
-  const btn = "rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover";
+  const [rung, setRung] = useState(1);
+  const [w0, setW0] = useState(0);
+  const [li, setLi] = useState(1);
+  const [n, setN] = useState(0);
+  const lr = LRS[li], h = trail(w0, lr, n), w = h[n], cw = clamp(w, -0.6, 4.6), lost = Math.abs(w - 2) > 2.8;
+  const [ax] = useTween([cw], 450);
+  const lx = (x: number) => 50 + x * 104, ly = (y: number) => 286 - y * 25;
+  const vx = (v: number) => 34 + ((v + 0.6) / 5.2) * 472, vy = (l: number) => 270 - Math.min(1, l / loss(-0.6)) * 205;
+  const cell = 22.6, mx = (i: number) => 76 + i * cell, my = (j: number) => 252 - j * 19.5;
+  const hot = "#e8367c", ink = "#30305a";
   return (
-    <div>
-      <Svg w={660} h={240} label="Left: data points and the model's line. Right: the loss curve with a ball showing the current weight">
-        <Label x={150} y={18} size={12} bold tone="ink">The model: guess = w × x</Label>
-        <line x1={30} y1={200} x2={290} y2={200} stroke={palette.line} />
-        <line x1={30} y1={200} x2={30} y2={30} stroke={palette.line} />
-        {DATA.map(([x, y]) => (
-          <g key={x}>
-            <motion.line x1={lx(x)} x2={lx(x)} y1={ly(y)} animate={{ y2: ly(Math.max(-0.5, Math.min(9, w * x))) }} stroke={palette.clay} strokeDasharray="3 3" />
-            <circle cx={lx(x)} cy={ly(y)} r={5} fill={palette.blue} />
-          </g>
-        ))}
-        <motion.line x1={lx(0)} y1={ly(0)} x2={lx(4.6)} animate={{ y2: ly(Math.max(-0.5, Math.min(9, w * 4.6))) }} stroke={palette.ink} strokeWidth={2.5} />
-        <Label x={160} y={226} size={11}>blue dots: right answers · dashed red: errors</Label>
-
-        <Label x={480} y={18} size={12} bold tone="ink">The loss: how wrong, for each w</Label>
-        <line x1={330} y1={200} x2={630} y2={200} stroke={palette.line} />
-        <path d={curve} fill="none" stroke={palette.plum} strokeWidth={2.5} />
-        {hist.slice(0, -1).map((h, i) => (
-          <circle key={i} cx={r1(wx(Math.max(-0.5, Math.min(4.5, h))))} cy={r1(lyy(loss(h)))} r={3} fill={palette.muted} opacity={0.5} />
-        ))}
-        <motion.circle r={9} fill={palette.clay} stroke="var(--card-strong)" strokeWidth={2}
-          animate={{ cx: r1(wx(clampW)), cy: r1(lyy(loss(clampW)) - 9) }} transition={{ type: "spring", stiffness: 140, damping: 16 }} />
-        <Label x={wx(2)} y={216} size={11}>best w ≈ 2</Label>
-        <line x1={wx(2)} x2={wx(2)} y1={200} y2={205} stroke={palette.muted} />
-        <Label x={480} y={234} size={11}>weight w →</Label>
-      </Svg>
-      <div className="mt-3 flex flex-wrap items-center gap-2 font-sans">
-        <button className={btn} onClick={stepOnce}>Take one training step</button>
-        <button className={btn} onClick={() => { let v = w; const hs: number[] = []; for (let i = 0; i < 10; i++) { v = v - lr * grad(v); hs.push(v); } setW(v); setHist((h) => [...h, ...hs].slice(-25)); }}>10 steps</button>
-        <button className={btn} onClick={() => reset(0.2)}>Reset left</button>
-        <button className={btn} onClick={() => reset(4.2)}>Reset right</button>
-      </div>
-      <div className="mt-3"><Slider label="Step size (learning rate)" value={lr} min={0.005} max={0.14} step={0.005} onChange={setLr} format={(v) => v.toFixed(3)} /></div>
-      <Stats items={[["weight w", w.toFixed(3)], ["loss", loss(w).toFixed(3)], ["slope of loss", g.toFixed(2)], ["next nudge", (-lr * g).toFixed(3)]]} />
-    </div>
+    <Scene ground="paper" title="Roll downhill to the right weight" hint="Climb from one guess, to every possible weight, to every way of training. Take steps on any rung."
+      controls={<>
+        <SPick value={rung} onChange={setRung} options={[[0, "One guess"], [1, "Every weight"], [2, "Every step size"]]} />
+        <SRow><SButton onClick={() => setN(Math.min(20, n + 1))} disabled={n >= 20}>Take a step</SButton><SButton onClick={() => setN(0)}>Start again</SButton></SRow>
+        <SSlider label="Step size" value={li} min={0} max={19} onChange={(v) => setLi(v)} show={lr.toFixed(3)} />
+        <SSlider label="Starting weight" value={w0} min={-0.5} max={4.5} step={0.5} onChange={(v) => { setW0(v); setN(0); }} show={w0.toFixed(1)} />
+      </>}
+      say={rung === 2 ? (lr > 0.133 ? "This step size is too big. Every step overshoots by more than the last, so training blows up from any start." : `Dark is a good result after 10 steps, and pink is a bad one. From here, 10 steps leave a loss of ${loss(trail(w0, lr, 10)[10]).toFixed(2)}. Click any square to try it.`)
+        : lost && n > 0 ? "The ball overshot and flew off the chart. Choose a smaller step size."
+        : n === 0 ? `The weight is ${w.toFixed(2)} and the loss is ${loss(w).toFixed(2)}. Press “Take a step” to move downhill.`
+        : `After ${n} step${n > 1 ? "s" : ""} the weight is ${w.toFixed(2)} and the loss is ${loss(w).toFixed(2)}. ${Math.abs(grad(w)) < 0.3 ? "The ground is almost flat here, so you have reached the bottom." : `The slope is ${grad(w).toFixed(1).replace("-", "−")}, so the next step goes ${grad(w) < 0 ? "right" : "left"}.`}`}>
+      <Stage ground="paper" h={330} label="Training one weight: a line fitted to four points, the loss valley, or a map of step sizes">
+        {rung === 0 && <>
+          <T x={26} y={38} a="start" size={24} fill="#15151c">{`Guess = ${w.toFixed(2).replace("-", "−")} × x`}</T>
+          <path d="M50 286H510" stroke="#15151c" strokeWidth={2} />
+          {DATA.map(([x, y]) => <path key={x} d={`M${lx(x)} ${ly(y)}V${clamp(ly(ax * x), 0, 330).toFixed(1)}`} stroke={hot} strokeWidth={4} strokeDasharray="4 5" />)}
+          <path d={`M${lx(0)} ${ly(0)}L${lx(4.4).toFixed(1)} ${ly(ax * 4.4).toFixed(1)}`} stroke={ink} strokeWidth={6} strokeLinecap="round" />
+          {DATA.map(([x, y]) => <circle key={x} cx={lx(x)} cy={ly(y).toFixed(1)} r={10} fill="#ff963c" stroke="#fff" strokeWidth={3} />)}
+          <T x={lx(3) - 14} y={ly(6.2) - 16} a="end" size={20} fill="#a34c00" halo="#f1f1f7">Right answers</T>
+          <T x={280} y={318} size={20} fill="#c01f61">Pink gaps are the errors</T>
+        </>}
+        {rung === 1 && <>
+          <T x={26} y={38} a="start" size={24} fill="#15151c">Loss for every weight</T>
+          <path d={"M" + range(105).map((i) => -0.6 + i * 0.05).map((v) => `${vx(v).toFixed(1)} ${vy(loss(v)).toFixed(1)}`).join("L")} fill="none" stroke={ink} strokeWidth={6} strokeLinejoin="round" />
+          <path d="M34 280H506" stroke="#15151c" strokeWidth={2} />
+          {range(5).map((v) => <T key={v} x={vx(v)} y={304} size={20} fill="#15151c">{v}</T>)}
+          <T x={270} y={325} size={20} fill="#15151c">Weight</T>
+          <path d={`M${vx(2).toFixed(1)} 262V190`} stroke="#15151c" strokeWidth={2} strokeDasharray="4 5" /><T x={vx(2)} y={180} size={20} fill="#15151c">Best weight, 2.0</T>
+          {h.slice(0, -1).map((v, i) => Math.abs(v - 2) < 2.7 && <circle key={i} cx={vx(v).toFixed(1)} cy={vy(loss(v)).toFixed(1)} r={6} fill="#fff" stroke={hot} strokeWidth={3} />)}
+          <circle cx={vx(ax).toFixed(1)} cy={vy(loss(ax)).toFixed(1)} r={13} fill={hot} stroke="#fff" strokeWidth={4} />
+        </>}
+        {rung === 2 && <>
+          <T x={26} y={34} a="start" size={24} fill="#15151c">Loss after 10 steps</T>
+          {HEAT.flatMap((row, j) => row.map((p, i) => <rect key={`${i}-${j}`} x={mx(i).toFixed(1)} y={my(j).toFixed(1)} width={cell - 0.8} height={18.7} fill={`color-mix(in srgb, ${hot} ${p}%, ${ink})`} style={{ cursor: "pointer" }} onClick={() => { setLi(i); setW0(STARTS[j]); setN(0); }} />))}
+          <rect x={mx(li).toFixed(1)} y={my(STARTS.indexOf(w0)).toFixed(1)} width={cell} height={19.5} fill="none" stroke="#fff" strokeWidth={4} />
+          <T x={mx(7)} y={164} size={21} fill="#fff">Works well</T><T x={mx(18) + 14} y={48} size={20} fill="#c01f61">Blows up</T>
+          {[0, 1, 2, 3, 4].map((v) => <T key={v} x={64} y={my(1 + v * 2) + 16} size={19} fill="#15151c">{v}</T>)}
+          {[3, 7, 11, 15, 19].map((i) => <T key={i} x={mx(i) + cell / 2} y={292} size={19} fill="#15151c">{LRS[i].toFixed(2)}</T>)}
+          <T x={302} y={318} size={20} fill="#15151c">Step size</T>
+          <text transform="translate(38 162) rotate(-90)" textAnchor="middle" fontSize={20} fill="#15151c">Starting weight</text>
+        </>}
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 3. One training step on a small network: forward, loss, backward, update.
+ * 3. One training step as a camera tour.
  * ------------------------------------------------------------------------- */
+const A1 = [[0.8, 0.4, 0.6], [0.3, 0.9, 0.5], [0.7, 0.5, 0.2], [0.5, 0.6, 0.8]], A2 = [[0.6, 0.9, 0.4, 0.7]];
+const DARK = "#3a0f28", PINKS = "#fbeaf2";
+
+function WeightSlab({ x, m, o, grad: g, moved }: { x: number; m: number[][]; o: number; grad: boolean; moved: boolean }) {
+  return <g opacity={o}>{m[0].flatMap((_, c) => m.map((row, r) => {
+    const y = (r - m.length / 2) * 1.5, d = ((r * 2 + c) % 3) - 1, h = 0.4 + row[c] * 0.6 + (moved ? d * 0.3 : 0);
+    return <g key={`${r}-${c}`}><Block x={x + c * 1.5} y={y} w={1.5} d={1.5} h={h} c={hue.weight} />{g && <Block x={x + c * 1.5 + 0.35} y={y + 0.35} z={h} w={0.8} d={0.8} h={0.35 + ((r + c * 2) % 3) * 0.2} c={hue.slope} />}</g>;
+  }))}</g>;
+}
+const Column = ({ x, n, c, o, h = 0.9 }: { x: number; n: number; c: RGB; o: number; h?: number }) =>
+  <g opacity={o}>{range(n).map((i) => <Block key={i} x={x} y={(i - (n - 1) / 2) * 1.9 - 0.7} w={1.4} d={1.4} h={h} c={c} />)}</g>;
+
 function TrainingStep() {
-  const col = [90, 280, 470];
-  const yIn = [60, 130, 200], yH = [45, 105, 165, 225], yOut = [135];
-  const steps = [
-    { title: "Forward pass", text: "Exactly the inference you already know: inputs flow left to right through the weights and produce a guess. But training must also remember every intermediate value (the activations), because the backward pass needs them." },
-    { title: "Loss", text: "Compare the guess with the right answer. The loss is one number for 'how wrong'. Here the network said 0.3 but the answer was 1.0." },
-    { title: "Backward pass", text: "Walk back from the loss, right to left, and work out for every single weight: if I nudged this one up a little, would the loss go up or down, and by how much? That number is the weight's gradient. This costs about twice the forward pass." },
-    { title: "Update", text: "Move every weight a small step against its gradient. Then fetch the next batch of examples and do it all again, millions of times." },
-  ];
   return (
-    <Stepper steps={steps} render={(s) => {
-      const fwd = s === 0, back = s === 2, upd = s === 3;
-      const lineTone = (on: boolean) => (on ? (back ? palette.plum : upd ? palette.sage : palette.clay) : palette.line);
-      return (
-        <Svg w={660} h={260} label="A small network during one training step">
-          {yIn.map((a, i) => yH.map((b, j) => (
-            <motion.line key={`a${i}${j}`} x1={col[0] + 18} y1={a} x2={col[1] - 18} y2={b} stroke={lineTone(fwd || back || upd)}
-              animate={{ strokeWidth: upd ? [1.5, 3.5, 1.5] : 1.5, opacity: fwd || back || upd ? 0.8 : 0.3 }} transition={{ duration: 0.8 }} />
-          )))}
-          {yH.map((a, j) => (
-            <motion.line key={`b${j}`} x1={col[1] + 18} y1={a} x2={col[2] - 18} y2={yOut[0]} stroke={lineTone(fwd || back || upd)}
-              animate={{ strokeWidth: upd ? [1.5, 3.5, 1.5] : 1.5, opacity: fwd || back || upd ? 0.8 : 0.3 }} transition={{ duration: 0.8 }} />
-          ))}
-          {fwd && yIn.map((a, i) => <motion.circle key={`f${i}`} r={5} fill={palette.clay} initial={{ cx: col[0], cy: a }} animate={{ cx: [col[0], col[1], col[2]], cy: [a, yH[i + 1], yOut[0]] }} transition={{ duration: 1.4, delay: i * 0.15 }} />)}
-          {back && yH.map((a, j) => <motion.circle key={`g${j}`} r={5} fill={palette.plum} initial={{ cx: col[2] + 60, cy: yOut[0] }} animate={{ cx: [col[2] + 60, col[2], col[1], col[0]], cy: [yOut[0], yOut[0], a, yIn[j % 3]] }} transition={{ duration: 1.6, delay: j * 0.12 }} />)}
-          {yIn.map((a, i) => <circle key={i} cx={col[0]} cy={a} r={18} fill={palette.card} stroke={palette.blue} strokeWidth={2} />)}
-          {yH.map((a, i) => (
-            <g key={i}>
-              <circle cx={col[1]} cy={a} r={18} fill={palette.card} stroke={palette.plum} strokeWidth={2} />
-              <motion.rect x={col[1] - 8} y={a - 30} width={16} height={8} rx={2} fill={palette.ochre} animate={{ opacity: s >= 0 && s <= 2 ? 0.9 : 0 }} />
-            </g>
-          ))}
-          <circle cx={col[2]} cy={yOut[0]} r={20} fill={palette.card} stroke={palette.clay} strokeWidth={2} />
-          <text x={col[2]} y={yOut[0] + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>0.3</text>
-          <motion.g animate={{ opacity: s >= 1 && s <= 2 ? 1 : 0.15 }}>
-            <rect x={540} y={105} width={110} height={60} rx={10} fill={palette.card} stroke={palette.ochre} strokeWidth={1.5} />
-            <text x={595} y={128} textAnchor="middle" fontSize={12} fill={palette.ink}>answer: 1.0</text>
-            <text x={595} y={150} textAnchor="middle" fontSize={12} fontWeight={700} fill={palette.ochre}>loss = 0.49</text>
-          </motion.g>
-          <Label x={col[1]} y={256} size={11} tone="ochre">yellow tags: saved activations (training only)</Label>
-          <Label x={col[0]} y={20} size={11} bold>inputs</Label>
-          <Label x={col[1]} y={14} size={11} bold>hidden</Label>
-          <Label x={col[2]} y={98} size={11} bold>guess</Label>
-        </Svg>
-      );
-    }} />
+    <Tour title="Walk through one training step" hint="Orange is saved values, purple is weights, red is the error and yellow is the correction for each weight." h={350}
+      label="An isometric network during a training step: forward, loss, backward and update"
+      stops={[
+        { at: [1, 0, 0.4], w: 540, say: "The same kind of network as before. Inference uses only a left-to-right trip. Training adds three more jobs after it." },
+        { at: [-3, 0, 0.5], w: 400, say: "Stop 1, forward pass: exactly the inference you know. But training must also keep every orange value in memory, because the backward pass needs them." },
+        { at: [11, 0, 0.8], w: 260, say: "Stop 2, loss: the network said 0.3 and the answer was 1.0. The loss squares that gap: 0.7 × 0.7 = 0.49. One number for how wrong it was." },
+        { at: [0, 0, 0.6], w: 420, say: "Stop 3, backward pass: walk right to left and give every weight its own yellow block, its gradient. It says how the loss changes if that weight goes up a little. This costs about twice the forward pass." },
+        { at: [0, 0, 0.6], w: 420, say: "Stop 4, update: every weight moves a small step against its gradient, so some blocks grew and some shrank. Then the next batch arrives, and it all repeats millions of times." },
+      ]}
+      render={(s, k) => {
+        const lab = (x: number, y: number, h: number, t: string, dy = 0, fill = DARK) => { const [a, b] = iso(x, y, h); return <T x={a} y={b + dy * k} size={20 * k} fill={fill} halo={PINKS} hw={6 * k}>{t}</T>; };
+        const g = s === 3, up = s === 4, dim = s === 2 ? 0.35 : 1, saved = s < 4 ? hue.input : hue.idle, tc = g ? hue.slope : hue.input;
+        return <>
+          <Block x={-12} y={-5} z={-0.6} w={27.5} d={10} h={0.5} c={[222, 210, 226]} gap={0} />
+          {!up && <><Track from={[-8.7, 0]} to={[-6.7, 0]} c={tc} o={dim} /><Track from={[-1.6, 0]} to={[0.5, 0]} c={tc} o={dim} /><Track from={[3, 0]} to={[4.2, 0]} c={tc} o={dim} /><Track from={[10.8, 0]} to={[12.6, 0]} c={s === 3 ? hue.slope : hue.error} /></>}
+          <Column x={-10.4} n={3} c={saved} o={dim} />
+          <WeightSlab x={-6.4} m={A1} o={dim} grad={g} moved={up} />
+          <Column x={1.1} n={4} c={saved} o={dim} />
+          <WeightSlab x={4.4} m={A2} o={s === 2 ? 0.6 : 1} grad={g} moved={up} />
+          <g opacity={up ? 0.35 : 1}><Block x={10.6} y={-0.7} w={1.4} d={1.4} h={0.8} c={hue.result} /></g>
+          <g opacity={s === 1 || up ? 0.35 : 1}><Block x={13} y={-0.9} w={1.8} d={1.8} h={2} c={hue.error} /></g>
+          {(s === 0 || s === 1) && <>{lab(-10.4, -2.8, 1.4, "Inputs", -12)}{lab(1.1, -3.6, 1.4, s ? "Saved values" : "Hidden values", -10)}</>}
+          {(s === 0 || s === 1 || up) && lab(-4.2, -3, 1.4, up ? "Weights, nudged" : "Weights", -14)}
+          {g && lab(-4.2, -3, 1.8, "One gradient per weight", -22)}
+          {s === 0 && <>{lab(11.2, 0.9, 0, "Guess", 30)}{lab(13.6, -1, 2.4, "Loss", -10)}</>}
+          {s === 2 && <>{lab(11.2, 1.2, 0, "Guess 0.3", 34)}{lab(13.4, -0.9, 2, "Loss 0.49", -18, "#a52a1b")}</>}
+        </>;
+      }} />
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 4. Memory: bytes per parameter, training vs inference.
+ * 4. Memory per parameter as two towers you can turn and pull apart.
  * ------------------------------------------------------------------------- */
-const TRAIN_PARTS = [
-  { k: "Weights (BF16)", b: 2, tone: "clay" as const },
-  { k: "Gradients (BF16)", b: 2, tone: "plum" as const },
-  { k: "FP32 master copy of weights", b: 4, tone: "ochre" as const },
-  { k: "Adam: running average of gradients", b: 4, tone: "blue" as const },
-  { k: "Adam: running average of squared gradients", b: 4, tone: "teal" as const },
+const PARTS: { k: string; b: number; c: RGB }[] = [
+  { k: "Weight", b: 2, c: hue.weight },
+  { k: "Gradient", b: 2, c: hue.slope },
+  { k: "Exact copy", b: 4, c: [178, 150, 240] },
+  { k: "Average slope", b: 4, c: [255, 150, 90] },
+  { k: "Average slope²", b: 4, c: [255, 104, 74] },
 ];
 function MemoryStack() {
   const [b, setB] = useState(8);
-  const P = b * 1e9;
-  const train = P * 16, inf = P * 2;
-  const W = 660, H = 220, maxBytes = 16;
-  const bx = (v: number) => 150 + (v / maxBytes) * 480;
-  let acc = 0;
+  const [gap, setGap] = useState(0.2);
+  const [yaw, setYaw] = useState(0.5);
+  const [pit, setPit] = useState(0.35);
+  const drag = useRef<number[] | null>(null);
+  const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pit), sb = Math.sin(pit), K = 32;
+  const V = [-sa * cb, sb, ca * cb]; // direction toward the viewer
+  const pr = (x: number, y: number, z: number): [number, number] => [352 + K * (x * ca + z * sa), 293 - K * (x * sa * sb + y * cb - z * ca * sb)];
+  const box = (key: string, m: number[], M: number[], c: RGB) => (
+    <g key={key}>{[0, 1, 2].filter((a) => Math.abs(V[a]) > 1e-6).map((a) => {
+      const [u, v] = [0, 1, 2].filter((j) => j !== a), pos = V[a] > 0, light = [-0.45, 0.8, 0.4][a] * (pos ? 1 : -1);
+      const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([p, q]) => { const o = [0, 0, 0]; o[a] = (pos ? M : m)[a]; o[u] = (p ? M : m)[u]; o[v] = (q ? M : m)[v]; return pr(o[0], o[1], o[2]); });
+      return <path key={a} d={face(pts)} fill={rgb(c, 0.68 + 0.42 * Math.max(0, light))} />;
+    })}</g>
+  );
+  let y = 0;
+  const layers = PARTS.map((p) => { const y0 = y; y += p.b * 0.36 + gap; return { ...p, y0, y1: y0 + p.b * 0.36 }; });
+  const leftX = Math.min(...[-3.4, -1].flatMap((x) => [-1.2, 1.2].map((z) => pr(x, 0, z)[0])));
+  const P = b * 1e9, gb = (v: number) => fmt(v, "B").replace(/([GTM]B)$/, " $1"), gpus = (v: number) => { const q = Math.ceil(v / 80e9); return `at least ${q} GPU${q > 1 ? "s" : ""}`; };
+  const top = pr(-2.2, y, 0), itop = pr(2.4, 0.72, 0);
   return (
-    <div>
-      <Svg w={W} h={H} label="Bytes stored per parameter: 16 for training with Adam, 2 for inference">
-        <Label x={140} y={62} anchor="end" size={12} bold tone="ink">Training</Label>
-        <Label x={140} y={152} anchor="end" size={12} bold tone="ink">Inference</Label>
-        {TRAIN_PARTS.map((p) => {
-          const x0 = bx(acc); acc += p.b;
-          return (
-            <g key={p.k}>
-              <motion.rect y={40} height={36} rx={4} fill={p.tone === "teal" ? palette.teal : palette[p.tone]} fillOpacity={0.6}
-                initial={{ x: x0, width: 0 }} animate={{ x: x0, width: bx(acc) - x0 - 2 }} transition={{ duration: 0.6 }} />
-              <text x={(x0 + bx(acc)) / 2} y={63} textAnchor="middle" fontSize={12} fontWeight={700} fill={palette.ink}>{p.b} B</text>
-            </g>
-          );
-        })}
-        <rect x={bx(0)} y={130} width={bx(2) - bx(0) - 2} height={36} rx={4} fill={palette.clay} fillOpacity={0.6} />
-        <text x={(bx(0) + bx(2)) / 2} y={153} textAnchor="middle" fontSize={12} fontWeight={700} fill={palette.ink}>2 B</text>
-        <Label x={bx(2) + 8} y={153} anchor="start" size={12}>weights only (fewer with INT8 / INT4)</Label>
-        {[0, 4, 8, 12, 16].map((v) => <g key={v}><line x1={bx(v)} x2={bx(v)} y1={180} y2={186} stroke={palette.muted} /><Label x={bx(v)} y={200} size={11}>{v}</Label></g>)}
-        <Label x={bx(8)} y={216} size={11}>bytes per parameter</Label>
-      </Svg>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-sans text-xs text-soft">
-        {TRAIN_PARTS.map((p) => <span key={p.k} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: palette[p.tone], opacity: 0.7 }} />{p.k}</span>)}
-      </div>
-      <div className="mt-4"><Slider label="Model size" value={b} min={1} max={405} onChange={setB} format={(v) => `${v}B params`} /></div>
-      <Stats items={[
-        ["Training state", fmt(train, "B")], ["…as 80 GB GPUs", `≥ ${Math.ceil(train / 80e9)}`],
-        ["Inference weights", fmt(inf, "B")], ["…as 80 GB GPUs", `≥ ${Math.ceil(inf / 80e9)}`],
-      ]} />
-      <p className="mt-2 text-center font-sans text-xs text-muted">Not counted: saved activations (training) and the KV cache (inference), which both add more.</p>
-    </div>
+    <Scene ground="sky" title="What one parameter weighs" hint="Each tower is the memory kept for a single parameter. Drag to turn them, or pull the layers apart. The two average layers belong to Adam."
+      controls={<>
+        <SSlider label="Model size" value={b} min={1} max={405} onChange={setB} show={`${b}B`} />
+        <SSlider label="Pull apart" value={gap} min={0} max={0.4} step={0.02} onChange={setGap} show={`${Math.round(gap * 250)}%`} />
+        <SSlider label="Turn" value={yaw} min={-0.7} max={0.7} step={0.02} onChange={setYaw} show={`${Math.round((yaw * 180) / Math.PI)}°`.replace("-", "−")} />
+      </>}
+      say={`${b === 8 || b === 11 || b === 18 || (b >= 80 && b < 90) ? "An" : "A"} ${b}B model needs ${gb(P * 16)} to train, which is ${gpus(P * 16)} of 80 GB, but only ${gb(P * 2)} to run, on ${gpus(P * 2)}. Saved activations in training and the KV cache in inference come on top.`}>
+      <Stage ground="sky" h={350} label="A tall tower of five memory layers for training beside a short single layer for inference" style={{ touchAction: "pan-y", cursor: "grab" }}
+        onPointerDown={(e) => { drag.current = [e.clientX, e.clientY, yaw, pit]; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => { const d = drag.current; if (!d) return; setYaw(clamp(d[2] - (e.clientX - d[0]) / 180, -0.7, 0.7)); setPit(clamp(d[3] + (e.clientY - d[1]) / 220, 0.15, 0.6)); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        {box("floor", [-4.4, -0.35, -2], [4.4, 0, 2], [226, 236, 246])}
+        {(yaw > 0 ? [1, 0] : [0, 1]).map((t) => t ? box("inf", [1.2, 0, -1.2], [3.6, 0.72, 1.2], hue.weight) : <g key="train">{layers.map((l) => box(l.k, [-3.4, l.y0, -1.2], [-1, l.y1, 1.2], l.c))}</g>)}
+        {layers.map((l) => { const yy = pr(-3.4, (l.y0 + l.y1) / 2, sa > 0 ? -1.2 : 1.2)[1]; return (
+          <g key={l.k}><path d={`M172 ${yy.toFixed(1)}H${(leftX + 6).toFixed(1)}`} stroke="#10203a" strokeWidth={2} /><T x={14} y={yy + 6} a="start" size={19} fill="#10203a">{l.k}</T><T x={166} y={yy + 6} a="end" size={19} fill="#10203a">{l.b} B</T></g>
+        ); })}
+        <T x={top[0]} y={top[1] - 26} size={21} fill="#10203a" halo="#e8f2ff">Training, 16 bytes</T>
+        <T x={clamp(itop[0], 60, 462)} y={itop[1] - 46} size={21} fill="#10203a" halo="#e8f2ff">Inference,</T><T x={clamp(itop[0], 60, 462)} y={itop[1] - 24} size={21} fill="#10203a" halo="#e8f2ff">2 bytes</T>
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 5. Compute: one training run vs serving tokens.
+ * 5. Guess how many days of serving equal the whole training run.
  * ------------------------------------------------------------------------- */
 function ComputeBalance() {
-  const [perDay, setPerDay] = useState(100); // billions of tokens served per day
-  const N = 405e9, D = 15.6e12;
-  const trainF = 6 * N * D; // ≈ 3.8e25
-  const tokF = 2 * N;
-  const days = trainF / (tokF * perDay * 1e9);
+  const [rate, setRate] = useState(100); // billions of tokens served per day
+  const [g, setG] = useState(60);
+  const [seen, setSeen] = useState(false);
+  // training 6·N·15.6T FLOPs over serving 2·N·rate FLOPs per day: N cancels
+  const days = Math.round((6 * 15.6e12) / (2 * rate * 1e9)), c = 9.4;
+  const cells = Math.max(g, seen ? days : 0), off = Math.max(g, days) / Math.min(g, days);
+  const len = (d: number) => (d > 730 ? `${(d / 365).toFixed(1)} years` : d > 90 ? `${Math.round(d / 30.4)} months` : `${Math.round(d / 7)} weeks`);
   return (
-    <div>
-      <Bars log format={(v) => `${sci(v)} FLOPs`} items={[
-        { label: "One generated token (2 × 405B)", value: tokF, tone: "sage" },
-        { label: "One 500-token answer", value: tokF * 500, tone: "sage" },
-        { label: "A day of serving at the rate below", value: tokF * perDay * 1e9, tone: "blue" },
-        { label: "The whole training run (6 × 405B × 15.6T tokens)", value: trainF, tone: "clay" },
-      ]} />
-      <div className="mt-4"><Slider label="Tokens served per day" value={perDay} min={1} max={2000} onChange={setPerDay} format={(v) => `${v}B`} /></div>
-      <Stats items={[["Training run", `${sci(trainF)} FLOPs`], ["Serving per day", `${sci(tokF * perDay * 1e9)} FLOPs`], ["Days of serving to match training", days > 3650 ? `${(days / 365).toFixed(0)} years` : `${days.toFixed(0)} days`]]} />
-    </div>
+    <Scene ground="yellow" title="When does serving catch up with training?" hint={<>Training Llama 3.1 405B took about 3.8 × 10<sup>25</sup> operations. Each square is one day of answering users. Guess how many days add up to the same work.</>}
+      controls={<>
+        <SSlider label="Tokens a day" value={rate} min={50} max={2000} step={10} onChange={(v) => { setRate(v); setSeen(false); }} show={rate >= 1000 ? `${(rate / 1000).toFixed(2)}T` : `${rate}B`} />
+        <SSlider label="Your guess" value={g} min={10} max={1000} step={10} onChange={setG} show={`${g} days`} />
+        <SRow><SButton onClick={() => setSeen(!seen)}>{seen ? "Hide the answer" : "Check my guess"}</SButton></SRow>
+      </>}
+      say={seen ? `${off < 1.25 ? "Very close." : g > days ? "It is sooner than you guessed." : "It takes longer than you guessed."} After ${days} days, about ${len(days)}, serving has done as much work as the whole training run. And it keeps going.`
+        : "One token costs almost nothing next to a training run. But they never stop coming."}>
+      <Stage ground="yellow" h={350} label="A calendar of day squares comparing your guess with the real number of days">
+        {range(1020).map((i) => {
+          const x = 22 + (i % 30) * c, y = 16 + Math.floor(i / 30) * c, inG = i < g, inD = seen && i < days;
+          return <rect key={i} x={x.toFixed(1)} y={y.toFixed(1)} width={c - 1.4} height={c - 1.4} fill={inD ? (inG ? "#e0381f" : "#f07a4e") : inG ? "#fff" : "#f3d064"} opacity={i < cells ? 1 : 0.7} />;
+        })}
+        <g fill="#1c1600">
+          <T x={330} y={44} a="start" size={21}>You guess</T><T x={330} y={82} a="start" size={34}>{g} days</T>
+          <T x={330} y={146} a="start" size={21} fill={seen ? "#b3260f" : "#1c1600"}>Really</T><T x={330} y={184} a="start" size={34} fill={seen ? "#b3260f" : "#1c1600"}>{seen ? `${days} days` : "?"}</T>
+          <T x={330} y={310} a="start" size={20}>One row is 30 days</T>
+        </g>
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 6. Lifetime spend: training paid once, inference forever.
+ * 6. Lifetime spend as a sentence you can drag.
  * ------------------------------------------------------------------------- */
 function Lifetime() {
-  const [traffic, setTraffic] = useState(5);
-  const months = 24;
-  const trainCost = 100; // arbitrary units, paid in month 0..2
-  const inf = (m: number) => traffic * m * 1.6;
-  const W = 620, H = 230, L = 50, B = 190;
-  const mx = (m: number) => L + (m / months) * (W - L - 20);
-  const maxY = Math.max(trainCost * 1.3, inf(months) * 1.1);
-  const yy = (v: number) => B - (v / maxY) * 160;
-  const cross = trainCost / (traffic * 1.6);
-  const infPath = `M ${mx(0)} ${yy(0)} L ${r1(mx(months))} ${r1(yy(inf(months)))}`;
+  const [cost, setCost] = useState(100), [tok, setTok] = useState(500), [price, setPrice] = useState(1), [mo, setMo] = useState(24);
+  const perMonth = (tok * 1e9 / 1e6) * price * 30 / 1e6, cross = cost / perMonth, total = perMonth * mo; // millions of dollars
+  const usd = (m: number) => (m >= 1000 ? `$${(m / 1000).toFixed(1)} billion` : m >= 10 ? `$${Math.round(m)} million` : `$${m.toFixed(1)} million`);
   return (
-    <div>
-      <Svg w={W} h={H} label="Cumulative spend over two years: a fixed training cost versus inference cost that grows every month">
-        <line x1={L} y1={B} x2={W - 20} y2={B} stroke={palette.line} />
-        {[0, 6, 12, 18, 24].map((m) => <Label key={m} x={mx(m)} y={B + 16} size={11}>{m === 0 ? "launch" : `${m} mo`}</Label>)}
-        <motion.line x1={mx(0)} x2={mx(months)} animate={{ y1: r1(yy(trainCost)), y2: r1(yy(trainCost)) }} stroke={palette.clay} strokeWidth={2.5} />
-        <motion.path animate={{ d: infPath }} stroke={palette.blue} strokeWidth={2.5} fill="none" />
-        <Label x={mx(0) + 4} y={yy(trainCost) - 8} anchor="start" size={12} tone="clay" bold>training: paid once</Label>
-        <motion.text animate={{ x: r1(mx(months) - 30), y: r1(Math.max(30, yy(inf(months))) + 34) }} textAnchor="end" fontSize={12} fontWeight={600} fill={palette.blue}>inference: grows with every user</motion.text>
-        {cross <= months && (
-          <g>
-            <motion.circle r={6} fill={palette.ink} animate={{ cx: r1(mx(cross)), cy: r1(yy(trainCost)) }} />
-            <motion.text animate={{ x: r1(mx(cross) + 12), y: r1(yy(trainCost) - 10) }} textAnchor="start" fontSize={11} fontWeight={600} fill={palette.ink}>inference overtakes training</motion.text>
-          </g>
-        )}
-        <Label x={L + 4} y={B + 34} anchor="start" size={11}>cumulative spend (illustrative units)</Label>
-      </Svg>
-      <Slider label="How popular the model is" value={traffic} min={1} max={20} onChange={setTraffic} format={(v) => `${v}×`} />
-    </div>
+    <Scene ground="coral" title="Paid once, or paid forever" hint="Drag the black numbers sideways, or use the arrow keys. The prices are made up, so try your own."
+      say={total > cost ? `Inference is the bigger bill: ${(total / cost).toFixed(1)}× the training cost, and it grows every month the model stays popular.` : "Training is still the bigger bill. Add more users or keep the model running longer, and that flips."}>
+      <Sentence>
+        A model costs <DragNumber label="Training cost" options={[1, 5, 10, 25, 50, 100, 200, 500, 1000]} value={cost} onChange={setCost} format={(v) => (v >= 1000 ? "$1 billion" : `$${v} million`)} /> to train, once. It then writes <DragNumber label="Tokens per day" options={[1, 5, 10, 50, 100, 200, 500, 1000, 2000]} value={tok} onChange={setTok} format={(v) => (v >= 1000 ? `${v / 1000} trillion` : `${v} billion`)} /> tokens a day at <DragNumber label="Cost per million tokens" options={[0.1, 0.25, 0.5, 1, 2, 5, 10]} value={price} onChange={setPrice} format={(v) => `$${v.toFixed(2)}`} /> per million. That is {usd(perMonth)} a month, so inference overtakes training after {cross < 1 ? "less than a month" : cross > 120 ? `${Math.round(cross / 12).toLocaleString("en-US")} years` : `${cross.toFixed(1)} months`}.
+      </Sentence>
+      <PlainBars items={[{ label: `Training, once: ${usd(cost)}`, value: cost }, { label: `Inference over ${mo} month${mo > 1 ? "s" : ""}: ${usd(total)}`, value: total }]} />
+      <div className="mt-3"><SSlider label="Months online" value={mo} min={1} max={48} onChange={setMo} /></div>
+    </Scene>
   );
 }
 
@@ -301,9 +308,7 @@ export default function Chapter() {
           every day. Inventing happens once in a test kitchen. Cooking happens forever, and customers are waiting.
         </p>
       </Analogy>
-      <Figure caption="Switch between the two jobs. Training is a loop that rewrites the weights; inference is a single trip that only reads them.">
-        <TwoJobs />
-      </Figure>
+      <TwoJobs />
 
       <h2>How a network learns: rolling downhill</h2>
       <p>
@@ -317,9 +322,7 @@ export default function Chapter() {
         <strong> gradient</strong>), and take a small step that way. Repeat. This is called <strong>gradient descent</strong>.
       </p>
       <Tex block>{"w_{\\text{new}} = w - \\underbrace{\\eta}_{\\text{step size}} \\times \\underbrace{\\frac{\\partial\\,\\text{loss}}{\\partial w}}_{\\text{slope}}"}</Tex>
-      <Figure caption="Press the step button and watch the ball roll toward the bottom while the line on the left swings into place. Then try a large step size and see it overshoot.">
-        <Descent />
-      </Figure>
+      <Descent />
       <Picture>
         <p>
           A real network has billions of weights, so the valley has billions of directions instead of one. But the move is the same: find
@@ -332,9 +335,7 @@ export default function Chapter() {
       <p>
         For a real network, each step has four parts. The first is the same forward pass you met in the last chapter. The other three exist only in training.
       </p>
-      <Figure caption="Step through one training step. Red flows forward, purple flows backward, green is the update.">
-        <TrainingStep />
-      </Figure>
+      <TrainingStep />
       <p>
         The <strong>backward pass</strong> is the clever part (its formal name is <em>backpropagation</em>). Using the chain rule from calculus,
         it computes the gradient of all weights in a single right-to-left sweep, reusing the activations saved during the forward pass.
@@ -352,9 +353,7 @@ export default function Chapter() {
         master copy of the weight (small nudges vanish when added to a low-precision number), and two running averages kept by the popular
         <strong> Adam</strong> optimizer to choose a good step size for each weight. Add it up and it is about 16 bytes per parameter, versus 2 for inference.
       </p>
-      <Figure caption="Bytes per parameter with mixed-precision Adam training versus BF16 inference. Drag the model size to see what it means in GPUs.">
-        <MemoryStack />
-      </Figure>
+      <MemoryStack />
       <p>
         That 8× gap is why a 70B model needs a large cluster to train but can be served from two 80 GB GPUs (and from one, once its weights are quantized to 8 bits).
       </p>
@@ -369,12 +368,8 @@ export default function Chapter() {
         One generated token costs only <Tex>{"2 \\times 405\\text{B} \\approx 8 \\times 10^{11}"}</Tex> FLOPs, almost nothing by comparison. But
         tokens are generated for every user, every day, for as long as the model is in service.
       </p>
-      <Figure caption="FLOPs on a log scale. Drag the daily traffic and see how quickly serving catches up with the whole training run.">
-        <ComputeBalance />
-      </Figure>
-      <Figure caption="Illustrative lifetime spend. Training is a fixed, one-off cost; inference cost keeps growing with usage. For a popular model, inference becomes the bigger bill.">
-        <Lifetime />
-      </Figure>
+      <ComputeBalance />
+      <Lifetime />
       <Callout>
         Training cost is paid once and is about raw throughput on huge, predictable batches. Inference cost is paid on every request,
         forever, while someone waits. That is why inference deserves its own hardware, software and this whole course.

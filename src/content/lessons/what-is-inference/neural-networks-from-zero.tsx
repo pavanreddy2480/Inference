@@ -1,297 +1,388 @@
 "use client";
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Callout, Tex, Analogy, Picture, Recap, Quiz, Term, fmt,
+  Scene, Stage, T, SButton, SRow, SPick, SSlider, Sentence, DragNumber, PlainBars, Tour, Block, Track, hue, iso, rgb, SW, type RGB,
 } from "@/components/kit";
 
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
 /* ----------------------------------------------------------------------------
- * 1. Everything is numbers: a tiny image and a sentence turned into numbers.
+ * 1. Everything is numbers: zoom from a picture to its pixels to their values.
  * ------------------------------------------------------------------------- */
-const SMILE = [
-  "00111100",
-  "01000010",
-  "10100101",
-  "10000001",
-  "10100101",
-  "10011001",
-  "01000010",
-  "00111100",
-];
+const PW = 40, PH = 24, PX = SW / PW;
+const inTri = (x: number, y: number, t: number[]) => {
+  const s = (a: number, b: number, c: number, d: number) => (x - c) * (b - d) - (a - c) * (y - d);
+  const q = [s(t[0], t[1], t[2], t[3]), s(t[2], t[3], t[4], t[5]), s(t[4], t[5], t[0], t[1])];
+  return q.every((v) => v >= 0) || q.every((v) => v <= 0);
+};
+const EARS = [[12.4, 11, 13.2, 2.6, 19.4, 7], [27.6, 11, 26.8, 2.6, 20.6, 7]], NOSE = [18.9, 15.8, 21.1, 15.8, 20, 17.2], EYES = [16.6, 23.4];
+const HEAD = 70, SKY = 208, EYE = 244, PUPIL = 12, PINK = 158;
+/** Brightness of the cat drawing at a point, 0 (black) to 255 (white). */
+function lum(x: number, y: number): number {
+  for (const e of EYES) {
+    if (((x - e) / 0.75) ** 2 + ((y - 12.8) / 1.6) ** 2 < 1) return PUPIL;
+    if ((x - e) ** 2 + (y - 12.8) ** 2 < 4) return EYE;
+  }
+  if (inTri(x, y, NOSE)) return PINK;
+  if ((x - 20) ** 2 + (y - 14.2) ** 2 < 68 || EARS.some((t) => inTri(x, y, t))) return HEAD;
+  return SKY;
+}
+const PIX = range(PH).map((r) => range(PW).map((c) => Math.round([1, 3, 5].flatMap((i) => [1, 3, 5].map((j) => lum(c + i / 6, r + j / 6))).reduce((a, b) => a + b) / 9)));
+const grey = (l: number) => `rgb(${[11, 43, 41].map((d, i) => Math.round(d + ([252, 243, 220][i] - d) * (l / 255))).join()})`;
+const poly = (t: number[]) => `M${t[0]} ${t[1]}L${t[2]} ${t[3]}L${t[4]} ${t[5]}Z`;
+const WORDS = [["The", 791], ["cat", 8415], ["sat", 7731], ["on", 389], ["the", 279], ["mat", 5634]] as const;
+
 function EverythingIsNumbers() {
-  const [show, setShow] = useState<"picture" | "numbers">("picture");
-  const words = [["The", 791], ["cat", 8415], ["sat", 7731], ["on", 389], ["the", 279], ["mat", 5634]] as const;
+  const [z, setZ] = useState(0);
+  const s = 7 ** z, k = PX * s;
+  const f = Math.min(1, z * 1.6); // slide the centre of the view from the picture's middle to the eye
+  const cx = 20 + (17.5 - 20) * f, cy = 12 + (12.5 - 12) * f;
+  const X = (c: number) => SW / 2 + (c - cx) * k, Y = (r: number) => (PH * PX) / 2 + (r - cy) * k;
+  const pix = clamp((z - 0.12) * 5, 0, 1), num = clamp((s - 2.8) * 1.2, 0, 1);
   return (
-    <div>
-      <Choice value={show} onChange={setShow} options={[{ value: "picture", label: "What you see" }, { value: "numbers", label: "What the computer sees" }]} />
-      <Svg w={640} h={250} label="An 8 by 8 smiley image as pixels or as zeros and ones, and a sentence as token numbers">
-        <MatrixGrid x={30} y={36} rows={8} cols={8} cell={24}
-          hl={(r, c) => (SMILE[r][c] === "1" && show === "picture" ? "ink" as never : undefined)}
-          values={show === "numbers" ? (r, c) => SMILE[r][c] : undefined} label="A tiny 8×8 image" />
-        <Label x={126} y={244} size={11}>{show === "picture" ? "64 pixels" : "64 numbers: 1 = dark, 0 = light"}</Label>
-        <Label x={460} y={28} size={12} bold tone="ink">A sentence</Label>
-        {words.map(([w, id], i) => (
-          <g key={w + i}>
-            <motion.rect x={300 + (i % 3) * 112} y={52 + Math.floor(i / 3) * 86} width={100} height={60} rx={10}
-              fill={palette.card} stroke={palette.blue} strokeWidth={1.5} />
-            <motion.text key={show} initial={{ opacity: 0 }} animate={{ opacity: 1 }} x={350 + (i % 3) * 112} y={88 + Math.floor(i / 3) * 86}
-              textAnchor="middle" fontSize={show === "numbers" ? 16 : 18} fontWeight={600} fill={palette.ink}
-              fontFamily={show === "numbers" ? "var(--font-code)" : undefined}>
-              {show === "picture" ? w : id}
-            </motion.text>
+    <Scene ground="teal" title="Zoom in until the cat is numbers" hint="Slide to move closer. The sentence under the picture changes with it."
+      controls={<SSlider label="Zoom" value={z} min={0} max={1} step={0.01} onChange={setZ} show={`${s.toFixed(1)}×`} />}
+      say={num > 0.5 ? "Each square is now one number, from 0 for black to 255 for white. A list of 960 of them is all the computer ever gets."
+        : pix > 0.5 ? "The cat is really a grid of 40 × 24 = 960 small squares called pixels. Keep going."
+        : "From far away you see a cat, and you read a sentence. Nothing here looks like a number yet."}>
+      <Stage ground="teal" h={PH * PX} label="A cat picture that turns into pixels and then into brightness numbers as you zoom in">
+        {pix < 1 && (
+          <g transform={`translate(${X(0).toFixed(1)} ${Y(0).toFixed(1)}) scale(${k.toFixed(2)})`}>
+            <rect width={PW} height={PH} fill={grey(SKY)} />
+            {EARS.map((t, i) => <path key={i} d={poly(t)} fill={grey(HEAD)} />)}
+            <circle cx={20} cy={14.2} r={8.25} fill={grey(HEAD)} />
+            {EYES.map((e) => <g key={e}><circle cx={e} cy={12.8} r={2} fill={grey(EYE)} /><ellipse cx={e} cy={12.8} rx={0.75} ry={1.6} fill={grey(PUPIL)} /></g>)}
+            <path d={poly(NOSE)} fill={grey(PINK)} />
           </g>
+        )}
+        {pix > 0 && (
+          <g opacity={pix}>
+            {PIX.flatMap((row, r) => row.map((l, c) => {
+              const x = X(c), y = Y(r), g = Math.min(2, 0.4 * s);
+              if (x + k < 0 || y + k < 0 || x > SW || y > PH * PX) return null;
+              return (
+                <g key={`${r}-${c}`}>
+                  <rect x={x.toFixed(1)} y={y.toFixed(1)} width={(k - g).toFixed(1)} height={(k - g).toFixed(1)} fill={grey(l)} />
+                  {num > 0 && <T x={x + k / 2} y={y + k * 0.62} size={k * 0.36} fill={l > 120 ? "#0b2b29" : "#fff"} o={num}>{l}</T>}
+                </g>
+              );
+            }))}
+          </g>
+        )}
+      </Stage>
+      <div className="mt-2 grid grid-cols-6 gap-1.5 text-center font-bold" style={{ fontFamily: '"Sofia Sans Semi Condensed Variable", sans-serif' }}>
+        {WORDS.map(([w, id], i) => (
+          <div key={i} className="rounded-md py-2 text-[1.05rem] text-[#0b2b29] transition-colors duration-300 sm:text-[1.3rem]" style={{ background: num > 0.5 ? "#f2b84b" : "#f1e3c2" }}>{num > 0.5 ? id : w}</div>
         ))}
-        <Label x={460} y={244} size={11}>{show === "picture" ? "6 words" : "6 token IDs (each word looked up in a fixed dictionary)"}</Label>
-      </Svg>
-    </div>
+      </div>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 2. One neuron, fully interactive.
+ * 2. One neuron, drawn as live wires.
  * ------------------------------------------------------------------------- */
-const relu = (z: number) => Math.max(0, z);
-const step = (z: number) => (z > 0 ? 1 : 0);
+const HOT = "#ff5da2", COLD = "#4b7bf0", OFF = "#4a4a58";
+const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}`;
 
 function Neuron() {
-  const names = ["Is it sunny?", "Are friends free?", "Homework left?"];
-  const [x, setX] = useState([1, 1, 0.5]);
+  const names = ["Sunny", "Friends", "Homework"];
+  const [x, setX] = useState([1, 1, 1]);
   const [w, setW] = useState([1.5, 2, -3]);
   const [b, setB] = useState(-1);
   const [act, setAct] = useState<"step" | "relu">("step");
-  const terms = x.map((xi, i) => xi * w[i]);
-  const z = terms.reduce((a, c) => a + c, 0) + b;
-  const y = act === "step" ? step(z) : relu(z);
-  const ys = [50, 125, 200];
+  const parts = [...x.map((v, i) => v * w[i]), b];
+  const z = Math.round(parts.reduce((a, c) => a + c, 0) * 10) / 10, on = z > 0;
+  const rows = [48, 124, 200, 276];
+  const tone = (v: number) => (v > 0 ? HOT : v < 0 ? COLD : OFF);
+  const U = 11, Z = 166; // meter: pixels per unit, y of zero
+  let run = 0;
   return (
-    <div>
-      <Svg w={660} h={260} label="A neuron: three inputs, each multiplied by a weight, summed with a bias, then passed through an activation">
-        {ys.map((yy, i) => {
-          const pos = w[i] >= 0;
+    <Scene ground="night" title="One neuron, wired up" hint="Pink pushes toward yes and blue pushes toward no. Thicker means stronger. Click a reason to switch it on or off."
+      controls={<>
+        <SRow>{names.map((n, i) => <SButton key={n} pressed={!!x[i]} onClick={() => setX(x.map((o, k) => (k === i ? 1 - o : o)))}>{n}</SButton>)}</SRow>
+        {names.map((n, i) => <SSlider key={n} label={`${n} weight`} value={w[i]} min={-3} max={3} step={0.1} onChange={(v) => setW(w.map((o, k) => (k === i ? v : o)))} show={signed(w[i])} />)}
+        <SSlider label="Bias" value={b} min={-3} max={3} step={0.1} onChange={setB} show={signed(b)} />
+        <SPick value={act} onChange={setAct} options={[["step", "Step: yes or no"], ["relu", "ReLU: how much"]]} />
+      </>}
+      say={`${parts.map((v, i) => (i ? signed(v).replace(/^(.)/, " $1 ") : v.toFixed(1).replace("-", "−"))).join("")} = ${z.toFixed(1).replace("-", "−")}. ${on ? "The total is above zero, so the neuron fires" : "The total is not above zero, so the neuron stays quiet"}${act === "step" ? (on ? " and you go to the park." : " and you stay home.") : on ? ` and passes ${z.toFixed(1)} along.` : " and passes 0 along."}`}>
+      <Stage ground="night" h={330} label="Four wires carry each input times its weight into a running total; if the total is above zero the gate opens">
+        {rows.map((y, i) => {
+          const v = parts[i], th = v === 0 ? 3 : 4 + Math.abs(v) * 6, live = i === 3 || x[i] === 1;
           return (
-            <g key={i}>
-              <Label x={8} y={yy - 22} anchor="start" size={11}>{names[i]}</Label>
-              <circle cx={46} cy={yy} r={20} fill={palette.card} stroke={palette.blue} strokeWidth={1.5} />
-              <text x={46} y={yy + 5} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{x[i].toFixed(1)}</text>
-              <motion.line x1={66} y1={yy} x2={318} y2={125} stroke={pos ? palette.sage : palette.clay}
-                animate={{ strokeWidth: 1 + Math.abs(w[i]) * 2.2, opacity: x[i] === 0 ? 0.25 : 0.85 }} />
-              <rect x={150} y={yy + (125 - yy) * 0.33 - 12} width={74} height={22} rx={11} fill={palette.card} stroke={pos ? palette.sage : palette.clay} />
-              <text x={187} y={yy + (125 - yy) * 0.33 + 3} textAnchor="middle" fontSize={11} fill={palette.ink}>× {w[i].toFixed(1)}</text>
+            <g key={i} onClick={i < 3 ? () => setX(x.map((o, k) => (k === i ? 1 - o : o))) : undefined} style={{ cursor: i < 3 ? "pointer" : undefined }}>
+              <rect x={136} y={y - th / 2} width={134} height={th} fill={tone(v)} style={{ transition: "all .25s" }} />
+              <rect x={12} y={y - 27} width={126} height={54} rx={4} fill={live ? "#fff" : "#1b1b22"} stroke={live ? "#fff" : "#8a8a98"} strokeWidth={2} />
+              <T x={21} y={y + 7} a="start" size={19} fill={live ? "#101014" : "#c9c9d4"}>{i < 3 ? names[i] : "Bias"}</T>
+              <T x={128} y={y + 7} a="end" size={22} fill={live ? "#101014" : "#c9c9d4"}>{i < 3 ? x[i] : ""}</T>
+              <rect x={170} y={y - 15} width={66} height={30} rx={4} fill="#1b1b22" />
+              <T x={203} y={y + 7} size={21} fill="#fff">{i < 3 ? `× ${w[i].toFixed(1).replace("-", "−")}` : b.toFixed(1).replace("-", "−")}</T>
             </g>
           );
         })}
-        <circle cx={350} cy={125} r={38} fill={palette.card} stroke={palette.ink} strokeWidth={2} />
-        <text x={350} y={118} textAnchor="middle" fontSize={20} fill={palette.ink}>Σ</text>
-        <text x={350} y={140} textAnchor="middle" fontSize={12} fontFamily="var(--font-code)" fill={palette.ink}>{z.toFixed(2)}</text>
-        <Label x={350} y={185} size={11}>sum + bias ({b >= 0 ? "+" : ""}{b.toFixed(1)})</Label>
-        <Arrow x1={390} y1={125} x2={444} y2={125} />
-        <rect x={448} y={95} width={86} height={60} rx={10} fill={palette.card} stroke={palette.plum} strokeWidth={1.5} />
-        {act === "step"
-          ? <path d="M 458 140 H 491 V 110 H 524" fill="none" stroke={palette.plum} strokeWidth={2} />
-          : <path d="M 458 140 H 491 L 524 108" fill="none" stroke={palette.plum} strokeWidth={2} />}
-        <Label x={491} y={172} size={11}>{act === "step" ? "step: yes/no" : "ReLU: max(0, z)"}</Label>
-        <Arrow x1={536} y1={125} x2={584} y2={125} />
-        <motion.circle cx={616} cy={125} r={26} stroke={palette.clay} strokeWidth={2}
-          animate={{ fill: y > 0 ? palette.clay : palette.card, fillOpacity: y > 0 ? Math.min(0.25 + y * 0.2, 0.8) : 1 }} />
-        <text x={616} y={130} textAnchor="middle" fontSize={14} fontWeight={700} fill={palette.ink}>{y.toFixed(act === "step" ? 0 : 2)}</text>
-        <Label x={616} y={172} size={11} tone="clay" bold>{act === "step" ? (y ? "go to the park" : "stay home") : "output"}</Label>
-      </Svg>
-      <div className="mt-4 space-y-2">
-        {names.map((n, i) => (
-          <Slider key={"x" + i} label={`input: ${n.replace("?", "")}`} value={x[i]} min={0} max={1} step={0.1}
-            onChange={(v) => setX(x.map((o, k) => (k === i ? v : o)))} format={(v) => v.toFixed(1)} />
-        ))}
-        {names.map((n, i) => (
-          <Slider key={"w" + i} label={`weight ${i + 1}`} value={w[i]} min={-4} max={4} step={0.1}
-            onChange={(v) => setW(w.map((o, k) => (k === i ? v : o)))} format={(v) => v.toFixed(1)} />
-        ))}
-        <Slider label="bias" value={b} min={-4} max={4} step={0.1} onChange={setB} format={(v) => v.toFixed(1)} />
-        <Choice label="activation" value={act} onChange={setAct} options={[{ value: "step", label: "step" }, { value: "relu", label: "ReLU" }]} />
-      </div>
-      <p className="mt-3 text-center font-mono text-xs text-muted">
-        z = {terms.map((t, i) => `${x[i].toFixed(1)}×${w[i].toFixed(1)}`).join(" + ")} {b >= 0 ? "+" : "−"} {Math.abs(b).toFixed(1)} = {z.toFixed(2)}
-      </p>
-    </div>
+        <rect x={270} y={20} width={128} height={284} rx={4} fill="#101014" stroke="#8a8a98" strokeWidth={2} />
+        <T x={334} y={46} size={19} fill="#fff">Running total</T>
+        {parts.map((v, i) => {
+          const from = run; run += v;
+          const y0 = Z - from * U, y1 = Z - run * U;
+          return <rect key={i} x={280 + i * 28} y={Math.min(y0, y1)} width={24} height={Math.max(2, Math.abs(y1 - y0))} fill={tone(v)} style={{ transition: "all .25s" }} />;
+        })}
+        <path d={`M274 ${Z}H394`} stroke="#fff" strokeWidth={2} strokeDasharray="4 5" />
+        <T x={334} y={294} size={24} fill={tone(z)}>{z.toFixed(1).replace("-", "−")}</T>
+        <rect x={398} y={Z - 8} width={26} height={16} fill={on ? HOT : OFF} />
+        <rect x={424} y={Z - 34} width={26} height={68} fill={on ? "#fff" : "#101014"} stroke="#fff" strokeWidth={2} />
+        <T x={437} y={Z - 46} size={19} fill="#fff" halo="#1b1b22">{on ? "Gate open" : "Gate shut"}</T>
+        <rect x={450} y={Z - 8} width={26} height={16} fill={on ? HOT : OFF} />
+        <circle cx={502} cy={Z} r={27} fill={on ? HOT : "#101014"} stroke={on ? HOT : "#8a8a98"} strokeWidth={2} />
+        <T x={502} y={Z + 8} size={24} fill="#fff">{act === "step" ? (on ? 1 : 0) : on ? z.toFixed(1) : 0}</T>
+        <T x={496} y={Z + 58} size={20} fill="#fff">{act === "step" ? (on ? "Go!" : "Stay in") : "Output"}</T>
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 3. Why the activation matters: lines vs bends.
+ * 3. Why the bend matters: one bend, many bends, every network size.
  * ------------------------------------------------------------------------- */
+const target = (t: number) => 0.2 + 0.5 * t + 0.3 * Math.sin(7.54 * t);
+/** n ReLU neurons, starting at 0, 1/n, 2/n …: together they draw n straight pieces that meet the target at each bend. */
+const drawn = (n: number, t: number) => { const i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i; return target(i / n) * (1 - f) + target((i + 1) / n) * f; };
+const TS = range(121).map((i) => i / 120);
+const miss = (n: number) => TS.reduce((a, t) => a + Math.abs(drawn(n, t) - target(t)), 0) / TS.length;
+const MISS = range(12).map((i) => miss(i + 1));
+
 function WhyBend() {
+  const [rung, setRung] = useState(0);
+  const [at, setAt] = useState(0.4);
   const [n, setN] = useState(3);
-  // Sum of n ReLU "hinges" approximating a bump-shaped curve.
-  const W = 600, H = 200, L = 30, B = 170;
-  const target = (t: number) => Math.sin(t * Math.PI) * 0.9 + 0.05; // t in [0,1]
-  const pc = n + 1; // n bends -> n+1 straight pieces
-  const knots = Array.from({ length: pc + 1 }, (_, i) => i / pc);
-  const vals = knots.map(target);
-  const approx = (t: number) => {
-    const i = Math.min(pc - 1, Math.floor(t * pc));
-    const f = (t - knots[i]) * pc;
-    return vals[i] * (1 - f) + vals[i + 1] * f;
-  };
-  const X = (t: number) => L + t * (W - L - 10), Y = (v: number) => B - v * 150;
-  const path = (f: (t: number) => number) => Array.from({ length: 121 }, (_, i) => i / 120).map((t, i) => `${i ? "L" : "M"} ${X(t).toFixed(1)} ${Y(f(t)).toFixed(1)}`).join(" ");
+  const X = (t: number) => 34 + t * 480, Y = (v: number) => 276 - v * 210;
+  const path = (f: (t: number) => number) => "M" + TS.map((t) => `${X(t).toFixed(1)} ${Y(f(t)).toFixed(1)}`).join("L");
+  const bx = (i: number) => 40 + i * 40, by = (i: number) => (MISS[i] / MISS[0]) * 190;
+  const pct = Math.round((MISS[n - 1] / MISS[0]) * 100);
+  const hot = "#e8367c", ink = "#30305a";
   return (
-    <div>
-      <Svg w={W} h={H + 40} label="A curve approximated by straight pieces; more ReLU neurons give more bends">
-        <line x1={L} y1={B} x2={W - 10} y2={B} stroke={palette.line} />
-        <path d={path(target)} fill="none" stroke={palette.muted} strokeWidth={2} strokeDasharray="5 4" />
-        <motion.path animate={{ d: path(approx) }} fill="none" stroke={palette.clay} strokeWidth={3} />
-        {knots.slice(1, -1).map((k) => <circle key={k} cx={X(k)} cy={Y(target(k))} r={4} fill={palette.plum} />)}
-        <Label x={L} y={B + 24} anchor="start" size={12}>dashed: the pattern we want</Label>
-        <Label x={W - 10} y={B + 24} anchor="end" size={12} tone="clay" bold>solid: what {n} bending neuron{n > 1 ? "s" : ""} can draw</Label>
-      </Svg>
-      <Slider label="ReLU neurons" value={n} min={1} max={15} onChange={setN} />
-    </div>
+    <Scene ground="paper" title="From one bend to any curve" hint="Climb from a single neuron, to a team of them, to every team size at once."
+      controls={<>
+        <SPick value={rung} onChange={setRung} options={[[0, "One neuron"], [1, "Add them up"], [2, "Every size"]]} />
+        {rung === 0 ? <SSlider label="Bend point" value={at} min={0.05} max={0.9} step={0.01} onChange={setAt} show={at.toFixed(2)} />
+          : <SSlider label="Neurons" value={n} min={1} max={12} onChange={setN} />}
+      </>}
+      say={rung === 0 ? "Before the bend the total is negative, so ReLU outputs 0. After it, the line climbs. That is all one neuron can draw."
+        : rung === 1 ? (n === 1 ? "One neuron gives one straight line, which misses the wiggle completely." : `${n} neurons draw ${n} straight pieces, each starting where a new neuron switches on. The gap to the target is ${pct}% of what one neuron leaves.`)
+        : `Each bar is a whole network. With ${n} neuron${n > 1 ? "s" : ""}, ${pct}% of the one-neuron error is left. Click any bar, then go back to “Add them up” to see it.`}>
+      <Stage ground="paper" h={320} label="A ReLU bend, a curve made of straight pieces, or the error for every number of neurons">
+        {rung < 2 && <path d={`M34 276H514`} stroke="#15151c" strokeWidth={2} />}
+        {rung === 0 && <>
+          <path d={`M${X(0)} ${Y(0)}H${X(at).toFixed(1)}L${X(1)} ${Y((1 - at) * 1.05).toFixed(1)}`} fill="none" stroke={hot} strokeWidth={7} strokeLinejoin="round" />
+          <circle cx={X(at).toFixed(1)} cy={Y(0)} r={10} fill={hot} stroke="#fff" strokeWidth={3} />
+          <T x={clamp(X(at), 60, 480)} y={308} fill="#c01f61" size={21}>Bend</T>
+          {at > 0.3 && <T x={X(at / 2)} y={262} size={20} fill="#15151c">Outputs 0</T>}
+          <T x={26} y={38} a="start" size={24} fill="#15151c">One ReLU neuron</T>
+        </>}
+        {rung === 1 && <>
+          {range(n).map((i) => <path key={i} d={`M${X(i / n).toFixed(1)} 276V${Y(target(i / n)).toFixed(1)}`} stroke={hot} strokeWidth={2} strokeDasharray="3 5" />)}
+          <path d={path(target)} fill="none" stroke={ink} strokeWidth={5} strokeOpacity={0.35} />
+          <path d={path((t) => drawn(n, t))} fill="none" stroke={hot} strokeWidth={5} strokeLinejoin="round" />
+          {range(n).map((i) => <circle key={i} cx={X(i / n).toFixed(1)} cy={Y(target(i / n)).toFixed(1)} r={8} fill={hot} stroke="#fff" strokeWidth={3} />)}
+          <T x={26} y={38} a="start" size={24} fill="#15151c">{`${n} neuron${n > 1 ? "s" : ""} added up`}</T>
+          <T x={26} y={64} a="start" size={20} fill="#6b6b8c">Grey: the curve we want</T>
+          <T x={274} y={306} size={20} fill="#15151c">Dotted: where each neuron switches on</T>
+        </>}
+        {rung === 2 && <>
+          <T x={26} y={38} a="start" size={24} fill="#15151c">Error left, by number of neurons</T>
+          {MISS.map((_, i) => (
+            <g key={i} onClick={() => setN(i + 1)} style={{ cursor: "pointer" }}>
+              <rect x={bx(i)} y={60} width={38} height={250} fill="transparent" />
+              <rect x={bx(i)} y={(272 - by(i)).toFixed(1)} width={34} height={by(i).toFixed(1)} rx={3} fill={i + 1 === n ? hot : ink} />
+              <T x={bx(i) + 17} y={298} size={20} fill={i + 1 === n ? "#c01f61" : "#15151c"}>{i + 1}</T>
+            </g>
+          ))}
+          <T x={bx(n - 1) + 17} y={264 - by(n - 1)} size={20} fill="#c01f61" halo="#f1f1f7">{pct}%</T>
+        </>}
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 4. A layer is a matrix: stepper doing the matrix-vector product row by row.
+ * 4. A layer is a matrix: one row per neuron, one column per clock cycle.
  * ------------------------------------------------------------------------- */
 const Wm = [[2, 0, 1], [-1, 3, 0], [0, 1, -2], [1, 1, 1]];
 const xv = [1, 2, 3];
 const outv = Wm.map((r) => r.reduce((a, w, i) => a + w * xv[i], 0));
+const neg = (v: number) => String(v).replace("-", "−");
 
 function LayerAsMatrix() {
-  const steps = [
-    { title: "Weights in a grid", text: <>A layer with 4 neurons reading 3 inputs has 4 × 3 = 12 weights. Write each neuron&apos;s weights as one <strong>row</strong>: that grid is the weight <strong>matrix</strong>.</> },
-    ...Wm.map((r, i) => ({
-      title: `Neuron ${i + 1}`,
-      text: <>Multiply row {i + 1} by the inputs, pair by pair, then add: {r.map((w, k) => `${w}×${xv[k]}`).join(" + ")} = <strong>{outv[i]}</strong>. That is 3 multiplies and 3 adds.</>,
-    })),
-    { title: "Done: one matrix-vector multiply", text: <>All 4 outputs came from the same recipe. 12 multiply-adds, and every weight was read exactly once. Hardware for AI is, at heart, a machine for doing this very fast.</> },
-  ];
+  const [m, setM] = useState(1);
+  const [t, setT] = useState(0);
+  const [play, setPlay] = useState(false);
+  const start = (r: number) => Math.floor(r / m) * 3, total = Math.ceil(4 / m) * 3;
+  useEffect(() => {
+    if (!play) return;
+    if (t >= total) { setPlay(false); return; }
+    const id = setTimeout(() => setT(t + 1), 550);
+    return () => clearTimeout(id);
+  }, [play, t, total]);
+  const X = (c: number) => 124 + c * 29, Y = (r: number) => 74 + r * 52;
+  const busy = range(4).filter((r) => t > start(r) && t <= start(r) + 3), k = (t - 1) % 3;
   return (
-    <Stepper steps={steps} render={(s) => {
-      const row = s >= 1 && s <= 4 ? s - 1 : -1;
-      return (
-        <Svg w={600} h={170} label="Matrix-vector multiply, one row at a time">
-          <MatrixGrid x={60} y={40} rows={4} cols={3} cell={30} values={(r, c) => Wm[r][c]} label="weights (4×3)"
-            hl={(r) => (r === row ? "clay" : undefined)} />
-          <Label x={175} y={105} size={18} tone="ink">×</Label>
-          <MatrixGrid x={200} y={55} rows={3} cols={1} cell={30} values={(r) => xv[r]} label="inputs"
-            hl={() => (row >= 0 ? "blue" : undefined)} />
-          <Label x={265} y={105} size={18} tone="ink">=</Label>
-          <MatrixGrid x={290} y={40} rows={4} cols={1} cell={30} label="outputs"
-            values={(r) => (s > r ? outv[r] : "")} hl={(r) => (r === row ? "clay" : s > r ? "sage" : undefined)} />
-          {row >= 0 && (
-            <g>
-              <Label x={350} y={60} anchor="start" size={12} tone="ink" bold>row {row + 1} · inputs</Label>
-              {Wm[row].map((w, k) => (
-                <motion.text key={`${row}-${k}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.25 }}
-                  x={350} y={84 + k * 20} fontSize={13} fontFamily="var(--font-code)" fill={palette.ink}>
-                  {`${w} × ${xv[k]} = ${w * xv[k]}`}
-                </motion.text>
-              ))}
-              <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} x={350} y={150} fontSize={13} fontWeight={700}
-                fontFamily="var(--font-code)" fill={palette.clay}>{`sum = ${outv[row]}`}</motion.text>
-            </g>
-          )}
-        </Svg>
-      );
-    }} />
+    <Scene ground="plum" title="A layer, one clock tick at a time" hint="Each row is one neuron with its three weights in purple. Every neuron multiplies them by the same orange inputs, then adds."
+      controls={<>
+        <SRow><SButton onClick={() => { if (t >= total) setT(0); setPlay(!play); }}>{play ? "Pause" : t >= total ? "Play again" : "Play"}</SButton></SRow>
+        <SSlider label="Clock tick" value={t} min={0} max={total} onChange={(v) => { setPlay(false); setT(v); }} />
+        <SPick value={m} onChange={(v) => { setM(v); setT(0); setPlay(true); }} options={[[1, "1 multiplier"], [2, "2 multipliers"], [4, "4 multipliers"]]} />
+      </>}
+      say={t === 0 ? "The grid of 4 × 3 = 12 weights is the weight matrix. Press Play to multiply it by the inputs."
+        : t >= total ? `Done in ${total} ticks with ${m} multiplier${m > 1 ? "s" : ""}. It is always 12 multiply-adds, and more multipliers only finish them sooner.`
+        : `Tick ${t}: ${busy.map((r) => `neuron ${r + 1} adds ${neg(Wm[r][k])} × ${xv[k]}`).join(", ")}.`}>
+      <Stage ground="plum" h={290} label="A waterfall: rows are neurons, columns are clock cycles, each cell is one multiply-add">
+        {xv.map((v, i) => {
+          const live = busy.length > 0 && i === k;
+          return <g key={i}><rect x={14 + i * 32} y={24} width={29} height={32} rx={3} fill="#ff9f5a" stroke={live ? "#fff" : "none"} strokeWidth={3} /><T x={28.5 + i * 32} y={47} size={21} fill="#1c0c29">{v}</T></g>;
+        })}
+        <T x={124} y={47} a="start" size={20} fill="#fff">Clock ticks</T>
+        {range(12).map((c) => <path key={c} d={`M${X(c)} 62V274`} stroke="#fff" strokeOpacity={c % 3 ? 0.08 : 0.25} />)}
+        <T x={506} y={47} size={20} fill="#fff">Output</T>
+        {Wm.map((row, r) => (
+          <g key={r}>
+            {row.map((v, i) => {
+              const live = busy.includes(r) && i === k;
+              return <g key={i}><rect x={14 + i * 32} y={Y(r)} width={29} height={36} rx={3} fill="#a583ec" stroke={live ? "#fff" : "none"} strokeWidth={3} /><T x={28.5 + i * 32} y={Y(r) + 25} size={21} fill="#1c0c29">{neg(v)}</T></g>;
+            })}
+            {start(r) > 0 && <path d={`M${X(0) + 3} ${Y(r) + 18}H${X(start(r)) - 4}`} stroke="#fff" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="3 5" />}
+            {row.map((v, i) => {
+              const done = t > start(r) + i;
+              return <g key={i} opacity={done ? 1 : 0.18}><rect x={X(start(r) + i) + 1} y={Y(r)} width={27} height={36} rx={3} fill="#ffe07a" />{done && <T x={X(start(r) + i) + 14.5} y={Y(r) + 25} size={20} fill="#1c0c29">{neg(v * xv[i])}</T>}</g>;
+            })}
+            {t >= start(r) + 3 && <path d={`M${X(start(r) + 3) + 3} ${Y(r) + 18}H480`} stroke="#fff" strokeOpacity={0.4} strokeWidth={2} />}
+            <rect x={484} y={Y(r)} width={44} height={36} rx={3} fill={t >= start(r) + 3 ? "#7fe3a1" : "transparent"} stroke="#7fe3a1" strokeWidth={2} />
+            {t >= start(r) + 3 && <T x={506} y={Y(r) + 26} size={23} fill="#1c0c29">{neg(outv[r])}</T>}
+          </g>
+        ))}
+      </Stage>
+    </Scene>
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 5. A full forward pass through a 3-4-2 network.
+ * 5. A full forward pass through a 3-4-2 network, as a camera tour.
  * ------------------------------------------------------------------------- */
+const relu = (z: number) => Math.max(0, z);
 const W1 = [[0.8, -0.5, 0.3], [0.2, 0.9, -0.4], [-0.6, 0.4, 0.7], [0.5, 0.5, 0.5]];
 const W2 = [[1.0, -0.8, 0.6, 0.4], [-0.7, 1.1, 0.3, -0.2]];
 const IN = [1.0, 0.5, 0.8];
 const H1 = W1.map((r) => relu(r.reduce((a, w, i) => a + w * IN[i], 0)));
 const OUT = W2.map((r) => r.reduce((a, w, i) => a + w * H1[i], 0));
+const PINKS = "#fbeaf2", PLUM = "#3a0f28";
+
+function Values({ x, v, c, show, k, o, nums }: { x: number; v: number[]; c: RGB; show: boolean; k: number; o: number; nums: boolean }) {
+  const y = (i: number) => (i - (v.length - 1) / 2) * 2.3 - 0.8, h = (q: number) => (show ? 0.5 + Math.max(0, q) * 1.2 : 0.5);
+  return <g opacity={o}>
+    {v.map((q, i) => <Block key={i} x={x} y={y(i)} w={1.6} d={1.6} h={h(q)} c={show ? c : hue.idle} />)}
+    {nums && v.map((q, i) => { const [tx, ty] = iso(x + 0.8, y(i) + 0.8, h(q)); return <T key={i} x={tx} y={ty + 6 * k} size={20 * k} fill={PLUM}>{show ? neg(+q.toFixed(2)) : "?"}</T>; })}
+  </g>;
+}
+function Weights({ x, m, k, o, nums }: { x: number; m: number[][]; k: number; o: number; nums: boolean }) {
+  return <g opacity={o}>{m[0].flatMap((_, c) => m.map((row, r) => {
+    const y = (r - m.length / 2) * 1.5, h = 0.4 + Math.abs(row[c]) * 0.5, [tx, ty] = iso(x + c * 1.5 + 0.75, y + 0.75, h);
+    return <g key={`${r}-${c}`}><Block x={x + c * 1.5} y={y} w={1.5} d={1.5} h={h} c={hue.weight} />{nums && <T x={tx} y={ty + 6 * k} size={17 * k} fill="#fff">{neg(row[c])}</T>}</g>;
+  }))}</g>;
+}
 
 function ForwardPass() {
-  const col = [90, 300, 510];
-  const yIn = [55, 125, 195], yH = [35, 95, 155, 215], yOut = [85, 165];
-  const steps = [
-    { title: "Inputs arrive", text: "Three numbers come in. For a picture they would be pixel brightness; for text, numbers describing a word." },
-    { title: "Layer 1 multiplies and adds", text: "Every hidden neuron reads all three inputs through its own weights (12 lines, 12 weights), adds them up and applies ReLU." },
-    { title: "Hidden values are ready", text: "Four new numbers. Nobody told the network what they mean; training made them useful." },
-    { title: "Layer 2 multiplies and adds", text: "Each output neuron reads all four hidden values through 8 more weights." },
-    { title: "Answer", text: "Two scores come out. The bigger one is the network's answer. That trip, left to right, is one forward pass, and running it is inference." },
-  ];
   return (
-    <Stepper steps={steps} render={(s) => (
-      <Svg w={600} h={250} label="A small network: 3 inputs, 4 hidden neurons, 2 outputs, with values flowing left to right">
-        {yIn.map((a, i) => yH.map((bb, j) => (
-          <motion.line key={`a${i}${j}`} x1={col[0] + 20} y1={a} x2={col[1] - 20} y2={bb}
-            stroke={W1[j][i] >= 0 ? palette.sage : palette.clay} strokeWidth={1 + Math.abs(W1[j][i]) * 2}
-            animate={{ opacity: s === 1 ? 0.9 : s > 1 ? 0.35 : 0.12 }} />
-        )))}
-        {yH.map((a, i) => yOut.map((bb, j) => (
-          <motion.line key={`b${i}${j}`} x1={col[1] + 20} y1={a} x2={col[2] - 20} y2={bb}
-            stroke={W2[j][i] >= 0 ? palette.sage : palette.clay} strokeWidth={1 + Math.abs(W2[j][i]) * 2}
-            animate={{ opacity: s === 3 ? 0.9 : s > 3 ? 0.35 : 0.12 }} />
-        )))}
-        {s === 1 && yIn.map((a, i) => yH.map((bb, j) => (
-          <motion.circle key={`p${i}${j}`} r={4} fill={palette.clay} initial={{ cx: col[0] + 20, cy: a, opacity: 1 }} animate={{ cx: col[1] - 20, cy: bb, opacity: [1, 1, 0] }} transition={{ duration: 0.9, delay: i * 0.1 }} />
-        )))}
-        {s === 3 && yH.map((a, i) => yOut.map((bb, j) => (
-          <motion.circle key={`q${i}${j}`} r={4} fill={palette.clay} initial={{ cx: col[1] + 20, cy: a, opacity: 1 }} animate={{ cx: col[2] - 20, cy: bb, opacity: [1, 1, 0] }} transition={{ duration: 0.9, delay: i * 0.08 }} />
-        )))}
-        {yIn.map((a, i) => (
-          <g key={`i${i}`}><circle cx={col[0]} cy={a} r={20} fill={palette.card} stroke={palette.blue} strokeWidth={2} />
-            <text x={col[0]} y={a + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{IN[i].toFixed(1)}</text></g>
-        ))}
-        {yH.map((a, i) => (
-          <g key={`h${i}`}><motion.circle cx={col[1]} cy={a} r={20} stroke={palette.plum} strokeWidth={2} animate={{ fill: s >= 2 ? palette.plum : palette.card, fillOpacity: s >= 2 ? 0.2 : 1 }} />
-            <text x={col[1]} y={a + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{s >= 2 ? H1[i].toFixed(2) : "?"}</text></g>
-        ))}
-        {yOut.map((a, i) => (
-          <g key={`o${i}`}><motion.circle cx={col[2]} cy={a} r={22} stroke={palette.clay} strokeWidth={2}
-            animate={{ fill: s >= 4 ? palette.clay : palette.card, fillOpacity: s >= 4 ? (OUT[i] === Math.max(...OUT) ? 0.45 : 0.12) : 1 }} />
-            <text x={col[2]} y={a + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{s >= 4 ? OUT[i].toFixed(2) : "?"}</text>
-            <Label x={col[2] + 32} y={a + 4} anchor="start" size={11}>{i === 0 ? "cat" : "dog"}</Label></g>
-        ))}
-        <Label x={col[0]} y={244} size={11} bold>inputs</Label>
-        <Label x={col[1]} y={244} size={11} bold>hidden layer</Label>
-        <Label x={col[2]} y={244} size={11} bold>outputs</Label>
-      </Svg>
-    )} />
+    <Tour title="Walk through a forward pass" hint="Orange is input, purple is weights, green is results. Press Next stop to follow the numbers." h={350}
+      label="An isometric 3 to 4 to 2 network with a camera that visits each layer"
+      stops={[
+        { at: [1.2, 0, 0.4], w: 540, say: "The whole network. Numbers enter on the left, pass through two blocks of weights, and leave as an answer on the right." },
+        { at: [-9.5, 0, 0.5], w: 250, say: "Stop 1: three input numbers. For a photo they would be pixel brightness. For text, numbers describing a word." },
+        { at: [-4, 0, 0.5], w: 260, say: "Stop 2: layer 1. Each of its 4 rows is one neuron, with a weight for each input. That makes 12 multiply-adds." },
+        { at: [2, 0, 0.5], w: 260, say: "Stop 3: four new numbers. Nobody told the network what they mean. Training made them useful." },
+        { at: [7.5, 0, 0.5], w: 280, say: "Stop 4: layer 2 does the same trick on those four numbers, with 2 rows of 4 weights." },
+        { at: [13, 0, 0.7], w: 250, say: `Stop 5: two scores, and the bigger one wins. ${OUT[0] > OUT[1] ? "It says cat." : "It says dog."} That one trip, left to right, is a forward pass, and running it is inference.` },
+      ]}
+      render={(s, k) => {
+        const o = (i: number) => (s === 0 || s === i ? 1 : 0.35), z = s === 0 ? 5 : s;
+        const lab = (x: number, y: number, h: number, t: string, dy = 0) => { const [a, b] = iso(x, y, h); return <T x={a} y={b + dy * k} size={20 * k} fill={PLUM} halo={PINKS} hw={6 * k}>{t}</T>; };
+        return <>
+          <Block x={-12} y={-5.4} z={-0.6} w={27.5} d={10.8} h={0.5} c={[222, 210, 226]} gap={0} />
+          <Track from={[-8.5, 0]} to={[-6.7, 0]} c={hue.input} /><Track from={[-1.6, 0]} to={[0.6, 0]} c={hue.result} />
+          <Track from={[3.4, 0]} to={[4.5, 0]} c={hue.result} /><Track from={[10.8, 0]} to={[12, 0]} c={hue.result} />
+          <Values x={-10.4} v={IN} c={hue.input} show k={k} o={o(1)} nums={s === 1} />
+          <Weights x={-6.4} m={W1} k={k} o={o(2)} nums={s === 2} />
+          <Values x={1.2} v={H1} c={hue.result} show={z >= 3} k={k} o={o(3)} nums={s === 3} />
+          <Weights x={4.8} m={W2} k={k} o={o(4)} nums={s === 4} />
+          <Values x={12.4} v={OUT} c={hue.result} show={z >= 5} k={k} o={o(5)} nums={s === 5} />
+          {s < 2 && lab(-10.4, -3.2, 1.7, "Inputs", -12)}
+          {(s === 0 || s === 2) && lab(-4.2, -3, 1, "Layer 1", -16)}
+          {(s === 0 || s === 3) && lab(1.2, -4.3, 1.4, "Hidden values", -16)}
+          {(s === 0 || s === 4) && lab(7.8, -1.5, 1, "Layer 2", -20)}
+          {(s === 0 || s === 5) && <>{lab(13.2, -1.15, 2.2, "Cat", -16)}{lab(12.4, 2.1, 0, "Dog", 34)}</>}
+        </>;
+      }} />
   );
 }
 
 /* ----------------------------------------------------------------------------
- * 6. Count the parameters of a fully connected network.
+ * 6. Count the parameters by dragging numbers in a sentence.
  * ------------------------------------------------------------------------- */
+const INS = [4, 16, 64, 256, 784, 1024, 3072, 4096], HIDS = [4, 16, 64, 128, 256, 512, 1024, 2048, 4096, 8192], OUTS = [1, 2, 10, 100, 1000];
+const words = (n: number) => (n >= 1e9 ? `${+(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${+(n / 1e6).toFixed(2)} million` : n.toLocaleString("en-US"));
+
 function ParamCounter() {
-  const [inp, setInp] = useState(784);
-  const [hid, setHid] = useState(512);
-  const [layers, setLayers] = useState(2);
-  const [out, setOut] = useState(10);
-  const sizes = [inp, ...Array(layers).fill(hid), out];
-  let params = 0;
-  for (let i = 0; i < sizes.length - 1; i++) params += sizes[i] * sizes[i + 1] + sizes[i + 1];
-  const shown = sizes.map((s) => Math.min(8, Math.max(2, Math.round(Math.log2(s)))));
-  const W = 600, H = 170;
-  const cx = (i: number) => 40 + (i * (W - 80)) / (sizes.length - 1);
+  const [inp, setInp] = useState(784), [hid, setHid] = useState(512), [layers, setLayers] = useState(2), [out, setOut] = useState(10);
+  const n = (v: number) => v.toLocaleString("en-US");
+  const first = inp * hid + hid, mid = (layers - 1) * (hid * hid + hid), end = hid * out + out, all = first + mid + end;
+  const parts = [{ label: `First layer: ${words(first)}`, value: first }, ...(mid ? [{ label: `Between hidden layers: ${words(mid)}`, value: mid }] : []), { label: `Last layer: ${words(end)}`, value: end }];
+  const top = [...parts].sort((a, b) => b.value - a.value)[0].label.split(":")[0].toLowerCase();
   return (
-    <div>
-      <Svg w={W} h={H} label="Diagram of a fully connected network whose size follows the sliders">
-        {shown.slice(0, -1).map((n, i) => Array.from({ length: n }).flatMap((_, a) => Array.from({ length: shown[i + 1] }).map((__, b) => (
-          <line key={`${i}-${a}-${b}`} x1={cx(i)} y1={20 + ((a + 0.5) * 120) / n} x2={cx(i + 1)} y2={20 + ((b + 0.5) * 120) / shown[i + 1]} stroke={palette.line} strokeOpacity={0.5} />
-        ))))}
-        {shown.map((n, i) => (
-          <g key={i}>
-            {Array.from({ length: n }).map((_, a) => <circle key={a} cx={cx(i)} cy={20 + ((a + 0.5) * 120) / n} r={6} fill={palette.card} stroke={i === 0 ? palette.blue : i === shown.length - 1 ? palette.clay : palette.plum} strokeWidth={1.5} />)}
-            <Label x={cx(i)} y={162} size={11}>{sizes[i]}</Label>
-          </g>
-        ))}
-      </Svg>
-      <div className="mt-3 space-y-2">
-        <Slider label="Inputs" value={inp} min={4} max={4096} step={4} onChange={setInp} />
-        <Slider label="Hidden layers" value={layers} min={1} max={6} onChange={setLayers} />
-        <Slider label="Neurons per hidden layer" value={hid} min={4} max={8192} step={4} onChange={setHid} />
-        <Slider label="Outputs" value={out} min={1} max={1000} onChange={setOut} />
-      </div>
-      <Stats items={[["Parameters (weights + biases)", params.toLocaleString("en-US")], ["Memory at 2 bytes each", fmt(params * 2, "B")], ["Multiply-adds per input", params.toLocaleString("en-US")]]} />
-    </div>
+    <Scene ground="coral" title="Build a network in one sentence" hint="Drag the black numbers sideways, or use the arrow keys. The defaults make a handwritten-digit reader."
+      say={`Most of the parameters sit in the ${top.replace("between", "part between")}. Double the neurons and that count ${mid >= first && mid >= end ? "grows about 4×, because every neuron connects to every neuron" : "doubles"}.`}>
+      <Sentence>
+        A network with <DragNumber label="Inputs" options={INS} value={inp} onChange={setInp} format={n} /> inputs, <DragNumber label="Hidden layers" options={range(6).map((i) => i + 1)} value={layers} onChange={setLayers} format={(v) => `${v} hidden layer${v > 1 ? "s" : ""}`} /> of <DragNumber label="Neurons per hidden layer" options={HIDS} value={hid} onChange={setHid} format={n} /> neurons and <DragNumber label="Outputs" options={OUTS} value={out} onChange={setOut} format={(v) => `${n(v)} output${v > 1 ? "s" : ""}`} /> has {words(all)} parameters. At 2 bytes each they fill {fmt(all * 2, "B").replace(/([KMG]?B)$/, " $1")}.
+      </Sentence>
+      <PlainBars items={parts} />
+    </Scene>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. Guess how much bigger a language model is, then see it drawn to scale.
+ * ------------------------------------------------------------------------- */
+const DIGIT = 669706;
+const MODELS: [string, number][] = [["ResNet-50", 25.6e6], ["GPT-2", 1.5e9], ["Llama 3 8B", 8e9], ["Llama 3 70B", 70e9], ["Llama 3.1 405B", 405e9]];
+const nice = (v: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+
+function GuessScale() {
+  const [m, setM] = useState("Llama 3.1 405B");
+  const [e, setE] = useState(3);
+  const [seen, setSeen] = useState(false);
+  const real = MODELS.find((q) => q[0] === m)![1] / DIGIT, g = nice(10 ** e);
+  const big = Math.max(g, seen ? real : 0), side = (v: number) => 284 * Math.sqrt(v / big), dot = side(1);
+  const off = g > real ? g / real : real / g;
+  const n = (v: number) => nice(v).toLocaleString("en-US") + "×";
+  return (
+    <Scene ground="yellow" title="How much bigger is a language model?" hint={<>The digit reader you just built has about 670 thousand parameters. How many of them fit inside {m}? Guess before you look.</>}
+      controls={<>
+        <SPick value={m} onChange={(v) => { setM(v); setSeen(false); }} options={MODELS.map(([k]) => [k, k])} />
+        <SSlider label="Your guess" value={e} min={0} max={7} step={0.05} onChange={setE} show={g >= 1e6 ? `${(g / 1e6).toFixed(1)}M×` : g.toLocaleString("en-US") + "×"} />
+        <SRow><SButton onClick={() => setSeen(!seen)}>{seen ? "Hide the answer" : "Check my guess"}</SButton></SRow>
+      </>}
+      say={seen ? `${off < 1.5 ? "Very close." : `You guessed ${off >= 10 ? nice(off).toLocaleString("en-US") : off.toFixed(1)}× too ${g > real ? "big" : "small"}.`} ${m} has ${words(MODELS.find((q) => q[0] === m)![1])} parameters, about ${nice(real).toLocaleString("en-US")} digit readers.`
+        : "Areas are to scale: the square is your guess, and the dot in its corner is one digit reader."}>
+      <Stage ground="yellow" h={330} label="Squares whose areas compare your guess with the real model size">
+        {seen && <rect x={24} y={(310 - side(real)).toFixed(1)} width={side(real).toFixed(1)} height={side(real).toFixed(1)} fill="#e0381f" />}
+        <rect x={24} y={(310 - side(g)).toFixed(1)} width={side(g).toFixed(1)} height={side(g).toFixed(1)} fill={seen ? "none" : "#fff"} fillOpacity={0.75} stroke="#1c1600" strokeWidth={3} strokeDasharray={seen ? "7 6" : undefined} />
+        <rect x={24} y={(310 - Math.max(4, dot)).toFixed(1)} width={Math.max(4, dot).toFixed(1)} height={Math.max(4, dot).toFixed(1)} fill="#1c1600" />
+        <g fill="#1c1600">
+          <T x={336} y={50} a="start" size={21}>You guess</T><T x={336} y={88} a="start" size={36}>{n(g)}</T>
+          <T x={336} y={152} a="start" size={21} fill={seen ? "#b3260f" : "#1c1600"}>Really</T><T x={336} y={190} a="start" size={36} fill={seen ? "#b3260f" : "#1c1600"}>{seen ? n(real) : "?"}</T>
+          <T x={336} y={280} a="start" size={20}>Black corner:</T><T x={336} y={304} a="start" size={20}>{dot < 4 ? "1 digit reader, enlarged" : "1 digit reader"}</T>
+        </g>
+      </Stage>
+    </Scene>
   );
 }
 
@@ -316,9 +407,7 @@ export default function Chapter() {
         <li><strong>Text</strong> is cut into pieces called <Term tip="A word or piece of a word, like 'cat' or 'ing'. Models have a fixed dictionary of roughly 30,000 to 200,000 of them.">tokens</Term>, and each token is looked up in a fixed dictionary that gives it an ID number.</li>
         <li><strong>Sound</strong> is a list of numbers measuring air pressure thousands of times per second.</li>
       </ul>
-      <Figure caption="Flip between what you see and what the computer sees. (Token IDs here are illustrative.)">
-        <EverythingIsNumbers />
-      </Figure>
+      <EverythingIsNumbers />
       <p>
         The output is numbers too: a score for "cat" versus "dog", or a score for every possible next word. A neural network is
         simply a machine that turns <em>input numbers</em> into <em>output numbers</em>. Everything interesting is in how it does that.
@@ -338,9 +427,7 @@ export default function Chapter() {
         <li>The total goes through an <strong>activation function</strong> that decides the output.</li>
       </ol>
       <Tex block>{"y = f\\bigl(\\;w_1 x_1 + w_2 x_2 + w_3 x_3 + b\\;\\bigr)"}</Tex>
-      <Figure caption="Play with it. Line thickness is the weight's size; green lines push the output up, red lines push it down.">
-        <Neuron />
-      </Figure>
+      <Neuron />
       <Analogy>
         <p>
           A neuron is a judge with a scorecard. Each input is a piece of evidence; each weight says how much the judge trusts that kind
@@ -360,9 +447,7 @@ export default function Chapter() {
         <strong> bend</strong>. The most common one today is <strong>ReLU</strong>: "if the total is negative, output 0; otherwise pass it through".
         It is about the simplest bend possible, and it is enough. With many bending neurons working together, a network can trace out any shape it needs.
       </p>
-      <Figure caption="Each ReLU neuron contributes one bend. Add more neurons and the straight pieces hug the curve more tightly.">
-        <WhyBend />
-      </Figure>
+      <WhyBend />
 
       <h2>Step 2: a layer is many neurons side by side</h2>
       <p>
@@ -374,9 +459,7 @@ export default function Chapter() {
         Here is the key move for everything that follows. Write each neuron&apos;s weights as a row, stack the rows into a grid, and you have
         a <strong>matrix</strong>. Computing the whole layer is then one operation: <strong>multiply the weight matrix by the input vector</strong>.
       </p>
-      <Figure caption="Step through it. Each output is one row of weights times the input column: a dot product.">
-        <LayerAsMatrix />
-      </Figure>
+      <LayerAsMatrix />
       <Picture>
         <p>
           Picture a layer as a spreadsheet of weights. The input slides down it row by row; each row produces one output number.
@@ -394,9 +477,7 @@ export default function Chapter() {
         Pushing an input all the way through, layer by layer, until the output appears is called the <strong>forward pass</strong>.
         Running the forward pass on new data is what <strong>inference</strong> means.
       </p>
-      <Figure caption="A complete forward pass through a tiny 3 → 4 → 2 network. Press Play or step through.">
-        <ForwardPass />
-      </Figure>
+      <ForwardPass />
       <Callout>
         Inference is the forward pass: read the input, then for each layer, multiply by its weight matrix, add the bias and apply the
         activation. Nothing more mysterious happens, even inside a chatbot. There are just far more layers and far bigger matrices.
@@ -418,24 +499,12 @@ export default function Chapter() {
         In a fully connected layer, every input connects to every neuron, so the count is (inputs × neurons) weights plus one bias per neuron.
         Try building a classic handwritten-digit recogniser: 784 inputs (a 28×28 image), a couple of hidden layers, 10 outputs.
       </p>
-      <Figure caption="Count the parameters of a fully connected network. The drawing shows the shape, not every neuron.">
-        <ParamCounter />
-      </Figure>
+      <ParamCounter />
       <p>
         Each parameter is used for exactly one multiply-add per input, so <strong>parameters ≈ MACs per input</strong> for this kind of
         network. A digit recogniser has under a million. Modern language models are vastly larger:
       </p>
-      <Figure caption="Parameter counts, log scale (each tick is 10× more). Language-model sizes are the published figures for each family.">
-        <Bars log format={(v) => fmt(v)} items={[
-          { label: "Our tiny 3→4→2 network", value: 26, tone: "blue" },
-          { label: "Digit recogniser (784→512→512→10)", value: 669706, tone: "blue" },
-          { label: "ResNet-50 image classifier (2015)", value: 25.6e6, tone: "sage" },
-          { label: "GPT-2 (2019)", value: 1.5e9, tone: "ochre" },
-          { label: "Llama 3 8B", value: 8e9, tone: "clay" },
-          { label: "Llama 3 70B", value: 70e9, tone: "clay" },
-          { label: "Llama 3.1 405B", value: 405e9, tone: "clay" },
-        ]} />
-      </Figure>
+      <GuessScale />
       <p>
         Now think about what running one of these means. To produce <em>one</em> word, a 70-billion-parameter model must do roughly
         70 billion multiply-adds, and it must <strong>read all 70 billion weights from memory</strong>. Stored at 2 bytes each, that is

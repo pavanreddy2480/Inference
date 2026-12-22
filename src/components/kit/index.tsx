@@ -212,3 +212,4 @@ export function fmt(n: number, unit = ""): string {
 }
 
 export * from "./extra";
+export * from "./scene";

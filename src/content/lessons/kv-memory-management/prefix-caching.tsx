@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, ImageSlot,
+  Analogy, Picture, Recap, Quiz, Stepper, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 /* Shared numbers: Llama 3 8B on one H100 SXM (same as the previous chapter). */
@@ -63,6 +63,297 @@ function Savings() {
 }
 
 /* ----------------------------------------------------------------------------
+ * Static diagrams. One helper draws every labelled segment (token, block, prompt part).
+ * ------------------------------------------------------------------------- */
+function Seg({ x, y, w, h = 28, tone, text, size = 12, dim = false, dashed = false }: {
+  x: number; y: number; w: number; h?: number; tone: Tone; text?: string; size?: number; dim?: boolean; dashed?: boolean;
+}) {
+  return (
+    <g opacity={dim ? 0.45 : 1}>
+      <rect x={x} y={y} width={w} height={h} rx={5} fill={palette[tone]} fillOpacity={0.18} stroke={palette[tone]} strokeWidth={1.4} strokeDasharray={dashed ? "4 3" : undefined} />
+      {text && <text x={+(x + w / 2).toFixed(1)} y={+(y + h / 2 + size * 0.36).toFixed(1)} textAnchor="middle" fontSize={size} fill={palette.ink}>{text}</text>}
+    </g>
+  );
+}
+
+function ThreeRequests() {
+  const rows = [
+    { name: "Request 1", t: "t = 0 s", q: "question A, 50 tok", tone: "clay" as Tone },
+    { name: "Request 2", t: "t = 0.4 s", q: "question B, 80 tok", tone: "teal" as Tone },
+    { name: "Request 3", t: "t = 0.9 s", q: "question C, 40 tok", tone: "plum" as Tone },
+  ];
+  return (
+    <Svg w={660} h={222} label="Three requests whose prompts start with the same 2,000-token system prompt, each prefilled from scratch at about 60 ms">
+      {rows.map((r, i) => {
+        const y = 22 + i * 52;
+        return (
+          <g key={r.name}>
+            <Label x={10} y={y + 13} anchor="start" size={12} tone="ink" bold>{r.name}</Label>
+            <Label x={10} y={y + 28} anchor="start" size={11}>{r.t}</Label>
+            <Seg x={100} y={y} w={262} tone="blue" text="system prompt, 2,000 tokens" />
+            <Seg x={364} y={y} w={118} tone={r.tone} text={r.q} size={11} />
+            <rect x={496} y={y + 4} width={20} height={20} rx={3} fill={palette.card} stroke={palette.clay} strokeWidth={1.4} />
+            {[0, 1, 2].map((k) => <line key={k} x1={500 + k * 6} y1={y + 1} x2={500 + k * 6} y2={y + 27} stroke={palette.clay} strokeWidth={1} />)}
+            <rect x={499} y={y + 7} width={14} height={14} rx={2} fill={palette.card} stroke={palette.clay} />
+            <Label x={524} y={y + 12} anchor="start" size={11} tone="ink">prefill: 32 TFLOP</Label>
+            <Label x={524} y={y + 26} anchor="start" size={11}>about 60 ms</Label>
+          </g>
+        );
+      })}
+      <path d="M100 178 V186 H362 V178" fill="none" stroke={palette.ochre} strokeWidth={1.5} />
+      <Label x={231} y={204} size={12} tone="ochre" bold>identical work, computed 3 times</Label>
+      <Label x={423} y={204} size={11}>unique per request</Label>
+    </Svg>
+  );
+}
+
+const TOKS1 = ["Today", "is", "Monday", ".", "You", "are", "a", "helpful", "assistant"];
+const TOKS2 = ["Today", "is", "Tuesday", ".", "You", "are", "a", "helpful", "assistant"];
+function CausalBoundary() {
+  const X0 = 64, CW = 66, TW = 60;
+  const cx = (j: number) => X0 + j * CW + TW / 2;
+  const kvCol = (j: number, y: number) => {
+    const ok = j < 2;
+    return [0, 1, 2].map((l) => (
+      <rect key={l} x={cx(j) - 7} y={y + l * 15} width={14} height={12} rx={2} fill={palette[ok ? "sage" : "clay"]} fillOpacity={ok ? 0.6 : 0.45} stroke={palette[ok ? "sage" : "clay"]} strokeWidth={1} />
+    ));
+  };
+  return (
+    <Svg w={660} h={300} label="Two nine-token prompts that differ only in token 3; key and value columns match for the first two tokens and differ for every token after">
+      <Label x={330} y={16} size={12} tone="clay">attention carries the difference forward</Label>
+      {TOKS1.map((_, j) => j > 2 && (
+        <path key={j} d={`M${cx(2)} 56 Q${+((cx(2) + cx(j)) / 2).toFixed(1)} ${+(56 - 10 - (j - 2) * 3.5).toFixed(1)} ${cx(j)} 56`} fill="none" stroke={palette.clay} strokeWidth={1} opacity={0.7} markerEnd="url(#arrow)" />
+      ))}
+      <Label x={10} y={78} anchor="start" size={11} tone="ink" bold>prompt 1</Label>
+      <Label x={10} y={262} anchor="start" size={11} tone="ink" bold>prompt 2</Label>
+      {TOKS1.map((t, j) => <Seg key={`a${j}`} x={X0 + j * CW} y={60} w={TW} h={26} tone={j === 2 ? "clay" : "line"} text={t} size={12} />)}
+      {TOKS2.map((t, j) => <Seg key={`b${j}`} x={X0 + j * CW} y={244} w={TW} h={26} tone={j === 2 ? "clay" : "line"} text={t} size={12} />)}
+      {TOKS1.map((_, j) => <g key={`k${j}`}>{kvCol(j, 94)}{kvCol(j, 192)}</g>)}
+      {["L1", "L2", "L3"].map((l, k) => <g key={l}><Label x={56} y={104 + k * 15} anchor="end" size={11}>{l}</Label><Label x={56} y={202 + k * 15} anchor="end" size={11}>{l}</Label></g>)}
+      <Label x={20} y={146} anchor="start" size={11}>K/V</Label>
+      <Label x={20} y={160} anchor="start" size={11}>per layer</Label>
+      {TOKS1.map((_, j) => <Label key={`e${j}`} x={cx(j)} y={170} size={16} tone={j < 2 ? "sage" : "clay"} bold>{j < 2 ? "=" : "≠"}</Label>)}
+      <line x1={X0 + 2 * CW - 3} y1={40} x2={X0 + 2 * CW - 3} y2={278} stroke={palette.ink} strokeWidth={1.2} strokeDasharray="5 4" />
+      <Label x={X0 + 2 * CW - 9} y={292} anchor="end" size={12} tone="sage" bold>reused</Label>
+      <Label x={X0 + 2 * CW + 3} y={292} anchor="start" size={12} tone="ink" bold>reuse stops here: identical words after it still differ</Label>
+    </Svg>
+  );
+}
+
+const HC_BLOCKS: { t: [string, string]; state: "hit" | "miss" | "partial"; h?: string; phys?: number }[] = [
+  { t: ["You are", "a helpful"], state: "hit", h: "h₀", phys: 12 },
+  { t: ["support bot", "for Acme"], state: "hit", h: "h₁", phys: 3 },
+  { t: [". Be", "polite and"], state: "hit", h: "h₂", phys: 40 },
+  { t: ["brief. Q:", "how"], state: "miss", h: "h₃" },
+  { t: ["do I", "return"], state: "miss", h: "h₄" },
+  { t: ["an item?", ""], state: "partial" },
+];
+const POOL = [12, 5, 3, 8, 40, 17, 21, 26, 30, 33, 44, 47];
+const POOL_OTHER = [8, 21, 33, 47];
+function HashChain() {
+  const BX = 12, BW = 100, BG = 8, BY = 80;
+  const bx = (i: number) => BX + i * (BW + BG);
+  const px = (id: number) => { const k = POOL.indexOf(id); return { x: 20 + (k % 6) * 62, y: 226 + Math.floor(k / 6) * 46 }; };
+  return (
+    <Svg w={660} h={346} label="Request 2's six blocks with chained hashes; blocks 0 to 2 hit in the hash table and point at physical blocks 12, 3 and 40, block 3 misses, and the partial block 5 is not hashed">
+      <Label x={12} y={14} anchor="start" size={12} tone="ink" bold>request 2, block size 4</Label>
+      {HC_BLOCKS.map((b, i) => {
+        const tone: Tone = b.state === "hit" ? "sage" : b.state === "miss" ? "clay" : "line";
+        const x = bx(i);
+        return (
+          <g key={i}>
+            {b.h && <>
+              <rect x={x + 30} y={24} width={40} height={20} rx={10} fill={palette.plum} fillOpacity={0.15} stroke={palette.plum} />
+              <Label x={x + 50} y={38} size={12} tone="ink">{b.h}</Label>
+            </>}
+            {b.h && i > 0 && <Arrow x1={bx(i - 1) + 72} y1={34} x2={x + 28} y2={34} tone="plum" />}
+            <line x1={x + 50} y1={44} x2={x + 50} y2={BY} stroke={palette.plum} strokeWidth={1} opacity={b.h ? 0.6 : 0} />
+            <rect x={x} y={BY} width={BW} height={46} rx={6} fill={palette[tone]} fillOpacity={b.state === "partial" ? 0.06 : 0.18} stroke={palette[tone]} strokeWidth={1.4} strokeDasharray={b.state === "partial" ? "4 3" : undefined} />
+            {b.state === "partial" && <rect x={x} y={BY} width={BW / 2} height={46} rx={6} fill={palette.muted} fillOpacity={0.18} />}
+            <Label x={x + BW / 2} y={BY + 19} size={12} tone="ink">{b.t[0]}</Label>
+            {b.t[1] && <Label x={x + BW / 2} y={BY + 36} size={12} tone="ink">{b.t[1]}</Label>}
+            <Label x={x + BW / 2} y={BY + 64} size={11} tone={tone === "line" ? "muted" : tone} bold>
+              {b.state === "hit" ? `${i}: hit` : b.state === "miss" ? `${i}: compute now` : `${i}: partial`}
+            </Label>
+          </g>
+        );
+      })}
+      <g transform={`rotate(-10 ${bx(3) + 84} ${BY - 18})`}>
+        <rect x={bx(3) + 58} y={BY - 29} width={52} height={22} rx={4} fill={palette.card} stroke={palette.clay} strokeWidth={2} />
+        <Label x={bx(3) + 84} y={BY - 13} size={12} tone="clay" bold>MISS</Label>
+      </g>
+      <Label x={bx(3) + 6} y={BY + 84} anchor="start" size={11} tone="clay">matching stops at the first miss</Label>
+      <Label x={bx(5) + 50} y={BY + 84} size={11}>never shared</Label>
+      <Label x={20} y={212} anchor="start" size={12} tone="ink" bold>physical KV pool</Label>
+      {POOL.map((id) => {
+        const { x, y } = px(id);
+        const hit = [12, 3, 40].includes(id), other = POOL_OTHER.includes(id);
+        return (
+          <g key={id}>
+            <rect x={x} y={y} width={54} height={36} rx={5} fill={hit ? palette.sage : other ? palette.muted : palette.sunken} fillOpacity={hit ? 0.35 : other ? 0.2 : 1} stroke={hit ? palette.sage : palette.line} strokeWidth={hit ? 1.6 : 1} />
+            <Label x={x + 27} y={y + 22} size={12} tone={hit ? "ink" : "muted"}>#{id}</Label>
+          </g>
+        );
+      })}
+      {HC_BLOCKS.slice(0, 3).map((b, i) => {
+        const p = px(b.phys!);
+        return <line key={i} x1={bx(i) + 50} y1={BY + 70} x2={p.x + 27} y2={p.y - 2} stroke={palette.sage} strokeWidth={1.4} strokeDasharray="2 3" markerEnd="url(#arrow)" />;
+      })}
+      <g transform="translate(20 322)">
+        <rect width={12} height={12} rx={2} fill={palette.sage} fillOpacity={0.35} stroke={palette.sage} /><Label x={18} y={10} anchor="start" size={11}>reused</Label>
+        <rect x={84} width={12} height={12} rx={2} fill={palette.muted} fillOpacity={0.2} stroke={palette.line} /><Label x={102} y={10} anchor="start" size={11}>other requests</Label>
+        <rect x={210} width={12} height={12} rx={2} fill={palette.sunken} stroke={palette.line} /><Label x={228} y={10} anchor="start" size={11}>free</Label>
+      </g>
+      <Label x={470} y={212} anchor="start" size={12} tone="ink" bold>hash table</Label>
+      {[["h₀", 12], ["h₁", 3], ["h₂", 40]].map(([h, p], k) => (
+        <g key={k}>
+          <rect x={470} y={224 + k * 30} width={170} height={26} rx={5} fill={palette.plum} fillOpacity={0.08} stroke={palette.plum} strokeWidth={1} />
+          <Label x={490} y={241 + k * 30} anchor="start" size={12} tone="ink">{h}  →  block #{p}</Label>
+        </g>
+      ))}
+      <Label x={470} y={328} anchor="start" size={11}>h₃: not in the table</Label>
+    </Svg>
+  );
+}
+
+/* Radix tree: one node position table, three states. */
+type EdgeS = "new" | "hit" | "idle";
+function TreeEdge({ x1, y1, x2, y2, s, label, w = 3, below = false }: { x1: number; y1: number; x2: number; y2: number; s: EdgeS; label: string; w?: number; below?: boolean }) {
+  const tone: Tone = s === "new" ? "clay" : s === "hit" ? "sage" : "muted";
+  return (
+    <g>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={palette[tone]} strokeWidth={w} strokeLinecap="round" opacity={s === "idle" ? 0.5 : 1} />
+      <circle cx={x2} cy={y2} r={5} fill={palette.card} stroke={palette[tone]} strokeWidth={2} />
+      <Label x={+((x1 + x2) / 2).toFixed(1)} y={+((y1 + y2) / 2 + (below ? 20 : -9)).toFixed(1)} size={12} tone={s === "idle" ? "muted" : "ink"}>{label}</Label>
+    </g>
+  );
+}
+const RADIX_STEPS = [
+  { title: "After R1: system prompt + Q1", text: <>The tree was empty, so all 2,040 tokens were computed and stored as one edge from the root.</>, tally: "reused 0 / computed 2,040" },
+  { title: "After R2: system prompt + Q2", text: <>R2 matches the first 2,000 tokens, then diverges. The edge is <strong>split</strong> at that point; only Q2 is computed.</>, tally: "reused 2,000 / computed 60" },
+  { title: "After R3: R1's conversation, next turn", text: <>R3 walks down the Q1 branch, including the answer that was stored while it was decoded. Only the 30-token follow-up is new.</>, tally: "reused 2,160 / computed 30" },
+];
+function RadixGrowth() {
+  return (
+    <Stepper steps={RADIX_STEPS} render={(s) => (
+      <Svg w={660} h={230} label={`Radix tree of cached prompts after request ${s + 1}`}>
+        <circle cx={30} cy={120} r={7} fill={palette.ink} />
+        <Label x={30} y={146} size={11}>root</Label>
+        {s === 0 && <TreeEdge x1={30} y1={120} x2={500} y2={120} s="new" label="system prompt (2,000) + Q1 (40)" w={4} />}
+        {s >= 1 && <>
+          <TreeEdge x1={30} y1={120} x2={240} y2={120} s="hit" label="system prompt (2,000)" w={6} />
+          <TreeEdge x1={240} y1={120} x2={370} y2={64} s={s === 2 ? "hit" : "idle"} label="Q1 (40)" />
+          <TreeEdge x1={240} y1={120} x2={370} y2={176} s={s === 1 ? "new" : "idle"} label="Q2 (60)" below />
+          <Label x={228} y={146} anchor="end" size={11} tone="ochre">split here</Label>
+        </>}
+        {s === 2 && <>
+          <TreeEdge x1={370} y1={64} x2={500} y2={64} s="hit" label="answer 1 (120)" />
+          <TreeEdge x1={500} y1={64} x2={630} y2={64} s="new" label="follow-up (30)" />
+        </>}
+        <Label x={630} y={212} anchor="end" size={12} tone="ink" bold>{RADIX_STEPS[s].tally}</Label>
+        <g transform="translate(20 204)">
+          <line x1={0} y1={4} x2={18} y2={4} stroke={palette.clay} strokeWidth={3} /><Label x={24} y={8} anchor="start" size={11}>computed now</Label>
+          <line x1={118} y1={4} x2={136} y2={4} stroke={palette.sage} strokeWidth={3} /><Label x={142} y={8} anchor="start" size={11}>reused</Label>
+          <line x1={200} y1={4} x2={218} y2={4} stroke={palette.muted} strokeWidth={3} opacity={0.5} /><Label x={224} y={8} anchor="start" size={11}>cached, not used</Label>
+        </g>
+      </Svg>
+    )} />
+  );
+}
+
+function RadixEviction() {
+  const T = { x: 220, y: 92 };
+  const F = { x: 220, y: 236 };
+  const leaves = [
+    { n: "Q1", y: 30, ref: 1, t: "running" },
+    { n: "Q2", y: 72, ref: 0, t: "40 s ago", ev: true },
+    { n: "Q3", y: 114, ref: 1, t: "running" },
+    { n: "Q4", y: 156, ref: 0, t: "3 s ago" },
+  ];
+  const badge = (x: number, y: number, r: number) => (
+    <g>
+      <circle cx={x} cy={y} r={10} fill={r > 0 ? palette.sage : palette.sunken} fillOpacity={r > 0 ? 0.3 : 1} stroke={r > 0 ? palette.sage : palette.line} />
+      <Label x={x} y={y + 4} size={11} tone="ink" bold>{r}</Label>
+    </g>
+  );
+  const cross = (x: number, y: number) => (
+    <g stroke={palette.clay} strokeWidth={2.4} strokeLinecap="round">
+      <line x1={x - 7} y1={y - 7} x2={x + 7} y2={y + 7} /><line x1={x - 7} y1={y + 7} x2={x + 7} y2={y - 7} />
+    </g>
+  );
+  return (
+    <Svg w={660} h={312} label="A radix tree with a shared system-prompt trunk, four question leaves and a few-shot branch; the unused leaves Q2 and Q5 are evicted first">
+      <circle cx={30} cy={164} r={7} fill={palette.ink} />
+      <Label x={30} y={190} size={11}>root</Label>
+      <line x1={30} y1={164} x2={T.x} y2={T.y} stroke={palette.blue} strokeWidth={9} strokeLinecap="round" opacity={0.7} />
+      <Label x={88} y={106} size={12} tone="ink" bold>system prompt</Label>
+      <line x1={30} y1={164} x2={F.x} y2={F.y} stroke={palette.blue} strokeWidth={4} strokeLinecap="round" opacity={0.5} />
+      <Label x={128} y={234} size={12} tone="ink">few-shot examples</Label>
+      {leaves.map((l) => (
+        <g key={l.n} opacity={l.ev ? 0.55 : 1}>
+          <line x1={T.x} y1={T.y} x2={360} y2={l.y} stroke={palette.blue} strokeWidth={2.5} strokeDasharray={l.ev ? "4 3" : undefined} opacity={0.7} />
+          <circle cx={360} cy={l.y} r={5} fill={palette.card} stroke={palette.blue} strokeWidth={2} />
+        </g>
+      ))}
+      {leaves.map((l) => (
+        <g key={l.n + "t"}>
+          <Label x={372} y={l.y + 4} anchor="start" size={12} tone="ink" bold>{l.n}</Label>
+          {badge(410, l.y, l.ref)}
+          <Label x={428} y={l.y + 4} anchor="start" size={11}>{l.t}</Label>
+          {l.ev && <>{cross(510, l.y)}<Label x={524} y={l.y + 4} anchor="start" size={11} tone="clay" bold>evicted (LRU leaf, ref 0)</Label></>}
+        </g>
+      ))}
+      <line x1={F.x} y1={F.y} x2={360} y2={F.y} stroke={palette.blue} strokeWidth={2.5} strokeDasharray="4 3" opacity={0.45} />
+      <circle cx={360} cy={F.y} r={5} fill={palette.card} stroke={palette.blue} strokeWidth={2} opacity={0.55} />
+      <Label x={372} y={F.y + 4} anchor="start" size={12} tone="ink" bold>Q5</Label>
+      {badge(410, F.y, 0)}
+      <Label x={428} y={F.y + 4} anchor="start" size={11}>55 s ago</Label>
+      {cross(510, F.y)}<Label x={524} y={F.y + 4} anchor="start" size={11} tone="clay" bold>evicted (LRU leaf, ref 0)</Label>
+      {badge(T.x, T.y - 22, 2)}
+      <Label x={T.x + 14} y={T.y - 32} anchor="start" size={11}>1 s ago</Label>
+      {badge(F.x, F.y + 22, 0)}
+      <Label x={F.x + 14} y={F.y + 36} anchor="start" size={11}>55 s ago: becomes a leaf once Q5 is gone</Label>
+      <Label x={20} y={36} anchor="start" size={11} tone="ink" bold>trunk = inner node:</Label>
+      <Label x={20} y={51} anchor="start" size={11}>cannot be evicted while</Label>
+      <Label x={20} y={66} anchor="start" size={11}>it has children</Label>
+      <line x1={112} y1={70} x2={176} y2={106} stroke={palette.muted} strokeWidth={1} />
+      <g transform="translate(20 300)">
+        {badge(6, -4, 1)}<Label x={22} y={0} anchor="start" size={11}>running requests using the node (reference count)</Label>
+      </g>
+    </Svg>
+  );
+}
+
+const LAYOUT_BAD: [string, number][] = [["timestamp 10:42:07", 124], ["user name", 76], ["system prompt (2,000)", 150], ["tool definitions (1,500)", 156], ["question", 80]];
+const LAYOUT_GOOD: [string, number][] = [["tool definitions (1,500)", 156], ["system prompt (2,000)", 150], ["conversation so far", 128], ["timestamp, user name", 132], ["question", 66]];
+function PromptLayouts() {
+  const row = (segs: [string, number][], y: number, reuseUntil: number) => {
+    let x = 12;
+    return segs.map(([t, w], i) => {
+      const el = <Seg key={t} x={x} y={y} w={w - 3} h={32} tone={i < reuseUntil ? "sage" : "clay"} text={t} size={11} />;
+      x += w;
+      return el;
+    });
+  };
+  const goodX = 12 + 156 + 150 + 128;
+  return (
+    <Svg w={660} h={240} label="The same prompt parts in two orders: with the timestamp first nothing is reused; with stable parts first more than 3,500 tokens are reused">
+      <Label x={12} y={22} anchor="start" size={12} tone="ink" bold>cache-hostile: variable content first</Label>
+      {row(LAYOUT_BAD, 34, 0)}
+      <path d="M12 74 l6 -7 l6 7 z" fill={palette.clay} />
+      <Label x={30} y={84} anchor="start" size={11} tone="clay" bold>first difference: token 1</Label>
+      <Label x={648} y={84} anchor="end" size={12} tone="clay" bold>0 tokens reused</Label>
+      <Label x={12} y={130} anchor="start" size={12} tone="ink" bold>cache-friendly: stable content first</Label>
+      {row(LAYOUT_GOOD, 142, 3)}
+      <path d={`M${goodX} 182 l6 -7 l6 7 z`} fill={palette.clay} />
+      <Label x={goodX + 18} y={192} anchor="start" size={11} tone="clay" bold>first difference</Label>
+      <path d={`M12 202 V210 H${goodX - 4} V202`} fill="none" stroke={palette.sage} strokeWidth={1.5} />
+      <Label x={+((12 + goodX) / 2).toFixed(1)} y={228} size={12} tone="sage" bold>3,500+ tokens reused</Label>
+    </Svg>
+  );
+}
+
+/* ----------------------------------------------------------------------------
  * Chapter
  * ------------------------------------------------------------------------- */
 export default function Chapter() {
@@ -87,11 +378,9 @@ export default function Chapter() {
         Sixty milliseconds sounds small. Now multiply. At 20 requests per second, the GPU spends 20 × 60 ms = 1.2 seconds of compute <em>every second</em> recomputing the identical system prompt.
         One H100 cannot keep up with the system prompt alone, before it has written a single word for anyone. And every one of those customers waits an extra 60 ms for their first token.
       </p>
-      <ImageSlot
-        id="three-requests-one-prompt"
-        title="Three requests, one shared system prompt"
-        brief={<>Three horizontal prompt bars stacked vertically, labelled Request 1, 2, 3, arriving at 0 s, 0.4 s, 0.9 s. Each bar has a long left part (&ldquo;system prompt, 2,000 tokens&rdquo;) drawn in the same colour and pattern in all three, and a short right part with a different colour per request (&ldquo;question A, 50 tok&rdquo;, &ldquo;question B, 80 tok&rdquo;, &ldquo;question C, 40 tok&rdquo;). On the right, a small GPU icon with &ldquo;prefill: 32 TFLOP, about 60 ms&rdquo; next to each bar. The reader should notice that two thirds of the GPU work in this picture is the same computation repeated three times.</>}
-      />
+      <Figure caption="Notice that the long blue system prompt is the same in all three requests, so two thirds of this GPU work repeats a computation that was already done.">
+        <ThreeRequests />
+      </Figure>
 
       <h2>Why a prefix, and only a prefix, can be reused</h2>
       <p>
@@ -107,11 +396,9 @@ export default function Chapter() {
         The words &ldquo;You are a helpful assistant&rdquo; are the same, but in the first layer already their keys and values mixed in &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo;, and from layer 2 on everything depends on everything before it.
         So from token 3 onwards nothing matches, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
       </p>
-      <ImageSlot
-        id="causal-reuse-boundary"
-        title="Where reuse stops: the first differing token"
-        brief={<>Two rows of token boxes, one above the other: row 1 &ldquo;Today | is | Monday | . | You | are | a | helpful | assistant&rdquo;, row 2 the same but with &ldquo;Tuesday&rdquo;. Under each token, a small stacked column of 3 squares standing for its K/V in layers 1–3. Columns for &ldquo;Today&rdquo; and &ldquo;is&rdquo; are green in both rows with an &ldquo;=&rdquo; sign between rows. From &ldquo;Monday/Tuesday&rdquo; onwards all columns are red, with a thin arrow from the differing token fanning out to every later column (&ldquo;attention carries the difference forward&rdquo;). A vertical dashed line before token 3 is labelled &ldquo;reuse stops here&rdquo;. The reader should notice that the identical words at the end still get red columns.</>}
-      />
+      <Figure caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
+        <CausalBoundary />
+      </Figure>
       <Quiz
         q="Two prompts are identical except that one has an extra space in its very first line. How much of the KV cache can they share?"
         choices={[
@@ -167,11 +454,9 @@ export default function Chapter() {
         parent = h
     num_cached = len(table) * block_size
     return table, num_cached                            # prefill runs only on tokens[num_cached:]`}</Code>
-      <ImageSlot
-        id="block-hash-chain"
-        title="A chain of block hashes"
-        brief={<>A row of 6 block boxes for request 2 (4 tokens each, token text written inside). Above each block, a small hash tag h₀ … h₄, with an arrow from each tag into the next one to show that each hash includes the previous one. Below, a &ldquo;hash table&rdquo; column on the right mapping h₀ → #12, h₁ → #3, h₂ → #40. Blocks 0–2 are green with dotted arrows down to the physical blocks #12, #3, #40 in a pool (pool drawn as a grid of 12 squares, some owned by other requests). Block 3 is marked with a red &ldquo;miss&rdquo; stamp; blocks 3–4 are orange &ldquo;compute now&rdquo;; block 5 is half-filled and grey &ldquo;partial, not shared&rdquo;. The reader should notice that matching stops at the first miss.</>}
-      />
+      <Figure caption="Notice that each hash feeds into the next, so blocks 0–2 hit and point straight at existing physical blocks, while matching stops at the first miss and the partial last block is never hashed.">
+        <HashChain />
+      </Figure>
       <p>
         What happens to a cached block when the request that used it finishes? Its reference count drops to zero, but vLLM does not erase it. The block goes onto the free list <em>with its contents and hash intact</em>.
         If a new request asks for that hash before the block is handed out again, it is a hit. When the engine needs a fresh block, it takes the one that has gone unused the longest: <strong>least recently used</strong> (LRU) eviction.
@@ -190,11 +475,9 @@ export default function Chapter() {
         <li><strong>R2 = system prompt + question 2.</strong> The lookup walks down from the root and matches the system prompt, then diverges. The edge is <em>split</em> at that point into a shared &ldquo;system prompt&rdquo; edge with two children, &ldquo;question 1&rdquo; and &ldquo;question 2&rdquo;. Only question 2 is prefilled.</li>
         <li><strong>R3 = R1&rsquo;s conversation, next turn:</strong> system prompt + question 1 + the bot&rsquo;s answer + a follow-up. It matches all the way down the &ldquo;question 1&rdquo; branch, and only the answer (already generated, so its KV was already stored when it was decoded) and follow-up hang off as a new child. In practice only the follow-up needs prefill.</li>
       </ol>
-      <ImageSlot
-        id="radix-tree-growth"
-        title="A radix tree growing over three requests"
-        brief={<>Three panels side by side, labelled &ldquo;after R1&rdquo;, &ldquo;after R2&rdquo;, &ldquo;after R3&rdquo;. Panel 1: root dot, one long edge labelled &ldquo;system prompt (2,000) + Q1 (40)&rdquo;. Panel 2: the same edge split into &ldquo;system prompt (2,000)&rdquo; with two child edges &ldquo;Q1 (40)&rdquo; and &ldquo;Q2 (60)&rdquo;; the Q2 edge is orange (just computed), the rest green (reused). Panel 3: adds a child under Q1: &ldquo;answer 1 (120) + follow-up (30)&rdquo;, orange only on the follow-up. Under each panel, a tiny tally: &ldquo;reused 0 / computed 2,040&rdquo;, &ldquo;reused 2,000 / computed 60&rdquo;, &ldquo;reused 2,160 / computed 30&rdquo;. The reader should notice the edge split in panel 2 and how the shared trunk serves every branch.</>}
-      />
+      <Figure caption="Step through the three requests. Notice the edge split in step 2, and how the shared trunk serves every branch below it.">
+        <RadixGrowth />
+      </Figure>
       <p>
         Each node carries a reference count of running requests that use it. When memory runs short, SGLang evicts the <strong>least recently used leaf</strong> whose count is zero. Evicting leaves first is the clever part: a shared trunk like the system prompt is an inner node,
         so it stays cached as long as any branch below it survives, and only becomes a leaf (and evictable) once all its branches have gone.
@@ -204,11 +487,9 @@ export default function Chapter() {
         The paper proves that visiting requests in depth-first order of the tree maximises the hit rate (when the cache can hold the longest request), and warns that pure greedy ordering can starve unlucky requests, so real schedulers mix in fairness.
         Across agent, few-shot, reasoning, JSON, RAG and multi-turn chat benchmarks, SGLang reported hit rates of 50–99% and <strong>up to 6.4× higher throughput</strong> than the engines it was compared against.
       </p>
-      <ImageSlot
-        id="radix-eviction"
-        title="Evict leaves first, keep the trunk"
-        brief={<>One radix tree: root → &ldquo;system prompt&rdquo; (thick trunk) → four leaves &ldquo;Q1&rdquo;, &ldquo;Q2&rdquo;, &ldquo;Q3&rdquo;, &ldquo;Q4&rdquo;, plus a separate branch root → &ldquo;few-shot examples&rdquo; → &ldquo;Q5&rdquo;. Each node shows a reference-count badge (trunk 2, Q1 1, Q2 0, Q3 1, Q4 0, few-shot 0, Q5 0) and a &ldquo;last used&rdquo; time. Q2 and Q5 get a red cross with the label &ldquo;evicted (LRU leaf, count 0)&rdquo;; a note at the trunk: &ldquo;inner node: cannot be evicted while it has children&rdquo;. The reader should notice that the most widely shared text is the last thing to go.</>}
-      />
+      <Figure caption="Notice that only leaves with a reference count of 0 are evicted, oldest first, so the widely shared system prompt is the last thing to go.">
+        <RadixEviction />
+      </Figure>
       <DataTable
         head={["", "Block hashing (vLLM)", "Radix tree (SGLang)"]}
         rows={[
@@ -259,11 +540,9 @@ export default function Chapter() {
       <p>
         Because matching stops at the first differing token, the <em>order</em> of a prompt decides the hit rate. The rule is simple: <strong>stable content first, variable content last</strong>.
       </p>
-      <ImageSlot
-        id="cache-friendly-layout"
-        title="Cache-hostile versus cache-friendly prompt layout"
-        brief={<>Two stacked prompt layouts, each a horizontal bar made of labelled segments. Bad layout: &ldquo;timestamp 10:42:07&rdquo; | &ldquo;user name&rdquo; | &ldquo;system prompt (2,000)&rdquo; | &ldquo;tool definitions (1,500)&rdquo; | &ldquo;question&rdquo;; a red &ldquo;first difference&rdquo; marker sits on the very first segment, and the whole bar is red (&ldquo;0 tokens reused&rdquo;). Good layout: &ldquo;tool definitions&rdquo; | &ldquo;system prompt&rdquo; | &ldquo;conversation so far&rdquo; | &ldquo;timestamp, user name&rdquo; | &ldquo;question&rdquo;; green up to the timestamp, red after (&ldquo;3,500+ tokens reused&rdquo;). The reader should notice that the same content, reordered, changes the hit rate from 0% to almost 100%.</>}
-      />
+      <Figure caption="Notice that the same content, reordered so the stable parts come first, moves the first difference from token 1 to after 3,500+ tokens.">
+        <PromptLayouts />
+      </Figure>
       <p>Common ways teams accidentally get a hit rate of zero:</p>
       <ul>
         <li>A <strong>timestamp, request ID or user name</strong> at the top of the system prompt. Put it after the stable part, or leave it out.</li>

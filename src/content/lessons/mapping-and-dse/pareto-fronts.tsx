@@ -1,7 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Svg, Box, Arrow, Label, palette,
+  Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -79,6 +81,217 @@ function Explorer() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures. `Axes` draws a labelled plot frame with ticks; reused by every plot below.
+ * ------------------------------------------------------------------------- */
+function Axes({ x0, x1, y0, y1, xt, yt, xl, yl }: {
+  x0: number; x1: number; y0: number; y1: number; xt: [number, string][]; yt: [number, string][]; xl: string; yl: string;
+}) {
+  return (
+    <g>
+      <line x1={x0} y1={y1} x2={x1} y2={y1} stroke={palette.line} strokeWidth={1.4} />
+      <line x1={x0} y1={y1} x2={x0} y2={y0} stroke={palette.line} strokeWidth={1.4} />
+      {xt.map(([p, s]) => (
+        <g key={`x${s}`}>
+          <line x1={p} y1={y1} x2={p} y2={y1 + 4} stroke={palette.line} />
+          <Label x={p} y={y1 + 17} size={11}>{s}</Label>
+        </g>
+      ))}
+      {yt.map(([p, s]) => (
+        <g key={`y${s}`}>
+          <line x1={x0 - 4} y1={p} x2={x0} y2={p} stroke={palette.line} />
+          <Label x={x0 - 7} y={p + 4} anchor="end" size={11}>{s}</Label>
+        </g>
+      ))}
+      <Label x={x1} y={y1 + 34} anchor="end" size={11} tone="ink">{xl}</Label>
+      <Label x={x0 + 6} y={y0 + 4} anchor="start" size={11} tone="ink">{yl}</Label>
+    </g>
+  );
+}
+
+const SEVEN: { n: string; L: number; E: number; by?: string }[] = [
+  { n: "A", L: 1.0, E: 11.0 }, { n: "B", L: 2.0, E: 5.0 }, { n: "C", L: 4.0, E: 3.0 }, { n: "D", L: 3.0, E: 6.0, by: "B" },
+  { n: "E", L: 8.0, E: 2.5 }, { n: "F", L: 2.5, E: 4.6 }, { n: "G", L: 6.0, E: 4.0, by: "C" },
+];
+
+/** 1. The seven designs, their front, and the boxes that dominated points sit in. */
+function SevenDesigns() {
+  const X0 = 64, X1 = 630, Y0 = 26, Y1 = 280;
+  const sx = (v: number) => +(X0 + (v / 9) * (X1 - X0)).toFixed(1);
+  const sy = (v: number) => +(Y1 - (v / 12) * (Y1 - Y0)).toFixed(1);
+  const get = (n: string) => SEVEN.find((p) => p.n === n)!;
+  const front = ["A", "B", "F", "C", "E"].map(get);
+  return (
+    <Svg w={660} h={320} label="Scatter of seven designs, latency in milliseconds to the right and energy in millijoules up. A, B, F, C and E form the Pareto front. D sits inside the box of designs worse than B, and G inside the box of designs worse than C.">
+      <Axes x0={X0} x1={X1} y0={Y0} y1={Y1} xl="latency (ms) →" yl="energy (mJ)"
+        xt={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => [sx(v), String(v)])} yt={[0, 2, 4, 6, 8, 10, 12].map((v) => [sy(v), String(v)])} />
+      {SEVEN.filter((p) => p.by).map((p) => {
+        const d = get(p.by!);
+        return (
+          <g key={p.n}>
+            <rect x={sx(d.L)} y={sy(p.E + 1.1)} width={sx(p.L + 0.9) - sx(d.L)} height={sy(d.E) - sy(p.E + 1.1)} fill={palette.muted} fillOpacity={0.12} stroke={palette.muted} strokeDasharray="3 3" />
+            <Label x={sx(p.L + 0.9) + 6} y={sy(p.E + 1.1) + 12} anchor="start" size={11}>worse than {d.n}</Label>
+          </g>
+        );
+      })}
+      <polyline points={front.map((p) => `${sx(p.L)},${sy(p.E)}`).join(" ")} fill="none" stroke={palette.clay} strokeWidth={2.2} />
+      <Label x={sx(6)} y={sy(2.75) + 22} size={12} tone="clay" bold>Pareto front</Label>
+      {SEVEN.map((p) => (
+        <g key={p.n}>
+          <circle cx={sx(p.L)} cy={sy(p.E)} r={6} fill={p.by ? palette.card : palette.clay} stroke={p.by ? palette.muted : palette.clay} strokeWidth={1.8} />
+          <Label x={sx(p.L) + (p.n === "F" || p.n === "A" ? 9 : -9)} y={sy(p.E) + (p.n === "A" ? 5 : -9)} anchor={p.n === "F" || p.n === "A" ? "start" : "end"} size={13} tone={p.by ? "muted" : "ink"} bold>{p.n}</Label>
+        </g>
+      ))}
+      <Arrow x1={sx(1.2)} y1={sy(1.7)} x2={sx(0.25)} y2={sy(0.35)} tone="sage" />
+      <Label x={sx(1.3)} y={sy(1.7) + 4} anchor="start" size={12} tone="sage" bold>better</Label>
+    </Svg>
+  );
+}
+
+/** 2. A budget finds F; a weighted score never does. */
+function BudgetVsScore() {
+  const [w, setW] = useState(0.3);
+  const X0 = 64, X1 = 610, Y0 = 26, Y1 = 270;
+  const L0 = 1.5, L1 = 4.5, E0 = 2.6, E1 = 5.4;
+  const sx = (v: number) => +(X0 + ((v - L0) / (L1 - L0)) * (X1 - X0)).toFixed(1);
+  const sy = (v: number) => +(Y1 - ((v - E0) / (E1 - E0)) * (Y1 - Y0)).toFixed(1);
+  const front = SEVEN.filter((p) => !p.by);
+  const score = (p: { L: number; E: number }) => w * p.L + (1 - w) * p.E;
+  const best = Math.min(...front.map(score));
+  const winners = front.filter((p) => score(p) - best < 1e-9).map((p) => p.n);
+  const F = SEVEN.find((p) => p.n === "F")!;
+  // equal-score line w·L + (1−w)·E = s, drawn across the view
+  const line = (s: number) => {
+    const e = (l: number) => (s - w * l) / (1 - w);
+    return `M${sx(L0 - 1)} ${sy(e(L0 - 1))} L${sx(L1 + 1)} ${sy(e(L1 + 1))}`;
+  };
+  const pts = ["B", "F", "C"].map((n) => SEVEN.find((p) => p.n === n)!);
+  return (
+    <div>
+      <Svg w={660} h={318} label="Zoom on designs B, F and C. The dashed line from B to C passes 4.5 mJ at 2.5 ms, just below F. Equal-score lines of a weighted sum first touch B or C, never F. A vertical latency budget at 2.5 ms picks F.">
+        <defs><clipPath id="pf-budget-clip"><rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} /></clipPath></defs>
+        <Axes x0={X0} x1={X1} y0={Y0} y1={Y1} xl="latency (ms) →" yl="energy (mJ)"
+          xt={[1.5, 2, 2.5, 3, 3.5, 4, 4.5].map((v) => [sx(v), v.toFixed(1)])} yt={[3, 3.5, 4, 4.5, 5].map((v) => [sy(v), v.toFixed(1)])} />
+        <g clipPath="url(#pf-budget-clip)">
+          <rect x={X0} y={Y0} width={sx(2.5) - X0} height={Y1 - Y0} fill={palette.sage} fillOpacity={0.07} />
+          {[0.5, 0.25].map((d) => <path key={d} d={line(best - d)} stroke={palette.plum} strokeWidth={1.3} strokeDasharray="2 4" opacity={0.7} />)}
+          <motion.path initial={false} animate={{ d: line(best) }} transition={{ duration: 0.25 }} stroke={palette.plum} strokeWidth={2} fill="none" />
+        </g>
+        <line x1={sx(2.5)} y1={Y0} x2={sx(2.5)} y2={Y1} stroke={palette.sage} strokeWidth={2} />
+        <Label x={sx(2.5) + 8} y={Y0 + 14} anchor="start" size={12} tone="sage" bold>latency budget 2.5 ms</Label>
+        <line x1={sx(2)} y1={sy(5)} x2={sx(4)} y2={sy(3)} stroke={palette.muted} strokeWidth={1.4} strokeDasharray="6 4" />
+        <circle cx={sx(2.5)} cy={sy(4.5)} r={3.5} fill={palette.muted} />
+        <Label x={sx(2.5) - 8} y={sy(4.5) + 30} anchor="end" size={11}>line B–C: 4.5 mJ at 2.5 ms</Label>
+        <circle cx={sx(F.L)} cy={sy(F.E)} r={14} fill="none" stroke={palette.sage} strokeWidth={2} />
+        {pts.map((p) => (
+          <g key={p.n}>
+            <circle cx={sx(p.L)} cy={sy(p.E)} r={6} fill={palette.clay} stroke={winners.includes(p.n) ? palette.ink : palette.clay} strokeWidth={winners.includes(p.n) ? 2.2 : 1.5} />
+            <Label x={sx(p.L) + 10} y={sy(p.E) - 10} anchor="start" size={13} tone="ink" bold>{p.n}</Label>
+          </g>
+        ))}
+        <Label x={X1} y={Y0 + 14} anchor="end" size={11}>A and E lie outside this zoom</Label>
+        <Label x={X1} y={Y0 + 30} anchor="end" size={12} tone="plum" bold>score line first touches {winners.join(" and ")}</Label>
+      </Svg>
+      <div className="mt-2">
+        <Slider label="Weight on latency, w" value={w} min={0.12} max={0.85} step={0.01} onChange={setW} format={(v) => v.toFixed(2)} />
+      </div>
+      <Stats items={[
+        ["Weighted sum picks", winners.join(" = ")],
+        ["F's score minus the winner's", (score(F) - best).toFixed(3)],
+        ["2.5 ms budget picks", "F (4.6 mJ)"],
+      ]} />
+    </div>
+  );
+}
+
+/** 3. The prefill and decode fronts of the same 100 designs (computed with the chapter's model). */
+function FrontPanel({ M, y, title, tag }: { M: number; y: number; title: string; tag: (p: Pt) => string }) {
+  const { pts, front } = space(M);
+  const X0 = 64, X1 = 420, Y0 = y + 26, Y1 = y + 196;
+  const ts = pts.map((p) => p.t), es = pts.map((p) => p.e);
+  const lt0 = Math.floor(Math.log10(Math.min(...ts)) * 2) / 2, lt1 = Math.ceil(Math.log10(Math.max(...ts)) * 2) / 2;
+  const le0 = Math.floor(Math.log10(Math.min(...es)) * 2) / 2, le1 = Math.ceil(Math.log10(Math.max(...es)) * 2) / 2;
+  const sx = (v: number) => +(X0 + ((Math.log10(v) - lt0) / (lt1 - lt0)) * (X1 - X0)).toFixed(1);
+  const sy = (v: number) => +(Y1 - ((Math.log10(v) - le0) / (le1 - le0)) * (Y1 - Y0)).toFixed(1);
+  const dec = (a: number, b: number) => Array.from({ length: Math.floor(b) - Math.ceil(a) + 1 }, (_, i) => 10 ** (Math.ceil(a) + i));
+  const num = (v: number) => (v >= 1 ? v.toLocaleString("en-US") : String(v));
+  // group front points that would overlap on screen
+  const groups: number[][] = [];
+  front.forEach((p, i) => {
+    const g = groups[groups.length - 1];
+    const q = g && front[g[g.length - 1]];
+    if (q && Math.abs(sx(p.t) - sx(q.t)) < 16 && Math.abs(sy(p.e) - sy(q.e)) < 16) g.push(i); else groups.push([i]);
+  });
+  return (
+    <g>
+      <Label x={X0} y={y + 12} anchor="start" size={13} tone="ink" bold>{title}</Label>
+      <Axes x0={X0} x1={X1} y0={Y0} y1={Y1} xl="latency (ms, log) →" yl="energy (mJ, log)"
+        xt={dec(lt0, lt1).map((v) => [sx(v), num(v)])} yt={dec(le0, le1).map((v) => [sy(v), num(v)])} />
+      {pts.map((p, i) => <circle key={i} cx={sx(p.t)} cy={sy(p.e)} r={2.6} fill={palette.muted} fillOpacity={0.45} />)}
+      <polyline points={front.map((p) => `${sx(p.t)},${sy(p.e)}`).join(" ")} fill="none" stroke={palette.clay} strokeWidth={2} />
+      {front.map((p, i) => <circle key={i} cx={sx(p.t)} cy={sy(p.e)} r={5} fill={p.mem ? palette.ochre : palette.clay} stroke={palette.ink} strokeWidth={1} />)}
+      {groups.map((g) => {
+        const p = front[g[0]];
+        return <Label key={g[0]} x={sx(p.t) + 4} y={sy(p.e) - 10} anchor="start" size={12} tone="ink" bold>{g.length > 1 ? `${g[0] + 1}–${g[g.length - 1] + 1}` : String(g[0] + 1)}</Label>;
+      })}
+      {front.map((p, i) => (
+        <Label key={i} x={444} y={y + 50 + i * 18} anchor="start" size={11} tone={p.mem ? "ochre" : "clay"}>{`${i + 1}  ${tag(p)} · ${p.mem ? "memory" : "compute"}`}</Label>
+      ))}
+    </g>
+  );
+}
+function PrefillDecodeFronts() {
+  const knee = space(2048).front[1];
+  return (
+    <Svg w={660} h={500} label="Two log-log scatter plots of the same 100 designs. Prefill with 2048 tokens: a front of three compute-bound designs, 256, 128 and 64 squared arrays, with the knee at the 128 by 128 array. Decode with 16 tokens: six front designs led by bandwidth and array size, a mix of memory-bound and compute-bound, much closer together in energy.">
+      <FrontPanel M={2048} y={0} title="Prefill (2048 tokens): the array size moves you along the front" tag={(p) => `${p.P}² array, ${p.BW} TB/s`} />
+      <Label x={444} y={34} anchor="start" size={11} tone="ink" bold>front designs</Label>
+      <Label x={444} y={120} anchor="start" size={11}>{`knee: ${knee.P}², ${knee.t.toFixed(1)} ms`}</Label>
+      <line x1={10} y1={234} x2={650} y2={234} stroke={palette.line} strokeDasharray="3 4" />
+      <Label x={330} y={252} size={12} tone="plum" bold>the best chip for one phase is not the best for the other</Label>
+      <FrontPanel M={16} y={262} title="Decode (16 tokens): bandwidth and array size move together" tag={(p) => `${p.BW} TB/s, ${p.P}²`} />
+      <Label x={444} y={296} anchor="start" size={11} tone="ink" bold>front designs</Label>
+    </Svg>
+  );
+}
+
+/** 4. DSE as two nested loops. */
+function loopArc(cx: number, cy: number, rx: number, ry: number) {
+  const p = (deg: number) => [+(cx + rx * Math.cos((deg * Math.PI) / 180)).toFixed(1), +(cy + ry * Math.sin((deg * Math.PI) / 180)).toFixed(1)];
+  const [a, b] = p(-66), [c, d] = p(-114);
+  return `M${a} ${b} A${rx} ${ry} 0 1 1 ${c} ${d}`;
+}
+const DSE_DOTS: [number, number][] = [[0.9, 0.2], [0.75, 0.3], [0.6, 0.35], [0.8, 0.55], [0.5, 0.5], [0.35, 0.6], [0.65, 0.7], [0.3, 0.8], [0.45, 0.75], [0.2, 0.9], [0.55, 0.9], [0.85, 0.85], [0.15, 0.95]];
+function NestedDse() {
+  const front = DSE_DOTS.filter(([a, b]) => !DSE_DOTS.some(([c, d]) => c <= a && d <= b && (c < a || d < b))).sort((p, q) => p[0] - q[0]);
+  const PX0 = 492, PX1 = 650, PY0 = 90, PY1 = 250;
+  const px = (v: number) => +(PX0 + (1 - v) * (PX1 - PX0) * 0.9 + 8).toFixed(1);
+  const py = (v: number) => +(PY1 - (1 - v) * (PY1 - PY0) * 0.9 - 8).toFixed(1);
+  return (
+    <Svg w={660} h={330} label="An outer loop, hardware search over array, SRAM and bandwidth, contains an inner loop, a mapper that finds the best mapping for each layer, which calls a cost model such as Timeloop plus Accelergy. Each hardware design becomes one point on a scatter plot that gradually forms a Pareto front.">
+      <path d={loopArc(220, 172, 196, 132)} fill="none" stroke={palette.clay} strokeWidth={2.4} markerEnd="url(#arrow)" />
+      <Label x={220} y={30} size={12} tone="clay" bold>hardware search (array, SRAM, bandwidth)</Label>
+      <Label x={220} y={66} size={11}>100s–1000s of chips</Label>
+      <path d={loopArc(220, 190, 118, 72)} fill="none" stroke={palette.plum} strokeWidth={2.2} markerEnd="url(#arrow)" />
+      <Label x={220} y={110} size={12} tone="plum" bold>mapper: best mapping for each layer</Label>
+      <Label x={220} y={276} size={11}>1000s of mappings per layer</Label>
+      <Box x={140} y={160} w={160} h={46} label="cost model" sub="Timeloop + Accelergy" tone="teal" fill />
+      <Label x={220} y={228} size={11} tone="teal">&lt; 1 ms per evaluation</Label>
+      <Arrow x1={418} y1={172} x2={PX0 - 8} y2={172} tone="clay" />
+      <Label x={454} y={160} size={11}>each chip</Label>
+      <Label x={454} y={192} size={11}>→ one point</Label>
+      <line x1={PX0} y1={PY1} x2={PX1} y2={PY1} stroke={palette.line} strokeWidth={1.4} />
+      <line x1={PX0} y1={PY1} x2={PX0} y2={PY0 - 6} stroke={palette.line} strokeWidth={1.4} />
+      <Label x={PX1} y={PY1 + 16} anchor="end" size={11}>latency →</Label>
+      <Label x={PX0 + 4} y={PY0 - 12} anchor="start" size={11}>energy</Label>
+      {DSE_DOTS.map(([a, b], i) => <circle key={i} cx={px(a)} cy={py(b)} r={4} fill={palette.muted} fillOpacity={0.5} />)}
+      <polyline points={front.map(([a, b]) => `${px(a)},${py(b)}`).join(" ")} fill="none" stroke={palette.clay} strokeWidth={2} />
+      {front.map(([a, b], i) => <circle key={i} cx={px(a)} cy={py(b)} r={4.5} fill={palette.clay} />)}
+      <Label x={(PX0 + PX1) / 2} y={PY1 + 40} size={12} tone="clay" bold>Pareto front forms</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -127,13 +340,9 @@ export default function Chapter() {
         So the front is A, B, F, C, E, in order of increasing latency. Notice the pattern along the front: every step to the right (slower) buys a step down (less energy). That is what a trade-off looks like.
       </p>
       <Tex block>{"\\text{front} = \\{\\,x : \\text{there is no } y \\text{ with } L(y)\\le L(x),\\ E(y)\\le E(x),\\ \\text{and one of them strict}\\,\\}"}</Tex>
-      <ImageSlot
-        id="pareto-seven-designs"
-        title="Seven designs on a latency–energy plot"
-        brief={<>Axes: latency (ms) to the right, energy (mJ) up, both starting at 0. Plot the seven points A–G from the table with their letters. Join A, B, F, C, E with a staircase or smooth line
-          labelled &ldquo;Pareto front&rdquo;. Draw D and G as hollow grey dots, each with a faint shaded rectangle from the dominating point (B for D, C for G) up and to the right, showing &ldquo;everything in this box is worse&rdquo;.
-          Mark the lower-left corner with &ldquo;better&rdquo; and an arrow pointing to it. The reader should notice that dominated points sit inside a box owned by a front point.</>}
-      />
+      <Figure caption="Notice that each dominated design (D, G) sits inside a box owned by a front point: anything up and to the right of B or C is slower and hungrier at once.">
+        <SevenDesigns />
+      </Figure>
       <Picture>
         <p>
           Picture the front as the <strong>lower-left edge of a cloud of dots</strong>. Every dot is a design; better is down and to the left. The dots on the edge are the only ones worth arguing about.
@@ -160,13 +369,9 @@ export default function Chapter() {
         so it sits in a dent of the front, and a straight-line score always prefers one of the corners on either side. Yet F is exactly what the 2.5 ms budget asked for. A weighted score can hide good designs that a budget would find.
         This is one reason DSE tools keep the whole front rather than a single winner.
       </p>
-      <ImageSlot
-        id="budget-vs-weighted-sum"
-        title="Why a weighted score can never pick F"
-        brief={<>Zoom on the front points B (2.0 ms, 5.0 mJ), F (2.5, 4.6) and C (4.0, 3.0). Draw the straight dashed line from B to C and mark where it crosses 2.5 ms (4.5 mJ), just below F, so F sits in a small dent above the line.
-          Draw two or three parallel &ldquo;equal score&rdquo; lines of a weighted sum sliding in from the lower left: each first touches B or C, never F. Separately, draw a vertical line at 2.5 ms labelled &ldquo;latency budget&rdquo;;
-          the lowest point to its left is F, circled. The reader should notice that a budget finds F while any straight-line score skips it.</>}
-      />
+      <Figure caption="Drag the weight from one end to the other. Notice that the score line jumps straight from C to B and never rests on F, while the 2.5 ms budget picks F at once.">
+        <BudgetVsScore />
+      </Figure>
       <h3>The knee</h3>
       <p>
         Fronts usually have a <strong>knee</strong>: a bend where, on one side, a little more latency saves a lot of energy, and on the other side, a lot more latency saves very little. Going from A to B doubles latency (1 → 2 ms) but cuts energy by more than half (11 → 5 mJ).
@@ -212,14 +417,9 @@ export default function Chapter() {
           if the two phases want different chips, running them on different hardware can sit closer to both fronts.
         </li>
       </ul>
-      <ImageSlot
-        id="prefill-vs-decode-fronts"
-        title="Prefill and decode fronts for the same 100 designs"
-        brief={<>Two side-by-side log-log scatter plots (latency right, energy up), each with 100 small grey dots and its Pareto front as a dark line with highlighted points.
-          Left, &ldquo;Prefill (2048 tokens)&rdquo;: front points labelled with their array size (256², 128², 64²) and all marked &ldquo;compute-bound&rdquo;; one callout at the bend: &ldquo;knee&rdquo;.
-          Right, &ldquo;Decode (16 tokens)&rdquo;: front points labelled with their bandwidth (1, 0.5, 0.25 TB/s) and array size, a mix of memory-bound and compute-bound points, lying much closer together in energy. A connecting note between the plots: &ldquo;the best chip for one is not the best for the other&rdquo;.
-          The reader should notice that the knob that moves you along the front differs between the two phases.</>}
-      />
+      <Figure caption="Notice that the knob that moves you along the front differs: array size in prefill (all compute-bound), bandwidth together with array size in decode, where the front designs lie close together in energy. Computed with the same toy model as the explorer above.">
+        <PrefillDecodeFronts />
+      </Figure>
 
       <h2>More than two goals, and a whole model</h2>
       <p>
@@ -257,14 +457,9 @@ export default function Chapter() {
         <Term tip="Non-dominated Sorting Genetic Algorithm II (Deb et al., 2002). It ranks a population by how many fronts deep each design sits, and prefers designs that are spread out along the front.">NSGA-II</Term> is worth knowing by name:
         it is the classic algorithm for finding a whole front at once instead of one winner, and it appears in many hardware DSE papers. The important idea is the one this chapter started with: keep the set of non-dominated designs, not a single score.
       </p>
-      <ImageSlot
-        id="nested-dse-loop"
-        title="Design-space exploration as two nested loops"
-        brief={<>An outer loop drawn as a big circular arrow labelled &ldquo;hardware search (array, SRAM, bandwidth)&rdquo;. Inside it, a smaller circular arrow labelled &ldquo;mapper: best mapping for each layer&rdquo;,
-          which calls a box &ldquo;cost model (Timeloop + Accelergy)&rdquo;. The outer loop outputs points onto a small scatter plot on the right that slowly forms a Pareto front.
-          Annotate with rough counts: &ldquo;100s–1000s of chips&rdquo; outside, &ldquo;1000s of mappings per layer&rdquo; inside, &ldquo;&lt; 1 ms per evaluation&rdquo; on the cost model.
-          The reader should notice that every hardware point needs its own mapping search, which is why fast cost models matter.</>}
-      />
+      <Figure caption="Notice that every hardware point on the right needs its own mapping search inside, which is why the cost model at the centre must answer in well under a millisecond.">
+        <NestedDse />
+      </Figure>
 
       <h2>Pitfalls</h2>
       <Callout kind="warn" title="A front is only as good as its model and its workload">

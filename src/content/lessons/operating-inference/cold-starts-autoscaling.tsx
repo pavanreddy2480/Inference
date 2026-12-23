@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, ImageSlot,
+  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
@@ -102,6 +102,231 @@ function ScaleLag() {
   );
 }
 
+/* ---- figs inserted ---- */
+/* ----------------------------------------------------------------------------
+ * Figures (static diagrams). Helper: a vertical "fat" arrow whose width shows bandwidth.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+function FatArrow({ x, y1, y2, w, tone = "muted" }: { x: number; y1: number; y2: number; w: number; tone?: Tone }) {
+  const hw = w / 2, hh = 8, hx = hw + 5;
+  const d = `M${r1(x - hw)} ${y1} H${r1(x + hw)} V${y2 - hh} H${r1(x + hx)} L${x} ${y2} L${r1(x - hx)} ${y2 - hh} H${r1(x - hw)} Z`;
+  return <path d={d} fill={palette[tone]} fillOpacity={0.75} />;
+}
+
+/* 1. Cold start as a Gantt chart. */
+const GX = 196, PER_MIN = 70;
+const gx = (m: number) => r1(GX + m * PER_MIN);
+const GANTT: { name: string; a: number; b: number; tone: Tone; dashed?: boolean; inside?: string; note?: string }[] = [
+  { name: "get a GPU node", a: 0, b: 2, tone: "muted", dashed: true, note: "zero if a node is already free" },
+  { name: "pull image", a: 2, b: 3, tone: "blue" },
+  { name: "start process + CUDA init", a: 3, b: 3.3, tone: "plum" },
+  { name: "load weights", a: 3.3, b: 5.5, tone: "ochre", inside: "141 GB (Llama 3 70B)" },
+  { name: "warm-up: KV, compile, graphs", a: 5.5, b: 6, tone: "clay" },
+];
+function ColdStartGantt() {
+  const rowY = (i: number) => 30 + i * 36;
+  return (
+    <Svg w={660} h={292} label="Gantt chart of a cold start: get a node, pull the image, start the process, load weights (the longest bar), warm up, then ready">
+      {[0, 1, 2, 3, 4, 5, 6].map((m) => (
+        <g key={m}>
+          <line x1={gx(m)} y1={22} x2={gx(m)} y2={246} stroke={palette.line} strokeOpacity={0.35} strokeDasharray="2 4" />
+          <Label x={gx(m)} y={264} size={11}>{m}</Label>
+        </g>
+      ))}
+      <line x1={GX} y1={248} x2={gx(6.3)} y2={248} stroke={palette.line} />
+      <Label x={gx(3)} y={284} size={11}>minutes since the autoscaler asked (illustrative)</Label>
+      {GANTT.map((g, i) => (
+        <g key={g.name}>
+          <Label x={GX - 10} y={rowY(i) + 16} anchor="end" size={12} tone="ink">{g.name}</Label>
+          <rect x={gx(g.a)} y={rowY(i)} width={r1((g.b - g.a) * PER_MIN)} height={24} rx={5}
+            fill={g.dashed ? palette.sunken : palette[g.tone]} fillOpacity={g.dashed ? 1 : 0.6}
+            stroke={palette[g.tone]} strokeWidth={1.3} strokeDasharray={g.dashed ? "5 4" : undefined} />
+          {g.inside && <Label x={r1((gx(g.a) + gx(g.b)) / 2)} y={rowY(i) + 16} size={12} tone="ink" bold>{g.inside}</Label>}
+          {g.note && <Label x={gx(g.b) + 8} y={rowY(i) + 16} anchor="start" size={11}>{g.note}</Label>}
+        </g>
+      ))}
+      <Label x={GX - 10} y={rowY(5) + 16} anchor="end" size={12} tone="ink">health check passes</Label>
+      <path d={`M${gx(6)} ${rowY(5) + 2} l10 10 l-10 10 l-10 -10 Z`} fill={palette.sage} stroke={palette.sage} />
+      <Label x={gx(6) - 16} y={rowY(5) + 16} anchor="end" size={12} tone="sage" bold>ready: router sends traffic</Label>
+    </Svg>
+  );
+}
+
+/* 2. The storage ladder. Arrow width grows with the square root of bandwidth. */
+const aw = (gbps: number) => r1(1.5 + 1.5 * Math.sqrt(gbps));
+function StorageLadder() {
+  const BX = 150, BW = 220, BH = 44;
+  const ys = [30, 116, 202, 288, 374];
+  const names = ["Object store (S3 / GCS)", "Node NIC (100 Gb/s)", "Local NVMe SSD", "CPU RAM"];
+  const times: [string, Tone][] = [["≈ 12 min (one stream)", "ochre"], ["≈ 11 s (parallel streams)", "ochre"], ["≈ 20 s", "ochre"], ["< 1 s (4 GPUs at once)", "ochre"], ["already here: serving", "sage"]];
+  return (
+    <Svg w={640} h={432} label="A ladder from object store to NIC to NVMe to CPU RAM to four GPUs, with arrow widths showing bandwidth and the time to move 141 GB from each level">
+      <Label x={460} y={18} anchor="start" size={12} tone="ink" bold>141 GB from here to HBM</Label>
+      {names.map((n, i) => <Box key={n} x={BX} y={ys[i]} w={BW} h={BH} label={n} tone={i === 0 ? "teal" : "blue"} />)}
+      {[0, 1, 2, 3].map((g) => <Box key={g} x={BX + g * 57} y={ys[4]} w={49} h={BH} label={`GPU ${g}`} sub="HBM" tone="clay" size={12} />)}
+      {times.map(([t, tone], i) => <Label key={t} x={460} y={ys[i] + 27} anchor="start" size={12} tone={tone} bold={i === 0}>{t}</Label>)}
+      {/* object store -> NIC: one stream vs parallel */}
+      <FatArrow x={200} y1={ys[0] + BH} y2={ys[1]} w={aw(0.2)} tone="ochre" />
+      <Label x={190} y={ys[0] + BH + 18} anchor="end" size={12} tone="ink">0.2 GB/s</Label>
+      <Label x={190} y={ys[0] + BH + 33} anchor="end" size={11}>one stream</Label>
+      <FatArrow x={320} y1={ys[0] + BH} y2={ys[1]} w={aw(12.5)} tone="ochre" />
+      <Label x={334} y={ys[0] + BH + 18} anchor="start" size={12} tone="ink">12.5 GB/s</Label>
+      <Label x={334} y={ys[0] + BH + 33} anchor="start" size={11}>parallel</Label>
+      {/* NIC -> NVMe, NVMe -> RAM */}
+      <FatArrow x={260} y1={ys[1] + BH} y2={ys[2]} w={aw(12.5)} tone="ochre" />
+      <Label x={246} y={ys[1] + BH + 26} anchor="end" size={12} tone="ink">up to 12.5 GB/s</Label>
+      <FatArrow x={260} y1={ys[2] + BH} y2={ys[3]} w={aw(7)} tone="ochre" />
+      <Label x={246} y={ys[2] + BH + 26} anchor="end" size={12} tone="ink">7 GB/s (Gen4)</Label>
+      {/* RAM -> 4 GPUs over PCIe */}
+      {[0, 1, 2, 3].map((g) => <FatArrow key={g} x={BX + g * 57 + 24.5} y1={ys[3] + BH} y2={ys[4]} w={aw(50)} tone="ochre" />)}
+      <Label x={140} y={ys[3] + BH + 18} anchor="end" size={12} tone="ink">PCIe Gen5</Label>
+      <Label x={140} y={ys[3] + BH + 33} anchor="end" size={11}>≈ 50 GB/s each</Label>
+    </Svg>
+  );
+}
+
+/* 3. Three temperatures of a replica. */
+function Chip({ x, y, w, label, tone, dim = false }: { x: number; y: number; w: number; label: string; tone: Tone; dim?: boolean }) {
+  return (
+    <g opacity={dim ? 0.35 : 1}>
+      <rect x={x} y={y} width={w} height={22} rx={5} fill={palette[tone]} fillOpacity={0.6} stroke={palette[tone]} />
+      <Label x={r1(x + w / 2)} y={y + 15} size={11} tone="ink" bold>{label}</Label>
+    </g>
+  );
+}
+function ReplicaCol({ x, title, tone, state, time, cost }: { x: number; title: string; tone: Tone; state: 0 | 1 | 2; time: string; cost: string }) {
+  const W = 160;
+  return (
+    <g>
+      <Label x={x + W / 2} y={20} size={14} tone={tone} bold>{title}</Label>
+      <rect x={x} y={32} width={W} height={40} rx={8} fill={palette.card} stroke={palette.teal} strokeDasharray="4 3" opacity={state === 0 ? 1 : 0.5} />
+      <Label x={x + 10} y={56} anchor="start" size={11}>object store</Label>
+      <Chip x={x + 88} y={41} w={62} label="weights" tone="clay" dim={state !== 0} />
+      <rect x={x} y={84} width={W} height={164} rx={10} fill="none" stroke={palette[tone]} strokeWidth={1.8} />
+      <Label x={x + 10} y={102} anchor="start" size={11} tone="ink" bold>server</Label>
+      <rect x={x + 10} y={110} width={W - 20} height={40} rx={6} fill={palette.sunken} stroke={palette.line} />
+      <Label x={x + 18} y={134} anchor="start" size={11}>CPU RAM</Label>
+      {state === 1 && <Chip x={x + 80} y={119} w={62} label="weights" tone="clay" />}
+      <rect x={x + 10} y={160} width={W - 20} height={76} rx={6} fill={palette.sunken} stroke={palette.line} />
+      <Label x={x + 18} y={178} anchor="start" size={11}>GPU HBM</Label>
+      {state === 0 && <Label x={x + W / 2} y={212} size={11}>empty</Label>}
+      {state === 1 && <>
+        <rect x={x + 18} y={188} width={W - 36} height={38} rx={5} fill="none" stroke={palette.line} strokeDasharray="3 3" />
+        <Label x={x + W / 2} y={211} size={11}>free, or another model</Label>
+      </>}
+      {state === 2 && <>
+        <Chip x={x + 18} y={188} w={60} label="weights" tone="clay" />
+        <Chip x={x + 82} y={188} w={60} label="KV cache" tone="plum" />
+        <Label x={x + W / 2} y={228} size={11}>engine running</Label>
+      </>}
+      <Label x={x + W / 2} y={272} size={13} tone={tone} bold>{time}</Label>
+      <Label x={x + W / 2} y={292} size={12}>idle cost: {cost}</Label>
+    </g>
+  );
+}
+function ReplicaStates() {
+  return (
+    <Svg w={660} h={304} label="Three replica states side by side: cold with weights only in the object store, sleeping with weights in CPU RAM, warm with weights and KV cache in GPU memory">
+      <ReplicaCol x={10} title="Cold" tone="blue" state={0} time="minutes to serve" cost="storage only" />
+      <ReplicaCol x={250} title="Sleeping" tone="ochre" state={1} time="about a second" cost="RAM, shared GPU" />
+      <ReplicaCol x={490} title="Warm" tone="sage" state={2} time="serving now" cost="a whole GPU" />
+      <Arrow x1={176} y1={170} x2={244} y2={170} />
+      <Label x={210} y={146} size={11} tone="ink">download</Label>
+      <Label x={210} y={160} size={11} tone="ink">+ load</Label>
+      <Arrow x1={416} y1={170} x2={484} y2={170} />
+      <Label x={450} y={146} size={11} tone="ink">PCIe</Label>
+      <Label x={450} y={160} size={11} tone="ink">copy</Label>
+    </Svg>
+  );
+}
+
+/* 4. The autoscaling control loop. */
+function ControlLoop() {
+  const curve = (d: string, tone: Tone = "muted", w = 1.8) => <path d={d} fill="none" stroke={palette[tone]} strokeWidth={w} markerEnd="url(#arrow)" />;
+  return (
+    <Svg w={640} h={340} label="A loop of four boxes: replicas serve traffic, metrics, autoscaler compares to target, add or remove replicas; the last arrow is the slow cold start">
+      <Box x={220} y={40} w={200} h={46} label="Replicas serve traffic" tone="clay" fill />
+      <Box x={420} y={150} w={200} h={46} label="Metrics" sub="queue, KV usage, TTFT" tone="blue" fill />
+      <Box x={220} y={260} w={200} h={46} label="Autoscaler" sub="compare to target, every 15 s" tone="plum" fill />
+      <Box x={20} y={150} w={200} h={46} label="Add or remove replicas" tone="sage" fill />
+      {curve("M424 63 Q520 63 520 144")}
+      {curve("M520 198 Q520 283 426 283")}
+      {curve("M216 283 Q120 283 120 202")}
+      {curve("M120 146 Q120 63 214 63", "ochre", 3)}
+      <circle cx={144} cy={84} r={15} fill={palette.card} stroke={palette.ochre} strokeWidth={2} />
+      <line x1={144} y1={84} x2={144} y2={74} stroke={palette.ochre} strokeWidth={2} />
+      <line x1={144} y1={84} x2={151} y2={88} stroke={palette.ochre} strokeWidth={2} />
+      <Label x={62} y={36} size={12} tone="ochre" bold>cold start:</Label>
+      <Label x={62} y={52} size={12} tone="ochre" bold>the slow part</Label>
+      <Arrow x1={610} y1={63} x2={428} y2={63} tone="blue" />
+      <Label x={540} y={52} size={12} tone="blue">incoming traffic</Label>
+      <Label x={320} y={168} size={12}>the loop is only as fast</Label>
+      <Label x={320} y={184} size={12}>as its slowest arrow</Label>
+    </Svg>
+  );
+}
+
+/* 5. Traffic vs capacity with a 4-minute and a 30-second cold start (same rules as the simulation above, 20% spare capacity). */
+function lagSeries(coldMin: number) {
+  const base = 40, start = 300, peak = 100, rampS = 300, head = 0.2, T = 1800;
+  const lam = (t: number) => (t < start ? base : t < start + rampS ? base + ((peak - base) * (t - start)) / rampS : peak);
+  let ready = Math.ceil((base * (1 + head)) / PER_REPLICA);
+  const pending: number[] = [], cap: number[] = [], orders: number[] = [];
+  for (let t = 0; t <= T; t++) {
+    while (pending.length && pending[0] <= t) { pending.shift(); ready++; }
+    if (t % 15 === 0) {
+      const want = Math.ceil((lam(t) * (1 + head)) / PER_REPLICA);
+      for (let k = ready + pending.length; k < want; k++) { pending.push(t + coldMin * 60); orders.push(t); }
+    }
+    cap.push(ready * PER_REPLICA);
+  }
+  return { lam, cap, firstOrder: orders[0] };
+}
+const LX = (t: number) => r1(56 + (t / 1800) * 570);
+const LY = (v: number) => r1(250 - (v / 140) * 210);
+function stairs(cap: number[]) {
+  let d = `M${LX(0)} ${LY(cap[0])}`;
+  for (let t = 1; t < cap.length; t++) if (cap[t] !== cap[t - 1]) d += ` H${LX(t)} V${LY(cap[t])}`;
+  return d + ` H${LX(cap.length - 1)}`;
+}
+const SLOW = lagSeries(4), FAST = lagSeries(0.5);
+function ScalingLagChart() {
+  const { lam, cap, firstOrder } = SLOW;
+  let up = "", down = "";
+  for (let t = 0; t <= 1800; t += 5) {
+    up += `${t ? " L" : "M"}${LX(t)} ${LY(lam(t))}`;
+    down = ` L${LX(t)} ${LY(Math.min(lam(t), cap[t]))}` + down;
+  }
+  const arrive = firstOrder + 240;
+  return (
+    <Svg w={660} h={300} label="Line chart: traffic ramps from 40 to 100 requests per second; capacity with a 4-minute cold start lags behind, leaving a shaded backlog; capacity with a 30-second cold start follows closely">
+      {[0, 50, 100].map((v) => (
+        <g key={v}>
+          <line x1={56} y1={LY(v)} x2={626} y2={LY(v)} stroke={palette.line} strokeOpacity={v ? 0.35 : 1} />
+          <Label x={48} y={LY(v) + 4} anchor="end" size={11}>{v}</Label>
+        </g>
+      ))}
+      <Label x={14} y={LY(140) + 4} anchor="start" size={11}>req/s</Label>
+      {[0, 5, 10, 15, 20, 25, 30].map((m) => <Label key={m} x={LX(m * 60)} y={268} size={11}>{m}</Label>)}
+      <Label x={LX(900)} y={290} size={11}>minutes</Label>
+      <path d={up + down + " Z"} fill={palette.clay} fillOpacity={0.3} />
+      <path d={up} fill="none" stroke={palette.blue} strokeWidth={2.2} />
+      <path d={stairs(FAST.cap)} fill="none" stroke={palette.sage} strokeWidth={1.8} strokeDasharray="5 4" />
+      <path d={stairs(cap)} fill="none" stroke={palette.sage} strokeWidth={2.4} />
+      <Label x={LX(960)} y={LY(76)} anchor="start" size={12} tone="clay" bold>backlog builds here</Label>
+      <line x1={LX(950)} y1={LY(79)} x2={LX(670)} y2={LY(88)} stroke={palette.clay} strokeWidth={1.2} />
+      <path d={`M${LX(firstOrder)} ${LY(26)} V${LY(20)} H${LX(arrive)} V${LY(26)}`} fill="none" stroke={palette.ink} strokeWidth={1.2} />
+      <Label x={r1((LX(firstOrder) + LX(arrive)) / 2)} y={LY(20) + 16} size={11} tone="ink">cold start = 4 min</Label>
+      <g transform="translate(64 20)">
+        <line x1={0} y1={0} x2={22} y2={0} stroke={palette.blue} strokeWidth={2.2} /><Label x={28} y={4} anchor="start" size={11}>traffic</Label>
+        <line x1={90} y1={0} x2={112} y2={0} stroke={palette.sage} strokeWidth={2.4} /><Label x={118} y={4} anchor="start" size={11}>capacity, 4 min cold start</Label>
+        <line x1={290} y1={0} x2={312} y2={0} stroke={palette.sage} strokeWidth={1.8} strokeDasharray="5 4" /><Label x={318} y={4} anchor="start" size={11}>capacity, 30 s cold start</Label>
+      </g>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -136,15 +361,9 @@ export default function Chapter() {
         <li><strong>Pass the health check.</strong> The router (see <em>Request routing and load balancing</em>) only starts sending traffic once the replica
           answers its readiness probe.</li>
       </ol>
-      <ImageSlot
-        id="cold-start-gantt"
-        title="Anatomy of a cold start, as a timeline"
-        brief={<>A horizontal Gantt chart, time axis 0 to about 6 minutes, one row per stage: &ldquo;get a GPU node&rdquo; (0–2 min, grey, dashed outline with
-          note &ldquo;zero if a node is already free&rdquo;), &ldquo;pull image&rdquo; (2–3 min, blue), &ldquo;start process + CUDA init&rdquo; (3–3.3 min, plum),
-          &ldquo;load weights&rdquo; (3.3–5.5 min, ochre, the longest bar, labelled &ldquo;141 GB for Llama 3 70B&rdquo;), &ldquo;warm-up: KV allocation, compile, CUDA
-          graphs&rdquo; (5.5–6 min, clay), then a sage diamond &ldquo;ready: router sends traffic&rdquo;. Times are illustrative. The reader should notice that the
-          ochre weight-loading bar dominates, and that nothing can overlap the stages before it.</>}
-      />
+      <Figure caption="Notice that the ochre weight-loading bar dominates, and that every stage has to wait for the one before it. Times are illustrative.">
+        <ColdStartGantt />
+      </Figure>
       <p>
         Here is a rough budget for a 70B model on a fresh node. These are illustrative ranges; your numbers depend on your cloud, your storage and your engine.
       </p>
@@ -187,15 +406,9 @@ export default function Chapter() {
       <Figure caption="Pick a model and where its weights start. Notice that the network or disk is almost always the bottleneck, not PCIe; and that FP8 halves the loading time, a bonus of quantization people often forget.">
         <LoadCalc />
       </Figure>
-      <ImageSlot
-        id="storage-ladder"
-        title="The ladder from object store to HBM"
-        brief={<>A vertical ladder of five boxes, top to bottom: &ldquo;Object store (S3/GCS)&rdquo;, &ldquo;Node NIC&rdquo;, &ldquo;Local NVMe&rdquo;, &ldquo;CPU RAM&rdquo;,
-          &ldquo;GPU HBM&rdquo; (drawn as four small GPU boxes side by side). Between each pair, an arrow whose thickness is proportional to bandwidth and labelled
-          with it: 0.2 GB/s (one stream) or 12.5 GB/s (parallel), 7 GB/s, then four parallel PCIe arrows of about 50 GB/s each. Beside each box, the time to
-          move 141 GB at that hop (12 min, 11 s, 20 s, under 1 s). The reader should notice that the higher the weights start on the ladder, the longer the
-          wait, and that caching them lower down is the main trick.</>}
-      />
+      <Figure caption="Notice that the higher up the ladder the weights start, the longer the wait: caching them lower down is the main trick. Arrow width grows with bandwidth (square-root scale).">
+        <StorageLadder />
+      </Figure>
       <Callout>
         Fast cold starts come from one idea: <strong>keep the weights as close to the GPU as you can afford</strong>, and move them with all the parallel
         bandwidth the hardware has.
@@ -248,15 +461,9 @@ vllm serve s3://my-bucket/Llama-3.1-70B-Instruct \\
 curl -X POST 'localhost:8000/sleep?level=1'   # weights → CPU RAM, KV cache dropped
 curl -X POST 'localhost:8000/wake_up'         # weights back to HBM
 curl 'localhost:8000/is_sleeping'`}</Code>
-      <ImageSlot
-        id="replica-states"
-        title="Three temperatures of a replica"
-        brief={<>Three columns side by side, each showing a server with CPU RAM on top and a GPU below. <b>Cold</b> (blue-grey): weights only in the object
-          store, GPU empty; label &ldquo;minutes to serve&rdquo;. <b>Sleeping</b> (ochre): weights in CPU RAM, GPU mostly free (maybe running another model); label
-          &ldquo;about a second to serve&rdquo;. <b>Warm</b> (sage): weights and KV cache in HBM, engine running; label &ldquo;serving now&rdquo;. Arrows between columns
-          labelled &ldquo;download + load&rdquo; (cold → sleeping) and &ldquo;PCIe copy&rdquo; (sleeping → warm). Under each column, its cost: &ldquo;storage only&rdquo;,
-          &ldquo;CPU RAM, a shared GPU&rdquo;, &ldquo;a whole GPU&rdquo;. The reader should notice the trade-off: the faster a replica can serve, the more it costs while idle.</>}
-      />
+      <Figure caption="Notice the trade-off: each step warmer serves sooner but costs more while it sits idle.">
+        <ReplicaStates />
+      </Figure>
 
       <h2>Warm-up: the part after loading</h2>
       <p>
@@ -287,14 +494,9 @@ curl 'localhost:8000/is_sleeping'`}</Code>
         for, and <strong>acts</strong> by asking for more or fewer. In Kubernetes this is the Horizontal Pod Autoscaler (HPA), or KEDA, which can scale on
         almost any metric, including scaling to zero. Which signal to use matters more than anything else.
       </p>
-      <ImageSlot
-        id="control-loop"
-        title="The autoscaling control loop"
-        brief={<>A circular loop of four boxes with arrows going clockwise: &ldquo;Replicas serve traffic&rdquo; (clay) → &ldquo;Metrics: queue length, KV usage,
-          TTFT&rdquo; (blue) → &ldquo;Autoscaler compares to target (every 15 s)&rdquo; (plum) → &ldquo;Add or remove replicas&rdquo; (sage) → back to the start. On the
-          last arrow, a big ochre clock icon labelled &ldquo;cold start: the slow part&rdquo;. Outside the loop, an arrow labelled &ldquo;incoming traffic&rdquo; feeding
-          into the first box. The reader should notice that the loop is only as fast as its slowest arrow, the cold start.</>}
-      />
+      <Figure caption="Notice that the loop can only react as fast as its slowest arrow, the cold start that brings new replicas online.">
+        <ControlLoop />
+      </Figure>
       <h3>GPU utilization is the wrong signal</h3>
       <p>
         The tempting choice is &ldquo;GPU utilization&rdquo;, the number <code>nvidia-smi</code> shows. It is misleading. That number is the fraction of time any
@@ -340,15 +542,9 @@ spec:
       <Figure caption="Start with the defaults: a 4-minute cold start builds a queue of about 8,000 requests and makes the unluckiest users wait well over a minute. Now shorten the cold start to 30 seconds (a sleeping replica) and watch the queue vanish; or keep the slow start and raise the spare capacity instead. Each replica serves 10 req/s; the autoscaler checks every 15 s. Simulated, illustrative numbers.">
         <ScaleLag />
       </Figure>
-      <ImageSlot
-        id="scaling-lag"
-        title="Traffic, capacity and the backlog in between"
-        brief={<>A line chart over 30 minutes. A blue line for traffic: flat at 40 req/s, then ramping to 100 req/s between minute 5 and minute 10, then flat.
-          A sage staircase for capacity: starting at 50 req/s and stepping up, each step arriving about 4 minutes after the traffic crossed the previous level.
-          Shade the area where traffic is above capacity in clay and label it &ldquo;backlog builds here&rdquo;. Mark one step with a bracket: &ldquo;cold start = 4
-          min&rdquo;. A second, dashed sage staircase that hugs the traffic line closely, labelled &ldquo;30 s cold start&rdquo;, with almost no shaded area. The reader
-          should notice that the size of the clay area is set by the cold start, not by the autoscaler&apos;s cleverness.</>}
-      />
+      <Figure caption="Notice that the clay backlog is set by the cold start: with a 30-second start the dashed capacity hugs the traffic and almost nothing piles up. Same rules as the simulation above (20% spare capacity); illustrative.">
+        <ScalingLagChart />
+      </Figure>
       <p>You can fight the lag in four ways, and real fleets use all of them:</p>
       <ul>
         <li><strong>Make cold starts shorter</strong>: cached weights, streaming loaders, sleeping replicas, warm node pools that already have the image.</li>

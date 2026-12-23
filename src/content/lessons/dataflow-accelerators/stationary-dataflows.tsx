@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Bars, Tex, Code, DataTable, ImageSlot,
+  Svg, Arrow, Label, palette, type Tone,
+  Callout, Figure, Slider, Stats, Choice, Bars, Tex, Code, DataTable,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
@@ -82,6 +83,206 @@ function FillCalc() {
 const ROW_FILTER = [1, 2, 1];
 const ROW_INPUT = [3, 1, 4, 1, 5];
 
+/* ----------------------------------------------------------------------------
+ * Figures. `Cell` draws a small square holding one value (with an optional pin
+ * for "stays put"); reused by every figure below.
+ * ------------------------------------------------------------------------- */
+function Cell({ x, y, s = 26, tone, children, pin = false, strong = false }: {
+  x: number; y: number; s?: number; tone: Tone; children?: ReactNode; pin?: boolean; strong?: boolean;
+}) {
+  return (
+    <g>
+      <rect x={x} y={y} width={s} height={s} rx={4} fill={palette[tone]} fillOpacity={strong ? 0.6 : 0.22} stroke={palette[tone]} strokeWidth={strong ? 2 : 1.2} />
+      <text x={x + s / 2} y={y + s / 2 + 4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{children}</text>
+      {pin && (
+        <g>
+          <line x1={x + s - 2} y1={y + 2} x2={x + s + 4} y2={y - 6} stroke={palette.ink} strokeWidth={1.4} />
+          <circle cx={x + s + 5} cy={y - 7} r={3.5} fill={palette.clay} stroke={palette.ink} strokeWidth={1} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** 1. The energy ladder: relative cost of fetching one operand. */
+function EnergyLadder() {
+  const rungs: { y: number; name: string; cost: number; tone: Tone }[] = [
+    { y: 62, name: "DRAM (off-chip)", cost: 200, tone: "blue" },
+    { y: 138, name: "global buffer (SRAM)", cost: 6, tone: "ochre" },
+    { y: 200, name: "neighbour PE", cost: 2, tone: "plum" },
+    { y: 262, name: "register file", cost: 1, tone: "sage" },
+  ];
+  const BX = 330, BW = 290;
+  const bw = (v: number) => +(24 + (Math.log10(v) / Math.log10(200)) * (BW - 24)).toFixed(1);
+  return (
+    <Svg w={660} h={330} label="A ladder of four places an operand can come from, cheapest at the bottom: register file 1 times a MAC, neighbour PE 2 times, global buffer 6 times, DRAM 200 times, with log-scale bars showing the costs.">
+      <rect x={20} y={104} width={270} height={190} rx={12} fill="none" stroke={palette.line} strokeDasharray="5 4" />
+      <Label x={28} y={120} anchor="start" size={11}>the chip</Label>
+      {/* DRAM: big block outside the chip */}
+      <rect x={60} y={34} width={190} height={50} rx={8} fill={palette.blue} fillOpacity={0.2} stroke={palette.blue} strokeWidth={1.5} />
+      <Label x={155} y={64} size={12} tone="ink" bold>DRAM</Label>
+      {/* global buffer: wide ochre bar */}
+      <rect x={60} y={126} width={190} height={22} rx={5} fill={palette.ochre} fillOpacity={0.25} stroke={palette.ochre} strokeWidth={1.5} />
+      <Label x={155} y={141} size={12} tone="ink" bold>global buffer</Label>
+      {/* neighbour PE: two PEs and an arrow */}
+      <rect x={90} y={184} width={46} height={32} rx={6} fill={palette.card} stroke={palette.plum} strokeWidth={1.5} />
+      <rect x={174} y={184} width={46} height={32} rx={6} fill={palette.card} stroke={palette.plum} strokeWidth={1.5} />
+      <Label x={113} y={204} size={11} tone="ink">PE</Label><Label x={197} y={204} size={11} tone="ink">PE</Label>
+      <Arrow x1={138} y1={200} x2={170} y2={200} tone="plum" />
+      {/* register file inside a PE */}
+      <rect x={120} y={240} width={70} height={42} rx={6} fill={palette.card} stroke={palette.line} strokeWidth={1.5} />
+      <rect x={130} y={252} width={22} height={18} rx={3} fill={palette.sage} fillOpacity={0.55} stroke={palette.sage} />
+      <Label x={170} y={265} size={11} tone="ink">PE</Label>
+      <Label x={110} y={265} anchor="end" size={11}>registers</Label>
+      {rungs.map((r) => (
+        <g key={r.name}>
+          <line x1={262} y1={r.y} x2={BX - 6} y2={r.y} stroke={palette.line} strokeDasharray="2 3" />
+          <rect x={BX} y={r.y - 11} width={bw(r.cost)} height={22} rx={4} fill={palette[r.tone]} fillOpacity={0.5} stroke={palette[r.tone]} />
+          <Label x={BX + bw(r.cost) + 8} y={r.y + 4} anchor="start" size={13} tone="ink" bold>{r.cost}×</Label>
+          <Label x={BX} y={r.y - 16} anchor="start" size={11}>{r.name}</Label>
+        </g>
+      ))}
+      <Label x={BX} y={316} anchor="start" size={11}>energy per fetch, relative to one MAC (log scale)</Label>
+      <Label x={155} y={318} size={11} tone="clay" bold>the arithmetic itself (one MAC): 1×</Label>
+    </Svg>
+  );
+}
+
+/** 2. Weight, output and input stationary: one thing pinned, two things move. */
+type DF = { name: string; pinned: ["W" | "O" | "I", Tone]; lines: [string, string]; down: Tone[]; hop: boolean };
+const DFS: DF[] = [
+  { name: "Weight stationary", pinned: ["W", "blue"], lines: ["weights read once,", "sums travel"], down: ["clay"], hop: true },
+  { name: "Output stationary", pinned: ["O", "sage"], lines: ["sums never travel,", "two tensors stream"], down: ["blue", "clay"], hop: false },
+  { name: "Input stationary", pinned: ["I", "plum"], lines: ["inputs read once,", "sums travel"], down: ["blue"], hop: true },
+];
+function ThreeDataflows() {
+  const PH = 128, PX = 190, PW = 84, PP = 112;
+  return (
+    <Svg w={660} h={3 * PH + 40} label="Three panels. Weight stationary: each PE pins a weight, inputs are broadcast down, partial sums hop from PE to PE and go up to the buffer at the end. Output stationary: each PE pins its output, weights and inputs both stream in, each PE writes its result up once. Input stationary: each PE pins an input, weights stream in, partial sums hop.">
+      {DFS.map((d, k) => {
+        const y0 = 8 + k * PH;
+        return (
+          <g key={d.name}>
+            {k > 0 && <line x1={10} y1={y0 - 6} x2={650} y2={y0 - 6} stroke={palette.line} strokeDasharray="3 4" />}
+            <Label x={16} y={y0 + 34} anchor="start" size={13} tone={d.pinned[1]} bold>{d.name}</Label>
+            <Label x={16} y={y0 + 60} anchor="start" size={11}>{d.lines[0]}</Label>
+            <Label x={16} y={y0 + 76} anchor="start" size={11}>{d.lines[1]}</Label>
+            <rect x={170} y={y0 + 10} width={470} height={22} rx={5} fill={palette.ochre} fillOpacity={0.2} stroke={palette.ochre} />
+            <Label x={405} y={y0 + 25} size={11} tone="ink">global buffer</Label>
+            {[0, 1, 2, 3].map((i) => {
+              const x = PX + i * PP, py = y0 + 70;
+              return (
+                <g key={i}>
+                  {d.down.map((t, j) => <Arrow key={j} x1={x + 10 + j * 14} y1={y0 + 34} x2={x + 10 + j * 14} y2={py - 2} tone={t} />)}
+                  {!d.hop && <Arrow x1={x + 72} y1={py - 2} x2={x + 72} y2={y0 + 36} tone="sage" dashed />}
+                  {d.hop && i === 3 && <Arrow x1={x + 72} y1={py - 2} x2={x + 72} y2={y0 + 36} tone="sage" />}
+                  <rect x={x} y={py} width={PW} height={42} rx={8} fill={palette.card} stroke={palette.line} strokeWidth={1.5} />
+                  <Cell x={x + 30} y={py + 9} s={24} tone={d.pinned[1]} pin strong>{d.pinned[0]}</Cell>
+                  {d.hop && i < 3 && <Arrow x1={x + PW + 2} y1={py + 21} x2={x + PP - 3} y2={py + 21} tone="sage" />}
+                </g>
+              );
+            })}
+            {!d.hop && <Label x={16} y={y0 + 100} anchor="start" size={11} tone="sage">dashed: written once, at the end</Label>}
+          </g>
+        );
+      })}
+      <g transform={`translate(170 ${3 * PH + 22})`}>
+        <line x1={0} y1={0} x2={22} y2={0} stroke={palette.blue} strokeWidth={2} /><Label x={28} y={4} anchor="start" size={11}>weights move</Label>
+        <line x1={130} y1={0} x2={152} y2={0} stroke={palette.clay} strokeWidth={2} /><Label x={158} y={4} anchor="start" size={11}>inputs move</Label>
+        <line x1={250} y1={0} x2={272} y2={0} stroke={palette.sage} strokeWidth={2} /><Label x={278} y={4} anchor="start" size={11}>partial sums move</Label>
+      </g>
+    </Svg>
+  );
+}
+
+/** 3. One PE doing a 1D convolution: filter pinned, input window slides. */
+function RowStationaryPE() {
+  const outs = [0, 1, 2].map((o) => ROW_INPUT.slice(o, o + 3).reduce((a, v, i) => a + v * ROW_FILTER[i], 0));
+  const S = 30;
+  return (
+    <Svg w={660} h={330} label="One PE holds the filter row 1, 2, 1 and a sliding window of three inputs, currently 3, 1, 4. The remaining inputs 1 and 5 queue on the left. A partial-sum register on the right emits outputs 9, 10 and 11. Three snapshots below show the window at positions 0, 1 and 2, each bringing in one new input.">
+      <rect x={150} y={20} width={330} height={156} rx={14} fill={palette.card} stroke={palette.line} strokeWidth={1.8} />
+      <Label x={162} y={40} anchor="start" size={12} tone="ink" bold>one PE</Label>
+      <Label x={186} y={78} anchor="start" size={11} tone="blue">filter row</Label>
+      {ROW_FILTER.map((v, i) => <Cell key={i} x={256 + i * (S + 4)} y={58} s={S} tone="blue" pin={i === 2}>{v}</Cell>)}
+      <Label x={186} y={133} anchor="start" size={11} tone="clay">window</Label>
+      {ROW_INPUT.slice(0, 3).map((v, i) => <Cell key={i} x={256 + i * (S + 4)} y={112} s={S} tone="clay">{v}</Cell>)}
+      <Label x={60} y={104} size={11}>rest of the row</Label>
+      {ROW_INPUT.slice(3).map((v, i) => <Cell key={i} x={34 + i * (S + 4)} y={112} s={S} tone="clay">{v}</Cell>)}
+      <Arrow x1={106} y1={127} x2={146} y2={127} tone="clay" />
+      <rect x={400} y={96} width={52} height={52} rx={8} fill={palette.sage} fillOpacity={0.22} stroke={palette.sage} strokeWidth={1.5} />
+      <Label x={426} y={128} size={18} tone="ink" bold>Σ</Label>
+      <Arrow x1={360} y1={122} x2={396} y2={122} tone="sage" />
+      <Arrow x1={454} y1={122} x2={500} y2={122} tone="sage" />
+      <Label x={560} y={100} size={11}>outputs leave</Label>
+      {outs.map((v, i) => <Cell key={i} x={506 + i * (S + 4)} y={107} s={S} tone="sage">{v}</Cell>)}
+      {[0, 1, 2].map((o) => {
+        const x0 = 30 + o * 210, y0 = 214;
+        const win = ROW_INPUT.slice(o, o + 3);
+        return (
+          <g key={o}>
+            <rect x={x0} y={y0} width={190} height={96} rx={10} fill={palette.sunken} stroke={palette.line} />
+            <Label x={x0 + 12} y={y0 + 20} anchor="start" size={12} tone="ink" bold>position {o}</Label>
+            {win.map((v, i) => <Cell key={i} x={x0 + 14 + i * 32} y={y0 + 34} s={28} tone="clay" strong={o > 0 && i === 2}>{v}</Cell>)}
+            <Label x={x0 + 124} y={y0 + 53} size={14} tone="ink">→</Label>
+            <Cell x={x0 + 140} y={y0 + 34} s={28} tone="sage" strong>{outs[o]}</Cell>
+            <Label x={x0 + 12} y={y0 + 84} anchor="start" size={11} tone={o > 0 ? "clay" : "muted"}>{o === 0 ? "first three inputs loaded" : "one new input arrives"}</Label>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/** 4. Row stationary on a 3×3 PE array. */
+function RowStationaryArray() {
+  const X0 = 150, PW = 110, PH = 54, DX = 140, DY = 82, Y0 = 94;
+  const pe = (r: number, c: number) => ({ x: X0 + c * DX, y: Y0 + r * DY });
+  const mid = (r: number, c: number) => ({ x: pe(r, c).x + PW / 2, y: pe(r, c).y + PH / 2 });
+  const diag = [1, 2, 3].map((k) => [0, 1, 2].flatMap((r) => [0, 1, 2].filter((c) => r + c === k).map((c) => mid(r, c))));
+  return (
+    <Svg w={660} h={380} label="A 3 by 3 grid of PEs. PE in row r and column c holds filter row r and receives input row r plus c. Filter rows are shared across each grid row, input rows are shared along diagonals, and partial sums flow up each column into output rows 0, 1 and 2.">
+      {diag.map((pts, k) => (
+        <polyline key={k} points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={palette.clay} strokeWidth={2.2} strokeDasharray="6 4" />
+      ))}
+      {[0, 1, 2].map((c) => (
+        <g key={c}>
+          <rect x={pe(0, c).x} y={20} width={PW} height={32} rx={8} fill={palette.sage} fillOpacity={0.22} stroke={palette.sage} strokeWidth={1.5} />
+          <Label x={pe(0, c).x + PW / 2} y={41} size={12} tone="ink" bold>output row {c}</Label>
+          {[0, 1, 2].map((r) => <Arrow key={r} x1={pe(r, c).x + PW - 16} y1={pe(r, c).y - 1} x2={pe(r, c).x + PW - 16} y2={r === 0 ? 55 : pe(r - 1, c).y + PH + 3} tone="sage" />)}
+        </g>
+      ))}
+      {[0, 1, 2].map((r) => (
+        <g key={r}>
+          <Label x={X0 - 14} y={pe(r, 0).y + PH / 2 + 4} anchor="end" size={12} tone="blue" bold>filter row {r} →</Label>
+          {[0, 1].map((c) => <Arrow key={c} x1={pe(r, c).x + PW + 2} y1={pe(r, c).y + 14} x2={pe(r, c + 1).x - 3} y2={pe(r, c).y + 14} tone="blue" />)}
+          {[0, 1, 2].map((c) => {
+            const { x, y } = pe(r, c);
+            return (
+              <g key={c}>
+                <rect x={x} y={y} width={PW} height={PH} rx={8} fill={palette.card} stroke={palette.line} strokeWidth={1.5} />
+                <rect x={x + 8} y={y + 16} width={36} height={22} rx={4} fill={palette.blue} fillOpacity={0.22} stroke={palette.blue} />
+                <Label x={x + 26} y={y + 31} size={12} tone="ink" bold>F{r}</Label>
+                <rect x={x + 50} y={y + 16} width={44} height={22} rx={4} fill={palette.clay} fillOpacity={0.22} stroke={palette.clay} />
+                <Label x={x + 72} y={y + 31} size={12} tone="ink" bold>In{r + c}</Label>
+              </g>
+            );
+          })}
+        </g>
+      ))}
+      <Label x={560} y={pe(2, 2).y + PH + 20} anchor="end" size={11} tone="clay">In2 goes to (2,0), (1,1), (0,2)</Label>
+      <g transform="translate(150 362)">
+        <line x1={0} y1={-4} x2={22} y2={-4} stroke={palette.blue} strokeWidth={2} /><Label x={28} y={0} anchor="start" size={11}>filters: across</Label>
+        <line x1={130} y1={-4} x2={152} y2={-4} stroke={palette.clay} strokeWidth={2} strokeDasharray="6 4" /><Label x={158} y={0} anchor="start" size={11}>inputs: diagonally</Label>
+        <line x1={280} y1={-4} x2={302} y2={-4} stroke={palette.sage} strokeWidth={2} /><Label x={308} y={0} anchor="start" size={11}>partial sums: up</Label>
+      </g>
+      <Label x={16} y={30} anchor="start" size={11}>5×5 input,</Label>
+      <Label x={16} y={45} anchor="start" size={11}>3×3 filter →</Label>
+      <Label x={16} y={60} anchor="start" size={11}>3×3 output</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -120,15 +321,9 @@ export default function Chapter() {
         hundred-fold gap between those is what a dataflow is trying to close. The goal is simple to state: <strong>serve as many accesses as possible from the
         cheap levels</strong>, by reusing each value many times once it has climbed down the hierarchy.
       </p>
-      <ImageSlot
-        id="energy-ladder"
-        title="The energy ladder of one operand fetch"
-        brief={<>A vertical ladder of four rungs, cheapest at the bottom. Bottom rung: a tiny box inside a PE labelled &ldquo;register file, 1×&rdquo;
-          (sage). Next: two PEs side by side with an arrow between them, &ldquo;neighbour PE, 2×&rdquo;. Next: a wide ochre bar &ldquo;global buffer (SRAM),
-          6×&rdquo;. Top: a large blue block off the chip outline, &ldquo;DRAM, 200×&rdquo;. To the right of each rung, a horizontal bar proportional to the cost
-          on a log scale (1, 2, 6, 200), with the DRAM bar dramatically longer. A small MAC symbol at the bottom labelled &ldquo;the arithmetic: 1×&rdquo;.
-          The reader should notice that a DRAM fetch costs as much as two hundred multiply-adds.</>}
-      />
+      <Figure caption="Notice how lopsided the ladder is: on the log scale the DRAM bar dwarfs the rest, because one DRAM fetch costs as much as two hundred multiply-adds.">
+        <EnergyLadder />
+      </Figure>
 
       <h2>Three kinds of reuse</h2>
       <p>
@@ -187,17 +382,9 @@ export default function Chapter() {
         of the input past it, and passes rows of partial sums to its neighbour. It tries to exploit all three kinds of reuse a little. It gets its own
         section below.
       </p>
-      <ImageSlot
-        id="three-dataflows"
-        title="Weight, output and input stationary side by side"
-        brief={<>Three panels, each a row of four PE boxes under a long ochre bar &ldquo;global buffer&rdquo;. In every PE, a small coloured square shows what is
-          pinned, with a pin icon: blue &ldquo;W&rdquo; (weight stationary), sage &ldquo;O&rdquo; (output stationary), plum &ldquo;I&rdquo; (input stationary). Arrows
-          between the buffer and the PEs and between neighbouring PEs show what moves: in WS, clay input arrows broadcast down and sage partial-sum arrows hop
-          PE to PE and finally up to the buffer; in OS, blue weight arrows and clay input arrows both stream in, and only one sage arrow per PE goes up at the
-          very end (&ldquo;written once&rdquo;); in IS, blue weight arrows stream and sage partial sums hop. Under each panel, one line: &ldquo;WS: weights read once,
-          sums travel&rdquo;, &ldquo;OS: sums never travel, two tensors stream&rdquo;, &ldquo;IS: inputs read once, sums travel&rdquo;. The reader should notice that in every
-          panel exactly one thing is pinned and two things move.</>}
-      />
+      <Figure caption="Notice that in every panel exactly one thing is pinned in the PEs and the other two move; the dataflows differ only in which tensor gets to stay.">
+        <ThreeDataflows />
+      </Figure>
 
       <h2>Counting the traffic for a real layer</h2>
       <p>
@@ -302,15 +489,9 @@ export default function Chapter() {
         <em> one</em> new input, because the window slides by one and two of its three values are already in the registers (input reuse). And the partial
         sum for each output stayed in the PE while its three products were added (partial-sum reuse). All of it from the cheapest level, the register file.
       </p>
-      <ImageSlot
-        id="row-stationary-pe"
-        title="One PE doing a 1D convolution"
-        brief={<>A single large PE box. Inside: a blue register strip holding the filter row &ldquo;1 2 1&rdquo; with a pin icon; below it a clay strip that
-          is a sliding window of three input slots currently showing &ldquo;3 1 4&rdquo;. Entering from the left, the rest of the input row &ldquo;1 5&rdquo; waits in
-          a queue. A small sage register &ldquo;Σ&rdquo; on the right, with outputs leaving as a row &ldquo;9 10 11&rdquo;. Three tiny snapshots below the PE show the
-          window at positions 0, 1, 2: &ldquo;[3 1 4] → 9&rdquo;, &ldquo;[1 4 1] → 10&rdquo;, &ldquo;[4 1 5] → 11&rdquo;, with the newly arrived input highlighted. The reader
-          should notice that each step brings in only one new input.</>}
-      />
+      <Figure caption="Notice that the filter never moves and each new output needs just one new input, because two of the three window values are already in the PE.">
+        <RowStationaryPE />
+      </Figure>
       <h3>Many PEs: a 2D convolution</h3>
       <p>
         A 2D convolution is a sum of 1D convolutions. Take a 3×3 filter over a 5×5 image, which gives a 3×3 output. Output row 0 is: filter row 0 convolved
@@ -324,16 +505,9 @@ export default function Chapter() {
         <li>Filter rows are reused <strong>horizontally</strong>: all three PEs in grid row <Tex>{"r"}</Tex> hold the same filter row.</li>
         <li>Input rows are reused <strong>diagonally</strong>: input row 2 is needed by PEs (2,0), (1,1) and (0,2), so it is sent to all three.</li>
       </ul>
-      <ImageSlot
-        id="row-stationary-array"
-        title="Row stationary on a 3×3 PE array: filter rows across, input rows diagonally, partial sums up"
-        brief={<>A 3×3 grid of PEs. Label each PE with two small tags: a blue tag &ldquo;F r&rdquo; (filter row r = grid row) and a clay tag &ldquo;In r+c&rdquo;.
-          So row 0: F0/In0, F0/In1, F0/In2; row 1: F1/In1, F1/In2, F1/In3; row 2: F2/In2, F2/In3, F2/In4. Blue horizontal arrows across each grid row show
-          the same filter row being shared. Clay diagonal lines connect the PEs that share an input row (e.g. In2 joins (2,0), (1,1), (0,2)). Sage vertical
-          arrows run up each column into an output box at the top: &ldquo;output row 0&rdquo;, &ldquo;output row 1&rdquo;, &ldquo;output row 2&rdquo;. A side note: &ldquo;5×5
-          input, 3×3 filter → 3×3 output&rdquo;. The reader should notice the three directions of reuse: filters across, inputs diagonally, partial sums
-          vertically.</>}
-      />
+      <Figure caption="Notice the three directions of reuse: filter rows shared across each grid row, input rows shared along the diagonals, partial sums summed up each column.">
+        <RowStationaryArray />
+      </Figure>
       <p>
         The real Eyeriss chip (65 nm, 2016) has 168 PEs in a 12 × 14 grid and a 108 KB global buffer, and a mapping step folds layers of any size onto that grid.
         In the authors&rsquo; comparison on AlexNet&rsquo;s convolution layers, row stationary used about 1.4 to 2.5 times less energy than the weight-, output- and

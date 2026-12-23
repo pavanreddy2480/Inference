@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, ImageSlot, Slider, Stats, Choice, Tex,
-  Analogy, Picture, Recap, Quiz,
+  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -78,6 +77,160 @@ function PidTable() {
       <Stats items={[["grid = cdiv(n, BLOCK)", String(grid)], ["Lanes masked off", String(grid * block - n)]]} />
       <DataTable head={["pid", "offs = pid·BLOCK + arange(BLOCK)", "loaded and stored", "masked (offs ≥ n)"]} rows={rows} />
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Static figures.
+ * ------------------------------------------------------------------------- */
+
+/** A box with a bold title and up to two short lines under it. */
+function StageBox({ x, y, w, h, tone, title, lines = [], size = 12 }: {
+  x: number; y: number; w: number; h: number; tone: Tone; title: string; lines?: string[]; size?: number;
+}) {
+  const top = y + h / 2 - (lines.length * 14) / 2 + 4;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={10} fill={palette[tone]} fillOpacity={0.14} stroke={palette[tone]} strokeWidth={1.5} />
+      <Label x={x + w / 2} y={top} size={size} tone="ink" bold>{title}</Label>
+      {lines.map((l, i) => <Label key={i} x={x + w / 2} y={top + 15 + i * 14} size={11}>{l}</Label>)}
+    </g>
+  );
+}
+
+function Mono({ x, y, lines }: { x: number; y: number; lines: string[] }) {
+  return (
+    <g>
+      {lines.map((l, i) => (
+        <text key={i} x={x} y={y + i * 15} fontSize={11} fill={palette.ink} style={{ fontFamily: "var(--font-mono, monospace)", whiteSpace: "pre" }}>{l}</text>
+      ))}
+    </g>
+  );
+}
+
+const PIPE_X = (i: number) => 8 + i * 136;
+const PIPE_W = 116;
+
+function CompilePipeline() {
+  const samples: string[][] = [
+    ["y = x.pow(2)", "  .mean(-1)", "r = rsqrt(y+eps)", "out = x*r*g"],
+    ["6 FX nodes:", "pow, mean,", "add, rsqrt,", "mul, mul"],
+    ["aten.pow", "aten.mean", "aten.add", "aten.rsqrt", "aten.mul ×2"],
+    [],
+    ["@triton.jit", "def k(X, W, Y):", " x = tl.load(…)", " s = tl.sum(x*x)", " tl.store(…)"],
+  ];
+  return (
+    <Svg w={680} h={272} label="The torch.compile pipeline from Python through TorchDynamo, AOTAutograd and TorchInductor to Triton or C++ code, with what each stage holds for RMSNorm">
+      <path d={`M${PIPE_X(1) + 58},44 Q${PIPE_X(0) + 126},6 ${PIPE_X(0) + 58},44`} fill="none" stroke={palette.muted} strokeWidth={1.6} strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <Label x={PIPE_X(1) + 70} y={26} anchor="start" size={11}>graph break: fall back to Python</Label>
+      <StageBox x={PIPE_X(0)} y={46} w={PIPE_W} h={70} tone="blue" title="Your Python" lines={["nn.Module"]} />
+      <StageBox x={PIPE_X(1)} y={46} w={PIPE_W} h={70} tone="plum" title="TorchDynamo" lines={["bytecode →", "FX graph + guards"]} />
+      <StageBox x={PIPE_X(2)} y={46} w={PIPE_W} h={70} tone="plum" title="AOTAutograd" lines={["decomposed ATen", "ops, functional"]} />
+      <StageBox x={PIPE_X(3)} y={46} w={PIPE_W} h={70} tone="clay" title="TorchInductor" lines={["fuse, schedule,", "plan memory"]} />
+      <StageBox x={PIPE_X(4)} y={46} w={PIPE_W} h={32} tone="clay" title="Triton (GPU)" />
+      <StageBox x={PIPE_X(4)} y={84} w={PIPE_W} h={32} tone="clay" title="C++/OpenMP (CPU)" size={11} />
+      {[0, 1, 2].map((i) => <Arrow key={i} x1={PIPE_X(i) + PIPE_W + 2} y1={81} x2={PIPE_X(i + 1) - 2} y2={81} />)}
+      <Arrow x1={PIPE_X(3) + PIPE_W + 2} y1={76} x2={PIPE_X(4) - 2} y2={63} />
+      <Arrow x1={PIPE_X(3) + PIPE_W + 2} y1={86} x2={PIPE_X(4) - 2} y2={100} />
+      {samples.map((s, i) => (
+        <g key={i}>
+          <rect x={PIPE_X(i)} y={130} width={PIPE_W} height={98} rx={8} fill={palette.sunken} stroke={palette.line} strokeWidth={0.6} />
+          <Mono x={PIPE_X(i) + 6} y={148} lines={s} />
+        </g>
+      ))}
+      <rect x={PIPE_X(3) + 10} y={150} width={PIPE_W - 20} height={34} rx={8} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} />
+      <Label x={PIPE_X(3) + PIPE_W / 2} y={171} size={12} tone="ink" bold>1 fused kernel</Label>
+      <Label x={PIPE_X(3) + PIPE_W / 2} y={202} size={11}>(5 eager kernels</Label>
+      <Label x={PIPE_X(3) + PIPE_W / 2} y={216} size={11}>in RMSNorm)</Label>
+      <Arrow x1={8} y1={250} x2={668} y2={250} />
+      <Label x={338} y={266} size={11}>each stage hands a simpler, more concrete program to the next</Label>
+    </Svg>
+  );
+}
+
+/* The same vector, seen by CUDA threads and by Triton programs. */
+const VX = (i: number) => 90 + i * 42;
+
+function VecCells({ y, maskLabel }: { y: number; maskLabel?: boolean }) {
+  return (
+    <g>
+      {Array.from({ length: 12 }).map((_, i) => {
+        const past = i >= 10;
+        return (
+          <g key={i}>
+            <rect x={VX(i)} y={y} width={40} height={28} rx={4} fill={past ? palette.sunken : palette.blue} fillOpacity={past ? 1 : 0.25}
+              stroke={past ? palette.muted : palette.blue} strokeDasharray={past ? "4 3" : undefined} />
+            <Label x={VX(i) + 20} y={y + 18} size={12} tone={past ? "muted" : "ink"}>{i}</Label>
+          </g>
+        );
+      })}
+      {maskLabel && <Label x={VX(10) + 41} y={y - 6} size={11} tone="clay" bold>mask</Label>}
+    </g>
+  );
+}
+
+function Bracket({ x, w, y, up, tone, label, bold }: { x: number; w: number; y: number; up?: boolean; tone: Tone; label: string; bold?: boolean }) {
+  const d = up ? -7 : 7;
+  return (
+    <g>
+      <path d={`M${x},${y - d} v${d} h${w} v${-d}`} fill="none" stroke={palette[tone]} strokeWidth={bold ? 2.2 : 1.4} />
+      <Label x={x + w / 2} y={up ? y - 12 : y + 18} size={11} tone={bold ? tone : "muted"} bold={bold}>{label}</Label>
+    </g>
+  );
+}
+
+function BlocksVsThreads() {
+  return (
+    <Svg w={660} h={292} label="A ten-element vector: CUDA puts one thread under each element in blocks of four; Triton gives each block of four to one program, masking the two lanes past the end">
+      <Label x={20} y={22} anchor="start" size={12} tone="ink" bold>CUDA: one thread per element</Label>
+      <Label x={VX(10) + 41} y={22} size={11}>past the end</Label>
+      <VecCells y={32} />
+      {Array.from({ length: 12 }).map((_, i) => {
+        const cx = VX(i) + 20, off = i >= 10;
+        return (
+          <g key={i}>
+            <path d={`M${cx},68 q5,4 0,8 q-5,4 0,8 q5,4 0,8`} fill="none" stroke={off ? palette.muted : palette.ink} strokeOpacity={off ? 0.5 : 1} strokeWidth={1.6} />
+            <circle cx={cx} cy={66} r={3} fill={off ? palette.muted : palette.ink} />
+            {off && <path d={`M${cx - 9},70 l18,20 M${cx + 9},70 l-18,20`} stroke={palette.clay} strokeWidth={2} />}
+          </g>
+        );
+      })}
+      {[0, 1, 2].map((b) => <Bracket key={b} x={VX(b * 4)} w={166} y={104} tone="muted" label={`block ${b} · 4 threads`} />)}
+      <Label x={VX(10) + 41} y={140} size={11} tone="clay">if (i &lt; n) fails</Label>
+      <line x1={20} x2={640} y1={154} y2={154} stroke={palette.line} strokeWidth={0.6} />
+      <Label x={20} y={176} anchor="start" size={12} tone="ink" bold>Triton: one program per block</Label>
+      <VecCells y={196} maskLabel />
+      {[0, 1, 2].map((b) => <Bracket key={b} x={VX(b * 4)} w={166} y={234} tone="clay" label={`pid ${b}`} bold />)}
+      <Label x={330} y={280} size={11}>the compiler maps each block onto threads, vector loads and shared memory</Label>
+    </Svg>
+  );
+}
+
+/* How a Triton kernel is lowered to machine code. */
+function TritonLowering() {
+  const X = 90, W = 320;
+  return (
+    <Svg w={600} h={384} label="Triton compilation as a vertical stack: Python, Triton IR, TritonGPU IR, LLVM IR, then PTX for NVIDIA or AMDGCN for AMD">
+      <StageBox x={X} y={14} w={W} h={50} tone="blue" title="Python @triton.jit function" lines={["your kernel, written on blocks"]} />
+      <StageBox x={X} y={88} w={W} h={50} tone="plum" title="Triton IR" lines={["operations on whole blocks, e.g. tt.load, tt.dot"]} />
+      <StageBox x={X} y={162} w={W} h={62} tone="plum" title="TritonGPU IR" lines={["layouts: which thread owns which elements;", "shared memory, pipelining"]} />
+      <StageBox x={X} y={248} w={W} h={50} tone="plum" title="LLVM IR" lines={["per-thread code"]} />
+      <StageBox x={70} y={330} w={170} h={40} tone="clay" title="PTX → cubin (NVIDIA)" />
+      <StageBox x={260} y={330} w={170} h={40} tone="clay" title="AMDGCN (AMD)" />
+      <Arrow x1={250} y1={65} x2={250} y2={86} />
+      <Arrow x1={250} y1={139} x2={250} y2={160} />
+      <Arrow x1={250} y1={225} x2={250} y2={246} />
+      <Arrow x1={230} y1={299} x2={160} y2={328} />
+      <Arrow x1={270} y1={299} x2={340} y2={328} />
+      <path d="M422,88 h8 V298 h-8" fill="none" stroke={palette.muted} strokeWidth={1.5} />
+      <Label x={440} y={118} anchor="start" size={12} tone="ink" bold>MLIR</Label>
+      <Label x={440} y={134} anchor="start" size={11}>dialects</Label>
+      <Label x={440} y={189} anchor="start" size={11} tone="clay" bold>← blocks become</Label>
+      <Label x={452} y={203} anchor="start" size={11} tone="clay" bold>threads here</Label>
+      <Label x={70} y={39} anchor="end" size={11}>blocks</Label>
+      <Label x={70} y={113} anchor="end" size={11}>blocks</Label>
+      <Label x={70} y={277} anchor="end" size={11}>threads</Label>
+    </Svg>
   );
 }
 
@@ -159,16 +312,9 @@ out = model(x)                          # later calls: run the compiled code (fa
           and vector instructions. Triton then compiles its kernels down to machine code.
         </li>
       </ol>
-      <ImageSlot
-        id="torch-compile-pipeline"
-        title="The torch.compile pipeline"
-        brief={<>A left-to-right pipeline of five boxes connected by arrows: &ldquo;Your Python (nn.Module)&rdquo; (blue) → &ldquo;TorchDynamo: bytecode → FX
-          graph + guards&rdquo; (plum) → &ldquo;AOTAutograd: ATen graph, decomposed, functional&rdquo; (plum) → &ldquo;TorchInductor: fuse, schedule, plan
-          memory&rdquo; (clay) → two output boxes stacked: &ldquo;Triton kernels (GPU)&rdquo; and &ldquo;C++/OpenMP (CPU)&rdquo;. Under each box, a tiny sample of what
-          that stage holds for RMSNorm: Python source; 5 FX nodes (pow, mean, add, rsqrt, mul, mul); ATen ops; one box labelled &ldquo;1 fused kernel&rdquo;; a few
-          lines of Triton. A dashed arrow from the Dynamo box back to Python labelled &ldquo;graph break: fall back to Python&rdquo;. The reader should notice the
-          program getting more concrete at each step, and that five ops become one kernel.</>}
-      />
+      <Figure caption="Notice the program getting more concrete at each stage, from Python source to Triton code, and that RMSNorm's five eager kernels come out as one fused kernel. A graph break sends control back to plain Python.">
+        <CompilePipeline />
+      </Figure>
       <p>
         You can watch the first stage yourself. A <em>backend</em> is any function that receives the FX graph; this one prints it and then runs it unchanged:
       </p>
@@ -348,16 +494,9 @@ add_relu[grid](x, y, out, n, BLOCK=1024)`}</Code>
       <Figure caption="Set n = 10 and BLOCK = 4: three program instances; the last one owns indices 8–11, and 10 and 11 are masked. Try n = 16: no masking at all.">
         <PidTable />
       </Figure>
-      <ImageSlot
-        id="triton-blocks-vs-cuda-threads"
-        title="The same vector, seen by CUDA and by Triton"
-        brief={<>Two rows showing a vector of 10 cells (indices 0–9) plus two dashed &ldquo;past the end&rdquo; cells 10–11. Top row &ldquo;CUDA: one thread per
-          element&rdquo;: 12 small thread icons, one under each cell, grouped by a bracket into blocks of 4, with the two last threads crossed out by an
-          &ldquo;if (i &lt; n)&rdquo; guard. Bottom row &ldquo;Triton: one program per block&rdquo;: three big clay brackets labelled pid 0, pid 1, pid 2 covering cells
-          0–3, 4–7, 8–11, with cells 10–11 greyed and labelled &ldquo;mask&rdquo;. Beside the Triton row, a small note: &ldquo;compiler maps each block onto
-          threads, vector loads, shared memory&rdquo;. The reader should notice that Triton’s unit of thought is the block, and the thread-level detail moves into
-          the compiler.</>}
-      />
+      <Figure caption="Notice that Triton's unit of thought is the block: you write one program for indices 0–3, 4–7 or 8–11, and a mask switches off 10 and 11. Which thread handles which element is left to the compiler.">
+        <BlocksVsThreads />
+      </Figure>
       <h3>A kernel worth writing: fused softmax</h3>
       <p>
         Add-ReLU is too simple to beat <code>torch.compile</code>. A row-wise softmax shows Triton’s real strength: a reduction plus pointwise math, all on
@@ -415,14 +554,9 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
         shared memory is needed. Then it goes to LLVM IR, and finally to PTX and a binary for NVIDIA GPUs, or to AMD GPU code for ROCm. The same source runs on both,
         though the best tile sizes differ.
       </p>
-      <ImageSlot
-        id="triton-lowering"
-        title="How a Triton kernel becomes machine code"
-        brief={<>A vertical stack of five boxes with downward arrows: &ldquo;Python @triton.jit function&rdquo; (blue) → &ldquo;Triton IR: operations on whole blocks,
-          e.g. tt.load, tt.dot&rdquo; (plum) → &ldquo;TritonGPU IR: blocks given layouts (which thread owns which elements), shared memory, pipelining&rdquo; (plum)
-          → &ldquo;LLVM IR&rdquo; (plum) → splits into two boxes: &ldquo;PTX → cubin (NVIDIA)&rdquo; and &ldquo;AMDGCN (AMD)&rdquo; (clay). To the right, a bracket over
-          the middle three labelled &ldquo;MLIR&rdquo;. The reader should notice the block abstraction survives until the layout step, where it becomes threads.</>}
-      />
+      <Figure caption="Notice that the code stays in whole blocks down to the TritonGPU step, where layouts decide which thread owns which elements. Below that it is ordinary per-thread code for NVIDIA or AMD.">
+        <TritonLowering />
+      </Figure>
       <Picture title="Three levels of control">
         <p>
           Picture a ladder. On the top rung you write PyTorch and let <code>torch.compile</code> write every kernel; you control almost nothing and pay almost

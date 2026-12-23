@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, ImageSlot,
+  Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -99,6 +99,286 @@ function RatioCalc() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures. One helper for repeated shapes: a labelled bar on a lane.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+function LaneBar({ x, y, w, h = 14, tone, label, dashed = false, opacity = 0.55 }: {
+  x: number; y: number; w: number; h?: number; tone: Tone; label?: string; dashed?: boolean; opacity?: number;
+}) {
+  return (
+    <g>
+      <rect x={r1(x)} y={y} width={r1(Math.max(1, w))} height={h} rx={3} fill={palette[tone]} fillOpacity={opacity}
+        stroke={palette[tone]} strokeWidth={1} strokeDasharray={dashed ? "4 3" : undefined} />
+      {label && <text x={r1(x + w / 2)} y={y + h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>{label}</text>}
+    </g>
+  );
+}
+
+/* Figure: prefill and decode on the H100 roofline. */
+function RooflineTwoDots() {
+  const X0 = 80, X1 = 600, Y0 = 240, Y1 = 30;
+  const lx = (ai: number) => r1(X0 + (Math.log10(ai) / 4) * (X1 - X0));
+  const ly = (t: number) => r1(Y0 - ((Math.log10(t) - 1) / (Math.log10(2000) - 1)) * (Y0 - Y1));
+  const ridge = 989 / 3.35;
+  const dec = { x: lx(32), y: ly(3.35 * 32) };
+  const pre = { x: lx(2000), y: ly(989) };
+  return (
+    <Svg w={640} h={322} label="Log-log roofline for an H100 in BF16 with decode on the memory slope and prefill on the compute roof">
+      {[10, 100, 1000].map((t) => (
+        <g key={t}>
+          <line x1={X0} x2={X1} y1={ly(t)} y2={ly(t)} stroke={palette.line} strokeOpacity={0.35} />
+          <Label x={X0 - 8} y={ly(t) + 4} anchor="end" size={11}>{t.toLocaleString("en-US")}</Label>
+        </g>
+      ))}
+      {[1, 10, 100, 1000, 10000].map((a) => (
+        <g key={a}>
+          <line x1={lx(a)} x2={lx(a)} y1={Y0} y2={Y0 + 5} stroke={palette.line} />
+          <Label x={lx(a)} y={Y0 + 18} size={11}>{a.toLocaleString("en-US")}</Label>
+        </g>
+      ))}
+      <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={palette.line} />
+      <line x1={X0} x2={X0} y1={Y1} y2={Y0} stroke={palette.line} />
+      <Label x={(X0 + X1) / 2} y={Y0 + 36} size={12}>arithmetic intensity (FLOP per byte, log scale)</Label>
+      <text x={22} y={(Y0 + Y1) / 2} transform={`rotate(-90 22 ${(Y0 + Y1) / 2})`} textAnchor="middle" fontSize={12} fill={palette.muted}>TFLOP/s (log scale)</text>
+      {/* roofs */}
+      <polyline points={`${lx(3)},${ly(3.35 * 3)} ${lx(ridge)},${ly(989)} ${lx(10000)},${ly(989)}`} fill="none" stroke={palette.ink} strokeWidth={2.2} />
+      <text x={214} y={176} transform="rotate(-35 214 176)" fontSize={11} fill={palette.muted}>memory roof 3.35 TB/s</text>
+      <Label x={X1} y={ly(989) - 8} anchor="end" size={11}>compute roof 989 TFLOP/s</Label>
+      <line x1={lx(ridge)} x2={lx(ridge)} y1={ly(989)} y2={Y0} stroke={palette.plum} strokeDasharray="4 3" />
+      <Label x={lx(ridge) + 6} y={Y0 - 8} anchor="start" size={11} tone="plum">ridge ≈ 295 FLOP/B</Label>
+      {/* decode */}
+      <circle cx={dec.x} cy={dec.y} r={7} fill={palette.ochre} stroke={palette.card} strokeWidth={1.5} />
+      <Label x={dec.x - 12} y={dec.y - 40} anchor="end" size={12} tone="ochre" bold>decode, batch 32</Label>
+      <Label x={dec.x - 12} y={dec.y - 26} anchor="end" size={11}>≈ 32 FLOP/B</Label>
+      <Label x={dec.x - 12} y={dec.y - 12} anchor="end" size={11} tone="ochre">memory-bound: wants bandwidth</Label>
+      {/* prefill */}
+      <circle cx={pre.x} cy={pre.y} r={7} fill={palette.clay} stroke={palette.card} strokeWidth={1.5} />
+      <Label x={pre.x} y={pre.y + 26} size={12} tone="clay" bold>prefill, 2,000-token prompt</Label>
+      <Label x={pre.x} y={pre.y + 40} size={11}>≈ 2,000 FLOP/B</Label>
+      <Label x={pre.x} y={pre.y + 54} size={11} tone="clay">compute-bound: wants FLOPs</Label>
+      {/* clocks */}
+      {([[200, "clay", "TTFT ← prefill"], [400, "ochre", "TPOT ← decode"]] as [number, Tone, string][]).map(([x, t, s]) => (
+        <g key={s}>
+          <circle cx={x - 58} cy={305} r={8} fill="none" stroke={palette[t]} strokeWidth={1.5} />
+          <path d={`M${x - 58} 305 V300 M${x - 58} 305 H${x - 54}`} stroke={palette[t]} strokeWidth={1.5} />
+          <Label x={x - 44} y={309} anchor="start" size={12} tone={t} bold>{s}</Label>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+/* Figure: three ways to schedule R1, R2 (decoding) and R3 (8,000-token prompt). */
+function ThreeTimelines() {
+  const tx = (ms: number) => r1(90 + ms * 1.04);
+  const every = (a: number, b: number, p = 7) => { const o: number[] = []; for (let t = a; t < b; t += p) o.push(t); return o; };
+  const ticks = (ts: number[], y: number, k: string) => ts.map((t) => <LaneBar key={k + t} x={tx(t)} y={y} w={4.5} h={13} tone="blue" opacity={0.85} />);
+  const chunks = Array.from({ length: 16 }, (_, k) => 50 + 20 * k);
+  const panels: { title: string; note: string; rows: ReactNode[] }[] = [
+    {
+      title: "1 · Colocated, whole prompt at once", note: "R1 and R2 freeze for ≈ 290 ms",
+      rows: [
+        <g key="a">{ticks([...every(0, 50), ...every(340, 500)], 0, "a")}<Label x={tx(195)} y={11} size={11}>stream frozen ≈ 290 ms</Label></g>,
+        <g key="b">{ticks([...every(0, 50), ...every(340, 500)], 0, "b")}</g>,
+        <g key="c"><LaneBar x={tx(50)} y={0} w={290 * 1.04} h={13} tone="clay" label="prefill R3 (290 ms)" />{ticks(every(340, 500), 0, "c")}</g>,
+      ],
+    },
+    {
+      title: "2 · Colocated, chunked prefill", note: "steps stretch to ≈ 20 ms",
+      rows: [
+        <g key="a">{ticks([...every(0, 50), ...chunks, ...every(370, 500)], 0, "a")}</g>,
+        <g key="b">{ticks([...every(0, 50), ...chunks, ...every(370, 500)], 0, "b")}</g>,
+        <g key="c">{chunks.map((t) => <LaneBar key={t} x={tx(t + 6)} y={0} w={13 * 1.04} h={13} tone="clay" />)}{ticks(every(370, 500), 0, "c")}</g>,
+      ],
+    },
+    {
+      title: "3 · Disaggregated", note: "R1 and R2 on the decode GPUs: a steady 7 ms",
+      rows: [
+        <g key="a">{ticks(every(0, 500), 0, "a")}</g>,
+        <g key="b">{ticks(every(0, 500), 0, "b")}</g>,
+        <g key="c">
+          <LaneBar x={tx(50)} y={0} w={290 * 1.04} h={13} tone="clay" label="prefill R3 on the prefill GPUs" />
+          <LaneBar x={tx(341)} y={0} w={7} h={13} tone="ochre" opacity={0.9} />
+          {ticks(every(351, 500), 0, "c")}
+        </g>,
+      ],
+    },
+  ];
+  return (
+    <Svg w={640} h={352} label="Three timelines from 0 to 500 ms showing how R1 and R2's decode steps are affected by R3's prefill under colocated, chunked and disaggregated scheduling">
+      {panels.map((p, i) => {
+        const top = 8 + i * 92;
+        return (
+          <g key={p.title}>
+            <Label x={14} y={top + 12} anchor="start" size={12} tone="ink" bold>{p.title}</Label>
+            <Label x={tx(500)} y={top + 12} anchor="end" size={11}>{p.note}</Label>
+            {p.rows.map((row, k) => {
+              const y = top + 20 + k * 20 + (i === 2 && k === 2 ? 8 : 0);
+              return (
+                <g key={k}>
+                  <Label x={60} y={y + 11} anchor="end" size={11} tone="ink">{`R${k + 1}`}</Label>
+                  <line x1={tx(0)} x2={tx(500)} y1={y + 6.5} y2={y + 6.5} stroke={palette.line} strokeOpacity={0.3} />
+                  <g transform={`translate(0 ${y})`}>{row}</g>
+                </g>
+              );
+            })}
+            {i === 2 && (
+              <g>
+                <line x1={tx(0)} x2={tx(500)} y1={top + 63} y2={top + 63} stroke={palette.line} strokeDasharray="3 3" />
+                <line x1={tx(344)} x2={tx(344)} y1={top + 84} y2={top + 94} stroke={palette.ochre} strokeWidth={1.5} />
+                <Label x={tx(344) + 6} y={top + 105} anchor="end" size={11} tone="ochre">KV transfer (a few ms), then R3 decodes on the decode GPUs</Label>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      <line x1={tx(0)} x2={tx(500)} y1={312} y2={312} stroke={palette.line} />
+      {[0, 100, 200, 300, 400, 500].map((t) => (
+        <g key={t}>
+          <line x1={tx(t)} x2={tx(t)} y1={312} y2={317} stroke={palette.line} />
+          <Label x={tx(t)} y={329} size={11}>{`${t} ms`}</Label>
+        </g>
+      ))}
+      <g transform="translate(150 340)">
+        <rect width={5} height={11} y={-9} fill={palette.blue} fillOpacity={0.85} /><Label x={10} y={0} anchor="start" size={11}>decode step (≈ 7 ms)</Label>
+        <rect x={150} width={12} height={11} y={-9} rx={2} fill={palette.clay} fillOpacity={0.55} /><Label x={168} y={0} anchor="start" size={11}>R3 prefill</Label>
+        <rect x={250} width={12} height={11} y={-9} rx={2} fill={palette.ochre} fillOpacity={0.9} /><Label x={268} y={0} anchor="start" size={11}>KV transfer</Label>
+      </g>
+    </Svg>
+  );
+}
+
+/* Figure: the disaggregated architecture. */
+function GpuInstance({ x, y, tone }: { x: number; y: number; tone: Tone }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={136} height={44} rx={8} fill={palette.card} stroke={palette[tone]} strokeOpacity={0.6} />
+      {Array.from({ length: 8 }).map((_, i) => (
+        <rect key={i} x={x + 8 + (i % 4) * 17} y={y + 7 + Math.floor(i / 4) * 16} width={13} height={13} rx={2} fill={palette[tone]} fillOpacity={0.45} />
+      ))}
+      <Label x={x + 82} y={y + 26} anchor="start" size={11} tone="ink">8 GPUs</Label>
+    </g>
+  );
+}
+function StepDot({ x, y, n }: { x: number; y: number; n: number }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={9} fill={palette.ink} />
+      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={palette.card}>{n}</text>
+    </g>
+  );
+}
+function Architecture() {
+  return (
+    <Svg w={680} h={318} label="A router sends prompts to a prefill pool of two 8-GPU instances; KV caches move over RDMA to a decode pool of three instances, which streams tokens">
+      <Label x={50} y={96} size={12}>requests</Label>
+      <Arrow x1={50} y1={102} x2={50} y2={128} />
+      <Box x={10} y={130} w={80} h={44} label="router" tone="ink" />
+      <Arrow x1={90} y1={146} x2={137} y2={146} />
+      <Label x={114} y={138} size={11}>prompt</Label>
+      <StepDot x={114} y={166} n={1} />
+      {/* prefill pool */}
+      <rect x={140} y={34} width={160} height={216} rx={14} fill={palette.clay} fillOpacity={0.06} stroke={palette.clay} strokeWidth={1.5} />
+      <StepDot x={158} y={52} n={2} />
+      <Label x={230} y={56} size={13} tone="clay" bold>prefill pool</Label>
+      <GpuInstance x={152} y={72} tone="clay" />
+      <GpuInstance x={152} y={128} tone="clay" />
+      <Label x={220} y={208} size={11}>compute-bound,</Label>
+      <Label x={220} y={222} size={11}>big GEMMs,</Label>
+      <Label x={220} y={236} size={11} tone="clay" bold>sized for TTFT</Label>
+      {/* KV hand-over */}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={336 + i * 10} y={118 - i * 3} width={22} height={8} rx={2} fill={palette.ochre} fillOpacity={0.35 + i * 0.1} stroke={palette.ochre} strokeWidth={0.8} />
+      ))}
+      <polygon points="304,140 398,140 398,133 416,146 398,159 398,152 304,152" fill={palette.ochre} fillOpacity={0.8} />
+      <Label x={360} y={84} size={11} tone="ochre" bold>KV cache over RDMA</Label>
+      <Label x={360} y={98} size={11}>(NIXL / Mooncake)</Label>
+      <Label x={360} y={180} size={11}>one block per layer</Label>
+      <StepDot x={360} y={200} n={3} />
+      {/* decode pool */}
+      <rect x={420} y={24} width={180} height={226} rx={14} fill={palette.blue} fillOpacity={0.06} stroke={palette.blue} strokeWidth={1.5} />
+      <StepDot x={440} y={42} n={4} />
+      <Label x={518} y={46} size={13} tone="blue" bold>decode pool</Label>
+      <GpuInstance x={442} y={58} tone="blue" />
+      <GpuInstance x={442} y={108} tone="blue" />
+      <GpuInstance x={442} y={158} tone="blue" />
+      <Label x={510} y={222} size={11}>memory-bound, big batches,</Label>
+      <Label x={510} y={238} size={11} tone="blue" bold>sized for TPOT</Label>
+      <Arrow x1={602} y1={140} x2={668} y2={140} />
+      <Label x={635} y={118} size={11}>streamed</Label>
+      <Label x={635} y={131} size={11}>tokens</Label>
+      {/* conditional path */}
+      <path d="M50 174 V284 H510 V254" fill="none" stroke={palette.muted} strokeWidth={1.6} strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <Label x={280} y={302} size={11}>short prompt: send straight to decode and prefill locally</Label>
+    </Svg>
+  );
+}
+
+/* Figure: layer-by-layer KV sending versus sending after prefill. */
+function LayerwiseOverlap() {
+  const X0 = 100, S = 50, BW = 46, SW = 30;
+  const names = ["L1", "L2", "L3", "L4", "…", "L78", "L79", "L80"];
+  const compute = (y: number) => names.map((n, i) => n === "…"
+    ? <Label key={i} x={X0 + i * S + BW / 2} y={y + 16} size={13} tone="muted" bold>…</Label>
+    : <LaneBar key={i} x={X0 + i * S} y={y} w={BW} h={24} tone="clay" label={n} />);
+  const end = X0 + 8 * S - 4;
+  const bracket = (x1: number, x2: number, y: number, text: string) => (
+    <g>
+      <path d={`M${x1} ${y - 5} V${y} H${x2} V${y - 5}`} fill="none" stroke={palette.ochre} strokeWidth={1.5} />
+      <Label x={(x1 + x2) / 2} y={y + 15} size={11} tone="ochre" bold>{text}</Label>
+    </g>
+  );
+  return (
+    <Svg w={660} h={262} label="Two timelines: sending each layer's KV cache as soon as it is computed hides almost all of the transfer; sending everything after prefill exposes all of it">
+      <Label x={14} y={18} anchor="start" size={12} tone="ink" bold>Send layer by layer</Label>
+      <Label x={14} y={46} anchor="start" size={11}>compute</Label>
+      <Label x={14} y={78} anchor="start" size={11}>network</Label>
+      {compute(30)}
+      {names.map((n, i) => n === "…" ? null : <LaneBar key={i} x={X0 + (i + 1) * S - 4} y={64} w={SW} h={22} tone="ochre" label={n} />)}
+      <line x1={end} x2={end} y1={26} y2={92} stroke={palette.muted} strokeDasharray="3 3" />
+      <Label x={end} y={22} size={11}>prefill ends</Label>
+      {bracket(end, end + SW, 100, "the only exposed transfer time")}
+      <Label x={14} y={150} anchor="start" size={12} tone="ink" bold>Send everything after prefill</Label>
+      <Label x={14} y={178} anchor="start" size={11}>compute</Label>
+      <Label x={14} y={210} anchor="start" size={11}>network</Label>
+      {compute(162)}
+      <LaneBar x={end} y={196} w={140} h={22} tone="ochre" label="send KV of all 80 layers" />
+      <line x1={end} x2={end} y1={158} y2={224} stroke={palette.muted} strokeDasharray="3 3" />
+      {bracket(end, end + 140, 232, "all of it is exposed")}
+    </Svg>
+  );
+}
+
+/* Figure: when disaggregation pays. */
+function WhenItPays() {
+  const X = 120, Y = 24, CW = 250, CH = 110;
+  const cell = (c: number, r: number, tone: Tone, lines: string[], bold = false, fill = true) => (
+    <g>
+      <rect x={X + c * CW} y={Y + r * CH} width={CW - 4} height={CH - 4} rx={10} fill={fill ? palette[tone] : palette.card} fillOpacity={fill ? 0.14 : 1} stroke={palette[tone]} strokeWidth={1.5} />
+      {lines.map((l, k) => (
+        <Label key={k} x={X + c * CW + CW / 2 - 2} y={Y + r * CH + CH / 2 - (lines.length - 1) * 8 + k * 16 + 2} size={bold && k === 0 ? 14 : 12} tone={bold && k === 0 ? tone : "ink"} bold={bold && k === 0}>{l}</Label>
+      ))}
+    </g>
+  );
+  return (
+    <Svg w={640} h={316} label="A two-by-two decision map of prompt length against traffic size; only long prompts at large scale clearly favour disaggregation">
+      {cell(0, 0, "line", ["colocate, or", "conditional disaggregation"], false, false)}
+      {cell(1, 0, "clay", ["disaggregate", "clear win"], true)}
+      {cell(0, 1, "sage", ["colocate,", "chunked prefill"], true)}
+      {cell(1, 1, "line", ["chunked prefill;", "disaggregate only if", "TPOT targets are missed"], false, false)}
+      <Label x={X + CW * 0.5} y={Y + 2 * CH + 16} size={11}>short</Label>
+      <Label x={X + CW * 1.5} y={Y + 2 * CH + 16} size={11}>long</Label>
+      <Label x={X + CW} y={Y + 2 * CH + 34} size={12} tone="ink" bold>prompt length →</Label>
+      <Label x={X - 10} y={Y + CH * 0.5 + 4} anchor="end" size={11}>large</Label>
+      <Label x={X - 10} y={Y + CH * 1.5 + 4} anchor="end" size={11}>small</Label>
+      <text x={34} y={Y + CH} transform={`rotate(-90 34 ${Y + CH})`} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>traffic / cluster size →</text>
+      <Label x={X + CW} y={Y + 2 * CH + 60} size={11} tone="ochre">Slow network + large KV per FLOP pushes every cell toward colocation.</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -141,11 +421,9 @@ export default function Chapter() {
         The DistServe paper (OSDI 2024) gave the useful measure a name: <Term tip="The number of requests per second that finish within both their TTFT and TPOT targets. Requests that miss a target do not count.">goodput</Term>,
         the rate of requests that meet <em>both</em> targets. Raw throughput can look great while half the users suffer; goodput only counts the ones who did not.
       </p>
-      <ImageSlot
-        id="pd-roofline-two-dots"
-        title="Prefill and decode on the same roofline"
-        brief={<>A log-log roofline for an H100 (BF16): sloped memory roof at 3.35 TB/s meeting the flat compute roof at 989 TFLOP/s, ridge marked at ≈ 295 FLOP/byte. Two dots: “decode, batch 32 ≈ 32 FLOP/B” on the slope (ochre, labelled “memory-bound: wants bandwidth”) and “prefill, 2,000-token prompt ≈ 2,000 FLOP/B” on the flat roof (clay, labelled “compute-bound: wants FLOPs”). Under the chart two small clock icons: “TTFT ← prefill” and “TPOT ← decode”. The reader should notice the two phases sit on opposite sides of the ridge.</>}
-      />
+      <Figure caption="Notice that decode (32 FLOP per byte) sits on the memory slope and prefill (2,000 FLOP per byte) sits on the flat compute roof, on opposite sides of the ridge at about 295. Prefill sets TTFT; decode sets TPOT.">
+        <RooflineTwoDots />
+      </Figure>
 
       <h2>How the phases get in each other’s way</h2>
       <p>
@@ -166,11 +444,9 @@ export default function Chapter() {
         steps. But it cannot make the interference vanish, because every chunk still runs on the GPUs that are decoding. And the scheduler must keep trading
         one clock against the other: bigger chunks help TTFT and hurt TPOT; smaller chunks the reverse.
       </p>
-      <ImageSlot
-        id="pd-three-timelines"
-        title="Three requests, three ways to schedule them"
-        brief={<>Three horizontal timelines (0 to 500 ms), one per approach. Rows R1, R2 show decode steps as small ticks (blue, every 7 ms); row R3 shows its prefill (clay). (1) Colocated: R1 and R2 ticks stop for a 290 ms gap while R3’s clay block runs, then resume. (2) Chunked: R3’s prefill is cut into ~16 slices interleaved with R1/R2 ticks; ticks keep coming but spaced ~20 ms apart during that period. (3) Disaggregated: two GPU pools drawn as separate bands; R1/R2 ticks stay 7 ms apart on the “decode GPUs” band, R3’s clay block runs on the “prefill GPUs” band, then a short ochre arrow “KV transfer” hands R3 over and its ticks start. The reader should notice that only option 3 keeps R1 and R2’s rhythm untouched.</>}
-      />
+      <Figure caption="Notice the blue ticks of R1 and R2: they stop for 290 ms when the whole prompt runs at once, spread out to about 20 ms with chunked prefill, and only stay 7 ms apart when R3 is prefilled on other GPUs. Times are rough, from the scenario in the text.">
+        <ThreeTimelines />
+      </Figure>
       <p>
         There is a second, quieter problem with sharing. One pool means one configuration: the same parallelism, the same batch size limits, the same GPU type
         for both phases. Prefill would like enough compute to keep TTFT low; decode would like enough memory to hold a big batch of KV caches. A colocated
@@ -202,11 +478,9 @@ export default function Chapter() {
         the prefill pool, or short enough to prefill locally. NVIDIA Dynamo calls this <em>conditional disaggregation</em>; a three-token “thanks!” does not need
         a trip across the network.
       </p>
-      <ImageSlot
-        id="pd-architecture"
-        title="Router, prefill pool, decode pool and the KV hand-over"
-        brief={<>Left: a “router” box receiving requests. Middle-left: a “prefill pool” (clay) of two 8-GPU instances, labelled “compute-bound, big GEMMs, sized for TTFT”. Middle-right: a “decode pool” (blue) of three 8-GPU instances, labelled “memory-bound, big batches, sized for TPOT”. Between the pools, a thick ochre arrow “KV cache over RDMA (NIXL / Mooncake)” carrying small stacked blocks (one per layer). Router arrows: to prefill (“prompt”), and a dashed one straight to decode (“short prompt: prefill locally”). On the right, streamed tokens leaving the decode pool. Number the steps 1–4 as in the text. The reader should notice the two pools are sized and tuned separately.</>}
-      />
+      <Figure caption="Follow steps 1–4 from the text. Notice that the two pools are separate machines, each sized and tuned for its own job, joined only by the KV hand-over.">
+        <Architecture />
+      </Figure>
       <Analogy title="A restaurant with a prep kitchen and a line">
         <p>
           In a busy restaurant the prep kitchen does the heavy, batchable work (chopping forty onions, making stock) and the line cooks do the fast,
@@ -249,11 +523,9 @@ export default function Chapter() {
         MLA have small caches to begin with (recall <em>MHA, MQA and GQA</em> and <em>Multi-head latent attention (MLA)</em>), and KV cache quantization (from <em>KV
         cache quantization</em>) halves it again.
       </p>
-      <ImageSlot
-        id="pd-layerwise-overlap"
-        title="Sending the KV cache layer by layer, while prefill is still running"
-        brief={<>Two parallel lanes over time. Top lane “prefill GPU compute”: 80 consecutive clay blocks labelled L1, L2, … L80 (draw ~8 and an ellipsis). Bottom lane “network”: ochre blocks “send KV of L1”, “send KV of L2”…, each starting right after its layer finishes and overlapping the next layer’s compute. Only the last send (“L80”) sticks out past the end of prefill; bracket it as “the only exposed transfer time”. A second, smaller diagram underneath for comparison: “send everything after prefill” with one long ochre block after all compute. The reader should notice that layer-by-layer sending hides almost all of the transfer.</>}
-      />
+      <Figure caption="Notice that when each layer's KV cache leaves as soon as it is written, only the last layer's send sticks out past the end of prefill. Sending everything afterwards exposes the whole transfer. Block widths are schematic.">
+        <LayerwiseOverlap />
+      </Figure>
       <p>
         One complication is shape. The prefill and decode pools may use different parallelism (say TP 8 for prefill, TP 4 for decode), so the KV heads must be
         regrouped on the way, and the block layout on each side must match. This plumbing is what transfer libraries handle: NVIDIA’s <strong>NIXL</strong>{" "}
@@ -356,11 +628,9 @@ python tests/v1/kv_connector/nixl_integration/toy_proxy_server.py --port 8192 \\
           holding a KV cache that took a second to build?) are real operating costs.
         </li>
       </ul>
-      <ImageSlot
-        id="pd-when-it-pays"
-        title="When disaggregation pays: a decision map"
-        brief={<>A 2×2 grid. X axis: “prompt length” (short → long). Y axis: “traffic / cluster size” (small → large). Bottom-left: “colocate, chunked prefill” (sage). Top-right: “disaggregate” (clay). Top-left (short prompts, big traffic): “colocate, or conditional disaggregation”. Bottom-right (long prompts, small cluster): “chunked prefill; disaggregate only if TPOT targets are missed”. A small note in a corner: “slow network + large KV per FLOP pushes everything toward colocation”. The reader should notice that both long prompts and large scale are needed for a clear win.</>}
-      />
+      <Figure caption="Notice that only one corner is a clear win: disaggregation needs both long prompts and enough traffic to keep two pools busy.">
+        <WhenItPays />
+      </Figure>
       <Picture>
         <p>
           Picture two rooms of GPUs. In the first, every GPU is crunching through long prompts with its compute units glowing; in the second, every GPU is

@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
-  Analogy, Callout, Code, DataTable, Figure, ImageSlot, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Arrow, Box, Label, Svg, palette, type Tone,
+  Analogy, Callout, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
 } from "@/components/kit";
 
 /* Public per-chip figures (vendor docs / papers):
@@ -61,6 +63,293 @@ function FitCalc() {
         />
       </div>
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Figures. `Swatch` draws a small legend square; reused by every figure below.
+ * ------------------------------------------------------------------------- */
+function Swatch({ x, y, tone, children, dashed = false }: { x: number; y: number; tone: Tone; children: ReactNode; dashed?: boolean }) {
+  return (
+    <g>
+      <rect x={x} y={y - 10} width={12} height={12} rx={2} fill={palette[tone]} fillOpacity={0.55} stroke={palette[tone]} strokeDasharray={dashed ? "3 2" : undefined} />
+      <Label x={x + 18} y={y} anchor="start" size={11}>{children}</Label>
+    </g>
+  );
+}
+
+/** 1. The same three-step graph run in time (GPU) and in space. */
+function TimeVsSpace() {
+  const U = 22; // px per time unit, same on both sides
+  const timeSegs: [string, number, Tone][] = [["A", 1, "clay"], ["w", 2, "ochre"], ["r", 2, "ochre"], ["B", 1, "clay"], ["w", 2, "ochre"], ["r", 2, "ochre"], ["C", 1, "clay"]];
+  let acc = 0;
+  const stations = ["A", "B", "C"];
+  // snapshot at time 3: token 1 in C, 2 in B, 3 in A, 4 waiting
+  const tokenAt = [{ t: 1, x: 575 }, { t: 2, x: 485 }, { t: 3, x: 395 }, { t: 4, x: 342 }];
+  return (
+    <Svg w={660} h={318} label="Left: a GPU runs operations A, B and C one after another with a write to HBM and a read back between each, about 11 time units. Right: a spatial chip has one station per operation, each with its own SRAM of weights; four tokens flow through in 6 units with no off-chip trips.">
+      <line x1={330} y1={14} x2={330} y2={280} stroke={palette.line} strokeDasharray="3 4" />
+      {/* ---- left: in time ---- */}
+      <Label x={165} y={22} size={13} tone="ink" bold>In time (GPU)</Label>
+      <Box x={60} y={38} w={210} h={44} label="compute (all of the chip)" tone="clay" fill />
+      <Box x={60} y={150} w={210} h={40} label="HBM (off-chip)" tone="blue" fill />
+      {[0, 1].map((k) => {
+        const x = 98 + k * 110;
+        return (
+          <g key={k}>
+            <Arrow x1={x} y1={84} x2={x} y2={146} tone="ochre" />
+            <Arrow x1={x + 34} y1={148} x2={x + 34} y2={86} tone="ochre" />
+            <Label x={x - 6} y={120} anchor="end" size={11} tone="ochre">write</Label>
+            <Label x={x + 40} y={120} anchor="start" size={11} tone="ochre">read</Label>
+          </g>
+        );
+      })}
+      <Label x={165} y={212} size={11}>A → write → read → B → write → read → C</Label>
+      {timeSegs.map(([n, d, t], i) => {
+        const x = 30 + acc * U;
+        acc += d;
+        return (
+          <g key={i}>
+            <rect x={x} y={226} width={d * U - 2} height={20} rx={3} fill={palette[t]} fillOpacity={0.55} stroke={palette[t]} />
+            <Label x={x + (d * U - 2) / 2} y={240} size={11} tone="ink">{n}</Label>
+          </g>
+        );
+      })}
+      <Label x={30} y={266} anchor="start" size={12} tone="ink" bold>≈ 11 units, 8 of them on memory trips</Label>
+      {/* ---- right: in space ---- */}
+      <Label x={495} y={22} size={13} tone="ink" bold>In space (spatial chip)</Label>
+      {stations.map((s, i) => (
+        <g key={s}>
+          <Box x={362 + i * 90} y={38} w={66} h={44} label={s} sub={["matmul", "bias", "ReLU"][i]} tone="clay" fill />
+          <rect x={372 + i * 90} y={84} width={46} height={30} rx={4} fill={palette.blue} fillOpacity={0.18} stroke={palette.blue} />
+          <Label x={395 + i * 90} y={103} size={11} tone="ink">SRAM</Label>
+          {i < 2 && <Arrow x1={430 + i * 90} y1={60} x2={450 + i * 90} y2={60} />}
+        </g>
+      ))}
+      <Label x={485} y={132} size={11} tone="blue">each station keeps its own weights</Label>
+      {tokenAt.map((k) => (
+        <g key={k.t}>
+          <circle cx={k.x} cy={k.t === 4 ? 60 : 160} r={10} fill={palette.clay} fillOpacity={k.t === 4 ? 0.25 : 0.7} stroke={palette.clay} />
+          <Label x={k.x} y={(k.t === 4 ? 60 : 160) + 4} size={11} tone="ink" bold>{k.t}</Label>
+        </g>
+      ))}
+      <Label x={485} y={188} size={11}>snapshot at time 3: tokens 1, 2, 3 under C, B, A; token 4 next in</Label>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <g key={i}>
+          <rect x={362 + i * U} y={226} width={U - 2} height={20} rx={3} fill={palette.clay} fillOpacity={0.55} stroke={palette.clay} />
+          <Label x={362 + i * U + (U - 2) / 2} y={240} size={11} tone="ink">{i + 1}</Label>
+        </g>
+      ))}
+      <Label x={362} y={266} anchor="start" size={12} tone="ink" bold>6 units, no off-chip trips</Label>
+      <Swatch x={180} y={304} tone="clay">compute step</Swatch>
+      <Swatch x={320} y={304} tone="ochre">trip to or from HBM (2 units)</Swatch>
+    </Svg>
+  );
+}
+
+/** 2. A diced wafer next to a wafer-scale engine, with a zoom on the core mesh. */
+function WaferScale() {
+  const R = 105, MM = R / 150; // px per mm on a 300 mm wafer
+  const dw = 26 * MM, dh = 31.3 * MM; // ≈ 814 mm² die
+  const cx1 = 125, cy = 175, cx2 = 350;
+  const dies: { x: number; y: number }[] = [];
+  for (let i = -6; i < 6; i++) for (let j = -5; j < 5; j++) {
+    const x = cx1 + i * (dw + 1.5), y = cy + j * (dh + 1.5);
+    const corners = [[x, y], [x + dw, y], [x, y + dh], [x + dw, y + dh]];
+    if (corners.every(([a, b]) => (a - cx1) ** 2 + (b - cy) ** 2 < (R - 3) ** 2)) dies.push({ x: +x.toFixed(1), y: +y.toFixed(1) });
+  }
+  const hi = dies.reduce((a, d) => (Math.abs(d.x - cx1) + Math.abs(d.y - cy) < Math.abs(a.x - cx1) + Math.abs(a.y - cy) ? d : a), dies[0]);
+  const sq = +(215 * MM).toFixed(1);
+  const zx = 482, zy = 52, T = 50, G = 12; // zoom panel tiles
+  const tile = (r: number, c: number) => ({ x: zx + 14 + c * (T + G), y: zy + 14 + r * (T + G) });
+  const dead = { r: 1, c: 1 };
+  return (
+    <Svg w={680} h={340} label="Left: a 300 mm wafer diced into about 60 GPU-size dies, one highlighted as an H100-class die of about 814 square millimetres. Middle: the same wafer with one 46,225 square millimetre square kept whole as the WSE-3. Right: a zoom showing a 3 by 3 patch of tiles, each a core with its own SRAM and a router, linked to four neighbours, with one defective tile routed around.">
+      <Label x={cx1} y={50} size={13} tone="ink" bold>Normal: dice the wafer</Label>
+      <circle cx={cx1} cy={cy} r={R} fill={palette.sunken} stroke={palette.line} strokeWidth={1.5} />
+      {dies.map((d, i) => (
+        <rect key={i} x={d.x} y={d.y} width={+dw.toFixed(1)} height={+dh.toFixed(1)} rx={1.5}
+          fill={d === hi ? palette.clay : palette.card} fillOpacity={d === hi ? 0.6 : 1} stroke={d === hi ? palette.clay : palette.line} strokeWidth={d === hi ? 1.5 : 0.8} />
+      ))}
+      <Label x={cx1} y={cy + R + 22} size={12} tone="clay" bold>H100-class die ≈ 814 mm²</Label>
+      <Label x={cx1} y={cy + R + 38} size={11}>{dies.length} dies from one 300 mm wafer</Label>
+
+      <Label x={cx2} y={50} size={13} tone="ink" bold>Cerebras: keep it whole</Label>
+      <circle cx={cx2} cy={cy} r={R} fill={palette.sunken} stroke={palette.line} strokeWidth={1.5} />
+      <rect x={cx2 - sq / 2} y={cy - sq / 2} width={sq} height={sq} rx={3} fill={palette.clay} fillOpacity={0.16} stroke={palette.clay} strokeWidth={1.8} />
+      <Label x={cx2} y={cy - 8} size={14} tone="ink" bold>WSE-3</Label>
+      <Label x={cx2} y={cy + 10} size={12} tone="ink">46,225 mm²</Label>
+      <Label x={cx2} y={cy + 26} size={11}>one chip, ≈ 21.5 cm a side</Label>
+      <rect x={cx2 + 34} y={cy - 64} width={20} height={20} fill="none" stroke={palette.ink} strokeWidth={1.2} />
+      <line x1={cx2 + 54} y1={cy - 64} x2={zx} y2={zy} stroke={palette.muted} strokeDasharray="3 3" />
+      <line x1={cx2 + 54} y1={cy - 44} x2={zx} y2={zy + 210} stroke={palette.muted} strokeDasharray="3 3" />
+      <Label x={cx2} y={cy + R + 22} size={12} tone="ink" bold>≈ 57× the area of one die</Label>
+      <Label x={cx2} y={cy + R + 38} size={11}>≈ 900,000 cores, 44 GB SRAM</Label>
+
+      <rect x={zx} y={zy} width={186} height={210} rx={12} fill={palette.card} stroke={palette.line} strokeWidth={1.5} />
+      <Label x={zx + 93} y={zy - 10} size={12} tone="ink" bold>zoom: 2D mesh of tiles</Label>
+      {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => {
+        const { x, y } = tile(r, c);
+        const bad = r === dead.r && c === dead.c;
+        return (
+          <g key={`${r}${c}`} opacity={bad ? 0.45 : 1}>
+            <rect x={x} y={y} width={T} height={T} rx={5} fill={palette.sunken} stroke={palette.line} />
+            <rect x={x + 5} y={y + 5} width={20} height={20} rx={3} fill={palette.clay} fillOpacity={0.6} />
+            <rect x={x + 5} y={y + 29} width={40} height={11} rx={2} fill={palette.blue} fillOpacity={0.55} />
+            <circle cx={x + 37} cy={y + 15} r={6} fill={palette.plum} fillOpacity={0.6} />
+            {bad && <path d={`M${x + 4} ${y + 4} L${x + T - 4} ${y + T - 4} M${x + T - 4} ${y + 4} L${x + 4} ${y + T - 4}`} stroke={palette.ink} strokeWidth={2} />}
+          </g>
+        );
+      }))}
+      {[0, 1, 2].flatMap((r) => [0, 1].map((c) => {
+        const a = tile(r, c), skip = r === dead.r;
+        return <line key={`h${r}${c}`} x1={a.x + T + 1} y1={a.y + T / 2} x2={a.x + T + G - 1} y2={a.y + T / 2} stroke={palette.plum} strokeWidth={2} opacity={skip ? 0.25 : 1} />;
+      }))}
+      {[0, 1].flatMap((r) => [0, 1, 2].map((c) => {
+        const a = tile(r, c), skip = c === dead.c;
+        return <line key={`v${r}${c}`} x1={a.x + T / 2} y1={a.y + T + 1} x2={a.x + T / 2} y2={a.y + T + G - 1} stroke={palette.plum} strokeWidth={2} opacity={skip ? 0.25 : 1} />;
+      }))}
+      {(() => {
+        const a = tile(1, 0), b = tile(1, 2);
+        const yTop = tile(0, 0).y + T + G / 2;
+        return <path d={`M${a.x + T} ${a.y + 8} C${a.x + T + 6} ${yTop} ${b.x - 6} ${yTop} ${b.x} ${b.y + 8}`} fill="none" stroke={palette.ochre} strokeWidth={2} strokeDasharray="5 3" />;
+      })()}
+      <Label x={zx + 93} y={zy + 228} size={11} tone="ochre" bold>defect: routed around</Label>
+      <Swatch x={482} y={312} tone="clay">core</Swatch>
+      <Swatch x={540} y={312} tone="blue">SRAM</Swatch>
+      <Swatch x={604} y={312} tone="plum">router</Swatch>
+    </Svg>
+  );
+}
+
+/** 3. Groq's slices: data moves one column per cycle on a compiler-made timetable. */
+const GROQ_COLS: [string, string, Tone][] = [
+  ["MEM", "SRAM", "blue"], ["VXM", "vector", "clay"], ["MXM", "matrix", "clay"], ["SXM", "switch", "plum"],
+  ["MXM", "matrix", "clay"], ["VXM", "vector", "clay"], ["MEM", "SRAM", "blue"],
+];
+function GroqSlices() {
+  const [t, setT] = useState(0);
+  const X0 = 40, CW = 82, Y0 = 62, H = 150;
+  const cx = (i: number) => X0 + i * CW + CW / 2;
+  return (
+    <div>
+      <Svg w={660} h={318} label="The GroqChip as vertical slices: memory, vector, matrix, switch, matrix, vector, memory. Instructions flow down each slice in a fixed order; data streams across the slices one hop per cycle, so the compiler knows where each value is on every cycle.">
+        <Label x={330} y={18} size={12} tone="ink" bold>instructions issued in a fixed, compiler-chosen order</Label>
+        {GROQ_COLS.map(([n, sub, tone], i) => (
+          <g key={i}>
+            <Arrow x1={cx(i)} y1={28} x2={cx(i)} y2={Y0 - 2} />
+            <rect x={X0 + i * CW + 3} y={Y0} width={CW - 6} height={H} rx={6} fill={palette[tone]} fillOpacity={0.13} stroke={palette[tone]} strokeWidth={1.4} />
+            <Label x={cx(i)} y={Y0 + 22} size={13} tone="ink" bold>{n}</Label>
+            <Label x={cx(i)} y={Y0 + 38} size={11}>{sub}</Label>
+          </g>
+        ))}
+        <Arrow x1={X0 + 8} y1={Y0 + 78} x2={X0 + 7 * CW - 8} y2={Y0 + 78} tone="clay" />
+        <Arrow x1={X0 + 7 * CW - 8} y1={Y0 + 128} x2={X0 + 8} y2={Y0 + 128} tone="clay" />
+        <Label x={330} y={Y0 + 106} size={11} tone="clay">data streams east / west, one hop per cycle</Label>
+        {GROQ_COLS.map((_, i) => i !== t && <circle key={i} cx={cx(i)} cy={Y0 + 78} r={5} fill={palette.clay} fillOpacity={0.18} />)}
+        <motion.circle initial={false} animate={{ cx: cx(t) }} cy={Y0 + 78} r={10} fill={palette.clay} stroke={palette.ink} strokeWidth={1.2} transition={{ duration: 0.35 }} />
+        <line x1={X0} y1={244} x2={X0 + 7 * CW} y2={244} stroke={palette.line} />
+        {GROQ_COLS.map((_, i) => (
+          <g key={i}>
+            <line x1={cx(i)} y1={238} x2={cx(i)} y2={250} stroke={i === t ? palette.clay : palette.line} strokeWidth={i === t ? 2.5 : 1} />
+            <Label x={cx(i)} y={266} size={12} tone={i === t ? "clay" : "muted"} bold={i === t}>{i === 0 ? "t" : `t+${i}`}</Label>
+          </g>
+        ))}
+        <Label x={X0} y={234} anchor="start" size={11}>clock</Label>
+        <Label x={330} y={300} size={12} tone="ink">no caches, no arbitration: the compiler knows where every value is on every cycle</Label>
+      </Svg>
+      <div className="mt-2">
+        <Slider label="Cycle" value={t} min={0} max={6} onChange={setT} format={(v) => (v === 0 ? "t" : `t + ${v}`)} />
+      </div>
+    </div>
+  );
+}
+
+/** 4. An RDU checkerboard with one decoder layer mapped as a pipeline, and the memory ladder that feeds it. */
+const RDU_STAGES = ["QKV matmul", "attention", "out proj", "MLP up", "MLP down"];
+const RDU_PATH: [number, number][] = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [1, 4], [1, 3], [1, 2], [1, 1]];
+function RduCheckerboard() {
+  const X0 = 24, Y0 = 34, T = 44, PITCH = 50;
+  const onPath = (r: number, k: number) => RDU_PATH.findIndex(([a, b]) => a === r && b === k);
+  const ladder: [string, string, number, Tone][] = [
+    ["SRAM 520 MB", "on chip, fastest", 120, "sage"],
+    ["HBM 64 GB", "≈ 1.8 TB/s", 260, "blue"],
+    ["DDR up to 1.5 TB", "≈ 200 GB/s, slowest", 400, "ochre"],
+  ];
+  return (
+    <Svg w={660} h={390} label="A 4 by 8 checkerboard of PCU compute tiles and PMU memory tiles. A path through ten tiles runs one decoder layer as a pipeline: QKV matmul, attention, output projection, MLP up, MLP down. Below, the memory ladder: 520 MB SRAM, 64 GB HBM at about 1.8 TB/s, up to 1.5 TB DDR at about 200 GB/s.">
+      <Label x={X0} y={20} anchor="start" size={12} tone="ink" bold>one SN40L-style grid (a small patch of it)</Label>
+      {Array.from({ length: 4 }).flatMap((_, r) => Array.from({ length: 8 }).map((_, k) => {
+        const pcu = (r + k) % 2 === 0;
+        const tone: Tone = pcu ? "clay" : "blue";
+        const p = onPath(r, k);
+        return (
+          <g key={`${r}${k}`}>
+            <rect x={X0 + k * PITCH} y={Y0 + r * PITCH} width={T} height={T} rx={6} fill={palette[tone]} fillOpacity={p >= 0 ? 0.45 : 0.14}
+              stroke={p >= 0 ? palette.ink : palette[tone]} strokeWidth={p >= 0 ? 1.6 : 1} />
+            <Label x={X0 + k * PITCH + T / 2} y={Y0 + r * PITCH + T / 2 + 4} size={11} tone={p >= 0 ? "ink" : "muted"} bold={p >= 0}>
+              {p >= 0 ? String(Math.floor(p / 2) + 1) : pcu ? "PCU" : "PMU"}
+            </Label>
+          </g>
+        );
+      }))}
+      <Label x={440} y={48} anchor="start" size={12} tone="ink" bold>one decoder layer, one pipeline</Label>
+      {RDU_STAGES.map((s, i) => (
+        <g key={s}>
+          <circle cx={450} cy={70 + i * 24} r={9} fill={palette.card} stroke={palette.ink} />
+          <Label x={450} y={74 + i * 24} size={11} tone="ink" bold>{String(i + 1)}</Label>
+          <Label x={466} y={74 + i * 24} anchor="start" size={12} tone="ink">{s}</Label>
+        </g>
+      ))}
+      <Swatch x={440} y={210} tone="clay">PCU: compute</Swatch>
+      <Swatch x={540} y={210} tone="blue">PMU: SRAM</Swatch>
+      <Label x={440} y={232} anchor="start" size={11}>each stage: compute + memory tile</Label>
+      <Label x={X0} y={262} anchor="start" size={12} tone="ink" bold>memory ladder per socket (bar length ~ log capacity)</Label>
+      {ladder.map(([n, s, w, tone], i) => (
+        <g key={n}>
+          <rect x={X0} y={274 + i * 36} width={w} height={26} rx={5} fill={palette[tone]} fillOpacity={0.2} stroke={palette[tone]} />
+          <Label x={X0 + 10} y={291 + i * 36} anchor="start" size={12} tone="ink" bold>{n}</Label>
+          <Label x={X0 + w + 10} y={291 + i * 36} anchor="start" size={11}>{s}</Label>
+        </g>
+      ))}
+      <Arrow x1={600} y1={360} x2={600} y2={240} />
+      <Label x={608} y={300} anchor="start" size={11}>feeds</Label>
+    </Svg>
+  );
+}
+
+/** 5. Two goals: per-user speed (x) and throughput per dollar (y). Qualitative. */
+function SpeedVsThroughput() {
+  const X0 = 80, X1 = 620, Y0 = 40, Y1 = 270;
+  const lx = (v: number) => +(X0 + ((Math.log10(v) - Math.log10(30)) / 2) * (X1 - X0)).toFixed(1);
+  const clouds: { x: number; y: number; rx: number; ry: number; tone: Tone; label: string; dy: number }[] = [
+    { x: 50, y: 80, rx: 50, ry: 26, tone: "blue", label: "GPU, large batch", dy: -34 },
+    { x: 150, y: 222, rx: 46, ry: 22, tone: "blue", label: "GPU, batch 1", dy: 38 },
+    { x: 1500, y: 160, rx: 70, ry: 30, tone: "clay", label: "SRAM spatial chips", dy: -40 },
+  ];
+  return (
+    <Svg w={660} h={330} label="Illustrative scatter: x axis is tokens per second per user on a log scale from 30 to 3,000, y axis is total tokens per second per dollar. GPUs at large batch sit at low per-user speed and high throughput per dollar, GPUs at batch 1 at moderate speed and low throughput, SRAM spatial chips far right at moderate throughput.">
+      <line x1={X0} y1={Y1} x2={X1} y2={Y1} stroke={palette.line} strokeWidth={1.5} />
+      <line x1={X0} y1={Y1} x2={X0} y2={Y0 - 10} stroke={palette.line} strokeWidth={1.5} />
+      {[30, 100, 300, 1000, 3000].map((v) => (
+        <g key={v}>
+          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y1 + 5} stroke={palette.line} />
+          <Label x={lx(v)} y={Y1 + 19} size={11}>{v.toLocaleString("en-US")}</Label>
+        </g>
+      ))}
+      <Label x={(X0 + X1) / 2} y={Y1 + 40} size={12} tone="ink">tokens per second per user (log scale) →</Label>
+      <text x={34} y={(Y0 + Y1) / 2} transform={`rotate(-90 34 ${(Y0 + Y1) / 2})`} textAnchor="middle" fontSize={12} fill={palette.ink}>throughput per dollar →</text>
+      {clouds.map((c) => (
+        <g key={c.label}>
+          <ellipse cx={lx(c.x)} cy={c.y} rx={c.rx} ry={c.ry} fill={palette[c.tone]} fillOpacity={0.2} stroke={palette[c.tone]} strokeWidth={1.5} />
+          <Label x={lx(c.x)} y={c.y + c.dy} size={12} tone="ink" bold>{c.label}</Label>
+        </g>
+      ))}
+      <Arrow x1={lx(140)} y1={196} x2={lx(60)} y2={110} tone="blue" />
+      <Label x={lx(120) + 22} y={150} anchor="start" size={11} tone="blue">batching trades per-user speed</Label>
+      <Label x={lx(120) + 22} y={165} anchor="start" size={11} tone="blue">for throughput</Label>
+      <Label x={X1} y={Y0 - 14} anchor="end" size={11}>illustrative positions, not measurements</Label>
+    </Svg>
   );
 }
 
@@ -133,16 +422,9 @@ export default function Chapter() {
         every step. This is the <em>pipelining</em> you met in <em>Parallel computing</em>, done with whole operations instead of instruction stages.
         Two things made it work: each station had its weights and its input right beside it, and results moved directly to the next station.
       </p>
-      <ImageSlot
-        id="time-vs-space"
-        title="The same graph run in time and in space"
-        brief={<>Two panels side by side. Left, &ldquo;In time (GPU)&rdquo;: one big compute block in the middle and an HBM box below it. Three arrows loop
-          down and up between them labelled &ldquo;A → write → read → B → write → read → C&rdquo;, with a time bar underneath showing 3 short compute
-          segments (clay) and 4 long memory segments (ochre), total &ldquo;≈ 11 units&rdquo;. Right, &ldquo;In space (spatial chip)&rdquo;: three small
-          stations A, B, C in a row, each with a small SRAM square glued to it holding &ldquo;its weights&rdquo;; tokens 1–4 drawn as dots moving left to
-          right, staggered by one station; time bar shows &ldquo;6 units, no off-chip trips&rdquo;. The reader should notice that the ochre memory segments
-          disappear on the right.</>}
-      />
+      <Figure caption="Notice that the ochre memory trips, which make up most of the GPU's 11 units, simply disappear on the right: each station has its weights beside it and hands its result straight to the next.">
+        <TimeVsSpace />
+      </Figure>
 
       <h2>Why keeping weights on chip changes everything</h2>
       <p>
@@ -194,14 +476,9 @@ export default function Chapter() {
         The cores form a 2D mesh: each one talks directly to its four neighbours over on-wafer wires. Data moving across the wafer never leaves
         silicon, which is why communication is cheap. A CS-3 system packages one wafer with its power delivery and water cooling.
       </p>
-      <ImageSlot
-        id="wafer-scale-engine"
-        title="From a wafer of dies to one wafer-scale chip"
-        brief={<>Left: a round 300 mm wafer cut into a grid of about 60 GPU-size dies, one die highlighted and labelled &ldquo;H100-class die ≈ 814 mm²&rdquo;.
-          Right: the same wafer with one large square (≈ 21.5 cm side) labelled &ldquo;WSE-3: 46,225 mm², one chip&rdquo;. A zoom bubble from the square shows a
-          3×3 patch of tiles, each tile = &ldquo;core + SRAM + router&rdquo;, with short arrows to the 4 neighbours (&ldquo;2D mesh&rdquo;). One tile is crossed out with a dashed detour
-          around it labelled &ldquo;defect: routed around&rdquo;. The reader should notice the scale difference and that each core has its own memory.</>}
-      />
+      <Figure caption="Notice the scale: the WSE-3 square is about as big as all the usable dies of a normal wafer put together, and every tiny core in it has its own SRAM, so a defect costs one tile, not the chip.">
+        <WaferScale />
+      </Figure>
       <h3>The yield problem</h3>
       <p>
         Every wafer has a few manufacturing defects. When a wafer is diced, a defect only kills the die it lands on. On a wafer-scale chip, a single
@@ -237,15 +514,9 @@ export default function Chapter() {
         matrix math, data switching), and data streams horizontally across them, one hop per cycle, while instructions flow down each slice in
         lockstep.
       </p>
-      <ImageSlot
-        id="groq-slices"
-        title="Groq&rsquo;s streaming layout"
-        brief={<>A wide rectangle (the chip) divided into vertical columns labelled, left to right: MEM, VXM (vector), MXM (matrix), SXM (switch), MXM, VXM, MEM.
-          Horizontal arrows run across all columns labelled &ldquo;data streams east/west, one hop per cycle&rdquo;. Small downward arrows at the top of each column
-          labelled &ldquo;instructions issued in a fixed, compiler-chosen order&rdquo;. A clock strip underneath with ticks t, t+1, t+2… and one data value
-          shown at a different column on each tick. Side note: &ldquo;no caches, no arbitration: the compiler knows where every value is on every cycle&rdquo;.
-          The reader should notice the grid of space (columns) × time (cycles) that the compiler fills in.</>}
-      />
+      <Figure caption="Drag the cycle. Notice that the data value lands on a known column at every tick: the compiler fills in this grid of space (columns) by time (cycles) before the program runs.">
+        <GroqSlices />
+      </Figure>
       <p>
         Because every operation takes a known number of cycles, the compiler can plan the whole program ahead of time, cycle by cycle, like a train
         timetable. Groq extends this to many chips: the links between chips are also scheduled in advance, so a group of chips behaves like one big
@@ -279,14 +550,9 @@ export default function Chapter() {
         taken to the extreme: one &ldquo;kernel&rdquo; can span hundreds of operations. The paper reports 2× to 13× speedups from this fusion
         over running the same operations unfused.
       </p>
-      <ImageSlot
-        id="rdu-checkerboard"
-        title="An RDU: compute and memory tiles in a checkerboard, with one layer mapped onto it"
-        brief={<>A grid of about 4 rows × 8 columns of square tiles alternating PCU (clay, &ldquo;compute&rdquo;) and PMU (blue, &ldquo;SRAM&rdquo;). A highlighted snake-like path
-          through about 10 tiles labelled in order &ldquo;QKV matmul → attention → out proj → MLP up → MLP down&rdquo;, with arrows between them. Below the grid, three
-          stacked bars for the memory ladder: &ldquo;SRAM 520 MB&rdquo; (small, fastest), &ldquo;HBM 64 GB, ≈ 1.8 TB/s&rdquo; (medium), &ldquo;DDR up to 1.5 TB, ≈ 200 GB/s&rdquo;
-          (largest, slowest). The reader should notice that one whole layer runs as a single pipeline across many tiles, fed from the tiers below.</>}
-      />
+      <Figure caption="Notice that one whole decoder layer runs as a single pipeline across ten tiles, each stage pairing compute with its own SRAM, while the slower, larger tiers below feed it.">
+        <RduCheckerboard />
+      </Figure>
       <p>
         SambaNova does not try to keep everything in SRAM. Each socket has a three-level <strong>memory ladder</strong>: 520 MB of on-chip SRAM, 64 GB of
         HBM (about 1.8 TB/s) and up to 1.5 TB of plain DDR memory (about 200 GB/s). The idea, which the company calls <em>Composition of Experts</em>,
@@ -349,14 +615,9 @@ export default function Chapter() {
         from <em>Why batching works</em>, batching moves it towards the compute roof. Spatial chips need less batching to be efficient on bandwidth,
         but they need many more chips to hold a model.
       </p>
-      <ImageSlot
-        id="speed-vs-throughput"
-        title="Two goals: speed per user and throughput per dollar"
-        brief={<>A scatter-style sketch. X axis: &ldquo;tokens per second per user&rdquo; (log, from 30 to 3,000). Y axis: &ldquo;total tokens per second per dollar&rdquo;
-          (qualitative, no numbers). Place a cloud labelled &ldquo;GPU, large batch&rdquo; at moderate x, high y; &ldquo;GPU, batch 1&rdquo; at moderate x, low y;
-          &ldquo;SRAM spatial chips&rdquo; far right at moderate y. An arrow along the GPU points labelled &ldquo;batching trades per-user speed for throughput&rdquo;.
-          Caption inside: &ldquo;illustrative positions, not measurements&rdquo;. The reader should notice the two chip families optimise different axes.</>}
-      />
+      <Figure caption="Notice that the two chip families win on different axes: GPUs climb towards throughput per dollar by batching, SRAM spatial chips push far right on speed per user. Positions are illustrative.">
+        <SpeedVsThroughput />
+      </Figure>
       <p>
         Some practical points to weigh:
       </p>

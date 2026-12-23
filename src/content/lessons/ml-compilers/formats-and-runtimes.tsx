@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, ImageSlot, Stats, Choice, Tex,
-  Analogy, Picture, Recap, Quiz,
+  Callout, Code, DataTable, Figure, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -47,6 +46,206 @@ function SizeCalc() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures.
+ * ------------------------------------------------------------------------- */
+
+/** A file icon with a folded corner; `kind` picks what is drawn inside. */
+function FileIcon({ x, y, name, tone, kind, w = 46, h = 58 }: {
+  x: number; y: number; name: string; tone: Tone; kind: "weights" | "graph" | "chip" | "plan"; w?: number; h?: number;
+}) {
+  const f = 12;
+  return (
+    <g>
+      <path d={`M${x},${y} h${w - f} l${f},${f} v${h - f} h${-w} z`} fill={palette[tone]} fillOpacity={0.14} stroke={palette[tone]} strokeWidth={1.4} />
+      <path d={`M${x + w - f},${y} v${f} h${f}`} fill="none" stroke={palette[tone]} strokeWidth={1.2} />
+      {kind === "weights" && [0, 1, 2, 3].map((i) => (
+        <line key={i} x1={x + 8} x2={x + w - 10 - (i % 2) * 8} y1={y + 22 + i * 8} y2={y + 22 + i * 8} stroke={palette[tone]} strokeWidth={2} />
+      ))}
+      {kind === "graph" && (
+        <g stroke={palette[tone]} strokeWidth={1.3}>
+          <line x1={x + w / 2} y1={y + 22} x2={x + 13} y2={y + 42} />
+          <line x1={x + w / 2} y1={y + 22} x2={x + w - 13} y2={y + 42} />
+          <circle cx={x + w / 2} cy={y + 22} r={4.5} fill={palette.card} />
+          <circle cx={x + 13} cy={y + 42} r={4.5} fill={palette.card} />
+          <circle cx={x + w - 13} cy={y + 42} r={4.5} fill={palette.card} />
+        </g>
+      )}
+      {(kind === "chip" || kind === "plan") && (
+        <g stroke={palette[tone]} strokeWidth={1.3}>
+          <rect x={x + w / 2 - 10} y={y + 22} width={20} height={20} rx={3} fill={palette.card} />
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <line x1={x + w / 2 - 6 + i * 6} x2={x + w / 2 - 6 + i * 6} y1={y + 17} y2={y + 22} />
+              <line x1={x + w / 2 - 6 + i * 6} x2={x + w / 2 - 6 + i * 6} y1={y + 42} y2={y + 47} />
+            </g>
+          ))}
+        </g>
+      )}
+      {kind === "plan" && <Lock x={x + w - 8} y={y + h - 6} />}
+      <Label x={x + w / 2} y={y + h + 16} size={11} tone="ink">{name}</Label>
+    </g>
+  );
+}
+
+function Lock({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <path d={`M${x - 4},${y - 6} v-4 a4,4 0 0 1 8,0 v4`} fill="none" stroke={palette.ink} strokeWidth={1.6} />
+      <rect x={x - 7} y={y - 6} width={14} height={11} rx={2} fill={palette.ink} />
+    </g>
+  );
+}
+
+function FormatSpectrum() {
+  const groups: { cx: number; title: string; tone: Tone; kind: "weights" | "graph" | "chip"; files: string[]; note: string[]; work: number; workLabel: string }[] = [
+    { cx: 100, title: "weights only", tone: "blue", kind: "weights", files: ["safetensors", "GGUF"], note: ["runtime must know", "the architecture"], work: 0, workLabel: "none" },
+    { cx: 330, title: "portable graph", tone: "plum", kind: "graph", files: ["ONNX", ".pte", ".tflite", "Core ML"], note: ["graph + weights; any runtime", "with the operators can run it"], work: 0.45, workLabel: "export" },
+    { cx: 562, title: "compiled engine", tone: "clay", kind: "chip", files: ["TensorRT .plan", "AOTInductor .so"], note: ["one GPU type,", "one runtime version"], work: 1, workLabel: "full compile" },
+  ];
+  return (
+    <Svg w={660} h={268} label="Model file formats along an axis from portable to fast: weights-only files, portable graphs, and compiled engines">
+      {groups.map((g) => {
+        const step = g.files.length === 4 ? 54 : g.cx > 400 ? 96 : 60;
+        const x0 = g.cx - ((g.files.length - 1) * step) / 2 - 23;
+        return (
+          <g key={g.title}>
+            <Label x={g.cx} y={22} size={12} tone="ink" bold>{g.title}</Label>
+            {g.files.map((f, i) => <FileIcon key={f} x={x0 + i * step} y={36} name={f} tone={g.tone} kind={g.kind} />)}
+            {g.note.map((l, i) => <Label key={i} x={g.cx} y={130 + i * 14} size={11}>{l}</Label>)}
+            <Label x={g.cx} y={174} size={11}>{`work before deploying: ${g.workLabel}`}</Label>
+            <rect x={g.cx - 60} y={182} width={120} height={10} rx={5} fill={palette.sunken} stroke={palette.line} strokeWidth={0.6} />
+            {g.work > 0 && <rect x={g.cx - 60} y={182} width={120 * g.work} height={10} rx={5} fill={palette.clay} fillOpacity={0.6} />}
+          </g>
+        );
+      })}
+      <line x1={20} x2={640} y1={222} y2={222} stroke={palette.muted} strokeWidth={1.8} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+      <Label x={20} y={244} anchor="start" size={12} tone="ink" bold>portable, flexible</Label>
+      <Label x={640} y={244} anchor="end" size={12} tone="ink" bold>fast, locked to one target</Label>
+      <Label x={330} y={262} size={11}>more work ahead of time buys speed and costs portability</Label>
+    </Svg>
+  );
+}
+
+/* Byte layout of a safetensors file and a GGUF file. */
+function Seg({ x, w, y, tone, label, dashed }: { x: number; w: number; y: number; tone: Tone; label?: string; dashed?: boolean }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={40} rx={4} fill={palette[tone]} fillOpacity={tone === "muted" ? 0.15 : 0.22} stroke={palette[tone]} strokeDasharray={dashed ? "4 3" : undefined} />
+      {label && <Label x={x + w / 2} y={y + 24} size={12} tone="ink" bold>{label}</Label>}
+    </g>
+  );
+}
+
+function SubNote({ x, y, lines }: { x: number; y: number; lines: string[] }) {
+  return <g>{lines.map((l, i) => <Label key={i} x={x} y={y + i * 14} size={11}>{l}</Label>)}</g>;
+}
+
+function FileAnatomy() {
+  const S = 50, G = 178;
+  return (
+    <Svg w={660} h={340} label="Two byte strips: safetensors is a length, a JSON header and raw tensor bytes; GGUF is a header, metadata, tensor infos, padding and quantized blocks">
+      <Label x={20} y={S - 12} anchor="start" size={13} tone="ink" bold>safetensors</Label>
+      <Seg x={20} w={36} y={S} tone="muted" label="8 B" />
+      <Seg x={56} w={130} y={S} tone="blue" label="JSON header" />
+      <Seg x={186} w={284} y={S} tone="ochre" label="raw tensor bytes" />
+      <SubNote x={38} y={S + 56} lines={["length"]} />
+      <SubNote x={121} y={S + 56} lines={["names, dtypes,", "shapes, offsets"]} />
+      <rect x={492} y={S - 8} width={148} height={56} rx={8} fill={palette.card} stroke={palette.muted} strokeDasharray="4 3" />
+      <Label x={566} y={S + 10} size={11} tone="ink">config.json</Label>
+      <Label x={566} y={S + 25} size={11} tone="ink">tokenizer.json</Label>
+      <Label x={566} y={S + 40} size={11}>(separate files)</Label>
+
+      <Label x={20} y={G - 12} anchor="start" size={13} tone="ink" bold>GGUF</Label>
+      <Seg x={20} w={70} y={G} tone="muted" label="header" />
+      <Seg x={90} w={150} y={G} tone="plum" label="metadata" />
+      <Seg x={240} w={120} y={G} tone="blue" label="tensor infos" />
+      <Seg x={360} w={8} y={G} tone="muted" dashed />
+      <Seg x={368} w={272} y={G} tone="ochre" />
+      <Label x={480} y={G + 24} size={12} tone="ink" bold>quantized blocks</Label>
+      <rect x={614} y={G + 2} width={14} height={36} rx={2} fill={palette.ochre} fillOpacity={0.6} stroke={palette.ink} strokeWidth={1.2} />
+      <SubNote x={55} y={G + 56} lines={["magic GGUF,", "version, counts"]} />
+      <SubNote x={165} y={G + 56} lines={["architecture, hyperparams,", "tokenizer, chat template"]} />
+      <SubNote x={300} y={G + 56} lines={["name, shape,", "quant type, offset"]} />
+      <Label x={364} y={G - 6} size={11}>pad to 32 B</Label>
+      <line x1={614} y1={G + 40} x2={380} y2={272} stroke={palette.muted} strokeDasharray="3 3" />
+      <line x1={628} y1={G + 40} x2={640} y2={272} stroke={palette.muted} strokeDasharray="3 3" />
+      <rect x={380} y={272} width={260} height={40} rx={6} fill={palette.card} stroke={palette.muted} />
+      <rect x={386} y={278} width={34} height={28} rx={3} fill={palette.plum} fillOpacity={0.3} stroke={palette.plum} />
+      <Label x={403} y={296} size={11} tone="ink">FP16</Label>
+      {Array.from({ length: 32 }).map((_, i) => (
+        <rect key={i} x={424 + (i % 16) * 13.5} y={278 + Math.floor(i / 16) * 15} width={12} height={13} rx={1.5} fill={palette.ochre} fillOpacity={0.45} stroke={palette.ochre} strokeWidth={0.6} />
+      ))}
+      <Label x={510} y={330} size={11} tone="ink">one Q4_0 block: 1 FP16 scale + 32 × 4-bit values = 18 B</Label>
+    </Svg>
+  );
+}
+
+/* What the TensorRT builder does. */
+const ONNX_NODES = ["Conv", "BatchNorm", "ReLU", "Conv", "Add", "ReLU", "Pool"];
+
+function Pill({ x, y, w, tone, label, h = 22, fill = 0.18 }: { x: number; y: number; w: number; tone: Tone; label: string; h?: number; fill?: number }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={6} fill={palette[tone]} fillOpacity={fill} stroke={palette[tone]} strokeWidth={1.3} />
+      <Label x={x + w / 2} y={y + h / 2 + 4} size={11} tone="ink">{label}</Label>
+    </g>
+  );
+}
+
+function TrtBuild() {
+  const rows = [70, 132, 194, 256];
+  return (
+    <Svg w={680} h={318} label="An ONNX graph goes into the TensorRT builder, which fuses layers, picks precisions, times candidate kernels and plans memory, producing a plan file locked to one GPU and TensorRT version">
+      <Label x={70} y={22} size={12} tone="ink" bold>ONNX graph</Label>
+      {ONNX_NODES.map((n, i) => (
+        <g key={i}>
+          <Pill x={20} y={36 + i * 38} w={100} tone="blue" label={n} />
+          {i < 6 && <Arrow x1={70} y1={59 + i * 38} x2={70} y2={72 + i * 38} />}
+        </g>
+      ))}
+      <path d="M120,123 C150,140 150,180 122,188" fill="none" stroke={palette.muted} strokeWidth={1.5} markerEnd="url(#arrow)" />
+      <line x1={154} x2={208} y1={160} y2={160} stroke={palette.muted} strokeWidth={6} />
+      <path d="M206,151 l14,9 l-14,9 z" fill={palette.muted} />
+      <Label x={180} y={190} size={11} tone="ink" bold>builder</Label>
+      <Label x={180} y={204} size={11}>minutes, on</Label>
+      <Label x={180} y={218} size={11}>the target GPU</Label>
+      <rect x={228} y={36} width={290} height={272} rx={12} fill={palette.sunken} fillOpacity={0.6} stroke={palette.line} />
+      {["1. fuse", "2. pick precision", "3. time tactics", "4. plan memory"].map((t, i) => (
+        <Label key={t} x={240} y={rows[i] - 14} anchor="start" size={12} tone="ink" bold>{t}</Label>
+      ))}
+      {/* fuse */}
+      <Pill x={240} y={rows[0]} w={46} tone="blue" label="Conv" />
+      <Pill x={290} y={rows[0]} w={36} tone="blue" label="BN" />
+      <Pill x={330} y={rows[0]} w={40} tone="blue" label="ReLU" />
+      <Arrow x1={374} y1={rows[0] + 11} x2={392} y2={rows[0] + 11} />
+      <Pill x={396} y={rows[0]} w={112} tone="clay" label="Conv+BN+ReLU" fill={0.3} />
+      {/* precision */}
+      <Pill x={240} y={rows[1]} w={112} tone="clay" label="Conv+BN+ReLU" fill={0.3} />
+      <Pill x={356} y={rows[1]} w={40} tone="ochre" label="INT8" />
+      <Pill x={410} y={rows[1]} w={54} tone="clay" label="Add" fill={0.3} />
+      <Pill x={468} y={rows[1]} w={40} tone="ochre" label="FP16" />
+      {/* tactics */}
+      {[["41 µs", false], ["33 µs ✓", true], ["52 µs", false]].map(([t, best], i) => (
+        <g key={i}>
+          <Pill x={240 + i * 90} y={rows[2]} w={82} tone={best ? "sage" : "line"} label={String(t)} fill={best ? 0.3 : 0.1} />
+        </g>
+      ))}
+      {/* memory */}
+      <rect x={240} y={rows[3]} width={268} height={22} rx={4} fill={palette.card} stroke={palette.line} />
+      {[[240, 90, 0], [330, 110, 0], [240, 60, 1], [300, 120, 1], [440, 68, 0]].map(([x, w, r], i) => (
+        <rect key={i} x={x + 1} y={rows[3] + 1 + r * 10} width={w - 2} height={10} rx={2} fill={palette.plum} fillOpacity={0.25 + (i % 3) * 0.15} />
+      ))}
+      <Label x={374} y={rows[3] + 38} size={11}>tensors share one arena</Label>
+      <Arrow x1={524} y1={160} x2={560} y2={160} />
+      <FileIcon x={570} y={110} name="model.plan" tone="clay" kind="plan" w={70} h={86} />
+      <Label x={605} y={230} size={11} tone="clay" bold>H100 + TensorRT</Label>
+      <Label x={605} y={244} size={11} tone="clay" bold>10.x only</Label>
+      <Label x={605} y={270} size={11}>timings illustrative</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -82,16 +281,9 @@ export default function Chapter() {
           ["Compiled engine", "kernels already chosen and tuned for one target", "TensorRT engine (.plan), AOTInductor package (.pt2)", "the file, as machine code for one GPU type"],
         ]}
       />
-      <ImageSlot
-        id="format-spectrum"
-        title="The spectrum from portable to fast"
-        brief={<>A horizontal axis with &ldquo;portable, flexible&rdquo; at the left and &ldquo;fast, locked to one target&rdquo; at the right. Three groups of file
-          icons placed along it: left, &ldquo;weights only&rdquo; (safetensors, GGUF) with a note &ldquo;runtime must know the architecture&rdquo;; middle,
-          &ldquo;portable graph&rdquo; (ONNX, .pte, .tflite, Core ML) with a small graph drawn inside the icon; right, &ldquo;compiled engine&rdquo; (TensorRT .plan,
-          AOTInductor .so) with a chip icon and the note &ldquo;one GPU type, one runtime version&rdquo;. Under each group, a tiny bar showing how much of the
-          work is done before deployment (none, export, full compile). The reader should notice that moving right does more work ahead of time and buys speed
-          with portability.</>}
-      />
+      <Figure caption="Notice that each step to the right does more work before deployment (none, an export, a full compile) and buys speed by giving up portability.">
+        <FormatSpectrum />
+      </Figure>
       <Analogy title="Ingredients, a recipe, or a ready meal">
         <p>
           Back to the kitchen from Part A. A <strong>weights-only</strong> file is a box of ingredients with a label saying “lasagne”: only a chef who already
@@ -183,17 +375,9 @@ for name, t in list(header.items())[:3]:
       <Figure caption="Pick a model and a packaging. Notice that 8B fits a 24 GB card at any precision, while 70B needs 4-bit to fit one 80 GB card with room left for the KV cache; and that the GGUF rows go with a different runtime family from the safetensors rows.">
         <SizeCalc />
       </Figure>
-      <ImageSlot
-        id="file-anatomy"
-        title="Inside a safetensors file and a GGUF file"
-        brief={<>Two horizontal byte strips, drawn to rough proportion but with the small parts enlarged. Top, safetensors: a thin grey &ldquo;8 B length&rdquo;
-          block, a blue &ldquo;JSON header: names, dtypes, shapes, offsets&rdquo; block, then a long ochre &ldquo;raw tensor bytes&rdquo; block; a separate small card
-          beside it labelled &ldquo;config.json + tokenizer.json (separate files)&rdquo;. Bottom, GGUF: grey &ldquo;magic GGUF, version, counts&rdquo;, a plum
-          &ldquo;metadata: architecture, hyperparameters, tokenizer, chat template&rdquo; block, a blue &ldquo;tensor infos: name, shape, quant type, offset&rdquo;
-          block, a thin &ldquo;padding to 32 B&rdquo; sliver, then the long ochre &ldquo;quantized blocks&rdquo; section with a zoom bubble on one Q4_0 block
-          (&ldquo;1 FP16 scale + 32 × 4-bit values = 18 B&rdquo;). The reader should notice that GGUF carries its tokenizer and settings inside, while
-          safetensors needs the folder around it.</>}
-      />
+      <Figure caption="Notice that a GGUF file carries its architecture, tokenizer and chat template inside, while safetensors holds only tensors and needs the folder of config files around it. Sizes are not to scale; the small parts are enlarged.">
+        <FileAnatomy />
+      </Figure>
 
       <h2>A portable graph: ONNX</h2>
       <p>
@@ -290,15 +474,9 @@ trtexec --loadEngine=model.plan`}</Code>
         Triton kernels as <code>torch.compile</code>, from the previous chapter), and the result is packaged as a <code>.pt2</code> file with a shared library inside, runnable from C++
         without Python. Like a TensorRT engine, it is compiled for one kind of device.
       </p>
-      <ImageSlot
-        id="tensorrt-build"
-        title="What the TensorRT builder does"
-        brief={<>Left: a small ONNX graph of seven nodes (Conv, BatchNorm, ReLU, Conv, Add, ReLU, Pool) in blue. A thick arrow labelled &ldquo;builder (minutes,
-          on the target GPU)&rdquo; into a middle panel showing four stacked steps: &ldquo;fuse&rdquo; (Conv+BN+ReLU merged into one clay box), &ldquo;pick
-          precision&rdquo; (FP16/INT8 tags on boxes), &ldquo;time tactics&rdquo; (three candidate kernels with stopwatch times 41 µs, 33 µs, 52 µs, the 33 µs one
-          ticked), &ldquo;plan memory&rdquo;. Right: a sealed file icon &ldquo;model.plan&rdquo; with a lock and the label &ldquo;H100 + TensorRT 10.x only&rdquo;.
-          Timings are illustrative. The reader should notice that the build measures the real GPU, which is why the result is locked to it.</>}
-      />
+      <Figure caption="Notice that the builder times real kernels on the real GPU and keeps the fastest; that measurement is exactly why the finished plan is locked to one GPU and one TensorRT version. Timings are illustrative.">
+        <TrtBuild />
+      </Figure>
       <Quiz
         q="A team builds a TensorRT engine on their H100 workstation, copies the .plan file to an edge box with an NVIDIA Jetson Orin, and it refuses to load. What is the right fix?"
         choices={[

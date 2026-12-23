@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, ImageSlot,
+  Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 const EFF = 0.55 * 989e12; // achieved FLOP/s on an H100 for large compute-bound passes (assumption)
@@ -87,6 +87,287 @@ function VectorIndex() {
 }
 
 /* ----------------------------------------------------------------------------
+ * Static diagrams. `Chip` draws every labelled box / token in this chapter.
+ * ------------------------------------------------------------------------- */
+function Chip({ x, y, w, h, tone, lines, size = 12, strong = false, dashed = false }: {
+  x: number; y: number; w: number; h: number; tone: Tone; lines: string[]; size?: number; strong?: boolean; dashed?: boolean;
+}) {
+  const lh = size + 3, top = y + h / 2 - ((lines.length - 1) * lh) / 2 + size * 0.36;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={Math.min(8, h / 3)} fill={palette[tone]} fillOpacity={strong ? 0.32 : 0.14} stroke={palette[tone]} strokeWidth={1.4} strokeDasharray={dashed ? "5 4" : undefined} />
+      {lines.map((l, i) => (
+        <text key={i} x={+(x + w / 2).toFixed(1)} y={+(top + i * lh).toFixed(1)} textAnchor="middle" fontSize={i === 0 ? size : size - 1}
+          fontWeight={i === 0 ? 600 : 400} fill={i === 0 ? palette.ink : palette.muted}>{l}</text>
+      ))}
+    </g>
+  );
+}
+
+/** Seeded generator so server and browser draw the same "random" shapes. */
+function lcg(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function VlmPipeline() {
+  const G = 11, IMG = 110, cell = IMG / G;
+  return (
+    <Svg w={660} h={330} label="A 1,000 by 1,000 pixel screenshot cut into 14-pixel patches, encoded by a ViT, merged 2 by 2 into about 1,300 tokens, placed between text tokens in the language model's prompt">
+      {/* 1. image and patch grid */}
+      <rect x={16} y={26} width={IMG} height={IMG} rx={3} fill={palette.blue} fillOpacity={0.08} stroke={palette.blue} strokeWidth={1.4} />
+      {Array.from({ length: G - 1 }).map((_, k) => (
+        <g key={k} stroke={palette.blue} strokeWidth={0.5} opacity={0.5}>
+          <line x1={+(16 + (k + 1) * cell).toFixed(1)} y1={26} x2={+(16 + (k + 1) * cell).toFixed(1)} y2={26 + IMG} />
+          <line x1={16} y1={+(26 + (k + 1) * cell).toFixed(1)} x2={16 + IMG} y2={+(26 + (k + 1) * cell).toFixed(1)} />
+        </g>
+      ))}
+      <rect x={+(16 + 7 * cell).toFixed(1)} y={+(26 + 2 * cell).toFixed(1)} width={+cell.toFixed(1)} height={+cell.toFixed(1)} fill={palette.blue} fillOpacity={0.6} />
+      <line x1={+(16 + 8 * cell).toFixed(1)} y1={+(26 + 2 * cell).toFixed(1)} x2={140} y2={34} stroke={palette.blue} strokeWidth={0.8} />
+      <line x1={+(16 + 8 * cell).toFixed(1)} y1={+(26 + 3 * cell).toFixed(1)} x2={140} y2={74} stroke={palette.blue} strokeWidth={0.8} />
+      <rect x={140} y={34} width={40} height={40} rx={3} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} strokeWidth={1.4} />
+      <Label x={160} y={90} size={11}>14 × 14 px</Label>
+      <Label x={160} y={104} size={11}>patch</Label>
+      <Label x={71} y={152} size={11} tone="ink" bold>1,000 × 1,000 px</Label>
+      <Label x={71} y={16} size={11}>screenshot</Label>
+      {/* 2. encoder */}
+      <Arrow x1={190} y1={81} x2={214} y2={81} />
+      <Chip x={218} y={22} w={160} h={118} tone="plum" lines={["vision encoder", "ViT, 675M params", "≈ 5,200 patch tokens", "full attention"]} />
+      {/* 3. merge */}
+      <Arrow x1={380} y1={81} x2={404} y2={81} />
+      <rect x={408} y={22} width={130} height={118} rx={8} fill={palette.plum} fillOpacity={0.06} stroke={palette.plum} strokeWidth={1.4} />
+      <Label x={473} y={42} size={12} tone="ink" bold>merge 2 × 2 → 1</Label>
+      {[0, 1, 2, 3].map((k) => <rect key={k} x={424 + (k % 2) * 20} y={62 + Math.floor(k / 2) * 20} width={18} height={18} rx={2} fill={palette.plum} fillOpacity={0.3} stroke={palette.plum} />)}
+      <Arrow x1={468} y1={81} x2={486} y2={81} />
+      <rect x={490} y={63} width={36} height={36} rx={3} fill={palette.plum} fillOpacity={0.55} stroke={palette.plum} />
+      <Label x={473} y={128} size={11}>28 × 28 px per token</Label>
+      <Label x={560} y={78} anchor="start" size={12} tone="ink" bold>≈ 1,300</Label>
+      <Label x={560} y={94} anchor="start" size={11}>visual tokens</Label>
+      {/* 4. language model */}
+      <rect x={16} y={196} width={510} height={80} rx={10} fill={palette.clay} fillOpacity={0.06} stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={28} y={214} anchor="start" size={12} tone="ink" bold>language model (prefill of the whole prompt)</Label>
+      <Chip x={28} y={228} w={118} h={30} tone="blue" lines={["What's wrong with"]} size={11} />
+      {Array.from({ length: 18 }).map((_, k) => (
+        <rect key={k} x={152 + k * 15} y={228} width={12} height={30} rx={2} fill={palette.plum} fillOpacity={0.45} stroke={palette.plum} strokeWidth={0.8} />
+      ))}
+      <Label x={286} y={273} size={11} tone="plum" bold>≈ 1,300 image tokens</Label>
+      <Chip x={428} y={228} w={86} h={30} tone="blue" lines={["this page?"]} size={11} />
+      <path d="M598 104 V184 H380 V224" fill="none" stroke={palette.plum} strokeWidth={1.4} strokeDasharray="4 3" markerEnd="url(#arrow)" opacity={0.8} />
+      {/* 5. output */}
+      <Arrow x1={528} y1={243} x2={552} y2={243} />
+      {["The", "logo", "overlaps", "…"].map((t, k) => (
+        <Chip key={t} x={556} y={204 + k * 20} w={84} h={17} tone="clay" lines={[t]} size={11} />
+      ))}
+      <Label x={598} y={300} size={11} tone="ochre" bold>memory-bound</Label>
+      <Label x={598} y={314} size={11} tone="ochre" bold>decode</Label>
+      <Label x={298} y={162} size={11} tone="clay" bold>compute-bound, prefill-like</Label>
+      <Label x={270} y={300} size={11} tone="clay" bold>compute-bound, prefill-like: the picture is now a long stretch of prompt</Label>
+    </Svg>
+  );
+}
+
+function WhisperPipeline() {
+  const r = lcg(7);
+  const wave = Array.from({ length: 56 }).map((_, k) => {
+    const env = 0.25 + 0.75 * Math.abs(Math.sin(k / 6));
+    return +(env * (0.3 + 0.7 * r()) * 26).toFixed(1);
+  });
+  const spec = Array.from({ length: 20 * 12 }).map(() => +(0.1 + 0.8 * r()).toFixed(2));
+  return (
+    <Svg w={660} h={290} label="Whisper: 30 seconds of audio become a 3,000 by 128 spectrogram, one 32-layer encoder pass over 1,500 positions, cross-attention keys and values computed once, and a decoder that writes text one token per step">
+      {/* waveform */}
+      <rect x={10} y={56} width={112} height={64} rx={6} fill={palette.blue} fillOpacity={0.06} stroke={palette.blue} strokeWidth={1.2} />
+      {wave.map((a, k) => <line key={k} x1={+(14 + k * 1.9).toFixed(1)} y1={+(88 - a).toFixed(1)} x2={+(14 + k * 1.9).toFixed(1)} y2={+(88 + a).toFixed(1)} stroke={palette.blue} strokeWidth={1} />)}
+      <Label x={66} y={138} size={11} tone="ink" bold>30 s of audio</Label>
+      <Label x={66} y={152} size={11}>16 kHz</Label>
+      <Arrow x1={124} y1={88} x2={142} y2={88} />
+      {/* spectrogram */}
+      {spec.map((v, k) => (
+        <rect key={k} x={146 + (k % 20) * 5.5} y={56 + Math.floor(k / 20) * 5.4} width={5.5} height={5.4} fill={palette.blue} fillOpacity={v} />
+      ))}
+      <rect x={146} y={56} width={110} height={65} fill="none" stroke={palette.blue} strokeWidth={1.2} />
+      <Label x={201} y={138} size={11} tone="ink" bold>3,000 frames</Label>
+      <Label x={201} y={152} size={11}>× 128 mel bands</Label>
+      <Label x={201} y={48} size={11}>time →</Label>
+      <Arrow x1={258} y1={88} x2={276} y2={88} />
+      {/* encoder */}
+      <Chip x={280} y={30} w={118} h={118} tone="plum" lines={["encoder", "32 layers", "1,500 positions", "one pass"]} />
+      <Arrow x1={339} y1={150} x2={339} y2={190} />
+      <Chip x={280} y={194} w={262} h={40} tone="plum" strong lines={["cross-attention K/V", "computed once per 30 s window"]} />
+      {/* decoder */}
+      <Chip x={430} y={64} w={112} h={70} tone="clay" lines={["decoder", "≈ 100 steps"]} />
+      <path d="M462 64 C462 30 510 30 510 62" fill="none" stroke={palette.clay} strokeWidth={1.6} markerEnd="url(#arrow)" />
+      <Label x={486} y={26} size={11}>one token per step</Label>
+      <line x1={486} y1={136} x2={486} y2={190} stroke={palette.plum} strokeWidth={1.4} strokeDasharray="4 3" markerStart="url(#arrow)" />
+      <Label x={492} y={170} anchor="start" size={11}>reads every step</Label>
+      <Arrow x1={544} y1={99} x2={566} y2={99} />
+      {["Hello", ",", "thanks", "for", "…"].map((t, k) => <Chip key={k} x={570} y={50 + k * 21} w={78} h={18} tone="clay" lines={[t]} size={11} />)}
+      <Label x={339} y={262} size={11} tone="clay" bold>compute-bound:</Label>
+      <Label x={339} y={277} size={11}>one fixed-size pass</Label>
+      <Label x={560} y={262} size={11} tone="ochre" bold>memory-bound decode:</Label>
+      <Label x={560} y={277} size={11}>many small steps</Label>
+    </Svg>
+  );
+}
+
+const VOICE: { name: [string, string]; ms: number; tone: Tone }[] = [
+  { name: ["end-of-speech", "detection 200 ms"], ms: 200, tone: "plum" },
+  { name: ["final ASR", "100 ms"], ms: 100, tone: "blue" },
+  { name: ["LLM to first", "sentence 250 ms"], ms: 250, tone: "clay" },
+  { name: ["TTS first", "audio 150 ms"], ms: 150, tone: "teal" },
+  { name: ["", ""], ms: 50, tone: "ochre" },
+];
+function VoiceBudget() {
+  const X0 = 24, S = 0.8;
+  const x = (ms: number) => +(X0 + ms * S).toFixed(1);
+  let t = 0;
+  return (
+    <Svg w={660} h={262} label="A cascaded voice agent takes about 750 ms from the user stopping to hearing the reply, against a human turn gap of about 200 ms; an end-to-end speech model takes about 200 ms">
+      <Label x={X0 + 6} y={18} anchor="start" size={12} tone="ink" bold>typical human turn gap</Label>
+      <rect x={x(0)} y={26} width={200 * S} height={16} rx={4} fill={palette.sage} fillOpacity={0.4} stroke={palette.sage} />
+      <Label x={x(200) + 8} y={38} anchor="start" size={11} tone="ink">≈ 200 ms</Label>
+      <Label x={X0 + 6} y={70} anchor="start" size={12} tone="ink" bold>cascaded voice agent</Label>
+      {VOICE.map((v) => {
+        const a = t; t += v.ms;
+        return <Chip key={v.ms + v.name[0]} x={x(a)} y={78} w={+(v.ms * S - 2).toFixed(1)} h={44} tone={v.tone} lines={v.name[0] ? v.name : []} size={11} />;
+      })}
+      <Label x={x(725)} y={140} size={11}>network 50 ms</Label>
+      <Label x={x(750) - 2} y={70} anchor="end" size={12} tone="clay" bold>≈ 750 ms</Label>
+      <line x1={x(0)} y1={156} x2={x(750)} y2={156} stroke={palette.muted} />
+      {[0, 100, 200, 300, 400, 500, 600, 700].map((m) => (
+        <g key={m}><line x1={x(m)} y1={156} x2={x(m)} y2={161} stroke={palette.muted} /><Label x={x(m)} y={174} size={11}>{m}</Label></g>
+      ))}
+      <Label x={x(750)} y={174} anchor="end" size={11}>ms</Label>
+      <Label x={X0 + 6} y={204} anchor="start" size={12} tone="ink" bold>end-to-end speech model: audio in → audio out</Label>
+      <Chip x={x(0)} y={212} w={200 * S} h={26} tone="clay" lines={["≈ 200 ms"]} size={11} />
+      <line x1={x(0)} y1={22} x2={x(0)} y2={244} stroke={palette.ink} strokeWidth={1} strokeDasharray="3 3" />
+      <Label x={x(0) + 4} y={256} anchor="start" size={11}>t = 0: user stops speaking</Label>
+      <Label x={x(750)} y={256} anchor="end" size={11}>user hears the reply</Label>
+    </Svg>
+  );
+}
+
+/* Vector search: one seeded point cloud drawn three ways. */
+type P = [number, number];
+const VS_PTS: P[] = (() => { const r = lcg(42); return Array.from({ length: 130 }).map(() => [+(0.04 + 0.92 * r()).toFixed(3), +(0.04 + 0.92 * r()).toFixed(3)] as P); })();
+const VS_Q: P = [0.6, 0.45];
+const VS_C: P[] = [[0.18, 0.2], [0.5, 0.15], [0.84, 0.22], [0.25, 0.55], [0.55, 0.52], [0.85, 0.6], [0.3, 0.86], [0.7, 0.86]];
+const d2 = (a: P, b: P) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+const nearestC = (p: P) => VS_C.reduce((bi, c, i) => (d2(p, c) < d2(p, VS_C[bi]) ? i : bi), 0);
+/** Voronoi cell of centroid i inside the unit square (clip the square by each bisector half-plane). */
+function cell(i: number): P[] {
+  let poly: P[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  VS_C.forEach((c, j) => {
+    if (j === i) return;
+    const a = VS_C[i], nx = c[0] - a[0], ny = c[1] - a[1], k = (d2(c, [0, 0]) - d2(a, [0, 0])) / 2;
+    const inside = (p: P) => p[0] * nx + p[1] * ny <= k;
+    const out: P[] = [];
+    poly.forEach((p, m) => {
+      const q = poly[(m + 1) % poly.length];
+      const pi = inside(p), qi = inside(q);
+      if (pi) out.push(p);
+      if (pi !== qi) {
+        const t = (k - (p[0] * nx + p[1] * ny)) / ((q[0] - p[0]) * nx + (q[1] - p[1]) * ny);
+        out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+      }
+    });
+    poly = out;
+  });
+  return poly;
+}
+const VS_PROBE = VS_C.map((c, i) => [d2(c, VS_Q), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map((a) => a[1]);
+const VS_NN: number[][] = VS_PTS.map((p, i) => VS_PTS.map((q, j) => [d2(p, q), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0]).slice(0, 4).map((a) => a[1]));
+const VS_PATH: number[] = (() => {
+  let cur = VS_PTS.reduce((bi, p, i) => (p[0] + p[1] < VS_PTS[bi][0] + VS_PTS[bi][1] ? i : bi), 0);
+  const path = [cur];
+  for (let s = 0; s < 12; s++) {
+    const nxt = VS_NN[cur].reduce((b, j) => (d2(VS_PTS[j], VS_Q) < d2(VS_PTS[b], VS_Q) ? j : b), cur);
+    if (nxt === cur) break;
+    path.push(nxt); cur = nxt;
+  }
+  return path;
+})();
+
+function SearchPanel({ ox, kind }: { ox: number; kind: 0 | 1 | 2 }) {
+  const S = 196, OY = 34;
+  const X = (p: P) => +(ox + p[0] * S).toFixed(1), Y = (p: P) => +(OY + p[1] * S).toFixed(1);
+  const titles = ["brute force", "IVF (clusters)", "graph (HNSW)"];
+  const notes: [string, string][] = [["read 100% of vectors", "exact"], ["read about 1–5%", "may miss one across a border"], ["touch a few thousand", "of millions"]];
+  const onPath = new Set(VS_PATH);
+  return (
+    <g>
+      <Label x={ox + S / 2} y={22} size={12} tone="ink" bold>{titles[kind]}</Label>
+      <rect x={ox} y={OY} width={S} height={S} rx={6} fill={palette.sunken} stroke={palette.line} />
+      {kind === 0 && VS_PTS.map((p, i) => <line key={i} x1={X(p)} y1={Y(p)} x2={X(VS_Q)} y2={Y(VS_Q)} stroke={palette.clay} strokeWidth={0.6} opacity={0.22} />)}
+      {kind === 1 && VS_C.map((_, i) => {
+        const pts = cell(i).map((p) => `${X(p)},${Y(p)}`).join(" ");
+        const pr = VS_PROBE.includes(i);
+        return <polygon key={i} points={pts} fill={pr ? palette.clay : "none"} fillOpacity={pr ? 0.14 : 0} stroke={palette.muted} strokeWidth={1} strokeDasharray={pr ? undefined : "3 3"} />;
+      })}
+      {kind === 2 && VS_PTS.map((p, i) => VS_NN[i].slice(0, 3).map((j) => j > i && (
+        <line key={`${i}-${j}`} x1={X(p)} y1={Y(p)} x2={X(VS_PTS[j])} y2={Y(VS_PTS[j])} stroke={palette.muted} strokeWidth={0.6} opacity={0.5} />
+      )))}
+      {kind === 2 && VS_PATH.slice(1).map((j, k) => {
+        const a = VS_PTS[VS_PATH[k]], b = VS_PTS[j];
+        return <line key={k} x1={X(a)} y1={Y(a)} x2={X(b)} y2={Y(b)} stroke={palette.clay} strokeWidth={2.2} />;
+      })}
+      {VS_PTS.map((p, i) => {
+        const hot = kind === 0 || (kind === 1 && VS_PROBE.includes(nearestC(p))) || (kind === 2 && onPath.has(i));
+        return <circle key={i} cx={X(p)} cy={Y(p)} r={hot && kind === 2 ? 3.2 : 2.4} fill={hot ? palette.ink : palette.muted} opacity={hot ? 0.85 : 0.35} />;
+      })}
+      {kind === 2 && <Label x={X(VS_PTS[VS_PATH[0]])} y={Y(VS_PTS[VS_PATH[0]]) - 7} size={11} tone="clay" bold>entry</Label>}
+      <path d={`M${X(VS_Q)} ${Y(VS_Q) - 8} L${X(VS_Q) + 2.4} ${Y(VS_Q) - 2.4} L${X(VS_Q) + 8} ${Y(VS_Q) - 1.6} L${X(VS_Q) + 3.6} ${Y(VS_Q) + 2.4} L${X(VS_Q) + 5} ${Y(VS_Q) + 8} L${X(VS_Q)} ${Y(VS_Q) + 4.8} L${X(VS_Q) - 5} ${Y(VS_Q) + 8} L${X(VS_Q) - 3.6} ${Y(VS_Q) + 2.4} L${X(VS_Q) - 8} ${Y(VS_Q) - 1.6} L${X(VS_Q) - 2.4} ${Y(VS_Q) - 2.4} Z`}
+        fill={palette.clay} stroke={palette.card} strokeWidth={1} />
+      <Label x={ox + S / 2} y={OY + S + 18} size={11} tone="ink" bold>{notes[kind][0]}</Label>
+      <Label x={ox + S / 2} y={OY + S + 33} size={11}>{notes[kind][1]}</Label>
+    </g>
+  );
+}
+function VectorSearch() {
+  return (
+    <Svg w={660} h={292} label="The same scatter of vectors searched three ways: brute force compares the query with every vector, IVF scans only the two nearest clusters, and a graph index walks a short path toward the query">
+      {[0, 1, 2].map((k) => <SearchPanel key={k} ox={12 + k * 220} kind={k as 0 | 1 | 2} />)}
+      <g transform="translate(12 286)">
+        <path d="M5 -9 L6.5 -5 L10.5 -4.5 L7.5 -2 L8.5 2 L5 0 L1.5 2 L2.5 -2 L-0.5 -4.5 L3.5 -5 Z" fill={palette.clay} />
+        <Label x={16} y={0} anchor="start" size={11}>query</Label>
+        <circle cx={70} cy={-4} r={3} fill={palette.ink} opacity={0.85} /><Label x={78} y={0} anchor="start" size={11}>vectors read</Label>
+        <circle cx={168} cy={-4} r={3} fill={palette.muted} opacity={0.35} /><Label x={176} y={0} anchor="start" size={11}>skipped</Label>
+      </g>
+    </Svg>
+  );
+}
+
+const RAG: { lines: string[]; ms: number; time: string; tone: Tone; tag: string; tagTone: Tone }[] = [
+  { lines: ["embed question", "110M model"], ms: 5, time: "≈ 5 ms", tone: "teal", tag: "compute-bound prefill", tagTone: "clay" },
+  { lines: ["ANN search", "10 M vectors"], ms: 5, time: "≈ 5 ms", tone: "teal", tag: "memory-bound scan", tagTone: "ochre" },
+  { lines: ["rerank 100", "568M cross-encoder", "30,000 tokens"], ms: 60, time: "≈ 60 ms", tone: "teal", tag: "compute-bound prefill", tagTone: "clay" },
+  { lines: ["LLM prefill", "2,500 retrieved", "tokens + question"], ms: 90, time: "tens of ms", tone: "clay", tag: "compute-bound prefill", tagTone: "clay" },
+  { lines: ["LLM decode", "the answer,", "token by token"], ms: 1500, time: "longest", tone: "clay", tag: "memory-bound decode", tagTone: "ochre" },
+];
+function RagTimeline() {
+  const W = 116, G = 16, X = (i: number) => 8 + i * (W + G);
+  const len = (ms: number) => +(8 + ((Math.log10(ms) - Math.log10(2)) / (Math.log10(1500) - Math.log10(2))) * (W - 8)).toFixed(1);
+  return (
+    <Svg w={660} h={228} label="Five stages of a RAG request: embed, ANN search, rerank, LLM prefill and LLM decode, with time bars that grow toward the decode">
+      {RAG.map((s, i) => (
+        <g key={i}>
+          <Chip x={X(i)} y={14} w={W} h={70} tone={s.tone} lines={s.lines} size={12} />
+          {i < 4 && <Arrow x1={X(i) + W + 1} y1={49} x2={X(i + 1) - 2} y2={49} />}
+          <rect x={X(i)} y={98} width={W} height={14} rx={3} fill={palette.sunken} />
+          <rect x={X(i)} y={98} width={len(s.ms)} height={14} rx={3} fill={palette[s.tone]} fillOpacity={0.6} />
+          <Label x={X(i) + W / 2} y={128} size={11} tone="ink" bold>{s.time}</Label>
+          <rect x={X(i) + 2} y={138} width={W - 4} height={34} rx={10} fill={palette[s.tagTone]} fillOpacity={0.12} stroke={palette[s.tagTone]} strokeWidth={1} />
+          <Label x={X(i) + W / 2} y={152} size={11} tone="ink" bold>{s.tag.split(" ")[0]}</Label>
+          <Label x={X(i) + W / 2} y={166} size={11}>{s.tag.split(" ")[1]}</Label>
+        </g>
+      ))}
+      <Label x={8} y={202} anchor="start" size={11}>Time bars use a log scale. Retrieval adds tens of milliseconds;</Label>
+      <Label x={8} y={217} anchor="start" size={11}>the LLM&rsquo;s long, ever-changing prompt and its decode are the largest cost.</Label>
+    </Svg>
+  );
+}
+
+/* ----------------------------------------------------------------------------
  * Chapter
  * ------------------------------------------------------------------------- */
 export default function Chapter() {
@@ -113,11 +394,9 @@ export default function Chapter() {
         <li><strong>Merge.</strong> A small MLP merges each 2 × 2 group of neighbouring patches into one token, cutting the count by 4. Each final token now covers 28 × 28 pixels: about <strong>1,300 visual tokens</strong>.</li>
         <li><strong>Hand over.</strong> Those 1,300 vectors are placed into the prompt, between the text tokens, and the language model prefills them like any other tokens. From here on it is ordinary LLM inference.</li>
       </ol>
-      <ImageSlot
-        id="vlm-pipeline"
-        title="From pixels to prompt tokens"
-        brief={<>A left-to-right pipeline. (1) A square screenshot labelled &ldquo;1,000 × 1,000 px&rdquo;, overlaid with a fine grid, one cell magnified: &ldquo;14 × 14 px patch&rdquo;. (2) A tall box &ldquo;vision encoder (ViT, 675M params): about 5,200 patch tokens, full attention&rdquo;. (3) A small box &ldquo;merge 2 × 2 → 1&rdquo; with four small squares becoming one. (4) A row of tokens entering a long box &ldquo;language model&rdquo;: a few text tokens (&ldquo;What&rsquo;s wrong with&rdquo;), then a long run of about 1,300 image tokens in a different colour, then text tokens (&ldquo;this page?&rdquo;). (5) Output text coming out on the right, one token at a time. Annotate step (2)+(4) as &ldquo;compute-bound, prefill-like&rdquo; and (5) as &ldquo;memory-bound decode&rdquo;. The reader should notice that the picture becomes a long stretch of prompt.</>}
-      />
+      <Figure caption="Notice that one screenshot turns into about 1,300 plum tokens sitting between the text tokens: the picture becomes a long stretch of prompt that the language model must prefill.">
+        <VlmPipeline />
+      </Figure>
       <p>
         The same arithmetic shows up in commercial APIs. Anthropic documents that an image costs one visual token per 28 × 28-pixel block, so a 1,000 × 1,000 image is 36 × 36 = <strong>1,296 tokens</strong>; larger images are downscaled to a cap.
         A picture really is worth about a thousand words, roughly a page and a half of text.
@@ -155,11 +434,9 @@ export default function Chapter() {
         <li><strong>Encode once.</strong> Two convolution layers halve the time axis to 1,500 positions, and a 32-layer transformer encoder processes all of them in one pass. Like the vision encoder, this is a compute-bound, prefill-like pass of fixed size.</li>
         <li><strong>Decode text.</strong> A transformer decoder writes the transcript token by token. Each step attends to its own previous tokens (a normal KV cache) and, through <Term tip="Attention where the queries come from the decoder but the keys and values come from the encoder's output.">cross-attention</Term>, to the 1,500 encoder outputs, whose keys and values are computed once per window and reused at every step.</li>
       </ol>
-      <ImageSlot
-        id="whisper-pipeline"
-        title="Whisper: 30 seconds of audio to text"
-        brief={<>Left: a waveform strip labelled &ldquo;30 s of audio, 16 kHz&rdquo;. Arrow to a spectrogram (time horizontal, 128 mel bands vertical) labelled &ldquo;3,000 frames × 128 bands&rdquo;. Arrow to a tall &ldquo;encoder: 32 layers, 1,500 positions, one pass&rdquo; box (compute-bound tag). The encoder output feeds a side store &ldquo;cross-attention K/V: computed once&rdquo;. On the right, a &ldquo;decoder&rdquo; box looping on itself, emitting text tokens one at a time (&ldquo;Hello&rdquo;, &ldquo;,&rdquo;, &ldquo;thanks&rdquo;, &ldquo;for&rdquo; &hellip;) with a &ldquo;memory-bound decode&rdquo; tag and dashed arrows to the cross-attention store. The reader should notice the fixed-size encoder pass versus the many small decoder steps.</>}
-      />
+      <Figure caption="Notice the contrast between one fixed-size encoder pass, whose cross-attention keys and values are computed once, and the many small decoder steps that reread them.">
+        <WhisperPipeline />
+      </Figure>
       <p>
         Where does the time go? Whisper large-v3 has about 1.55 billion parameters, split roughly evenly between encoder and decoder. The encoder pass over one 30-second window costs about 2 × 0.64 billion × 1,500 ≈ 2 TFLOP, a few milliseconds on an H100.
         But 30 seconds of speech is about 75–100 words, so the decoder must take on the order of 100 steps, and each one reads all of the decoder&rsquo;s weights for a handful of tokens. Recall from <em>Why decode is memory-bound</em> that such steps are limited by bandwidth and fixed overheads, not FLOPs.
@@ -193,11 +470,9 @@ export default function Chapter() {
           ["Network", "Round trips to the user", "tens of ms each way"],
         ]}
       />
-      <ImageSlot
-        id="voice-latency-budget"
-        title="Where a voice agent's half-second goes"
-        brief={<>A horizontal timeline starting at &ldquo;user stops speaking&rdquo; (t = 0) and ending at &ldquo;user hears the reply&rdquo;. Consecutive coloured segments with rough widths: &ldquo;end-of-speech detection 200 ms&rdquo;, &ldquo;final ASR 100 ms&rdquo;, &ldquo;LLM time to first sentence 250 ms&rdquo;, &ldquo;TTS first audio 150 ms&rdquo;, &ldquo;network 50 ms&rdquo;: total about 750 ms. Above it, a short green bar labelled &ldquo;typical human turn gap: about 200 ms&rdquo;. Below, a second, much shorter timeline for an end-to-end speech model (&ldquo;audio in → audio out, about 200 ms&rdquo;). The reader should notice that the LLM is only one slice and every stage must stream.</>}
-      />
+      <Figure caption="Notice that the LLM is only one slice of the roughly 750 ms, far above the 200 ms humans expect, so every stage has to stream (or the chain collapses into one end-to-end model).">
+        <VoiceBudget />
+      </Figure>
       <p>
         So voice systems are built to <strong>stream</strong> at every stage: ASR emits partial transcripts while the user is still talking, the language model starts decoding on the partial text, and TTS speaks the first sentence while the rest is still being written.
         End-to-end speech-to-speech models collapse the chain into one model that listens and speaks at the same time, removing most of the hand-off delays.
@@ -245,11 +520,9 @@ export default function Chapter() {
         <li><strong>Store fewer bits.</strong> Exactly the logic of <em>Quantization basics</em>: INT8 halves the FP16 index, 1-bit (binary) embeddings shrink it 16×, and <Term tip="Product quantization: split each vector into many short pieces and replace each piece with the index of its nearest entry in a small learned codebook, so a 768-number vector can be stored in about 96 bytes.">product quantization</Term> compresses each vector to tens of bytes. Some models are trained so a vector can be truncated to its first 256 numbers with little loss (Matryoshka embeddings). A coarse search on compressed vectors, followed by re-scoring the best few hundred at full precision, recovers most of the accuracy.</li>
         <li><strong>Do not look at everything.</strong> <em>Approximate nearest neighbour</em> (ANN) indexes read only a small fraction of the vectors. An <strong>IVF</strong> index clusters the vectors, say into 4,096 groups, and scans only the few groups nearest the question (probing 32 groups reads less than 1% of the data). A <strong>graph index</strong> such as HNSW links each vector to its near neighbours and walks the graph toward the question, touching a few thousand vectors instead of millions. GPU libraries (FAISS, NVIDIA cuVS with its CAGRA graph index) build and search these in parallel.</li>
       </ul>
-      <ImageSlot
-        id="vector-search-three-ways"
-        title="Three ways to find the nearest vectors"
-        brief={<>Three panels, each a 2-D scatter of about 200 grey dots with one star (&ldquo;query&rdquo;). Panel 1 &ldquo;brute force&rdquo;: every dot has a faint line to the star; caption &ldquo;read 100% of vectors, exact&rdquo;. Panel 2 &ldquo;IVF&rdquo;: dots coloured by cluster (about 8 Voronoi cells drawn); only the 2 cells nearest the star are highlighted and scanned; caption &ldquo;read about 1–5%, may miss a neighbour just across a border&rdquo;. Panel 3 &ldquo;graph (HNSW)&rdquo;: dots joined by short edges; a highlighted path of about 6 hops runs from an entry point to the star&rsquo;s neighbourhood; caption &ldquo;touch a few thousand of millions&rdquo;. The reader should notice the trade: less data read for a small chance of missing the true nearest neighbour (recall below 100%).</>}
-      />
+      <Figure caption="Notice the trade: IVF and the graph read far fewer vectors than brute force, at the cost of sometimes missing the true nearest neighbour (recall below 100%).">
+        <VectorSearch />
+      </Figure>
       <p>
         The price of approximation is <strong>recall</strong>: the fraction of the true nearest neighbours the index actually returns. Production systems tune the index (how many clusters to probe, how wide to search the graph) until recall is high enough, usually 90–99%, at the latency they can afford.
       </p>
@@ -262,11 +535,9 @@ export default function Chapter() {
         <li><strong>Rerank</strong>: a <Term tip="A model that reads the question and one candidate document together and outputs a relevance score. More accurate than comparing two separate embeddings, but it needs one forward pass per candidate.">cross-encoder reranker</Term> reads the question together with each of the 100 candidates and scores them. With a 568-million-parameter reranker (such as bge-reranker-v2-m3) and about 300 tokens per pair, that is 30,000 tokens of prefill, about 34 TFLOP, tens of milliseconds even on an H100. Often the costliest retrieval step.</li>
         <li><strong>Generate</strong>: the top 5 chunks (about 2,500 tokens) go into the LLM&rsquo;s prompt, and the LLM prefills them and decodes the answer.</li>
       </ol>
-      <ImageSlot
-        id="rag-request-timeline"
-        title="One RAG request, stage by stage"
-        brief={<>A horizontal flow of five boxes with a time bar underneath each: &ldquo;embed question (110M model): about 5 ms&rdquo; → &ldquo;ANN search over 10 M vectors: about 5 ms&rdquo; → &ldquo;rerank 100 candidates (568M cross-encoder, 30,000 tokens): about 60 ms&rdquo; → &ldquo;LLM prefill of 2,500 retrieved tokens + question&rdquo; → &ldquo;LLM decode of the answer (longest bar)&rdquo;. Tag boxes 1, 3 and 4 &ldquo;compute-bound prefill&rdquo;, box 2 &ldquo;memory-bound scan&rdquo;, box 5 &ldquo;memory-bound decode&rdquo;. The reader should notice that retrieval adds tens of milliseconds while the LLM&rsquo;s long, ever-changing prompt is the largest cost.</>}
-      />
+      <Figure caption="Notice that the three retrieval steps add tens of milliseconds, while the LLM&rsquo;s prefill of the long retrieved prompt and, above all, its decode take the most time.">
+        <RagTimeline />
+      </Figure>
       <p>
         Two consequences for the LLM server. First, RAG prompts are long and mostly retrieved text, so prefill cost per request goes up. Second, they are hard to cache: the retrieved chunks change from question to question and appear in a different order, so after the system prompt the prefix match from <em>Prefix and radix caching</em> stops.
         Research systems such as CacheBlend reuse the stored KV of each chunk even when it is not at the start of the prompt, recomputing only a small fraction of tokens to repair the cross-chunk attention. The simpler fix is in the prompt: keep the instructions first and the retrieved chunks after them.

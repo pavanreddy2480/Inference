@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, ImageSlot, Slider, Stats, Choice, Tex,
-  Analogy, Picture, Recap, Quiz,
+  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -75,6 +74,183 @@ function Waves() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures.
+ * ------------------------------------------------------------------------- */
+
+/* The co-design loop. */
+function CodesignLoop() {
+  return (
+    <Svg w={660} h={300} label="A loop between models and chips: workloads reveal bottlenecks that become new chip units, and chips reward shapes and formats that models adopt">
+      <path d="M150,108 Q330,20 510,108" fill="none" stroke={palette.clay} strokeWidth={2} markerEnd="url(#arrow)" />
+      <Label x={330} y={22} size={12} tone="ink" bold>workloads reveal bottlenecks → new units</Label>
+      <Label x={330} y={38} size={11}>tensor cores, FP8/FP4, 2:4 sparsity, faster exp, more SRAM</Label>
+      <Box x={40} y={112} w={210} h={76} label="Models and algorithms" tone="clay" fill size={14} />
+      <Box x={410} y={112} w={210} h={76} label="Chips" tone="blue" fill size={14} />
+      <path d="M510,192 Q330,280 150,192" fill="none" stroke={palette.blue} strokeWidth={2} markerEnd="url(#arrow)" />
+      <Label x={330} y={262} size={12} tone="ink" bold>chips reward some shapes and formats → models adopt them</Label>
+      <Label x={330} y={278} size={11}>head dim 128, padded vocab, FP8 weights, FlashAttention tiles, GQA/MLA</Label>
+      <circle cx={330} cy={140} r={22} fill={palette.card} stroke={palette.plum} strokeWidth={1.6} />
+      <line x1={330} y1={140} x2={330} y2={124} stroke={palette.plum} strokeWidth={2} />
+      <line x1={330} y1={140} x2={342} y2={146} stroke={palette.plum} strokeWidth={2} />
+      <Label x={330} y={182} size={11} tone="ink">chip: years</Label>
+      <Label x={330} y={196} size={11} tone="ink">model: months</Label>
+    </Svg>
+  );
+}
+
+/* Wave quantization: grids of 132 SMs per wave. */
+function SmWave({ x, y, busy }: { x: number; y: number; busy: number }) {
+  const c = 12;
+  return (
+    <g>
+      {Array.from({ length: 132 }).map((_, i) => (
+        <rect key={i} x={x + (i % 12) * c} y={y + Math.floor(i / 12) * c} width={c - 2} height={c - 2} rx={2}
+          fill={i < busy ? palette.clay : palette.sunken} fillOpacity={i < busy ? 0.6 : 1} stroke={palette.line} strokeWidth={0.6} />
+      ))}
+    </g>
+  );
+}
+
+function WaveQuant() {
+  const Y = 50;
+  return (
+    <Svg w={660} h={252} label="128 tiles fit one wave on 132 SMs; 136 tiles need a second wave in which only 4 SMs work">
+      <Label x={116} y={20} size={12} tone="ink" bold>128 tiles</Label>
+      <Label x={116} y={38} size={11}>wave 1</Label>
+      <SmWave x={44} y={Y} busy={128} />
+      <Label x={116} y={200} size={12} tone="sage" bold>1 wave, 97% busy</Label>
+      <line x1={240} x2={240} y1={14} y2={244} stroke={palette.line} strokeWidth={0.8} />
+      <Label x={485} y={20} size={12} tone="ink" bold>136 tiles</Label>
+      <Label x={391} y={38} size={11}>wave 1</Label>
+      <SmWave x={320} y={Y} busy={132} />
+      <Label x={579} y={38} size={11}>wave 2</Label>
+      <SmWave x={508} y={Y} busy={4} />
+      <Label x={485} y={200} size={12} tone="clay" bold>2 waves, 52% busy</Label>
+      <Arrow x1={44} y1={222} x2={188} y2={222} />
+      <Label x={116} y={242} size={11}>time: 1 wave</Label>
+      <Arrow x1={320} y1={222} x2={650} y2={222} />
+      <line x1={316} x2={316} y1={216} y2={228} stroke={palette.muted} />
+      <line x1={485} x2={485} y1={216} y2={228} stroke={palette.muted} />
+      <Label x={485} y={242} size={11}>time: 2 waves, for 6% more work</Label>
+    </Svg>
+  );
+}
+
+/* Tensor cores waiting for exponentials: three schedules of one attention tile loop. */
+type Blk = { lane: 0 | 1 | 2; s: number; e: number; t?: string; op?: number };
+const U = 58, TX = 120, WIN = 9;
+
+function schedule(v: "A" | "B" | "C"): Blk[] {
+  const b: Blk[] = [];
+  if (v === "A") for (let s = 0; s < WIN; s += 3) {
+    b.push({ lane: 2, s, e: s + 0.4 }, { lane: 0, s, e: s + 1, t: "QKᵀ" }, { lane: 1, s: s + 1, e: s + 2, t: "exp" }, { lane: 0, s: s + 2, e: s + 3, t: "PV" });
+  }
+  if (v === "B") for (let s = 0; s < WIN; s += 2) {
+    b.push({ lane: 2, s, e: s + 0.4 }, { lane: 0, s, e: s + 0.5 }, { lane: 1, s: s + 0.5, e: s + 1.5, t: "exp" }, { lane: 0, s: s + 1.5, e: s + 2 });
+  }
+  if (v === "C") for (let s = 0; s < WIN; s += 2) {
+    b.push(
+      { lane: 2, s, e: s + 0.3 }, { lane: 2, s: s + 0.5, e: s + 0.8 },
+      { lane: 0, s, e: s + 0.5, op: 1 }, { lane: 0, s: s + 0.5, e: s + 1, op: 2 }, { lane: 0, s: s + 1, e: s + 1.5, op: 1 }, { lane: 0, s: s + 1.5, e: s + 2, op: 2 },
+      { lane: 1, s: s + 0.5, e: s + 1, op: 1 }, { lane: 1, s: s + 1, e: s + 1.5, op: 2 },
+    );
+  }
+  return b.filter((x) => x.s < WIN).map((x) => ({ ...x, e: Math.min(x.e, WIN) }));
+}
+
+const LANES: { n: string; tone: Tone }[] = [{ n: "tensor cores", tone: "clay" }, { n: "exp unit (SFU)", tone: "plum" }, { n: "memory", tone: "ochre" }];
+
+function UnitTimeline({ y, v, title }: { y: number; v: "A" | "B" | "C"; title: string }) {
+  return (
+    <g>
+      <Label x={TX} y={y} anchor="start" size={12} tone="ink" bold>{title}</Label>
+      {LANES.map((l, i) => (
+        <g key={l.n}>
+          <Label x={TX - 8} y={y + 24 + i * 22} anchor="end" size={11}>{l.n}</Label>
+          <rect x={TX} y={y + 11 + i * 22} width={WIN * U} height={18} rx={3} fill={palette.sunken} />
+        </g>
+      ))}
+      {schedule(v).map((b, i) => {
+        const x = +(TX + b.s * U + 1).toFixed(1), w = +((b.e - b.s) * U - 2).toFixed(1);
+        return (
+          <g key={i}>
+            <rect x={x} y={y + 11 + b.lane * 22} width={w} height={18} rx={3} fill={palette[LANES[b.lane].tone]}
+              fillOpacity={b.op === 2 ? 0.32 : 0.62} stroke={palette[LANES[b.lane].tone]} strokeWidth={0.8} />
+            {b.t && w >= 40 && <Label x={+(x + w / 2).toFixed(1)} y={y + 24 + b.lane * 22} size={11} tone="ink">{b.t}</Label>}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function UnitBalance() {
+  return (
+    <Svg w={660} h={372} label="Three timelines of tensor cores, exp unit and memory in an attention loop: BF16 without overlap, FP8, and FP8 with doubled exp units and two warp groups overlapping">
+      <UnitTimeline y={18} v="A" title="A · BF16, no overlap: tensor cores busy 67%" />
+      <UnitTimeline y={128} v="B" title="B · FP8: matmuls twice as fast, tensor cores busy 50%" />
+      <UnitTimeline y={238} v="C" title="C · FP8 + 2× exp, two warp groups ping-pong: busy ≈ 100%" />
+      <Arrow x1={TX} y1={334} x2={TX + WIN * U} y2={334} />
+      <Label x={TX + WIN * U} y={328} anchor="end" size={11}>time (one unit = one BF16 QKᵀ)</Label>
+      <rect x={TX} y={348} width={12} height={12} rx={2} fill={palette.clay} fillOpacity={0.62} />
+      <rect x={TX + 14} y={348} width={12} height={12} rx={2} fill={palette.clay} fillOpacity={0.32} />
+      <Label x={TX + 32} y={358} anchor="start" size={11}>in C: dark = warp group 1, light = warp group 2</Label>
+    </Svg>
+  );
+}
+
+/* Flexibility versus efficiency. */
+const CHIPS = ["CPU", "GPU", "TPU-style", "ASIC"];
+const FLEX_X0 = 80, FLEX_X1 = 620, FLEX_BASE = 236;
+const curve = (f: (t: number) => number) =>
+  Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40;
+    return `${i ? "L" : "M"}${(FLEX_X0 + t * (FLEX_X1 - FLEX_X0)).toFixed(1)},${(FLEX_BASE - 140 * f(t)).toFixed(1)}`;
+  }).join(" ");
+const effF = (t: number) => Math.pow(t, 0.6);
+const riskF = (t: number) => Math.pow(t, 2.2);
+
+function FlexEfficiency() {
+  const cx = (i: number) => 110 + i * 150;
+  const tOf = (x: number) => (x - FLEX_X0) / (FLEX_X1 - FLEX_X0);
+  return (
+    <Svg w={660} h={350} label="Chips placed from flexible to specialized: efficiency on today's models rises to the right, and so does the risk of becoming obsolete">
+      <rect x={200} y={14} width={300} height={14} rx={4} fill={palette.blue} fillOpacity={0.4} stroke={palette.blue} />
+      <Label x={192} y={25} anchor="end" size={11} tone="ink">chip design ≈ years</Label>
+      <rect x={200} y={36} width={50} height={14} rx={4} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} />
+      <Label x={192} y={47} anchor="end" size={11} tone="ink">new model architecture ≈ months</Label>
+      <line x1={FLEX_X0} x2={FLEX_X1} y1={FLEX_BASE} y2={FLEX_BASE} stroke={palette.line} />
+      <path d={curve(effF)} fill="none" stroke={palette.sage} strokeWidth={2.4} />
+      <path d={curve(riskF)} fill="none" stroke={palette.clay} strokeWidth={2.4} />
+      {CHIPS.map((_, i) => (
+        <g key={i}>
+          <circle cx={cx(i)} cy={+(FLEX_BASE - 140 * effF(tOf(cx(i)))).toFixed(1)} r={4} fill={palette.sage} />
+          <circle cx={cx(i)} cy={+(FLEX_BASE - 140 * riskF(tOf(cx(i)))).toFixed(1)} r={4} fill={palette.clay} />
+        </g>
+      ))}
+      <Label x={90} y={96} anchor="start" size={12} tone="sage" bold>efficiency on today’s models (TOPS/W)</Label>
+      <Label x={630} y={214} anchor="end" size={12} tone="clay" bold>risk of being obsolete when models change</Label>
+      {CHIPS.map((c, i) => (
+        <g key={c}>
+          {[-20, -8, 4, 16].map((d) => (
+            <g key={d}>
+              <line x1={cx(i) + d + 2} x2={cx(i) + d + 2} y1={248} y2={254} stroke={palette.muted} />
+              <line x1={cx(i) + d + 2} x2={cx(i) + d + 2} y1={286} y2={292} stroke={palette.muted} />
+            </g>
+          ))}
+          <rect x={cx(i) - 36} y={254} width={72} height={32} rx={5} fill={palette.card} stroke={palette.muted} strokeWidth={1.4} />
+          <Label x={cx(i)} y={274} size={11} tone="ink" bold>{c}</Label>
+        </g>
+      ))}
+      <line x1={40} x2={620} y1={310} y2={310} stroke={palette.muted} strokeWidth={1.8} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+      <Label x={40} y={332} anchor="start" size={12} tone="ink" bold>flexible</Label>
+      <Label x={620} y={332} anchor="end" size={12} tone="ink" bold>specialized</Label>
+      <Label x={330} y={332} size={11}>every point is a bet; programmability is insurance</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -105,15 +281,9 @@ export default function Chapter() {
         The loop then turns. A chip with fast FP8 makes FP8 training worth researching; FP8 models make the next chip’s FP4 support worth the silicon; and so
         on. The rest of the chapter is about how to reason inside that loop.
       </p>
-      <ImageSlot
-        id="codesign-loop"
-        title="The co-design loop"
-        brief={<>Two large boxes side by side: left &ldquo;Models and algorithms&rdquo; (clay), right &ldquo;Chips&rdquo; (blue). A curved arrow on top from left to right
-          labelled &ldquo;workloads reveal bottlenecks → new units (tensor cores, FP8/FP4, 2:4 sparsity, faster exp, more SRAM)&rdquo;. A curved arrow underneath
-          from right to left labelled &ldquo;chips reward some shapes and formats → models adopt them (head dim 128, padded vocab, FP8 weights, FlashAttention
-          tiles, GQA/MLA)&rdquo;. In the middle, a small clock labelled &ldquo;chip: years · model: months&rdquo;. The reader should notice that it is a loop, and
-          that the two sides move at very different speeds.</>}
-      />
+      <Figure caption="Notice that this is a loop, not a one-way street: models shape the next chips, and chips shape the next models. The two sides move at very different speeds.">
+        <CodesignLoop />
+      </Figure>
 
       <h2>Principle 1: find the bottleneck before you change anything</h2>
       <p>
@@ -160,14 +330,9 @@ export default function Chapter() {
       <Figure caption="Slide N and watch the useful-work percentage jump around. Notice the cliffs just past 2,048 and 4,224 columns, where a handful of tiles spill into a new wave. Model designers and kernel writers both choose sizes to stay on the right side of these cliffs.">
         <Waves />
       </Figure>
-      <ImageSlot
-        id="wave-quantization"
-        title="Wave quantization on 132 SMs"
-        brief={<>Two panels, each showing a grid of 132 small squares (the SMs, 12 columns × 11 rows) over time. Left panel &ldquo;128 tiles&rdquo;: one row of
-          time with 128 squares filled clay and 4 grey; label &ldquo;1 wave, 97% busy&rdquo;. Right panel &ldquo;136 tiles&rdquo;: wave 1 with all 132 squares
-          clay, then wave 2 with only 4 clay squares and 128 grey; label &ldquo;2 waves, 52% busy&rdquo;. A time axis under each panel shows the right one taking
-          twice as long. The reader should notice that 6% more work cost 100% more time.</>}
-      />
+      <Figure caption="Notice that 136 tiles, only 6% more work than 128, take twice as long: the second wave keeps 4 SMs busy and leaves 128 idle.">
+        <WaveQuant />
+      </Figure>
 
       <h2>Principle 3: move fewer bytes, in a form the chip can use</h2>
       <p>
@@ -254,15 +419,9 @@ export default function Chapter() {
       <Figure caption="Set FP8 and watch the exponentials catch up with the matmuls. Then double the exponential units. Notice also that smaller head dimensions make the problem worse: fewer matmul FLOPs per exponential.">
         <ExpVsMatmul />
       </Figure>
-      <ImageSlot
-        id="attention-unit-balance"
-        title="Tensor cores waiting for exponentials"
-        brief={<>A timeline of one attention tile loop on one SM, three lanes stacked: &ldquo;tensor cores&rdquo; (clay), &ldquo;exp unit (SFU)&rdquo; (plum),
-          &ldquo;memory&rdquo; (ochre). Version A &ldquo;BF16, no overlap&rdquo;: clay block QKᵀ (length 1), plum block exp (length 1, i.e. half of the two matmuls
-          together), clay block PV (length 1), repeating; tensor-core lane idle during exp. Version B &ldquo;FP8&rdquo;: clay blocks half as long, plum block the
-          same length, so tensor cores idle half the time. Version C &ldquo;FP8 + 2× exp units, overlapped (two warp groups ping-ponging)&rdquo;: clay lane almost
-          continuously busy. The reader should notice that making one unit faster exposes the next unit as the bottleneck.</>}
-      />
+      <Figure caption="Notice that making the matmuls faster (B) only leaves the tensor cores waiting longer for the exponentials; it takes faster exp units plus overlap (C) to keep them busy. Making one unit faster exposes the next bottleneck. Lengths are schematic.">
+        <UnitBalance />
+      </Figure>
 
       <h2>Principle 5: chips take years, models take months</h2>
       <p>
@@ -292,14 +451,9 @@ export default function Chapter() {
           ["Fixed-function or model-specific chip", "an ASIC hard-wiring one architecture", "highest", "high: obsolete when the architecture changes"],
         ]}
       />
-      <ImageSlot
-        id="flexibility-efficiency"
-        title="The flexibility–efficiency spectrum"
-        brief={<>A horizontal axis from &ldquo;flexible&rdquo; (left) to &ldquo;specialized&rdquo; (right) with four chip icons placed along it: CPU, GPU, TPU-style
-          accelerator, fixed-function ASIC. Two curves over it: a rising sage curve &ldquo;efficiency on today’s models (TOPS/W)&rdquo; and a rising clay curve
-          &ldquo;risk of being obsolete when models change&rdquo;. A small timeline above the axis: &ldquo;chip design ≈ years&rdquo; as a long bar and &ldquo;new model
-          architecture ≈ months&rdquo; as a short bar. The reader should notice that every point on the axis is a bet, and that programmability is insurance.</>}
-      />
+      <Figure caption="Notice that moving right buys efficiency on today's models at the price of a growing risk of obsolescence, while a chip takes years and a model architecture months. Every point on the axis is a bet, and programmability is insurance. The curves are schematic.">
+        <FlexEfficiency />
+      </Figure>
       <Analogy title="Building a stadium for a sport that keeps changing its rules">
         <p>
           A chip team is building a stadium that will open in three years and stay in use for five more, for a sport whose rules change every season. Build a

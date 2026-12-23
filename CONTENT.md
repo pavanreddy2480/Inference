@@ -29,8 +29,8 @@ The owner's goals, in his words and in order of importance:
 | B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
 | C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
 | D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
-| E | Serving systems | ✅ Rewritten (27 chapters). The later 15 are text-first with `ImageSlot` markers where Pavan will draw pictures |
-| F | Accelerators and co-design | ✅ Rewritten (16 chapters, text-first with `ImageSlot` markers) |
+| E | Serving systems | ✅ Rewritten (27 chapters), figures drawn |
+| F | Accelerators and co-design | ✅ Rewritten (16 chapters), figures drawn |
 | G | Systems at scale | ⏳ Old style |
 | H | Emerging paradigms | ⏳ Old style |
 

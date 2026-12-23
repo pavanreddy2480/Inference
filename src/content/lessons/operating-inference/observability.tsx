@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Code, DataTable, ImageSlot, Tex,
+  Callout, Figure, Slider, Stats, Choice, Code, DataTable, Tex, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
@@ -60,6 +60,258 @@ function Percentiles() {
   );
 }
 
+/* ---- figs inserted ---- */
+/* ----------------------------------------------------------------------------
+ * Figures (static diagrams). Helper: a labelled rounded node with one or two lines of text.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+function Node({ cx, y, w, lines, tone, h = 40, fill = true }: { cx: number; y: number; w: number; lines: string[]; tone: Tone; h?: number; fill?: boolean }) {
+  return (
+    <g>
+      <rect x={r1(cx - w / 2)} y={y} width={w} height={h} rx={8} fill={fill ? palette[tone] : palette.card} fillOpacity={fill ? 0.16 : 1} stroke={palette[tone]} strokeWidth={1.4} />
+      {lines.map((l, i) => (
+        <Label key={i} x={cx} y={r1(y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 14)} size={12} tone="ink" bold={i === 0 && lines.length === 1}>{l}</Label>
+      ))}
+    </g>
+  );
+}
+
+/* 1. Four layers of signals. */
+const LAYERS: { name: string; tone: Tone; lines: string[] }[] = [
+  { name: "User", tone: "clay", lines: ["TTFT, streaming speed (TPOT),", "end-to-end time, errors"] },
+  { name: "Engine", tone: "plum", lines: ["queue length, batch size, KV-cache usage,", "preemptions, prefix-cache hit rate"] },
+  { name: "GPU", tone: "ochre", lines: ["SM, memory-bandwidth and tensor-core activity,", "power, temperature, hardware errors"] },
+  { name: "Fleet", tone: "blue", lines: ["replicas up, router decisions,", "autoscaler actions"] },
+];
+function FourLayers() {
+  const y0 = 16, bh = 60, gap = 8;
+  const bottom = y0 + 4 * bh + 3 * gap;
+  return (
+    <Svg w={660} h={bottom + 14} label="Four stacked bands of signals: user, engine, GPU and fleet; debug downwards from the symptom, alert on the top layer">
+      {LAYERS.map((L, i) => {
+        const y = y0 + i * (bh + gap);
+        return (
+          <g key={L.name}>
+            <rect x={90} y={y} width={480} height={bh} rx={10} fill={palette[L.tone]} fillOpacity={0.12} stroke={palette[L.tone]} strokeWidth={1.4} />
+            <Label x={108} y={y + 35} anchor="start" size={14} tone={L.tone} bold>{L.name}</Label>
+            {L.lines.map((t, k) => <Label key={k} x={186} y={y + 26 + k * 17} anchor="start" size={12} tone="ink">{t}</Label>)}
+          </g>
+        );
+      })}
+      <Arrow x1={62} y1={y0 + 4} x2={62} y2={bottom - 4} />
+      <text transform={`translate(30 ${r1((y0 + bottom) / 2)}) rotate(-90)`} textAnchor="middle" fontSize={12} fill={palette.ink}>debug: start at the symptom,</text>
+      <text transform={`translate(46 ${r1((y0 + bottom) / 2)}) rotate(-90)`} textAnchor="middle" fontSize={12} fill={palette.ink}>go down to the cause</text>
+      <Arrow x1={600} y1={bottom - 4} x2={600} y2={y0 + 4} tone="clay" />
+      <text transform={`translate(628 ${r1((y0 + bottom) / 2)}) rotate(90)`} textAnchor="middle" fontSize={12} fill={palette.clay}>alert on the top layer</text>
+    </Svg>
+  );
+}
+
+/* 2. One request on a time axis: queue 80 ms, prefill 150 ms, 300 tokens at 20 ms. */
+function RequestTimeline() {
+  const E2E = 80 + 150 + 299 * 20; // 6,210 ms
+  const MX0 = 40, MW = 580, mx = (ms: number) => r1(MX0 + (ms / E2E) * MW);
+  const ZX0 = 40, zx = (ms: number) => r1(ZX0 + ms * 1.2); // 0..300 ms -> 40..400
+  const ticks = Array.from({ length: 40 }, (_, i) => mx(230 + ((E2E - 230) * (i + 0.5)) / 40));
+  const MY = 190, ZY = 64;
+  return (
+    <Svg w={660} h={290} label="A request's timeline: tiny queue and prefill segments, then a long decode segment with one tick per token; a zoomed inset shows the first 300 ms">
+      <Label x={ZX0} y={20} anchor="start" size={12} tone="ink" bold>first 300 ms, zoomed</Label>
+      {/* inset */}
+      <rect x={zx(0)} y={ZY} width={r1(80 * 1.2)} height={30} rx={4} fill={palette.muted} fillOpacity={0.25} stroke={palette.muted} />
+      <Label x={zx(40)} y={ZY + 20} size={11} tone="ink">queue 80 ms</Label>
+      <rect x={zx(80)} y={ZY} width={r1(150 * 1.2)} height={30} rx={4} fill={palette.clay} fillOpacity={0.55} stroke={palette.clay} />
+      <Label x={zx(155)} y={ZY + 20} size={11} tone="ink">prefill 150 ms</Label>
+      <rect x={zx(230)} y={ZY} width={r1(70 * 1.2)} height={30} fill={palette.blue} fillOpacity={0.45} stroke={palette.blue} />
+      {[230, 250, 270, 290].map((t) => <line key={t} x1={zx(t)} y1={ZY} x2={zx(t)} y2={ZY + 30} stroke={palette.ink} strokeWidth={1.4} />)}
+      <path d={`M${zx(250)} ${ZY - 6} V${ZY - 12} H${zx(270)} V${ZY - 6}`} fill="none" stroke={palette.ink} />
+      <Label x={zx(260)} y={ZY - 18} size={11} tone="ink">TPOT = 20 ms</Label>
+      <line x1={zx(230)} y1={ZY + 30} x2={zx(230)} y2={ZY + 44} stroke={palette.clay} strokeWidth={2} />
+      <Label x={zx(230)} y={ZY + 58} size={12} tone="clay" bold>TTFT = 230 ms</Label>
+      <Label x={zx(300) + 10} y={ZY + 20} anchor="start" size={11}>… one token every 20 ms</Label>
+      {/* zoom guides */}
+      <line x1={zx(0)} y1={ZY + 30} x2={mx(0)} y2={MY} stroke={palette.line} strokeDasharray="3 3" />
+      <line x1={zx(300)} y1={ZY + 30} x2={mx(300)} y2={MY} stroke={palette.line} strokeDasharray="3 3" />
+      {/* main bar */}
+      <rect x={mx(0)} y={MY} width={r1(mx(80) - mx(0))} height={30} fill={palette.muted} fillOpacity={0.4} />
+      <rect x={mx(80)} y={MY} width={r1(mx(230) - mx(80))} height={30} fill={palette.clay} fillOpacity={0.6} />
+      <rect x={mx(230)} y={MY} width={r1(mx(E2E) - mx(230))} height={30} fill={palette.blue} fillOpacity={0.4} stroke={palette.blue} />
+      {ticks.map((x, i) => <line key={i} x1={x} y1={MY + 4} x2={x} y2={MY + 26} stroke={palette.blue} strokeWidth={1.2} />)}
+      <rect x={340} y={MY + 7} width={210} height={16} rx={3} fill={palette.card} fillOpacity={0.85} />
+      <Label x={445} y={MY + 19} size={11} tone="ink">decode: 300 tokens × 20 ms</Label>
+      {[0, 1, 2, 3, 4, 5, 6].map((s) => <Label key={s} x={mx(s * 1000)} y={MY + 46} size={11}>{s} s</Label>)}
+      <line x1={mx(230)} y1={MY + 52} x2={mx(230)} y2={MY + 64} stroke={palette.clay} strokeWidth={2} />
+      <Label x={mx(230)} y={MY + 78} anchor="start" size={12} tone="clay" bold>TTFT</Label>
+      <line x1={mx(E2E)} y1={MY - 6} x2={mx(E2E)} y2={MY + 64} stroke={palette.ink} strokeWidth={2} />
+      <Label x={mx(E2E)} y={MY + 78} anchor="end" size={12} tone="ink" bold>end-to-end = 6.21 s</Label>
+    </Svg>
+  );
+}
+
+/* 3. A long-tailed TTFT histogram (illustrative, 1,060 requests in 0.1 s bins). */
+const HIST = Array.from({ length: 100 }, (_, i) =>
+  i === 1 ? 280 : i === 2 ? 430 : i === 3 ? 130 : i === 4 ? 45 : i < 5 || i >= 90 ? 0 : i < 20 ? 3 : i < 60 ? 2 : i % 3 !== 0 ? 2 : 1);
+function LatencyHistogram() {
+  const HX = (s: number) => r1(50 + s * 58);
+  const HY = (n: number) => r1(220 - (n / 430) * 180);
+  const marker = (s: number, tone: Tone, text: string, y: number, anchor: "start" | "end" = "start", top = 30) => (
+    <g>
+      <line x1={HX(s)} y1={top} x2={HX(s)} y2={220} stroke={palette[tone]} strokeWidth={2} strokeDasharray="5 3" />
+      <Label x={HX(s) + (anchor === "start" ? 6 : -6)} y={y} anchor={anchor} size={12} tone={tone} bold>{text}</Label>
+    </g>
+  );
+  return (
+    <Svg w={660} h={268} label="Histogram of time to first token: a tall peak near 0.2 seconds and a long thin tail to 9 seconds, with p50, mean and p99 markers">
+      <line x1={50} y1={220} x2={HX(10)} y2={220} stroke={palette.line} />
+      {HIST.map((n, i) => n > 0 && (
+        <rect key={i} x={HX(i / 10) + 0.5} y={Math.min(HY(n), 218)} width={4.8} height={r1(Math.max(220 - HY(n), 2))} fill={palette.blue} fillOpacity={0.7} />
+      ))}
+      {[0, 2, 4, 6, 8, 10].map((s) => <Label key={s} x={HX(s)} y={238} size={11}>{s} s</Label>)}
+      <Label x={HX(5)} y={258} size={11}>time to first token</Label>
+      <Label x={44} y={HY(430) + 4} anchor="end" size={11}>430</Label>
+      <Label x={44} y={224} anchor="end" size={11}>0</Label>
+      <Label x={HX(2.5)} y={40} anchor="start" size={11}>requests per 0.1 s bin (illustrative)</Label>
+      {marker(0.23, "sage", "p50 ≈ 0.23 s", 72)}
+      {marker(0.9, "ochre", "mean ≈ 0.9 s", 112, "start", 96)}
+      <Label x={HX(0.9) + 6} y={128} anchor="start" size={11}>almost no request is here</Label>
+      {marker(8, "clay", "p99 ≈ 8 s", 72, "end")}
+      <Label x={HX(6.2)} y={190} size={11}>long, thin tail</Label>
+    </Svg>
+  );
+}
+
+/* 4. Same GPU_UTIL, very different work. */
+function UtilLane({ y, title, sm, dram }: { y: number; title: string; sm: number; dram: number }) {
+  const X0 = 120, W = 400, K = 25, kw = W / K;
+  const rows: [string, number, Tone][] = [["kernels", 1, "muted"], ["SM activity", sm, "clay"], ["HBM activity", dram, "ochre"]];
+  return (
+    <g>
+      <Label x={X0} y={y} anchor="start" size={13} tone="ink" bold>{title}</Label>
+      <Label x={X0 + W} y={y} anchor="end" size={12} tone="clay" bold>GPU_UTIL = 100%</Label>
+      {rows.map(([name, f, tone], r) => {
+        const ry = y + 10 + r * 26;
+        return (
+          <g key={name}>
+            <Label x={X0 - 8} y={ry + 15} anchor="end" size={11}>{name}</Label>
+            <rect x={X0} y={ry} width={W} height={20} rx={3} fill={palette.sunken} stroke={palette.line} strokeWidth={0.6} />
+            {Array.from({ length: K }).map((_, k) => (
+              <rect key={k} x={r1(X0 + k * kw + 0.8)} y={ry + 2} width={r1(r === 0 ? kw - 1.6 : kw * f)} height={16} rx={2}
+                fill={palette[tone]} fillOpacity={r === 0 ? 0.35 : 0.25 + 0.6 * f} />
+            ))}
+          </g>
+        );
+      })}
+      <Label x={X0 + W + 14} y={y + 51} anchor="start" size={12} tone="ink">SM_ACTIVE {Math.round(sm * 100)}%</Label>
+      <Label x={X0 + W + 14} y={y + 77} anchor="start" size={12} tone="ink">DRAM_ACTIVE {Math.round(dram * 100)}%</Label>
+    </g>
+  );
+}
+function GpuUtilLie() {
+  return (
+    <Svg w={660} h={262} label="Two 10 millisecond timelines, decode at batch 1 and at batch 64, both reading 100% GPU utilization while SM and memory activity differ several-fold">
+      <UtilLane y={20} title="decode at batch 1" sm={0.2} dram={0.45} />
+      <UtilLane y={132} title="decode at batch 64" sm={0.6} dram={0.85} />
+      <Label x={120} y={252} anchor="start" size={11}>0 ms</Label>
+      <Label x={520} y={252} anchor="end" size={11}>10 ms (illustrative values)</Label>
+    </Svg>
+  );
+}
+
+/* 5. Trace waterfall. */
+const SPANS: { name: string; a: number; b: number; d: number; tone: Tone; hot?: boolean; note?: string }[] = [
+  { name: "API gateway", a: 0, b: 7, d: 0, tone: "teal" },
+  { name: "auth + rate limit", a: 0, b: 0.05, d: 1, tone: "muted", note: "50 ms" },
+  { name: "router: pick replica 3", a: 0.05, b: 0.06, d: 1, tone: "plum", note: "10 ms" },
+  { name: "engine (replica 3)", a: 0.06, b: 7, d: 1, tone: "clay" },
+  { name: "queue", a: 0.06, b: 0.9, d: 2, tone: "muted", hot: true, note: "the slow part: 0.84 s queue on replica 3" },
+  { name: "prefill 1,000 tokens", a: 0.9, b: 1.05, d: 2, tone: "clay", note: "0.15 s" },
+  { name: "decode 300 tokens", a: 1.05, b: 7, d: 2, tone: "blue" },
+];
+function TraceWaterfall() {
+  const TX = (s: number) => r1(220 + s * 58);
+  return (
+    <Svg w={660} h={292} label="Trace waterfall of one request: gateway, auth, router, engine with queue, prefill and decode spans; the queue span is highlighted">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((s) => (
+        <g key={s}>
+          <line x1={TX(s)} y1={14} x2={TX(s)} y2={252} stroke={palette.line} strokeOpacity={0.35} strokeDasharray="2 4" />
+          <Label x={TX(s)} y={270} size={11}>{s} s</Label>
+        </g>
+      ))}
+      {SPANS.map((sp, i) => {
+        const y = 18 + i * 33;
+        const w = Math.max(3, r1(TX(sp.b) - TX(sp.a)));
+        return (
+          <g key={sp.name}>
+            <Label x={14 + sp.d * 16} y={y + 16} anchor="start" size={12} tone="ink" bold={sp.d < 2 && w > 100}>{sp.name}</Label>
+            <rect x={TX(sp.a)} y={y} width={w} height={22} rx={4} fill={palette[sp.tone]} fillOpacity={sp.d === 2 ? 0.55 : 0.22}
+              stroke={sp.hot ? palette.clay : palette[sp.tone]} strokeWidth={sp.hot ? 2.5 : 1} />
+            {sp.note && <Label x={TX(sp.b) + 8} y={y + 16} anchor="start" size={12} tone={sp.hot ? "clay" : "muted"} bold={sp.hot}>{sp.note}</Label>}
+          </g>
+        );
+      })}
+      <Label x={TX(3.5)} y={288} size={11}>time since the request reached the gateway</Label>
+    </Svg>
+  );
+}
+
+/* 6. From symptom to cause. */
+function Edge({ x1, y1, x2, y2, label }: { x1: number; y1: number; x2: number; y2: number; label?: string }) {
+  return (
+    <g>
+      <Arrow x1={x1} y1={y1} x2={x2} y2={y2} />
+      {label && <Label x={r1((x1 + x2) / 2 + (x2 < x1 ? -8 : x2 > x1 ? 8 : 8))} y={r1((y1 + y2) / 2 + 2)} anchor={x2 < x1 ? "end" : "start"} size={11} tone="ink">{label}</Label>}
+    </g>
+  );
+}
+function DebugTree() {
+  return (
+    <Svg w={680} h={404} label="Decision tree from 'users say it is slow' through TTFT and TPOT questions to likely causes, plus a side box for fast but wrong answers">
+      <Node cx={340} y={10} w={180} lines={["Users say it's slow"]} tone="ink" fill={false} />
+      <Node cx={170} y={84} w={190} lines={["slow to start (TTFT)"]} tone="line" fill={false} />
+      <Node cx={512} y={84} w={220} lines={["slow while streaming (TPOT)"]} tone="line" fill={false} />
+      <Edge x1={300} y1={50} x2={200} y2={82} />
+      <Edge x1={380} y1={50} x2={480} y2={82} />
+      {/* TTFT side */}
+      <Node cx={170} y={160} w={150} lines={["queue time high?"]} tone="plum" />
+      <Edge x1={170} y1={124} x2={170} y2={158} />
+      <Node cx={90} y={236} w={150} lines={["one replica or all?"]} tone="plum" />
+      <Node cx={262} y={236} w={150} lines={["prefill time high?"]} tone="plum" />
+      <Edge x1={140} y1={200} x2={108} y2={234} label="yes" />
+      <Edge x1={200} y1={200} x2={240} y2={234} label="no" />
+      <Node cx={56} y={316} w={104} lines={["routing", "hot spot"]} tone="clay" h={44} />
+      <Node cx={170} y={316} w={112} lines={["scale out /", "admission control"]} tone="clay" h={44} />
+      <Node cx={286} y={316} w={116} lines={["longer prompts?", "cache hits down?"]} tone="clay" h={44} />
+      <Edge x1={68} y1={276} x2={58} y2={314} label="one" />
+      <Edge x1={112} y1={276} x2={152} y2={314} label="all" />
+      <Edge x1={268} y1={276} x2={280} y2={314} label="yes" />
+      {/* TPOT side */}
+      {[
+        { cx: 396, q: ["KV near 100%", "+ preemptions?"], c: ["memory", "pressure"] },
+        { cx: 508, q: ["GPU counters", "low?"], c: ["CPU or", "scheduler bound"] },
+        { cx: 620, q: ["one replica", "only?"], c: ["bad GPU, throttling,", "wrong flags"] },
+      ].map((b) => (
+        <g key={b.cx}>
+          <Edge x1={512 + (b.cx - 512) * 0.5} y1={124} x2={b.cx} y2={158} />
+          <Node cx={b.cx} y={160} w={104} lines={b.q} tone="plum" h={44} />
+          <Edge x1={b.cx} y1={204} x2={b.cx} y2={238} label="yes" />
+          <Node cx={b.cx} y={240} w={b.cx === 620 ? 118 : 104} lines={b.c} tone="clay" h={44} />
+        </g>
+      ))}
+      {/* side box */}
+      <Node cx={512} y={314} w={180} lines={["Fast but wrong?"]} tone="teal" h={34} />
+      <Edge x1={512} y1={348} x2={512} y2={366} />
+      <Node cx={512} y={368} w={180} lines={["quality monitoring"]} tone="clay" h={30} />
+      <g transform="translate(14 388)">
+        <rect width={12} height={12} rx={3} fill={palette.plum} fillOpacity={0.3} stroke={palette.plum} y={-10} />
+        <Label x={18} y={0} anchor="start" size={11}>question (one metric)</Label>
+        <rect x={150} width={12} height={12} rx={3} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} y={-10} />
+        <Label x={168} y={0} anchor="start" size={11}>likely cause</Label>
+      </g>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -74,15 +326,9 @@ export default function Chapter() {
         chapter builds that up in layers: what the user feels, what the engine knows, what the GPU knows, and how to follow one request through all of them. It
         ends with a playbook of real failure patterns.
       </p>
-      <ImageSlot
-        id="four-layers"
-        title="Four layers of signals, from user to silicon"
-        brief={<>Four stacked horizontal bands, top to bottom. <b>User</b> (clay): TTFT, streaming speed, end-to-end time, errors. <b>Engine</b> (plum): queue
-          length, batch size, KV-cache usage, preemptions, prefix-cache hit rate. <b>GPU</b> (ochre): SM activity, memory-bandwidth activity, tensor-core
-          activity, power, temperature, hardware errors. <b>Fleet</b> (blue): replicas up, router decisions, autoscaler actions. A vertical arrow on the left
-          pointing down, labelled &ldquo;debug: start at the symptom, go down to the cause&rdquo;; an arrow on the right pointing up, labelled &ldquo;alert on the top
-          layer&rdquo;. The reader should notice that the user layer is where you alert, and the lower layers are where you look for reasons.</>}
-      />
+      <Figure caption="Notice that you alert on the top layer, where users feel the problem, and look down through the lower layers for the reason.">
+        <FourLayers />
+      </Figure>
 
       <h2>What the user feels: three times</h2>
       <p>
@@ -105,15 +351,9 @@ export default function Chapter() {
       <Figure caption="Start with the worked example. Drag the queue wait up to 3 s: the end-to-end time barely changes in percentage terms, but TTFT, the thing users notice first, is ruined. Then set output tokens to 10 (a classification or a short answer) and watch TTFT become most of the request.">
         <RequestTime />
       </Figure>
-      <ImageSlot
-        id="request-timeline"
-        title="One request on a time axis"
-        brief={<>A single horizontal bar on a time axis from 0 to 6.2 s. Segments: grey &ldquo;queue&rdquo; (0–80 ms), clay &ldquo;prefill&rdquo; (80–230 ms), then a long
-          blue &ldquo;decode&rdquo; segment to 6.2 s filled with thin vertical tick marks, one per token (draw maybe 40 ticks to suggest 300). A clay marker below at 230 ms
-          labelled &ldquo;TTFT&rdquo;, a bracket over two adjacent ticks labelled &ldquo;TPOT = 20 ms&rdquo;, and a dark marker at 6.2 s labelled &ldquo;end-to-end&rdquo;. Because
-          the first two segments are tiny at this scale, add a zoomed inset of the first 300 ms above them. The reader should notice which part of the bar each
-          metric measures.</>}
-      />
+      <Figure caption="Notice which part of the bar each metric measures: TTFT covers only the thin queue and prefill slivers, TPOT is the gap between two ticks, and end-to-end is the whole bar.">
+        <RequestTimeline />
+      </Figure>
       <p>
         One more user-level number is worth tracking: <strong>goodput</strong>, the fraction (or rate) of requests that met <em>every</em> SLO target, for example
         TTFT under 500 ms <em>and</em> TPOT under 30 ms. It folds the separate latency goals into the one number a product owner cares about: how many users had
@@ -134,14 +374,9 @@ export default function Chapter() {
         users had a bad time. At a million requests a day, &ldquo;one in twenty&rdquo; is fifty thousand unhappy people. So report p50 for the typical
         experience and p95 or p99 for the tail, and set SLOs on the tail.
       </p>
-      <ImageSlot
-        id="latency-histogram"
-        title="A long-tailed latency distribution"
-        brief={<>A histogram of TTFT for many requests. X axis: TTFT from 0 to 10 s, Y axis: number of requests. A tall peak around 200–300 ms, then a long, thin
-          tail stretching right to 9 s. Three vertical markers: sage &ldquo;p50 ≈ 0.23 s&rdquo; in the peak, ochre &ldquo;mean ≈ 0.9 s&rdquo; in an empty area just right of the
-          peak, clay &ldquo;p99 ≈ 8 s&rdquo; far out in the tail. A note pointing at the mean marker: &ldquo;almost no request is here&rdquo;. The reader should notice that the
-          mean falls where there are almost no requests.</>}
-      />
+      <Figure caption="Notice that the mean falls where there are almost no requests, while p50 sits in the peak and p99 far out in the tail. Illustrative data.">
+        <LatencyHistogram />
+      </Figure>
       <p>
         Percentiles have one trap: <strong>you cannot average them</strong>. If replica A&apos;s p99 is 1 s and replica B&apos;s is 9 s, the fleet&apos;s p99 is not 5 s;
         it depends on how many requests each served. That is why serving engines export latency as <strong>histograms</strong>: counters of how many requests
@@ -208,15 +443,9 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         starving: the bottleneck has moved to the CPU (tokenization, scheduling, Python overhead) or to the network. If tensor cores are pegged and TTFT is
         bad, prefill is the bottleneck.
       </p>
-      <ImageSlot
-        id="gpu-util-lie"
-        title="Why “100% GPU utilization” can mean mostly idle"
-        brief={<>Two horizontal timelines of 10 ms each, one above the other, both labelled &ldquo;GPU_UTIL = 100%&rdquo;. Top: &ldquo;decode at batch 1&rdquo;: a row of
-          many thin kernels back to back; under it, a lane showing SM activity as pale, short bursts (most SMs idle) and a lane showing HBM activity about half
-          full. Bottom: &ldquo;decode at batch 64&rdquo;: the same kernel row, but the HBM lane is nearly solid and the SM lane is darker. Labels on the right:
-          &ldquo;SM_ACTIVE 20% / DRAM_ACTIVE 45%&rdquo; for the top, &ldquo;SM_ACTIVE 60% / DRAM_ACTIVE 85%&rdquo; for the bottom (illustrative values). The reader should
-          notice that the utilization number is identical while the real work differs several-fold.</>}
-      />
+      <Figure caption="Notice that GPU_UTIL reads 100% in both rows while the SM and HBM lanes show several times more real work at batch 64.">
+        <GpuUtilLie />
+      </Figure>
       <Analogy title="The busy sign on the kitchen door">
         <p>
           GPU utilization is a &ldquo;kitchen in use&rdquo; sign on the door: it lights up if even one cook is at one stove. It cannot tell you whether one cook is
@@ -240,15 +469,9 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         standard, and vLLM can export spans to an OpenTelemetry collector (its <code>--otlp-traces-endpoint</code> option). A trace answers questions no
         dashboard can, like &ldquo;this request spent 2.1 s waiting in the gateway&apos;s rate limiter before the engine ever saw it&rdquo;.
       </p>
-      <ImageSlot
-        id="trace-waterfall"
-        title="One request as a trace waterfall"
-        brief={<>A waterfall chart, time axis 0 to 7 s. Nested horizontal bars, each indented under its parent: &ldquo;API gateway&rdquo; (0–7.0 s, teal) containing
-          &ldquo;auth + rate limit&rdquo; (0–0.05 s) and &ldquo;router: pick replica 3&rdquo; (0.05–0.06 s, plum); then &ldquo;engine (replica 3)&rdquo; (0.06–7.0 s, clay)
-          containing &ldquo;queue&rdquo; (0.06–0.9 s, grey, highlighted with a red outline), &ldquo;prefill 1,000 tokens&rdquo; (0.9–1.05 s), &ldquo;decode 300 tokens&rdquo;
-          (1.05–7.0 s, blue). Annotation next to the queue bar: &ldquo;the slow part: 0.84 s queue on replica 3&rdquo;. The reader should notice that the trace points
-          to the exact component and step that cost the time.</>}
-      />
+      <Figure caption="Notice that the trace points to the exact component and step that cost the time: 0.84 s waiting in replica 3's queue.">
+        <TraceWaterfall />
+      </Figure>
 
       <h2>A debugging playbook</h2>
       <p>
@@ -287,16 +510,9 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         run a fixed set of evaluation prompts against every new version before and after rollout, roll out new versions to a small slice of traffic first (a
         <em> canary</em>), and track signals such as output length, refusal rate and user feedback over time.
       </p>
-      <ImageSlot
-        id="debug-tree"
-        title="From symptom to cause: a decision tree"
-        brief={<>A top-down decision tree. Root: &ldquo;Users say it&apos;s slow&rdquo;. First split: &ldquo;slow to start (TTFT)&rdquo; vs &ldquo;slow while streaming (TPOT)&rdquo;.
-          Under TTFT: &ldquo;queue time high?&rdquo; → yes: &ldquo;one replica or all?&rdquo; → one: &ldquo;routing hot spot&rdquo;; all: &ldquo;scale out / admission control&rdquo;. → no:
-          &ldquo;prefill time high&rdquo; → &ldquo;longer prompts? cache hit rate dropped?&rdquo;. Under TPOT: &ldquo;KV usage near 100% + preemptions?&rdquo; → &ldquo;memory pressure&rdquo;;
-          &ldquo;GPU counters low?&rdquo; → &ldquo;CPU or scheduler bound&rdquo;; &ldquo;one replica only?&rdquo; → &ldquo;bad GPU, throttling, wrong flags&rdquo;. A separate small box at the
-          side: &ldquo;Fast but wrong → quality monitoring&rdquo;. Leaves in clay, questions in plum. The reader should notice that each question is answered by one
-          specific metric from this chapter.</>}
-      />
+      <Figure caption="Notice that every plum question is answered by one specific metric from this chapter, and that a fast but wrong answer needs a different tool entirely.">
+        <DebugTree />
+      </Figure>
 
       <h2>Alerts and SLOs</h2>
       <p>

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -105,6 +105,269 @@ function MaskBudget() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures. Shared helper: a small labelled bar/box.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+const MONO = "var(--font-mono)";
+
+function Blk({ x, y, w, h, tone, label, mono = false, dashed = false, opacity = 0.5, size = 11 }: {
+  x: number; y: number; w: number; h: number; tone: Tone; label?: string; mono?: boolean; dashed?: boolean; opacity?: number; size?: number;
+}) {
+  return (
+    <g>
+      <rect x={r1(x)} y={r1(y)} width={r1(Math.max(1, w))} height={h} rx={4} fill={palette[tone]} fillOpacity={opacity}
+        stroke={palette[tone]} strokeWidth={1} strokeDasharray={dashed ? "4 3" : undefined} />
+      {label && <text x={r1(x + w / 2)} y={r1(y + h / 2 + 4)} textAnchor="middle" fontSize={size} fontWeight={600} fill={palette.ink}
+        fontFamily={mono ? MONO : undefined} xmlSpace="preserve">{label}</text>}
+    </g>
+  );
+}
+
+/* Figure: masking logits. */
+function LogitMaskBars() {
+  const toks = ["Sure", "{", "Here", "{\"", "```", "others"];
+  const p = [46, 22, 14, 8, 7, 3];
+  const ok = [false, true, false, true, false, false];
+  const kept = p.reduce((a, v, i) => a + (ok[i] ? v : 0), 0);
+  const after = p.map((v, i) => (ok[i] ? Math.round((v / kept) * 100) : 0));
+  const cx = (i: number) => 190 + i * 84, BW = 44, K = 1.6;
+  const tokRow = (y: number) => toks.map((t, i) => <text key={i} x={cx(i)} y={y} textAnchor="middle" fontSize={12} fontFamily={MONO} fill={palette.ink}>{t}</text>);
+  return (
+    <Svg w={640} h={352} label="Bar charts of six candidate tokens before and after the grammar mask; only the two brace tokens survive and are renormalised to 73% and 27%">
+      <Label x={14} y={66} anchor="start" size={12} tone="ink" bold>model&apos;s</Label>
+      <Label x={14} y={81} anchor="start" size={12} tone="ink" bold>probabilities</Label>
+      <line x1={150} x2={630} y1={110} y2={110} stroke={palette.line} />
+      {p.map((v, i) => (
+        <g key={i}>
+          <rect x={cx(i) - BW / 2} y={r1(110 - v * K)} width={BW} height={r1(v * K)} rx={3} fill={palette.blue} fillOpacity={0.6} />
+          <Label x={cx(i)} y={r1(104 - v * K)} size={11} tone="ink">{`${v}%`}</Label>
+        </g>
+      ))}
+      {tokRow(128)}
+      <Label x={14} y={152} anchor="start" size={12} tone="ink" bold>mask from</Label>
+      <Label x={14} y={167} anchor="start" size={12} tone="ink" bold>the grammar</Label>
+      {ok.map((o, i) => (
+        <g key={i}>
+          <rect x={cx(i) - 14} y={144} width={28} height={24} rx={6} fill={palette[o ? "sage" : "clay"]} fillOpacity={0.15} stroke={palette[o ? "sage" : "clay"]} />
+          <Label x={cx(i)} y={161} size={14} tone={o ? "sage" : "clay"} bold>{o ? "✓" : "✗"}</Label>
+        </g>
+      ))}
+      <Label x={14} y={258} anchor="start" size={12} tone="ink" bold>after masking</Label>
+      <Label x={14} y={273} anchor="start" size={12} tone="ink" bold>and renormalising</Label>
+      <line x1={150} x2={630} y1={322} y2={322} stroke={palette.line} />
+      {after.map((v, i) => (
+        <g key={i}>
+          {v > 0
+            ? <rect x={cx(i) - BW / 2} y={r1(322 - v * K)} width={BW} height={r1(v * K)} rx={3} fill={palette.clay} fillOpacity={0.65} />
+            : <rect x={cx(i) - BW / 2} y={319} width={BW} height={3} rx={1} fill={palette.muted} fillOpacity={0.5} />}
+          <Label x={cx(i)} y={r1(316 - v * K)} size={11} tone={v > 0 ? "ink" : "muted"}>{`${v}%`}</Label>
+        </g>
+      ))}
+      {tokRow(340)}
+    </Svg>
+  );
+}
+
+/* Figure: the schema as a finite-state machine. */
+function St({ x, y, n, hl = false, accept = false }: { x: number; y: number; n: string; hl?: boolean; accept?: boolean }) {
+  const t: Tone = hl ? "clay" : accept ? "sage" : "plum";
+  return (
+    <g>
+      <circle cx={x} cy={y} r={17} fill={hl ? palette.clay : palette.card} fillOpacity={hl ? 0.25 : 1} stroke={palette[t]} strokeWidth={hl ? 2.4 : 1.6} />
+      {accept && <circle cx={x} cy={y} r={13} fill="none" stroke={palette[t]} strokeWidth={1.4} />}
+      <text x={x} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{n}</text>
+    </g>
+  );
+}
+function SchemaFsm() {
+  const edge = (d: string, fat = false) => (
+    <path d={d} fill="none" stroke={fat ? palette.line : palette.muted} strokeWidth={fat ? 5 : 1.6} markerEnd={fat ? undefined : "url(#arrow)"} />
+  );
+  const mono = (x: number, y: number, s: string, tone: Tone = "ink", anchor: "middle" | "start" | "end" = "middle") => (
+    <text x={x} y={y} textAnchor={anchor} fontSize={12} fontFamily={MONO} fill={palette[tone]} xmlSpace="preserve">{s}</text>
+  );
+  return (
+    <Svg w={680} h={280} label="A state machine for the JSON schema: forced text between states, a free loop inside the string, and branches for the number">
+      <g transform="translate(0 12)">
+        {edge("M52 130 H168", true)}{edge("M166 130 H180")}
+        {mono(115, 116, "{\"name\": \"")}
+        {edge("M190 115 C172 70 228 70 210 115")}
+        <Label x={200} y={68} size={11}>any char except &quot; \ or control</Label>
+        {edge("M217 130 H264")}
+        {mono(241, 122, "\"")}
+        {edge("M302 130 H364", true)}{edge("M362 130 H376")}
+        {mono(339, 116, ", \"age\": ")}
+        {edge("M412 130 H449")}
+        {mono(431, 122, "-")}
+        <Label x={431} y={156} size={11}>optional</Label>
+        {edge("M398 113 Q430 34 557 60")}
+        <Label x={458} y={50} size={11}>1–9</Label>
+        {edge("M398 147 Q430 226 557 200")}
+        <Label x={458} y={222} size={11}>0</Label>
+        {edge("M484 120 L557 76")}
+        <Label x={512} y={92} anchor="end" size={11}>1–9</Label>
+        {edge("M484 140 L557 184")}
+        <Label x={512} y={176} anchor="end" size={11}>0</Label>
+        {edge("M566 50 C552 10 598 10 584 50")}
+        <Label x={575} y={12} size={11}>0–9</Label>
+        {edge("M589 76 L638 118")}
+        {mono(624, 92, "}")}
+        {edge("M589 184 L638 142")}
+        {mono(624, 176, "}")}
+        <St x={35} y={130} n="0" />
+        <St x={200} y={130} n="1" hl />
+        <St x={285} y={130} n="2" />
+        <St x={395} y={130} n="3" />
+        <St x={470} y={130} n="4" />
+        <St x={575} y={65} n="5" />
+        <St x={575} y={195} n="6" />
+        <St x={655} y={130} n="✓" accept />
+        <Label x={200} y={168} size={11} tone="clay" bold>you are here after</Label>
+        {mono(200, 184, "{\"name\": \"Ada", "clay")}
+      </g>
+      <g transform="translate(20 262)">
+        <line x1={0} x2={34} y1={-4} y2={-4} stroke={palette.line} strokeWidth={5} />
+        <Label x={42} y={0} anchor="start" size={11}>forced text: only one legal continuation</Label>
+        <line x1={300} x2={334} y1={-4} y2={-4} stroke={palette.muted} strokeWidth={1.6} />
+        <Label x={342} y={0} anchor="start" size={11}>a real choice for the model</Label>
+      </g>
+    </Svg>
+  );
+}
+
+/* Figure: precomputed allowed-token table per state. */
+function lcgCells(seed: number, n: number, of: number) {
+  let s = seed; const out = new Set<number>();
+  while (out.size < n) { s = (s * 1103515245 + 12345) % 2147483648; out.add(s % of); }
+  return out;
+}
+function TokenIndex() {
+  const CELLS = 100, CW = 3;
+  const rows: { st: string; name: string; note: string; allow: (i: number) => boolean }[] = [
+    { st: "0", name: "start", note: "only tokens that start with {", allow: ((s) => (i: number) => s.has(i))(lcgCells(7, 3, CELLS)) },
+    { st: "1", name: "in string", note: "almost every token allowed", allow: ((s) => (i: number) => !s.has(i))(lcgCells(11, 6, CELLS)) },
+    { st: "3", name: "expect number", note: "digits and -", allow: ((s) => (i: number) => s.has(i))(lcgCells(23, 9, CELLS)) },
+    { st: "5", name: "in number", note: "digits and }", allow: ((s) => (i: number) => s.has(i))(lcgCells(41, 9, CELLS)) },
+  ];
+  return (
+    <Svg w={680} h={286} label="Four states of the machine are each tested against all 128,256 tokens once per schema, giving one bitmask row per state">
+      {rows.map((r, k) => {
+        const y = 50 + k * 50;
+        return (
+          <g key={r.st}>
+            {k > 0 && <Arrow x1={36} y1={y - 32} x2={36} y2={y - 19} />}
+            <St x={36} y={y} n={r.st} />
+            <Label x={60} y={y + 4} anchor="start" size={11} tone="ink">{r.name}</Label>
+          </g>
+        );
+      })}
+      {["once per schema:", "try all 128,256", "tokens from", "each state"].map((s, i) => <Label key={i} x={232} y={98 + i * 14} size={11} tone={i === 0 ? "ink" : "muted"} bold={i === 0}>{s}</Label>)}
+      <Arrow x1={180} y1={162} x2={284} y2={162} />
+      <Label x={300} y={20} anchor="start" size={12} tone="ink" bold>allowed-token table: one row of 128,256 bits per state</Label>
+      {rows.map((r, k) => {
+        const y = 38 + k * 50;
+        return (
+          <g key={r.st}>
+            <Label x={300} y={y + 13} anchor="start" size={11} tone="ink">{`state ${r.st}`}</Label>
+            {Array.from({ length: CELLS }).map((_, i) => (
+              <rect key={i} x={360 + i * CW} y={y} width={CW} height={18} fill={r.allow(i) ? palette.sage : palette.muted} fillOpacity={r.allow(i) ? 0.9 : 0.4} />
+            ))}
+            <rect x={360} y={y} width={CELLS * CW} height={18} fill="none" stroke={palette.line} />
+            <Label x={360} y={y + 32} anchor="start" size={11}>{r.note}</Label>
+          </g>
+        );
+      })}
+      <g transform="translate(360 244)">
+        <rect width={12} height={12} y={-10} fill={palette.sage} fillOpacity={0.9} /><Label x={18} y={0} anchor="start" size={11}>allowed</Label>
+        <rect x={90} width={12} height={12} y={-10} fill={palette.muted} fillOpacity={0.4} /><Label x={108} y={0} anchor="start" size={11}>blocked</Label>
+      </g>
+      <text x={340} y={276} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.clay}>at run time: <tspan fontFamily={MONO}>mask = table[state]</tspan> (a lookup)</text>
+    </Svg>
+  );
+}
+
+/* Figure: mask building overlapped with the forward pass. */
+function MaskOverlap() {
+  const FP = 200, SL = 12;
+  const lanes = (top: number, title: string, maskW: number) => {
+    const gy = top + 34, cy = top + 72;
+    const fp1 = 90, ready1 = fp1 + Math.max(FP, maskW), fp2 = ready1 + SL;
+    const slow = maskW > FP;
+    return (
+      <g>
+        <Label x={14} y={top + 10} anchor="start" size={12} tone="ink" bold>{title}</Label>
+        <Label x={20} y={gy + 16} anchor="start" size={11} tone="ink">GPU</Label>
+        <Label x={20} y={cy + 16} anchor="start" size={11} tone="ink">CPU</Label>
+        <Blk x={fp1} y={gy} w={FP} h={24} tone="clay" label="forward pass k" />
+        {slow && <Blk x={fp1 + FP} y={gy} w={maskW - FP} h={24} tone="ochre" dashed opacity={0.15} label="GPU idle" />}
+        <Blk x={ready1} y={gy} w={SL} h={24} tone="plum" opacity={0.8} />
+        <Blk x={fp2} y={gy} w={Math.min(FP, 640 - fp2)} h={24} tone="clay" label="forward pass k+1" />
+        <Blk x={fp1} y={cy} w={maskW} h={24} tone="plum" opacity={0.35} label={slow ? "build masks for step k (64 requests)" : "masks k"} />
+        <Blk x={ready1 + SL} y={cy} w={8} h={24} tone="plum" opacity={0.8} />
+        <Blk x={fp2 + 8} y={cy} w={Math.min(maskW, 632 - fp2 - 8)} h={24} tone="plum" opacity={0.35} label="masks k+1" />
+        <line x1={fp1 + maskW} y1={cy} x2={ready1 + 4} y2={gy + 26} stroke={palette.muted} strokeWidth={1.4} strokeDasharray="4 3" markerEnd="url(#arrow)" />
+        <Label x={ready1 + 6} y={gy - 6} size={11} tone="plum">apply mask + sample</Label>
+        <Label x={ready1 + SL + 4} y={cy + 40} size={11} tone="plum">advance matchers</Label>
+        {!slow && <Label x={fp1 + maskW + 12} y={cy + 16} anchor="start" size={11}>16 KB bitmask per request</Label>}
+      </g>
+    );
+  };
+  return (
+    <Svg w={640} h={290} label="Two timelines: fast masks finish inside the forward pass and cost nothing; slow masks leave the GPU idle">
+      {lanes(8, "Fast masks: built while the GPU computes", 64)}
+      {lanes(152, "Slow masks: the GPU waits", 260)}
+    </Svg>
+  );
+}
+
+/* Figure: normal constrained decoding versus jump-forward. */
+function JumpForward() {
+  type T = { s: string; forced: boolean };
+  const normal: T[] = [
+    { s: "{\"", forced: true }, { s: "name", forced: true }, { s: "\":", forced: true }, { s: " \"", forced: true },
+    { s: "Ada", forced: false }, { s: " Lovelace", forced: false }, { s: "\"", forced: false },
+    { s: ",", forced: true }, { s: " \"", forced: true }, { s: "age", forced: true }, { s: "\": ", forced: true },
+    { s: "36", forced: false }, { s: "}", forced: false },
+  ];
+  const jump: T[] = [
+    { s: "{\"name\": \"", forced: true }, { s: "Ada", forced: false }, { s: " Lovelace", forced: false }, { s: "\"", forced: false },
+    { s: ", \"age\": ", forced: true }, { s: "36", forced: false }, { s: "}", forced: false },
+  ];
+  const row = (toks: T[], y: number) => {
+    let x = 104;
+    return toks.map((t, i) => {
+      const w = Math.max(24, t.s.length * 7.3 + 10);
+      const el = (
+        <g key={i}>
+          <Blk x={x} y={y} w={w} h={26} tone={t.forced ? "muted" : "clay"} opacity={t.forced ? 0.15 : 0.35} label={t.s} mono size={12} />
+          <circle cx={r1(x + w / 2)} cy={y + 38} r={4} fill={palette.ink} />
+        </g>
+      );
+      x += w + 4;
+      return el;
+    });
+  };
+  return (
+    <Svg w={640} h={214} label="The same JSON output as 13 sampled tokens in normal constrained decoding and as 7 forward passes with jump-forward">
+      <Label x={14} y={58} anchor="start" size={12} tone="ink" bold>normal</Label>
+      {row(normal, 40)}
+      <Label x={630} y={58} anchor="end" size={12} tone="ink" bold>13 passes</Label>
+      <path d={`M104 88 V93 H${r1(104 + normal.slice(0, 4).reduce((a, t) => a + Math.max(24, t.s.length * 7.3 + 10) + 4, -4))} V88`} fill="none" stroke={palette.muted} />
+      <Label x={174} y={106} size={11}>only one legal choice</Label>
+      <Label x={14} y={142} anchor="start" size={12} tone="ink" bold>jump-</Label>
+      <Label x={14} y={156} anchor="start" size={12} tone="ink" bold>forward</Label>
+      {row(jump, 128)}
+      <Label x={630} y={146} anchor="end" size={12} tone="clay" bold>7 passes</Label>
+      <g transform="translate(104 204)">
+        <circle cx={4} cy={-4} r={4} fill={palette.ink} /><Label x={14} y={0} anchor="start" size={11}>one forward pass</Label>
+        <rect x={140} y={-12} width={14} height={14} rx={3} fill={palette.muted} fillOpacity={0.15} stroke={palette.muted} /><Label x={160} y={0} anchor="start" size={11}>forced text</Label>
+        <rect x={250} y={-12} width={14} height={14} rx={3} fill={palette.clay} fillOpacity={0.35} stroke={palette.clay} /><Label x={270} y={0} anchor="start" size={11}>sampled by the model</Label>
+      </g>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -144,13 +407,9 @@ export default function Chapter() {
       <Figure caption="Click through the five moments. In each, compare the model's own probabilities with what is left after the mask. Notice step 1: the model's favourite token, 'Sure', is removed, and the 30% of probability on legal tokens is scaled up to 100%.">
         <MaskStep />
       </Figure>
-      <ImageSlot
-        id="logit-mask-bars"
-        title="Masking logits before sampling"
-        brief={<>Two bar charts stacked, same x-axis of six candidate tokens: &ldquo;Sure&rdquo;, &ldquo;{"{"}&rdquo;, &ldquo;Here&rdquo;, &ldquo;{"{\""}&rdquo;, &ldquo;```&rdquo;, &ldquo;others&rdquo;.
-          Top chart &ldquo;model&rsquo;s probabilities&rdquo;: 46%, 22%, 14%, 8%, 7%, 3%. A row of tick/cross marks between the charts labelled &ldquo;mask from the grammar&rdquo;: only the two brace tokens get a tick.
-          Bottom chart &ldquo;after masking and renormalising&rdquo;: crossed bars flat at 0, brace bars at 73% and 27%. The reader should notice that blocked bars vanish and the survivors keep their relative sizes.</>}
-      />
+      <Figure caption="Notice that the blocked bars drop to zero and the two brace tokens, which held 30% between them, keep their 22 : 8 proportion when scaled up to 73% and 27%. Probabilities are illustrative.">
+        <LogitMaskBars />
+      </Figure>
       <Analogy title="A form with input rules">
         <p>
           Think of a paper form with boxes: a box for the name, and a box for the age that only has room for digits. You can write anything you like in the name box, but you cannot write
@@ -173,14 +432,9 @@ export default function Chapter() {
         a set of numbered states with arrows between them, each arrow labelled with the characters that may come next. The machine starts in state 0, follows one arrow per character, and the text is
         valid if it ends in an accepting state. If no arrow fits a character, that character is illegal right now. The engine keeps one current state per request and moves it forward after every token.
       </p>
-      <ImageSlot
-        id="schema-fsm"
-        title="The schema as a state machine"
-        brief={<>A left-to-right chain of circles (states). Long forced stretches can be drawn as one fat arrow labelled with the literal text: state 0 →&ldquo;{"{\"name\": \""}&rdquo;→ state 1.
-          State 1 has a self-loop labelled &ldquo;any char except &quot; \ or control&rdquo; and an arrow &ldquo;&quot;&rdquo; to state 2. State 2 →&ldquo;{", \"age\": "}&rdquo;→ state 3. State 3 →&ldquo;- (optional)&rdquo;→ state 4,
-          state 3/4 → &ldquo;1–9&rdquo; → state 5 with a self-loop &ldquo;0–9&rdquo;, and a separate arrow &ldquo;0&rdquo; to state 6. States 5 and 6 →&ldquo;{"}"}&rdquo;→ a double-circled accept state.
-          Highlight the current state for the prefix <code>{"{\"name\": \"Ada"}</code> (state 1). The reader should notice that most of the machine is forced text, and freedom exists only inside the string and the number.</>}
-      />
+      <Figure caption="Notice that most of the machine is forced text (the thick arrows); the model has a real choice only inside the string (state 1, where it is now) and inside the number.">
+        <SchemaFsm />
+      </Figure>
 
       <h2>The hard part: tokens are not characters</h2>
       <p>
@@ -198,13 +452,9 @@ export default function Chapter() {
         A regex FSM has a modest number of states. So before generation starts, the engine walks every state, tries every token once, and stores the result: <em>state → allowed tokens</em>.
         At run time, building a mask is a table lookup. The expensive work happens once per schema, and engines cache compiled schemas so that the second request with the same schema pays nothing.
       </p>
-      <ImageSlot
-        id="token-index"
-        title="Precomputing which tokens each state allows"
-        brief={<>Left: the same small FSM, reduced to four labelled states (0 start, 1 inside string, 3 expecting number, 5 inside number). Middle: an arrow labelled &ldquo;once per schema: try all 128,256 tokens from each state&rdquo;.
-          Right: a table with one row per state and a long thin bit-strip per row (128,256 bits), mostly dark (blocked) with a few light cells. Row 0 lights only tokens starting with {"{"}; row 1 is almost all light;
-          row 3 lights digits and &ldquo;-&rdquo;; row 5 lights digits and {"}"}. Below: &ldquo;at run time: mask = table[state] (a lookup)&rdquo;. The reader should notice that the hard work moved from every step to once per schema.</>}
-      />
+      <Figure caption="Notice that the expensive part, testing all 128,256 tokens, happens once per schema and per state; at run time the mask is a single table lookup. Bit patterns are schematic.">
+        <TokenIndex />
+      </Figure>
 
       <h2>Nesting needs a stack: context-free grammars</h2>
       <p>
@@ -258,14 +508,9 @@ ws     ::= [ \\t\\n]?
       <Figure caption="Drag the CPU time per mask from 10 µs to 10 ms. Notice that precomputed masks (tens of µs) hide completely behind the GPU even at batch 256, while millisecond masks make every request in the batch wait.">
         <MaskBudget />
       </Figure>
-      <ImageSlot
-        id="mask-overlap-timeline"
-        title="Building masks while the GPU computes"
-        brief={<>A two-lane timeline over two decode steps. Lane &ldquo;GPU&rdquo;: long bars &ldquo;forward pass k&rdquo;, then a thin sliver &ldquo;apply mask + sample&rdquo;, then &ldquo;forward pass k+1&rdquo;.
-          Lane &ldquo;CPU&rdquo;: short bars &ldquo;build masks for step k (64 requests)&rdquo; starting at the same moment as forward pass k and ending well before it, then a tiny bar &ldquo;advance matchers&rdquo; after sampling.
-          A dashed arrow from the end of the CPU mask bar to the &ldquo;apply mask&rdquo; sliver labelled &ldquo;16 KB bitmask per request&rdquo;. Second version below, labelled &ldquo;slow masks&rdquo;: the CPU bar is longer than
-          the forward pass and the GPU lane shows a gap &ldquo;GPU idle&rdquo;. The reader should notice the mask is free only when it fits inside the forward pass.</>}
-      />
+      <Figure caption="Notice that fast masks finish well inside the forward pass and cost nothing, while masks slower than the forward pass leave the GPU idle and stretch every step. Bar lengths are illustrative.">
+        <MaskOverlap />
+      </Figure>
 
       <h2>Free tokens: jumping over forced text</h2>
       <p>
@@ -282,14 +527,9 @@ ws     ::= [ \\t\\n]?
         There is a catch, and it is the same token-boundary problem as before. The model might naturally have written <code>&quot;:</code> as one token and <code> &quot;</code> as another; if the engine tokenizes the forced string differently,
         the model sees a token split it rarely saw in training. Careful implementations re-tokenize at the boundary so the text looks the way the model would have produced it.
       </p>
-      <ImageSlot
-        id="jump-forward"
-        title="Normal constrained decoding versus jump-forward"
-        brief={<>Two rows of token boxes for the same output <code>{"{\"name\": \"Ada Lovelace\", \"age\": 36}"}</code>. Top row &ldquo;normal&rdquo;: every token is its own box, each with a small
-          &ldquo;1 forward pass&rdquo; tick underneath; forced tokens shaded grey with the label &ldquo;only one legal choice&rdquo;. Bottom row &ldquo;jump-forward&rdquo;: forced stretches merged into single wide grey boxes
-          (&ldquo;{"{\"name\": \""}&rdquo;, &ldquo;{"\", \"age\": "}&rdquo;) with one tick each; the free tokens (Ada, Lovelace, 36, {"}"}) keep their own ticks. Count of ticks at the right of each row (for example 13 vs 7).
-          The reader should notice that forced text needs no sampling, only a cheap prefill.</>}
-      />
+      <Figure caption="Notice that the forced stretches need no sampling: jump-forward appends each one whole and processes it in one pass, so 13 passes become 7. The tokenization shown is illustrative.">
+        <JumpForward />
+      </Figure>
 
       <h2>Using it</h2>
       <p>

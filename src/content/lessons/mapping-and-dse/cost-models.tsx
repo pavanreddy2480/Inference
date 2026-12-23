@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Choice, Bars, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Code, Figure, Slider, Stats, Choice, Bars, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -68,6 +68,184 @@ function GemmCost() {
   );
 }
 
+/* ---- figs inserted ---- */
+/* ----------------------------------------------------------------------------
+ * Figures (static diagrams). Helper: a rounded box with several lines of text.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+function TextBox({ x, y, w, h, lines, tone, fill = true, mono = false }: { x: number; y: number; w: number; h: number; lines: string[]; tone: Tone; fill?: boolean; mono?: boolean }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={10} fill={fill ? palette[tone] : palette.card} fillOpacity={fill ? 0.14 : 1} stroke={palette[tone]} strokeWidth={1.5} />
+      {lines.map((l, i) => (
+        <text key={i} x={mono ? x + 12 : r1(x + w / 2)} y={r1(y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 16)} textAnchor={mono ? "start" : "middle"}
+          fontSize={12} fontWeight={i === 0 && !mono ? 600 : 400} fill={i === 0 || mono ? palette.ink : palette.muted}
+          style={mono ? { fontFamily: "var(--font-mono)", whiteSpace: "pre" } : undefined}>{l}</text>
+      ))}
+    </g>
+  );
+}
+
+/* 1. Count, then price: the 4 x 4 multiply with 2 x 2 tiles. */
+const PRICED: { name: string; n: string; e: string; pj: number; tone: Tone }[] = [
+  { name: "DRAM", n: "80", e: "480 pJ", pj: 38400, tone: "ochre" },
+  { name: "Buffer", n: "208", e: "5 pJ", pj: 1040, tone: "blue" },
+  { name: "Register file", n: "256", e: "0.5 pJ", pj: 128, tone: "sage" },
+  { name: "MAC", n: "64", e: "1.5 pJ", pj: 96, tone: "clay" },
+];
+function CountThenPrice() {
+  const ry = (i: number) => 150 + i * 30;
+  return (
+    <Svg w={680} h={300} label="A loop nest goes into a count step that produces action counts; the counts are multiplied by a menu of energies per action and summed; DRAM is by far the largest line">
+      <TextBox x={20} y={20} w={260} h={74} tone="line" fill={false} mono lines={["for m, n, k tiles (2×2):", "  load A, B tiles; C tile", "  for m, n, k: mac()"]} />
+      <Arrow x1={284} y1={57} x2={330} y2={57} />
+      <TextBox x={334} y={34} w={120} h={46} tone="plum" lines={["count", "no simulation"]} />
+      <path d="M394 82 V112 H115 V128" fill="none" stroke={palette.muted} strokeWidth={1.8} markerEnd="url(#arrow)" />
+      <Label x={20} y={140} anchor="start" size={12} tone="ink" bold>action counts</Label>
+      <Label x={312} y={140} anchor="middle" size={12} tone="ink" bold>× menu</Label>
+      <Label x={420} y={140} anchor="start" size={12} tone="ink" bold>= energy (pJ)</Label>
+      {PRICED.map((p, i) => {
+        const bw = Math.max(2, r1((p.pj / 38400) * 150));
+        return (
+          <g key={p.name}>
+            <rect x={14} y={ry(i) - 4} width={652} height={26} rx={5} fill={palette[p.tone]} fillOpacity={0.08} />
+            <Label x={24} y={ry(i) + 13} anchor="start" size={12} tone="ink">{p.name}</Label>
+            <Label x={210} y={ry(i) + 13} anchor="end" size={12} tone="ink" bold>{p.n}</Label>
+            <Label x={260} y={ry(i) + 13} size={12}>×</Label>
+            <Label x={312} y={ry(i) + 13} size={12} tone={p.tone} bold>{p.e}</Label>
+            <Label x={366} y={ry(i) + 13} size={12}>=</Label>
+            <Label x={480} y={ry(i) + 13} anchor="end" size={12} tone="ink" bold>{p.pj.toLocaleString("en-US")}</Label>
+            <rect x={492} y={ry(i) + 2} width={bw} height={14} rx={3} fill={palette[p.tone]} fillOpacity={0.75} />
+          </g>
+        );
+      })}
+      <line x1={420} y1={ry(4) - 2} x2={660} y2={ry(4) - 2} stroke={palette.line} />
+      <Label x={360} y={ry(4) + 16} anchor="start" size={12} tone="ink" bold>total</Label>
+      <Label x={480} y={ry(4) + 16} anchor="end" size={12} tone="ink" bold>≈ 39,700</Label>
+      <Label x={492} y={ry(4) + 16} anchor="start" size={11}>DRAM is 97%</Label>
+    </Svg>
+  );
+}
+
+/* 2. The energy ladder: rings around a PE plus a log-scale bar chart. */
+const LADDER: { name: string; lo: number; hi: number; txt: string; tone: Tone }[] = [
+  { name: "MAC (the math)", lo: 1, hi: 1, txt: "1×", tone: "clay" },
+  { name: "register file", lo: 0.3, hi: 1, txt: "≈ 0.3–1×", tone: "sage" },
+  { name: "neighbouring PE", lo: 2, hi: 2, txt: "≈ 2×", tone: "plum" },
+  { name: "SRAM buffer (32 KB–1 MB)", lo: 3, hi: 17, txt: "≈ 3–17×", tone: "blue" },
+  { name: "DRAM", lo: 200, hi: 400, txt: "≈ 200–400×", tone: "ochre" },
+];
+function EnergyLadder() {
+  const cx = 160, cy = 172;
+  const rings: [number, string, Tone][] = [[146, "DRAM", "ochre"], [106, "SRAM buffer", "blue"], [74, "neighbour PEs", "plum"], [48, "register file", "sage"]];
+  const LXs = (v: number) => r1(400 + ((Math.log10(v) + 1) / 4) * 240); // 0.1 .. 1000
+  return (
+    <Svg w={680} h={340} label="Concentric rings around a PE: register file, neighbouring PEs, SRAM buffer and DRAM, with a log-scale chart of the energy of each access relative to one MAC">
+      {rings.map(([r, name, tone]) => (
+        <g key={name}>
+          <circle cx={cx} cy={cy} r={r} fill={palette.card} stroke={palette[tone]} strokeWidth={1.5} />
+          <circle cx={cx} cy={cy} r={r} fill={palette[tone]} fillOpacity={0.14} />
+        </g>
+      ))}
+      {rings.map(([r, name, tone], i) => {
+        const inner = i < 3 ? rings[i + 1][0] : 26;
+        return <Label key={name} x={cx} y={r1(cy - (r + inner) / 2 + 4)} size={11} tone="ink" bold>{name}</Label>;
+      })}
+      <rect x={cx - 24} y={cy - 24} width={48} height={48} rx={6} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={cx} y={cy - 2} size={12} tone="ink" bold>PE</Label>
+      <Label x={cx} y={cy + 13} size={11} tone="ink">MAC</Label>
+      {/* log chart */}
+      <Label x={344} y={30} anchor="start" size={12} tone="ink" bold>energy per 16-bit access, relative to one MAC (log)</Label>
+      {[0.1, 1, 10, 100, 1000].map((v) => (
+        <g key={v}>
+          <line x1={LXs(v)} y1={44} x2={LXs(v)} y2={300} stroke={palette.line} strokeOpacity={0.35} strokeDasharray="2 4" />
+          <Label x={LXs(v)} y={318} size={11}>{v >= 1 ? `${v}×` : "0.1×"}</Label>
+        </g>
+      ))}
+      {LADDER.map((L, i) => {
+        const y = 60 + i * 48;
+        const x1 = LXs(0.1), x2 = LXs(L.hi);
+        return (
+          <g key={L.name}>
+            <Label x={344} y={y + 2} anchor="start" size={12} tone="ink">{L.name}</Label>
+            <rect x={x1} y={y + 10} width={r1(x2 - x1)} height={16} rx={3} fill={palette[L.tone]} fillOpacity={0.3} />
+            {L.lo !== L.hi && <rect x={LXs(L.lo)} y={y + 10} width={r1(x2 - LXs(L.lo))} height={16} rx={3} fill={palette[L.tone]} fillOpacity={0.75} />}
+            {L.lo === L.hi && <rect x={r1(x2 - 4)} y={y + 10} width={4} height={16} rx={1} fill={palette[L.tone]} />}
+            {x2 > 600 ? <Label x={x2} y={y + 2} anchor="end" size={12} tone="ink" bold>{L.txt}</Label> : <Label x={x2 + 6} y={y + 23} anchor="start" size={12} tone="ink" bold>{L.txt}</Label>}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/* 3. How Timeloop and Accelergy fit together. */
+function ToolFlow() {
+  return (
+    <Svg w={680} h={372} label="Problem, architecture and mapping constraints feed a mapper that repeatedly calls Timeloop for action counts; Accelergy supplies energy per action; the output is the best mapping with its costs">
+      <TextBox x={10} y={30} w={160} h={56} tone="blue" lines={["Architecture", "levels, sizes, PE array"]} />
+      <TextBox x={10} y={156} w={160} h={56} tone="blue" lines={["Problem", "the loop nest"]} />
+      <TextBox x={10} y={276} w={160} h={56} tone="blue" lines={["Mapping", "or constraints"]} />
+      <TextBox x={236} y={20} w={200} h={76} tone="teal" lines={["Accelergy", "energy per action (ERT)", "plug-ins: CACTI, tables"]} />
+      <TextBox x={236} y={150} w={200} h={60} tone="plum" lines={["Timeloop", "tile analysis → action counts"]} />
+      <TextBox x={236} y={276} w={200} h={56} tone="plum" lines={["Mapper", "proposes mappings"]} />
+      <TextBox x={500} y={250} w={170} h={108} tone="clay" lines={["best mapping", "latency, energy,", "utilisation,", "per-level breakdown"]} />
+      <Arrow x1={172} y1={52} x2={232} y2={52} />
+      <Arrow x1={172} y1={72} x2={232} y2={164} />
+      <Arrow x1={172} y1={196} x2={232} y2={290} />
+      <Arrow x1={172} y1={304} x2={232} y2={304} />
+      <Arrow x1={336} y1={98} x2={336} y2={147} tone="teal" />
+      <Label x={344} y={127} anchor="start" size={11} tone="ink">price list</Label>
+      <Arrow x1={290} y1={274} x2={290} y2={213} />
+      <Label x={282} y={248} anchor="end" size={11} tone="ink">mapping</Label>
+      <Arrow x1={384} y1={213} x2={384} y2={274} />
+      <Label x={392} y={248} anchor="start" size={11} tone="ink">cost</Label>
+      <Label x={336} y={352} size={12} tone="plum" bold>↻ thousands of times per layer</Label>
+      <Arrow x1={438} y1={304} x2={496} y2={304} />
+      <Label x={72} y={110} size={11}>goes to both tools</Label>
+    </Svg>
+  );
+}
+
+/* 4. Speed vs fidelity. */
+const MODELS_SPEC: { name: string; t: number; up: boolean; tone: Tone }[] = [
+  { name: "roofline", t: 3e-7, up: true, tone: "clay" },
+  { name: "learned models", t: 1e-5, up: false, tone: "plum" },
+  { name: "MAESTRO", t: 1e-4, up: true, tone: "plum" },
+  { name: "Timeloop + Accelergy", t: 5e-4, up: false, tone: "plum" },
+  { name: "SCALE-Sim", t: 30, up: true, tone: "blue" },
+  { name: "RTL simulation", t: 3600, up: false, tone: "ochre" },
+  { name: "real chip", t: 1e5, up: true, tone: "sage" },
+];
+function SpeedFidelity() {
+  const SX = (t: number) => r1(50 + ((Math.log10(t) + 7) / 12.5) * 580); // 1e-7 .. ~3e5 s
+  const AY = 110;
+  return (
+    <Svg w={680} h={262} label="Log axis of time per evaluation from microseconds to hours with cost models placed on it, and a funnel below narrowing from millions of candidates to a handful">
+      <Label x={50} y={22} anchor="start" size={12} tone="ink" bold>fast, rough</Label>
+      <Label x={640} y={22} anchor="end" size={12} tone="ink" bold>slow, exact</Label>
+      <line x1={40} y1={AY} x2={650} y2={AY} stroke={palette.line} strokeWidth={1.5} markerEnd="url(#arrow)" />
+      {([[1e-6, "1 µs"], [1e-3, "1 ms"], [1, "1 s"], [60, "1 min"], [3600, "1 h"]] as [number, string][]).map(([t, l]) => (
+        <g key={l}>
+          <line x1={SX(t)} y1={AY - 4} x2={SX(t)} y2={AY + 4} stroke={palette.line} strokeWidth={1.5} />
+          <Label x={SX(t)} y={AY - 10} size={11}>{l}</Label>
+        </g>
+      ))}
+      {MODELS_SPEC.map((m) => (
+        <g key={m.name}>
+          <circle cx={SX(m.t)} cy={AY} r={6} fill={palette[m.tone]} stroke={palette.card} strokeWidth={1.5} />
+          <Label x={SX(m.t)} y={m.up ? AY - 28 : AY + 26} anchor={m.name === "real chip" || m.name === "learned models" ? "end" : m.name === "roofline" || m.name.startsWith("Timeloop") ? "start" : "middle"} size={12} tone="ink" bold>{m.name}</Label>
+        </g>
+      ))}
+      <Label x={345} y={22} size={11}>← time per evaluation (log scale) →</Label>
+      <path d={`M50 186 L630 214 L630 226 L50 254 Z`} fill={palette.sage} fillOpacity={0.2} stroke={palette.sage} />
+      <Label x={60} y={224} anchor="start" size={12} tone="ink" bold>millions of candidates: prune</Label>
+      <Label x={620} y={224} anchor="end" size={12} tone="ink" bold>a handful: confirm</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -105,13 +283,9 @@ export default function Chapter() {
           a kitchen can cook several dishes at once, and the bill for time is set by the slowest station, not the sum.
         </p>
       </Analogy>
-      <ImageSlot
-        id="count-then-price"
-        title="Count the actions, then price them"
-        brief={<>Left: a loop nest (three short lines of code) with an arrow into a box &ldquo;count&rdquo;. Out of it, a small table of counts: DRAM reads 80, buffer reads 128, MACs 64.
-          Middle: a second table, the &ldquo;menu&rdquo;: DRAM 480 pJ, buffer 5 pJ, MAC 1.5 pJ. Right: the products and a total, with the DRAM line visibly the largest.
-          The reader should notice that energy is a sum of count × price, and that no cycle-by-cycle simulation appears anywhere.</>}
-      />
+      <Figure caption="Notice that energy is just a sum of count × price, with no cycle-by-cycle simulation anywhere, and that the DRAM line dwarfs the 64 useful MACs.">
+        <CountThenPrice />
+      </Figure>
 
       <h2>The menu: what one action costs</h2>
       <p>
@@ -133,13 +307,9 @@ export default function Chapter() {
         Notice also that a bigger SRAM costs more per access, because the signal travels down longer wires. Capacity is not free.
       </p>
 
-      <ImageSlot
-        id="energy-ladder"
-        title="The energy ladder of a memory hierarchy"
-        brief={<>A PE (a small square with a MAC symbol) at the centre, surrounded by concentric rings: register file, neighbouring PEs, on-chip SRAM buffer, DRAM at the outside.
-          On each ring write its cost per 16-bit value relative to one MAC: 1×, about 0.3–1×, about 2×, about 3–17× (small vs large SRAM), about 200–400×. Make the ring widths or a side bar chart (log scale) grow with the cost.
-          The reader should notice that each step outward costs several times more, and that DRAM is two orders of magnitude above the arithmetic.</>}
-      />
+      <Figure caption="Notice that each ring outward costs several times more per access, and that DRAM sits two orders of magnitude above the arithmetic. Ratios from Horowitz (45 nm) and Eyeriss.">
+        <EnergyLadder />
+      </Figure>
 
       <h2>A worked example: the 4 × 4 multiply, priced</h2>
       <p>
@@ -228,14 +398,9 @@ mapping:
         Multiply each dimension&rsquo;s factors and you get back 1024. Usually you do not write the mapping by hand; you write <strong>constraints</strong> (for example &ldquo;weights must stay in the PEs&rdquo;)
         and let Timeloop&rsquo;s <strong>mapper</strong> search the legal mappings, evaluating each one in well under a millisecond.
       </p>
-      <ImageSlot
-        id="timeloop-accelergy-flow"
-        title="How Timeloop and Accelergy fit together"
-        brief={<>Three input boxes on the left stacked vertically: &ldquo;Problem&rdquo; (loop nest), &ldquo;Architecture&rdquo; (levels, sizes, PE array), &ldquo;Mapping / constraints&rdquo;.
-          Arrows into a box &ldquo;Mapper&rdquo; that loops (circular arrow) through &ldquo;Timeloop: tile analysis → action counts&rdquo;. A side box &ldquo;Accelergy: energy per action
-          (ERT), from plug-ins such as CACTI and tables&rdquo; feeds prices into Timeloop. Output on the right: &ldquo;best mapping + latency, energy, utilisation, per-level breakdown&rdquo;.
-          The reader should notice that the architecture description goes to both tools, and the mapper calls the model thousands of times.</>}
-      />
+      <Figure caption="Notice that the architecture description feeds both tools, and that the mapper calls Timeloop thousands of times while searching.">
+        <ToolFlow />
+      </Figure>
 
       <h2>Accelergy: the price list</h2>
       <p>
@@ -268,13 +433,9 @@ mapping:
       <p>
         The compilers you will meet in the next lesson use the same trick for real GPUs and TPUs: rather than run every candidate kernel, they predict with a cost model (analytical or learned) and only measure the best few.
       </p>
-      <ImageSlot
-        id="cost-model-spectrum"
-        title="The speed–fidelity spectrum of cost models"
-        brief={<>A horizontal axis from &ldquo;fast, rough&rdquo; on the left to &ldquo;slow, exact&rdquo; on the right, with tick labels for time per evaluation (1 µs, 1 ms, 1 s, 1 min, 1 h).
-          Place labelled dots: roofline, Timeloop+Accelergy, MAESTRO, learned models, SCALE-Sim, RTL simulation, real chip. Below the axis, a funnel: &ldquo;millions of candidates&rdquo; at the left narrowing to
-          &ldquo;a handful&rdquo; on the right. The reader should notice that real design flows use the fast models to prune and the slow ones to confirm.</>}
-      />
+      <Figure caption="Notice that real design flows use the fast models on the left to prune millions of candidates and the slow ones on the right to confirm a handful. Positions are rough.">
+        <SpeedFidelity />
+      </Figure>
 
       <h2>What analytical models leave out</h2>
       <Callout kind="warn" title="Rank, do not predict to the joule">

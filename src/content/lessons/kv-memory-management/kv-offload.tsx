@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Bars, Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, ImageSlot, type Tone,
+  Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -69,6 +69,168 @@ function LoadOrRecompute() {
 }
 
 /* ----------------------------------------------------------------------------
+ * Static diagrams. `Tier` draws every labelled memory bar / state box.
+ * ------------------------------------------------------------------------- */
+function Tier({ x, y, w, h, tone, title, sub, dashed = false, strong = false }: {
+  x: number; y: number; w: number; h: number; tone: Tone; title: string; sub?: string; dashed?: boolean; strong?: boolean;
+}) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={7} fill={palette[tone]} fillOpacity={strong ? 0.3 : 0.15} stroke={palette[tone]} strokeWidth={1.5} strokeDasharray={dashed ? "5 4" : undefined} />
+      <text x={+(x + w / 2).toFixed(1)} y={+(y + h / 2 + (sub ? -3 : 4)).toFixed(1)} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{title}</text>
+      {sub && <text x={+(x + w / 2).toFixed(1)} y={+(y + h / 2 + 12).toFixed(1)} textAnchor="middle" fontSize={11} fill={palette.muted}>{sub}</text>}
+    </g>
+  );
+}
+
+const LADDER: { name: string; cap: string; bytes: number; bw: [string, string?]; tok: string; tone: Tone }[] = [
+  { name: "GPU HBM", cap: "640 GB", bytes: 640e9, bw: ["3.35 TB/s per GPU"], tok: "1.4 M", tone: "clay" },
+  { name: "CPU DRAM", cap: "2 TB", bytes: 2e12, bw: ["≈ 50 GB/s per GPU (PCIe)", "≈ 450 GB/s on GH200"], tok: "6 M", tone: "ochre" },
+  { name: "Local NVMe", cap: "30 TB", bytes: 30e12, bw: ["≈ 7 GB/s per drive"], tok: "90 M", tone: "blue" },
+  { name: "Remote pool", cap: "hundreds of TB", bytes: 300e12, bw: ["≈ 50 GB/s per", "400 Gb/s NIC"], tok: "billions", tone: "plum" },
+];
+function MemoryLadder() {
+  const X = 60, RH = 40, GAP = 22, Y0 = 40;
+  const wOf = (b: number) => +(110 + (Math.log10(b) - Math.log10(640e9)) * 90).toFixed(1);
+  return (
+    <Svg w={700} h={278} label="Four memory tiers of one inference server, from GPU HBM to a remote pool, with capacity, bandwidth and Llama 3 70B token counts">
+      <Label x={X} y={20} anchor="start" size={12} tone="ink" bold>capacity (bar width, log scale)</Label>
+      <Label x={430} y={20} anchor="start" size={12} tone="ink" bold>bandwidth</Label>
+      <Label x={690} y={20} anchor="end" size={12} tone="ink" bold>70B tokens</Label>
+      {LADDER.map((t, i) => {
+        const y = Y0 + i * (RH + GAP);
+        return (
+          <g key={t.name}>
+            <Tier x={X} y={y} w={wOf(t.bytes)} h={RH} tone={t.tone} title={t.name} sub={t.cap} />
+            <Label x={430} y={y + (t.bw[1] ? 17 : 25)} anchor="start" size={11} tone="ink">{t.bw[0]}</Label>
+            {t.bw[1] && <Label x={430} y={y + 32} anchor="start" size={11}>{t.bw[1]}</Label>}
+            <Label x={690} y={y + 25} anchor="end" size={12} tone="ink" bold>{t.tok}</Label>
+          </g>
+        );
+      })}
+      {[["÷ 65", "× 4"], ["÷ 7", "× 15"]].map(([bw, cap], i) => {
+        const y = Y0 + (i + 1) * (RH + GAP) - 7;
+        return (
+          <g key={i}>
+            <Label x={430} y={y} anchor="start" size={11} tone="clay" bold>{bw}</Label>
+            <Label x={690} y={y} anchor="end" size={11} tone="sage" bold>{cap}</Label>
+          </g>
+        );
+      })}
+      <Arrow x1={26} y1={150} x2={26} y2={44} />
+      <Arrow x1={26} y1={152} x2={26} y2={264} />
+      <text x={18} y={100} transform="rotate(-90 18 100)" textAnchor="middle" fontSize={11} fill={palette.muted}>faster</text>
+      <text x={18} y={210} transform="rotate(-90 18 210)" textAnchor="middle" fontSize={11} fill={palette.muted}>bigger</text>
+    </Svg>
+  );
+}
+
+function OverlapTimeline() {
+  const X0 = 130, PX = 11.4, L = 21 / 8; // 8 boxes, each 4 of the 32 layers, about 2.6 ms
+  const xs = (ms: number) => +(X0 + ms * PX).toFixed(1);
+  const box = (t0: number, t1: number, y: number, tone: Tone, text: string, h = 26) => (
+    <g>
+      <rect x={xs(t0) + 0.5} y={y} width={+(xs(t1) - xs(t0) - 1).toFixed(1)} height={h} rx={3} fill={palette[tone]} fillOpacity={0.3} stroke={palette[tone]} strokeWidth={1.2} />
+      <text x={+((xs(t0) + xs(t1)) / 2).toFixed(1)} y={y + h / 2 + 4} textAnchor="middle" fontSize={11} fill={palette.ink}>{text}</text>
+    </g>
+  );
+  return (
+    <Svg w={660} h={270} label="Timelines of a 21 ms KV load and compute: without overlap the request ends near 42 ms, with layer-by-layer overlap near 24 ms">
+      <Label x={10} y={20} anchor="start" size={12} tone="ink" bold>no overlap</Label>
+      <Label x={10} y={50} anchor="start" size={11}>copy, then run</Label>
+      {box(0, 21, 33, "ochre", "load all layers")}
+      {box(21, 42, 33, "clay", "run all layers")}
+      <Label x={xs(42) + 4} y={50} anchor="start" size={11} tone="ink" bold>≈ 42 ms</Label>
+      <line x1={10} y1={80} x2={650} y2={80} stroke={palette.line} strokeWidth={0.8} />
+      <Label x={10} y={102} anchor="start" size={12} tone="ink" bold>layer by layer</Label>
+      <Label x={10} y={132} anchor="start" size={11}>copy engine (PCIe)</Label>
+      <Label x={10} y={172} anchor="start" size={11}>GPU compute</Label>
+      {Array.from({ length: 8 }).map((_, k) => <g key={k}>{box(k * L, (k + 1) * L, 115, "ochre", `L${k + 1}`)}{box((k + 1) * L, (k + 2) * L, 155, "clay", `L${k + 1}`)}</g>)}
+      <Label x={xs(9 * L) + 4} y={172} anchor="start" size={11} tone="ink" bold>≈ 24 ms</Label>
+      <path d={`M${xs(0) + 1} 188 V196 H${xs(L) - 1} V188`} fill="none" stroke={palette.ochre} strokeWidth={1.5} />
+      <Label x={xs(0)} y={210} anchor="start" size={11} tone="ochre" bold>only visible wait</Label>
+      <line x1={xs(0)} y1={226} x2={xs(45)} y2={226} stroke={palette.muted} strokeWidth={1} />
+      {[0, 10, 20, 30, 40].map((t) => (
+        <g key={t}>
+          <line x1={xs(t)} y1={226} x2={xs(t)} y2={231} stroke={palette.muted} strokeWidth={1} />
+          <Label x={xs(t)} y={245} size={11}>{t}</Label>
+        </g>
+      ))}
+      <Label x={xs(45)} y={262} anchor="end" size={11}>time (ms) · each box = 4 of the 32 layers</Label>
+    </Svg>
+  );
+}
+
+function ClusterPool() {
+  const SX = (i: number) => 12 + i * 162, SW = 150;
+  const dram = (i: number) => ({ x: SX(i) + 10, y: 142, w: SW - 20, h: 22 });
+  return (
+    <Svg w={660} h={330} label="Four servers whose CPU memory and SSDs form one shared KV pool over RDMA; a request on server 3 fetches its KV from server 1's DRAM">
+      <g>
+        <rect x={SX(2) + 52} y={8} width={46} height={28} rx={3} fill={palette.card} stroke={palette.clay} strokeWidth={1.5} />
+        <path d={`M${SX(2) + 52} 9 L${SX(2) + 75} 25 L${SX(2) + 98} 9`} fill="none" stroke={palette.clay} strokeWidth={1.5} />
+        <Label x={SX(2) + 106} y={27} anchor="start" size={11} tone="clay" bold>request arrives</Label>
+        <Arrow x1={SX(2) + 75} y1={37} x2={SX(2) + 75} y2={52} tone="clay" />
+      </g>
+      <rect x={6} y={134} width={648} height={74} rx={14} fill={palette.teal} fillOpacity={0.05} stroke={palette.teal} strokeWidth={1.6} strokeDasharray="6 4" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <rect x={SX(i)} y={56} width={SW} height={162} rx={10} fill="none" stroke={palette.line} strokeWidth={1.4} />
+          <Label x={SX(i) + 10} y={74} anchor="start" size={12} tone="ink" bold>server {i + 1}</Label>
+          {Array.from({ length: 8 }).map((_, g) => (
+            <rect key={g} x={SX(i) + 12 + (g % 4) * 32} y={84 + Math.floor(g / 4) * 22} width={28} height={18} rx={3}
+              fill={palette.clay} fillOpacity={i === 2 && g === 0 ? 0.55 : 0.15} stroke={palette.clay} strokeWidth={1} />
+          ))}
+          <Tier {...dram(i)} tone="ochre" title="CPU DRAM" strong={i === 0} />
+          <Tier x={SX(i) + 10} y={174} w={SW - 20} h={22} tone="blue" title="SSD" />
+          <line x1={SX(i) + 30} y1={218} x2={SX(i) + 30} y2={262} stroke={palette.muted} strokeWidth={5} opacity={0.5} />
+        </g>
+      ))}
+      <Tier x={12} y={262} w={636} h={26} tone="teal" title="RDMA network: about 50 GB/s per NIC" />
+      <polyline points={`${SX(0) + 128},164 ${SX(0) + 128},236 ${SX(2) + 18},236 ${SX(2) + 18},104 ${SX(2) + 24},104`} fill="none" stroke={palette.clay} strokeWidth={2.5} markerEnd="url(#arrow)" />
+      <Label x={285} y={231} size={11} tone="clay" bold>KV fetched from server 1</Label>
+      <Label x={330} y={314} size={12} tone="teal" bold>dashed outline: one shared KV pool made of the DRAM + SSD of every server</Label>
+    </Svg>
+  );
+}
+
+const LIFE: { t: string; s: string; tone: Tone; back?: string }[] = [
+  { t: "in use", s: "HBM, ref count ≥ 1", tone: "clay" },
+  { t: "cached in HBM", s: "ref count 0", tone: "sage", back: "prefix hit: 0 ms" },
+  { t: "offloaded to CPU DRAM", s: "", tone: "ochre", back: "load back: ≈ 21 ms" },
+  { t: "on SSD / remote", s: "", tone: "blue", back: "load back: ≈ 150 ms" },
+  { t: "deleted", s: "", tone: "line", back: "recompute: ≈ 275 ms of GPU time" },
+];
+const DOWN = ["request finishes", "HBM needed (LRU)", "DRAM needed (LRU)", "storage full"];
+function BlockLifecycle() {
+  const BX = 210, BW = 220, BH = 42, Y = (i: number) => 18 + i * 70;
+  const lineX = (i: number) => 450 + (5 - i) * 26; // lower boxes use nearer lines
+  return (
+    <Svg w={660} h={380} label="Life of one KV block: in use, cached in HBM, offloaded to DRAM, on SSD, deleted; each state has a way back to in use">
+      {LIFE.map((b, i) => (
+        <g key={b.t}>
+          <Tier x={BX} y={Y(i)} w={BW} h={BH} tone={b.tone} title={b.t} sub={b.s || undefined} dashed={i === 4} />
+          {i < 4 && <>
+            <Arrow x1={BX + 60} y1={Y(i) + BH + 2} x2={BX + 60} y2={Y(i + 1) - 3} />
+            <Label x={BX + 52} y={Y(i) + BH + 19} anchor="end" size={11}>{DOWN[i]}</Label>
+          </>}
+          {b.back && (() => {
+            const x = lineX(i), yTop = Y(0) + 6 + (4 - i) * 0 + (i - 1) * 9, yb = Y(i) + BH / 2;
+            return (
+              <g>
+                <path d={`M${BX + BW} ${yb} H${x} V${yTop} H${BX + BW + 2}`} fill="none" stroke={palette[i === 4 ? "muted" : b.tone]} strokeWidth={1.6} strokeDasharray={i === 4 ? "5 4" : undefined} markerEnd="url(#arrow)" />
+                <Label x={x + 8} y={yb + 4} anchor="start" size={11} tone="ink">{b.back}</Label>
+              </g>
+            );
+          })()}
+        </g>
+      ))}
+      <Label x={BX + BW / 2} y={372} size={11}>Times for an 8K-token Llama 3 8B conversation on an H100 with PCIe 5.0.</Label>
+    </Svg>
+  );
+}
+
+/* ----------------------------------------------------------------------------
  * Chapter
  * ------------------------------------------------------------------------- */
 export default function Chapter() {
@@ -103,11 +265,9 @@ export default function Chapter() {
       <p>
         The GPU holds only a sliver of what the machine could keep. Recall from <em>The memory hierarchy</em> that this is the familiar shape: every step down is bigger, cheaper and slower. The question is whether &ldquo;slower&rdquo; is still fast enough.
       </p>
-      <ImageSlot
-        id="kv-memory-ladder"
-        title="The memory ladder of one inference server"
-        brief={<>A vertical ladder (or pyramid) of four tiers, top to bottom: &ldquo;GPU HBM: 640 GB total, 3.35 TB/s per GPU&rdquo;, &ldquo;CPU DRAM: 2 TB, about 50 GB/s per GPU over PCIe (about 450 GB/s on GH200)&rdquo;, &ldquo;Local NVMe: 30 TB, about 7 GB/s per drive&rdquo;, &ldquo;Remote pool over the network: hundreds of TB, about 50 GB/s per 400 Gb/s NIC&rdquo;. Each tier&rsquo;s width is proportional to capacity on a log scale; next to each tier, a token count for Llama 3 70B (1.4 M, 6 M, 90 M, billions). A thin arrow on the left: &ldquo;faster&rdquo; up, &ldquo;bigger&rdquo; down. The reader should notice that capacity grows about 4× and then 15× per step, while bandwidth drops about 65× from HBM to PCIe and 7× again to one SSD.</>}
-      />
+      <Figure caption="Notice that each step down holds about 4× and then 15× more tokens, while bandwidth falls about 65× from HBM to PCIe and 7× again to one SSD.">
+        <MemoryLadder />
+      </Figure>
 
       <h2>Load or recompute?</h2>
       <p>
@@ -178,11 +338,9 @@ with cuda.stream(compute_stream):               # tensor cores
     for layer in range(num_layers):
         compute_stream.wait_event(ready[layer])  # waits only if this layer is not here yet
         h = model.layers[layer](h, kv=gpu_kv[layer])`}</Code>
-      <ImageSlot
-        id="layerwise-overlap-timeline"
-        title="Loading layer by layer, hidden behind compute"
-        brief={<>Two horizontal timelines on a shared time axis (0 to about 25 ms). Top lane &ldquo;copy engine (PCIe)&rdquo;: a row of 8 ochre boxes &ldquo;load L1&rdquo;, &ldquo;load L2&rdquo; &hellip; back to back. Bottom lane &ldquo;GPU compute&rdquo;: clay boxes &ldquo;run L1&rdquo;, &ldquo;run L2&rdquo; &hellip;, each starting right after its load finishes, so the two lanes are staggered by one box. Above, a contrasting third lane labelled &ldquo;no overlap&rdquo;: one long ochre bar &ldquo;load all layers&rdquo; followed by one clay bar &ldquo;run all layers&rdquo;, ending much later. Mark the &ldquo;only visible wait&rdquo; as the first load box. The reader should notice that with overlap the request finishes almost as soon as compute alone would.</>}
-      />
+      <Figure caption="Notice that with layer-by-layer loading the only visible wait is the first copy, so the request ends at about 24 ms instead of 42 ms, close to the 21 ms that compute alone would take (assuming each layer computes about as long as it copies).">
+        <OverlapTimeline />
+      </Figure>
       <p>
         <strong>Big, contiguous transfers.</strong> Recall from <em>Fragmentation and PagedAttention</em> that vLLM found swapping slow with small blocks: one 16-token block of Llama 3 8B is only 64 KiB per layer (keys plus values), and thousands of tiny PCIe copies waste most of the link on per-transfer overhead.
         Offloading systems therefore move KV in larger chunks (LMCache defaults to chunks of a few hundred tokens), keep the CPU side in <Term tip="Host memory locked in place so the GPU's DMA engines can read and write it directly, without the operating system moving it.">pinned memory</Term>, and lay out each chunk so a whole layer copies in one go.
@@ -229,11 +387,9 @@ export LMCACHE_CHUNK_SIZE=256           # tokens per stored chunk: big, efficien
 
 vllm serve meta-llama/Llama-3.1-8B-Instruct \\
   --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}'`}</Code>
-      <ImageSlot
-        id="cluster-kv-pool"
-        title="A cluster-wide KV pool (Mooncake-style)"
-        brief={<>Four server boxes in a row, each containing 8 small GPU squares (with HBM), a wide &ldquo;CPU DRAM&rdquo; bar and an &ldquo;SSD&rdquo; bar. The DRAM and SSD bars of all four servers are outlined together by one dashed rounded rectangle labelled &ldquo;shared KV pool&rdquo;. Thick arrows labelled &ldquo;RDMA, about 50 GB/s per NIC&rdquo; connect the servers to the pool. One request (a small envelope icon) arrives at server 3; a highlighted arrow fetches its conversation&rsquo;s KV from server 1&rsquo;s DRAM into server 3&rsquo;s GPU. The reader should notice that the request did not need to land on the server that computed its KV.</>}
-      />
+      <Figure caption="Notice that the request landed on server 3 but its conversation&rsquo;s KV came from server 1&rsquo;s DRAM over RDMA, so it did not need the server that computed it.">
+        <ClusterPool />
+      </Figure>
 
       <h2>Making the cache smaller instead</h2>
       <p>
@@ -267,11 +423,9 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \\
         <li>When a request arrives whose prefix lives in a lower tier, its blocks are <strong>loaded back</strong> layer by layer, overlapped with compute.</li>
         <li>Underneath, the cache is made as <strong>small</strong> as the model and accuracy budget allow: GQA or MLA, then FP8 KV.</li>
       </ol>
-      <ImageSlot
-        id="kv-block-lifecycle"
-        title="The life of one KV block"
-        brief={<>A state diagram with five rounded boxes: &ldquo;in use (HBM, ref count ≥ 1)&rdquo; → &ldquo;cached in HBM (ref 0)&rdquo; → &ldquo;offloaded to CPU DRAM&rdquo; → &ldquo;on SSD / remote&rdquo; → &ldquo;deleted&rdquo;. Arrows downward labelled &ldquo;request finishes&rdquo;, &ldquo;HBM needed (LRU)&rdquo;, &ldquo;DRAM needed (LRU)&rdquo;, &ldquo;storage full&rdquo;. Return arrows upward from every cached state back to &ldquo;in use&rdquo; labelled &ldquo;prefix hit: load back&rdquo; (with rough times for an 8K-token 8B conversation: 0 ms, about 21 ms, about 150 ms). From &ldquo;deleted&rdquo; a dashed arrow back to &ldquo;in use&rdquo; labelled &ldquo;recompute, about 275 ms of GPU time&rdquo;. The reader should notice that every level is a cheaper way back than recomputing.</>}
-      />
+      <Figure caption="Notice that every cached level has a way back to &ldquo;in use&rdquo;, and each is cheaper than the dashed path from &ldquo;deleted&rdquo;, which means recomputing.">
+        <BlockLifecycle />
+      </Figure>
       <Picture>
         <p>
           The KV cache is no longer a scratchpad that lives and dies with a request. It is a stored asset on a ladder of memories: hot blocks on the GPU, warm ones in CPU memory, cold ones on flash or across the network.

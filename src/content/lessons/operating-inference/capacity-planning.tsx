@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, ImageSlot,
+  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
@@ -120,6 +120,255 @@ function Hockey() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures. Shared helper: chart axes with ticks.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+function Axes({ X0, X1, Y0, Y1, xt, yt, sx, sy, xl, yl, xf = String, yf = String }: {
+  X0: number; X1: number; Y0: number; Y1: number; xt: number[]; yt: number[]; sx: (v: number) => number; sy: (v: number) => number;
+  xl: string; yl: string; xf?: (v: number) => string; yf?: (v: number) => string;
+}) {
+  return (
+    <g>
+      {yt.map((v) => (
+        <g key={"y" + v}>
+          <line x1={X0} x2={X1} y1={sy(v)} y2={sy(v)} stroke={palette.line} strokeOpacity={0.3} />
+          <Label x={X0 - 8} y={sy(v) + 4} anchor="end" size={11}>{yf(v)}</Label>
+        </g>
+      ))}
+      {xt.map((v) => (
+        <g key={"x" + v}>
+          <line x1={sx(v)} x2={sx(v)} y1={Y0} y2={Y0 + 5} stroke={palette.line} />
+          <Label x={sx(v)} y={Y0 + 18} size={11}>{xf(v)}</Label>
+        </g>
+      ))}
+      <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={palette.line} />
+      <line x1={X0} x2={X0} y1={Y1} y2={Y0} stroke={palette.line} />
+      <Label x={(X0 + X1) / 2} y={Y0 + 36} size={12}>{xl}</Label>
+      <text x={16} y={(Y0 + Y1) / 2} transform={`rotate(-90 16 ${(Y0 + Y1) / 2})`} textAnchor="middle" fontSize={12} fill={palette.muted}>{yl}</text>
+    </g>
+  );
+}
+
+/* Figure: the four-step pipeline. */
+function CapacityPipeline() {
+  const boxes: { title: string; lines: string[]; tone: Tone }[] = [
+    { title: "Traffic", lines: ["50 req/s", "1,000 in / 300 out"], tone: "blue" },
+    { title: "Token work", lines: ["50,000 prefill tok/s", "+ 15,000 decode tok/s"], tone: "clay" },
+    { title: "GPUs", lines: ["÷ what one GPU", "sustains at the SLO,", "+ headroom, + spare"], tone: "sage" },
+    { title: "Money", lines: ["GPUs × $/hour", "→ $ per million tokens"], tone: "ochre" },
+  ];
+  const W = 146, G = 24;
+  return (
+    <Svg w={680} h={182} label="Four boxes: traffic, token work, GPUs and money, joined by arrows; only the per-GPU rate needs measuring">
+      {boxes.map((b, i) => {
+        const x = 12 + i * (W + G);
+        return (
+          <g key={b.title}>
+            <rect x={x} y={24} width={W} height={100} rx={12} fill={palette[b.tone]} fillOpacity={0.12} stroke={palette[b.tone]} strokeWidth={1.5} />
+            <Label x={x + W / 2} y={48} size={14} tone={b.tone} bold>{b.title}</Label>
+            {b.lines.map((l, k) => <Label key={k} x={x + W / 2} y={70 + k * 16} size={11} tone="ink">{l}</Label>)}
+            {i < 3 && <Arrow x1={x + W + 2} y1={74} x2={x + W + G - 2} y2={74} />}
+          </g>
+        );
+      })}
+      <Arrow x1={12 + 2 * (W + G) + W / 2} y1={144} x2={12 + 2 * (W + G) + W / 2} y2={128} tone="clay" />
+      <Label x={12 + 2 * (W + G) + W / 2} y={160} size={12} tone="clay" bold>the only number you must measure</Label>
+      <Label x={12 + 2 * (W + G) + W / 2} y={174} size={11}>(everything else is multiplication)</Label>
+    </Svg>
+  );
+}
+
+/* Figure: bytes read per decode step as the batch grows (2,000 tokens of context each). */
+function StepAnatomy() {
+  const batches = [1, 8, 32, 64, 128];
+  const X0 = 110, K = 6.25; // px per GB, 0..80 GB
+  const gx = (gb: number) => r1(X0 + gb * K);
+  return (
+    <Svg w={660} h={276} label="Five stacked bars of bytes read per decode step: a fixed 16 GB of weights plus a KV cache block that grows with the batch">
+      <line x1={gx(80)} x2={gx(80)} y1={26} y2={214} stroke={palette.clay} strokeDasharray="5 4" />
+      <Label x={gx(80)} y={18} anchor="end" size={11} tone="clay" bold>HBM capacity 80 GB</Label>
+      {batches.map((b, i) => {
+        const y = 30 + i * 36;
+        const kv = (b * 2000 * KV_PER_TOKEN) / 1e9;
+        const w = W_BYTES / 1e9;
+        const t = ((W_BYTES + b * 2000 * KV_PER_TOKEN) / BW) * 1000;
+        return (
+          <g key={b}>
+            <Label x={X0 - 10} y={y + 15} anchor="end" size={11} tone="ink">{`batch ${b}`}</Label>
+            <rect x={X0} y={y} width={r1(w * K)} height={22} rx={3} fill={palette.blue} fillOpacity={0.55} />
+            <Label x={X0 + (w * K) / 2} y={y + 15} size={11} tone="ink">weights 16 GB</Label>
+            <rect x={gx(w)} y={y} width={r1(Math.max(1.5, kv * K))} height={22} rx={3} fill={palette.ochre} fillOpacity={0.6} />
+            {b === 128 && <Label x={gx(w + kv / 2)} y={y + 15} size={11} tone="ink">KV cache 33.6 GB</Label>}
+            <Label x={gx(w + kv) + 8} y={y + 15} anchor="start" size={11} tone="ink" bold>{`${t.toFixed(1)} ms`}</Label>
+          </g>
+        );
+      })}
+      <line x1={X0} x2={gx(80)} y1={214} y2={214} stroke={palette.line} />
+      {[0, 20, 40, 60, 80].map((v) => (
+        <g key={v}>
+          <line x1={gx(v)} x2={gx(v)} y1={214} y2={219} stroke={palette.line} />
+          <Label x={gx(v)} y={232} size={11}>{`${v} GB`}</Label>
+        </g>
+      ))}
+      <g transform={`translate(${X0} 262)`}>
+        <rect y={-10} width={12} height={12} rx={2} fill={palette.blue} fillOpacity={0.55} /><Label x={18} y={0} anchor="start" size={11}>weights (read once, shared by the batch)</Label>
+        <rect x={270} y={-10} width={12} height={12} rx={2} fill={palette.ochre} fillOpacity={0.6} /><Label x={288} y={0} anchor="start" size={11}>KV cache (one slice per request)</Label>
+      </g>
+    </Svg>
+  );
+}
+
+/* Figure: throughput vs latency, cut by the SLO. */
+const CURVE: [number, number, number][] = [[4.9, 205, 1], [5.4, 1480, 8], [7.3, 4380, 32], [9.8, 6530, 64], [14.8, 8640, 128], [20.4, 9780, 200]];
+function smooth(pts: [number, number][]) {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`;
+  }
+  return d;
+}
+function ThroughputLatency() {
+  const X0 = 80, X1 = 610, Y0 = 250, Y1 = 30;
+  const sx = (v: number) => r1(X0 + (v / 25) * (X1 - X0));
+  const sy = (v: number) => r1(Y0 - (v / 10000) * (Y0 - Y1));
+  const pts = CURVE.map(([t, tok]) => [sx(t), sy(tok)] as [number, number]);
+  const star = (cx: number, cy: number, R = 10) => Array.from({ length: 10 }, (_, k) => {
+    const a = (Math.PI / 5) * k - Math.PI / 2, rr = k % 2 ? R * 0.45 : R;
+    return `${r1(cx + rr * Math.cos(a))},${r1(cy + rr * Math.sin(a))}`;
+  }).join(" ");
+  return (
+    <Svg w={640} h={300} label="Throughput against time per output token for six batch sizes, with an SLO line at 15 ms and the operating point at batch 128">
+      <rect x={sx(15)} y={Y1} width={r1(X1 - sx(15))} height={Y0 - Y1} fill={palette.muted} fillOpacity={0.12} />
+      <Axes X0={X0} X1={X1} Y0={Y0} Y1={Y1} xt={[0, 5, 10, 15, 20, 25]} yt={[0, 2500, 5000, 7500, 10000]} sx={sx} sy={sy}
+        xl="time per output token (ms)" yl="GPU output (tokens/s)" yf={(v) => v.toLocaleString("en-US")} />
+      <Label x={(sx(15) + X1) / 2} y={Y0 - 50} size={11}>too slow for users</Label>
+      <line x1={sx(15)} x2={sx(15)} y1={Y1} y2={Y0} stroke={palette.clay} strokeWidth={1.6} strokeDasharray="5 4" />
+      <Label x={sx(15) + 6} y={Y0 - 10} anchor="start" size={11} tone="clay" bold>SLO: 15 ms/token</Label>
+      <path d={smooth(pts)} fill="none" stroke={palette.clay} strokeWidth={2} />
+      {CURVE.map(([t, tok, b], i) => b === 128 ? null : (
+        <g key={b}>
+          <circle cx={pts[i][0]} cy={pts[i][1]} r={4.5} fill={palette.clay} stroke={palette.card} strokeWidth={1.2} />
+          <Label x={pts[i][0] + (i === 1 ? -9 : i === 5 ? 0 : 9)} y={pts[i][1] + (i === 5 ? 20 : i === 1 ? 0 : i === 0 ? 4 : 12)} anchor={i === 1 ? "end" : i === 5 ? "middle" : "start"} size={11} tone="ink">{`batch ${b}`}</Label>
+        </g>
+      ))}
+      <polygon points={star(pts[4][0], pts[4][1])} fill={palette.clay} stroke={palette.card} strokeWidth={1} />
+      <Label x={pts[4][0] - 14} y={pts[4][1] - 14} anchor="end" size={12} tone="clay" bold>operating point: batch ≈ 128, ≈ 8,600 tok/s</Label>
+    </Svg>
+  );
+}
+
+/* Figure: Little's law as a conveyor belt. */
+function LittlesLaw() {
+  const sq = (x: number, y: number, tone: Tone, k: string) => <rect key={k} x={x} y={y} width={20} height={20} rx={4} fill={palette[tone]} fillOpacity={0.5} stroke={palette[tone]} />;
+  return (
+    <Svg w={660} h={230} label="Requests arrive at 50 per second, each stays about 4.8 seconds inside the server, so about 240 are inside at once">
+      <Label x={58} y={44} size={12} tone="blue" bold>λ = 50 per second</Label>
+      {sq(26, 84, "blue", "a")}{sq(56, 84, "blue", "b")}
+      <Arrow x1={82} y1={94} x2={116} y2={94} />
+      <rect x={120} y={66} width={420} height={56} rx={16} fill={palette.sunken} stroke={palette.line} strokeWidth={1.5} />
+      <path d="M124 54 V48 H536 V54" fill="none" stroke={palette.ink} strokeWidth={1.2} />
+      <Label x={330} y={40} size={12} tone="ink" bold>each stays W ≈ 4.8 s</Label>
+      {Array.from({ length: 12 }).map((_, i) => {
+        const x = 134 + i * 33.5;
+        return (
+          <g key={i}>
+            {sq(x, 76, "blue", "s" + i)}
+            <rect x={x} y={102} width={20} height={5} rx={1} fill={palette.line} fillOpacity={0.5} />
+            <rect x={x} y={102} width={r1((20 * (i + 1)) / 12)} height={5} rx={1} fill={palette.clay} />
+          </g>
+        );
+      })}
+      <Label x={130} y={138} anchor="start" size={11}>inside the server (bar = tokens written so far)</Label>
+      <Arrow x1={544} y1={94} x2={578} y2={94} />
+      {sq(584, 84, "sage", "d1")}{sq(614, 84, "sage", "d2")}
+      <Label x={614} y={44} size={12} tone="sage" bold>finished</Label>
+      <Label x={330} y={182} size={16} tone="ink" bold>L = 50 × 4.8 ≈ 240 requests inside</Label>
+      <Label x={330} y={204} size={13}>each one holding its KV cache in HBM</Label>
+    </Svg>
+  );
+}
+
+/* Figure: queueing hockey stick. */
+function HockeyStick() {
+  const X0 = 70, X1 = 600, Y0 = 240, Y1 = 30;
+  const sx = (u: number) => r1(X0 + (u / 100) * (X1 - X0));
+  const sy = (w: number) => r1(Y0 - (w / 20) * (Y0 - Y1));
+  const pts: string[] = [];
+  for (let u = 0; u <= 95.2; u += 0.4) pts.push(`${sx(u)},${sy(u / (100 - u))}`);
+  pts.push(`${sx(95.24)},${sy(20)}`);
+  const dots: [number, number, string, "start" | "end", number, number][] = [[50, 1, "50% → 1×", "end", -8, -10], [80, 4, "80% → 4×", "end", -8, -8], [95, 19, "95% → 19×", "end", -10, 4]];
+  return (
+    <Svg w={640} h={290} label="Average queue wait as a multiple of service time against utilization; flat until about 60%, then shooting up near 100%">
+      <rect x={sx(60)} y={Y1} width={r1(sx(75) - sx(60))} height={Y0 - Y1} fill={palette.sage} fillOpacity={0.15} />
+      <rect x={sx(90)} y={Y1} width={r1(sx(100) - sx(90))} height={Y0 - Y1} fill={palette.clay} fillOpacity={0.15} />
+      <Axes X0={X0} X1={X1} Y0={Y0} Y1={Y1} xt={[0, 20, 40, 60, 80, 100]} yt={[0, 5, 10, 15, 20]} sx={sx} sy={sy}
+        xl="utilization" yl="average wait ÷ service time" xf={(v) => `${v}%`} yf={(v) => `${v}×`} />
+      <Label x={(sx(60) + sx(75)) / 2} y={Y1 + 16} size={11} tone="sage" bold>typical target</Label>
+      <Label x={(sx(90) + sx(100)) / 2} y={Y0 - 10} size={11} tone="clay" bold>danger</Label>
+      <polyline points={pts.join(" ")} fill="none" stroke={palette.ochre} strokeWidth={2.2} />
+      {dots.map(([u, w, s, a, dx, dy]) => (
+        <g key={u}>
+          <circle cx={sx(u)} cy={sy(w)} r={5} fill={palette.ochre} stroke={palette.card} strokeWidth={1.2} />
+          <Label x={sx(u) + dx} y={sy(w) + dy} anchor={a} size={12} tone="ink" bold>{s}</Label>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+/* Figure: one day of traffic vs a fixed and an autoscaled fleet (illustrative curve). */
+const PER_GPU = 7; // req/s one GPU serves at the 70% target (≈ 50 req/s ÷ 7.1 GPUs)
+function traffic(h: number) {
+  const x = ((h % 24) + 24) % 24;
+  const phi = x >= 4 && x <= 14 ? ((x - 4) / 10) * Math.PI : Math.PI + (((x - 14 + 24) % 24) / 14) * Math.PI;
+  const s = (1 - Math.cos(phi)) / 2;
+  return 20 + 80 * s * s;
+}
+function DailyTraffic() {
+  const X0 = 70, X1 = 590, Y0 = 250, Y1 = 30;
+  const sx = (h: number) => r1(X0 + (h / 24) * (X1 - X0));
+  const sy = (r: number) => r1(Y0 - (r / 120) * (Y0 - Y1));
+  const curve: [number, number][] = [];
+  for (let h = 0; h <= 24.001; h += 0.25) curve.push([h, traffic(h)]);
+  const line = curve.map(([h, r]) => `${sx(h)},${sy(r)}`).join(" ");
+  const fixed = 16 * PER_GPU;
+  // autoscaler: decides every hour from the traffic half an hour earlier, keeps one spare
+  let stair = "";
+  for (let h = 0; h < 24; h++) {
+    const n = Math.ceil(Math.max(traffic(h - 0.5), traffic(h + 0.5)) / PER_GPU) + 1;
+    const y = sy(n * PER_GPU);
+    stair += `${h === 0 ? "M" : "L"}${sx(h)} ${y} L${sx(h + 1)} ${y} `;
+  }
+  const idle = (a: number, b: number) => {
+    const seg = curve.filter(([h]) => h >= a - 1e-9 && h <= b + 1e-9);
+    return `M${sx(a)} ${sy(fixed)} ` + seg.map(([h, r]) => `L${sx(h)} ${sy(r)}`).join(" ") + ` L${sx(b)} ${sy(fixed)} Z`;
+  };
+  return (
+    <Svg w={660} h={300} label="Traffic over 24 hours, from about 20 requests per second at 4 am to 100 at 2 pm, against a fixed fleet of 16 GPUs and an autoscaled fleet">
+      <path d={idle(0, 8)} fill={palette.muted} fillOpacity={0.15} />
+      <path d={idle(20, 24)} fill={palette.muted} fillOpacity={0.15} />
+      <Axes X0={X0} X1={X1} Y0={Y0} Y1={Y1} xt={[0, 4, 8, 12, 16, 20, 24]} yt={[0, 20, 40, 60, 80, 100, 120]} sx={sx} sy={sy}
+        xl="time of day" yl="requests per second" xf={(h) => `${String(h).padStart(2, "0")}:00`} />
+      {[0, 4, 8, 12, 16].map((g) => <Label key={g} x={X1 + 8} y={sy(g * PER_GPU) + 4} anchor="start" size={11}>{`${g} GPUs`}</Label>)}
+      <line x1={X0} x2={X1} y1={sy(50)} y2={sy(50)} stroke={palette.muted} strokeDasharray="2 3" strokeWidth={1.4} />
+      <Label x={sx(0.4)} y={sy(50) - 6} anchor="start" size={11}>daily average 50 req/s</Label>
+      <line x1={X0} x2={X1} y1={sy(fixed)} y2={sy(fixed)} stroke={palette.sage} strokeWidth={4} />
+      <Label x={X0 + 8} y={sy(fixed) - 8} anchor="start" size={12} tone="sage" bold>fixed fleet: 16 GPUs</Label>
+      <path d={stair} fill="none" stroke={palette.clay} strokeWidth={1.8} />
+      <polyline points={line} fill="none" stroke={palette.blue} strokeWidth={2.4} />
+      <Label x={sx(4)} y={sy(70)} size={12} tone="muted" bold>paid for, unused</Label>
+      <Label x={sx(22)} y={sy(80)} size={12} tone="muted" bold>unused</Label>
+      <Label x={sx(14)} y={sy(traffic(14)) + 22} size={12} tone="blue" bold>traffic</Label>
+      <Label x={sx(9.4)} y={sy(100)} anchor="end" size={12} tone="clay" bold>autoscaled fleet</Label>
+      <line x1={sx(9.5)} y1={sy(98)} x2={sx(10.5)} y2={sy((Math.ceil(Math.max(traffic(9.5), traffic(10.5)) / PER_GPU) + 1) * PER_GPU) - 2} stroke={palette.clay} strokeWidth={1} />
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -133,14 +382,9 @@ export default function Chapter() {
         cache. From <em>The KV cache</em> you know how many bytes each token of context occupies. From <em>Scheduling, queues and SLOs</em> you know that
         users judge you on time to first token and on streaming speed. Capacity planning glues these together into a GPU count and a bill.
       </p>
-      <ImageSlot
-        id="capacity-pipeline"
-        title="The four-step pipeline of capacity planning"
-        brief={<>Four boxes left to right joined by arrows: <b>Traffic</b> (&ldquo;50 req/s, 1,000 in / 300 out&rdquo;, blue) → <b>Token work</b>
-          (&ldquo;50,000 prefill tok/s + 15,000 decode tok/s&rdquo;, clay) → <b>GPUs</b> (&ldquo;÷ what one GPU sustains at the SLO, + headroom, + spare&rdquo;, sage)
-          → <b>Money</b> (&ldquo;GPUs × $/hour → $ per million tokens&rdquo;, ochre). Under the third arrow a small note: &ldquo;the only number you must measure&rdquo;.
-          The reader should notice that only one step needs a benchmark; the rest is multiplication.</>}
-      />
+      <Figure caption="Notice that only one number in the chain, what one GPU sustains at your SLO, needs a benchmark; every other step is multiplication.">
+        <CapacityPipeline />
+      </Figure>
 
       <h2>Start with one GPU</h2>
       <p>
@@ -178,14 +422,9 @@ export default function Chapter() {
       <Figure caption="Drag the batch size up and watch total output rise while each user's speed falls. Then drag the context length to 8,000 tokens and watch the largest batch that fits collapse. These are ideal roofline numbers for Llama 3 8B on one H100; a real engine reaches perhaps 60–80% of them.">
         <OneGpu />
       </Figure>
-      <ImageSlot
-        id="step-anatomy"
-        title="What one decode step reads, as the batch grows"
-        brief={<>Five horizontal stacked bars, one per batch size (1, 8, 32, 64, 128), all on the same byte axis from 0 to 50 GB. Each bar has a fixed
-          16 GB block labelled &ldquo;weights (read once, shared)&rdquo; in blue, followed by a growing ochre block labelled &ldquo;KV cache (one slice per request)&rdquo;.
-          At the right end of each bar write the step time (4.9, 5.4, 7.3, 9.8, 14.8 ms). A thin dashed vertical line at 80 GB marked &ldquo;HBM capacity&rdquo;.
-          The reader should notice that the weights stop dominating as the batch grows, which is why per-user speed falls.</>}
-      />
+      <Figure caption="Notice that the 16 GB of weights stay the same while the KV cache grows with every request added, so the step time climbs from 4.9 to 14.8 ms. That is why each user's speed falls as the batch grows (2,000 tokens of context each).">
+        <StepAnatomy />
+      </Figure>
 
       <h2>Pick the operating point from your SLO</h2>
       <p>
@@ -200,15 +439,9 @@ export default function Chapter() {
         Some papers call this <strong>goodput</strong>: the rate of requests that finish within their SLO. A server that pushes 10,000 tokens per second but
         misses the target for a third of users has lower goodput than one that pushes 8,000 and meets it for everyone.
       </p>
-      <ImageSlot
-        id="throughput-latency-curve"
-        title="The throughput–latency curve, and where your SLO cuts it"
-        brief={<>A line chart. X axis: time per output token (ms), 0 to 25. Y axis: GPU output (tokens/s), 0 to 10,000. Plot the six points from the table
-          (4.9 ms → 205, 5.4 → 1,480, 7.3 → 4,380, 9.8 → 6,530, 14.8 → 8,640, 20.4 → 9,780) joined by a smooth curve, each dot labelled with its batch size.
-          A vertical dashed clay line at 15 ms labelled &ldquo;SLO: 15 ms/token&rdquo;; the region to its right shaded grey &ldquo;too slow for users&rdquo;. A star
-          on the curve just left of the line labelled &ldquo;operating point: batch ≈ 128, ≈ 8,600 tok/s&rdquo;. The reader should notice that the curve keeps
-          rising past the SLO, but those extra tokens are not usable.</>}
-      />
+      <Figure caption="Notice that the curve keeps rising past the 15 ms line, but the tokens to its right are too slow to use; the best usable point is about batch 128 and 8,600 tokens/s.">
+        <ThroughputLatency />
+      </Figure>
       <Callout>
         One GPU has no single throughput. Measure the tokens per second it delivers <strong>while meeting your latency target</strong>, with your real prompt
         and output lengths. Everything else in capacity planning is multiplication.
@@ -254,14 +487,9 @@ export default function Chapter() {
           both.
         </p>
       </Analogy>
-      <ImageSlot
-        id="littles-law"
-        title="Little's law: arrival rate × time inside = how many are inside"
-        brief={<>A horizontal conveyor belt drawn as a long rounded box labelled &ldquo;inside the server&rdquo;. On the left, requests (small blue squares)
-          arrive at a label &ldquo;λ = 50 per second&rdquo;. Along the belt, about a dozen squares in a row, each with a tiny progress bar of tokens; a bracket above
-          the belt reads &ldquo;each stays W ≈ 4.8 s&rdquo;. On the right, finished squares leave. Below the belt in large text: &ldquo;L = 50 × 4.8 ≈ 240 requests
-          inside, each holding its KV cache in HBM&rdquo;. The reader should notice that a longer stay (longer outputs, slower tokens) means more memory in use.</>}
-      />
+      <Figure caption="Notice that the number inside is arrival rate × time inside: anything that makes requests stay longer (longer outputs, slower tokens) puts more KV caches in memory at once.">
+        <LittlesLaw />
+      </Figure>
 
       <h2>Headroom, peaks and spares</h2>
       <p>
@@ -277,14 +505,9 @@ export default function Chapter() {
       <Figure caption="Drag utilization from 50% to 95%. Notice how slowly the wait grows at first and how violently it grows at the end. Then switch to long requests: the same utilization costs five times more waiting. (Single-server queue with random arrivals, a textbook model.)">
         <Hockey />
       </Figure>
-      <ImageSlot
-        id="hockey-stick"
-        title="Waiting time vs utilization: the hockey stick"
-        brief={<>A line chart. X axis: utilization from 0% to 100%. Y axis: average wait as a multiple of service time, 0 to 20. Plot ρ/(1−ρ): flat and low
-          until about 60%, then shooting upward, nearly vertical at 95%. Mark three dots: 50% → 1×, 80% → 4×, 95% → 19×. Shade the band 60–75% in sage and
-          label it &ldquo;typical target&rdquo;; shade above 90% in clay and label it &ldquo;danger&rdquo;. The reader should notice that the last 10% of utilization costs
-          more waiting than the first 80%.</>}
-      />
+      <Figure caption="Notice that going from 50% to 80% busy multiplies the wait by four, and the last stretch from 80% to 95% multiplies it by almost five again.">
+        <HockeyStick />
+      </Figure>
       <p>So the plan adds three kinds of headroom on top of the 5 GPUs of work:</p>
       <ol>
         <li><strong>Target utilization.</strong> Aim for perhaps 60–75% busy at average load. At 70%, 5 GPUs of work needs 5 ÷ 0.7 ≈ 7.1, so 8 GPUs.</li>
@@ -293,15 +516,9 @@ export default function Chapter() {
         <li><strong>Failures.</strong> GPUs fail and replicas restart. Keep at least one spare replica (&ldquo;N+1&rdquo;) so a single failure does not break the SLO.
           That makes 16.</li>
       </ol>
-      <ImageSlot
-        id="daily-traffic"
-        title="One day of traffic against provisioned capacity"
-        brief={<>A line chart over 24 hours (x axis: 00:00 to 24:00). A blue curve for traffic: low at night (about 20 req/s at 04:00), rising through the morning,
-          peaking near 100 req/s around 14:00, falling in the evening. A dotted horizontal line at 50 req/s labelled &ldquo;daily average&rdquo;. A thick sage step line
-          labelled &ldquo;fixed fleet: 16 GPUs&rdquo; sitting flat above the peak. A thinner clay staircase that follows the curve with a small lag, labelled
-          &ldquo;autoscaled fleet&rdquo;. Shade the gap between the fixed fleet and the traffic at night in grey: &ldquo;paid for, unused&rdquo;. The reader should notice how
-          much of a fixed fleet sits idle at night.</>}
-      />
+      <Figure caption="Notice the grey area: a fleet sized for the afternoon peak sits mostly idle at night, while an autoscaled fleet follows the traffic with a small lag. The traffic curve is illustrative.">
+        <DailyTraffic />
+      </Figure>
 
       <h2>From GPUs to money</h2>
       <p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
 import { parts, partColor } from "@/content/curriculum";
+import { announceCourseAnchor, partHref } from "@/lib/course-anchor";
 import { cn } from "@/lib/ui";
 import { useProgress } from "../providers/ProgressProvider";
 import { useSettings } from "../providers/SettingsProvider";
@@ -55,9 +56,9 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
           <div className="flex flex-col gap-0.5">
             {parts.map((p) => {
               const d = partDone(p.id);
-              const active = pathname.startsWith(`/part/${p.id.toLowerCase()}`);
+              const active = p.lessons.some((l) => pathname.startsWith(`/lesson/${l.slug}/`));
               return (
-                <Link key={p.id} href={`/part/${p.id.toLowerCase()}/`}
+                <Link key={p.id} href={partHref(p.id)} onClick={() => announceCourseAnchor(partHref(p.id))}
                   className={cn("-mx-2 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-[13px] no-underline transition-colors hover:bg-hover", active ? "bg-hover text-ink" : "text-ink-soft")}>
                   <ProgressRing value={d.percent} size={18} stroke={2.5} color={partColor(p)} label={`${p.title} ${d.percent}%`} />
                   <span className="flex-1 truncate"><span className="mr-1.5 text-muted">{p.id}</span>{p.title}</span>

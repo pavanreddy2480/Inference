@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search } from "lucide-react";
 import { flatChapters, parts, partColor } from "@/content/curriculum";
 import { COMMANDS } from "@/lib/commands";
+import { announceCourseAnchor, lessonHref } from "@/lib/course-anchor";
 import { cn } from "@/lib/ui";
 import { useKeybindings } from "../keys/KeybindingProvider";
 import { useProgress } from "../providers/ProgressProvider";
@@ -14,7 +15,7 @@ type Item = { key: string; title: string; sub: string; group: string; color?: st
 
 const CONTENT: Item[] = [
   ...parts.flatMap((p) => p.lessons.map((l) => ({
-    key: `l:${l.slug}`, title: l.title, sub: p.title, group: "Lessons", href: `/lesson/${l.slug}/`, color: partColor(p),
+    key: `l:${l.slug}`, title: l.title, sub: p.title, group: "Lessons", href: lessonHref(l.slug), color: partColor(p),
     hay: `${l.title} ${l.summary}`.toLowerCase(),
   }))),
   ...flatChapters.map((x) => ({
@@ -77,7 +78,7 @@ export function CommandPalette({ open, initialQuery, onOpenChange }: {
     if (!i) return;
     if (i.command?.startsWith("page:")) { onOpenChange(false); revealPageSearchResult(i.command.slice(5)); return; }
     onOpenChange(false);
-    if (i.href) router.push(i.href);
+    if (i.href) { router.push(i.href); announceCourseAnchor(i.href); }
     else if (i.command) setTimeout(() => run(i.command!), 0);
   };
 

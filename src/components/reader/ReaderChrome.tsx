@@ -10,6 +10,7 @@ import {
   READ_FONTS,
   READER_SCALE_RANGE,
 } from "@/lib/settings";
+import { announceCourseAnchor } from "@/lib/course-anchor";
 import { cn } from "@/lib/ui";
 import { useCommand } from "../keys/KeybindingProvider";
 import { useSettings } from "../providers/SettingsProvider";
@@ -138,7 +139,7 @@ export function ReaderToolbar({
             <span key={`${crumb.label}-${index}`} className={cn("flex min-w-0 items-center gap-1", index < crumbs.length - 1 && "max-sm:hidden")}>
               {index > 0 ? <ChevronRight size={13} className="shrink-0 text-line-strong max-sm:hidden" /> : null}
               {crumb.href ? (
-                <Link href={crumb.href} prefetch={false} className="truncate no-underline hover:text-ink">
+                <Link href={crumb.href} prefetch={false} onClick={() => announceCourseAnchor(crumb.href!)} className="truncate no-underline hover:text-ink">
                   {crumb.label}
                 </Link>
               ) : (

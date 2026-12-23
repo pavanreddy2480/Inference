@@ -25,8 +25,7 @@ export const COMMANDS: CommandDefinition[] = [
   { id: "theme.toggle", label: "Toggle light / dark", group: "General", scope: "global", keys: both("mod+shift+l") },
   { id: "sidebar.toggle", label: "Toggle sidebar", group: "General", scope: "global", keys: both("mod+\\") },
 
-  { id: "nav.today", label: "Go to Today", group: "Navigation", scope: "global", keys: both("g t"), href: "/" },
-  { id: "nav.learn", label: "Go to Learn", group: "Navigation", scope: "global", keys: both("g l"), href: "/learn/" },
+  { id: "nav.course", label: "Go to the course", group: "Navigation", scope: "global", keys: both("g h"), href: "/" },
   { id: "nav.saved", label: "Go to Saved", group: "Navigation", scope: "global", keys: both("g r"), href: "/saved/" },
   { id: "nav.settings", label: "Go to Settings", group: "Navigation", scope: "global", keys: both("g s"), href: "/settings/" },
   { id: "nav.continue", label: "Continue reading", group: "Navigation", scope: "global", keys: both("g c") },

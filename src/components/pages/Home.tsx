@@ -1,73 +1,139 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
-import { flatChapters, parts, partColor, lessonNumber } from "@/content/curriculum";
+import { useEffect, useState, type CSSProperties } from "react";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import { flatChapters, lessonNumber, partColor, parts, type Part } from "@/content/curriculum";
+import { COURSE_ANCHOR_EVENT, partAnchor } from "@/lib/course-anchor";
+import { cn } from "@/lib/ui";
 import { ButtonLink } from "../ui/Button";
+import { DoneCheck } from "../ui/DoneCheck";
 import { ProgressBar, ProgressRing } from "../ui/Progress";
-import { PageHeader, SectionHeader } from "../ui/Surface";
 import { useProgress } from "../providers/ProgressProvider";
 
+/**
+ * The one course page: where to pick up, then the whole course as a single path.
+ * Parts fold; the part you are in starts open. /#part-b or /#<lesson-slug> opens and scrolls to it.
+ */
 export function Home() {
-  const { next, completed, total, partDone, recent, ready } = useProgress();
-  const recentItems = recent.map((id) => flatChapters.find((x) => `${x.lesson.slug}/${x.chapter.slug}` === id)).filter(Boolean).slice(0, 4);
-  const started = completed > 0;
-  return (
-    <div className="stagger mx-auto w-full max-w-[64rem]">
-      <PageHeader kicker="Today" title={<>Understand inference, <em className="text-accent-ink">top to bottom.</em></>}
-        description="One idea per chapter, with diagrams you can step through and numbers you can change. Pick up where you left off." />
+  const { next, completed, total, ready } = useProgress();
+  const nextX = next ? flatChapters.find((x) => x.lesson.slug === next.lesson && x.chapter.slug === next.chapter) : undefined;
+  const currentPart = nextX?.lesson.part.id ?? parts[0].id;
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (id: string) => open[id] ?? id === currentPart;
 
-      <section className="mb-12 grid gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="rounded-[var(--radius-lg)] border border-line bg-card p-6 shadow-sm">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-ink">{!ready ? " " : next ? (started ? "Continue" : "Start here") : "Course complete"}</p>
-          {next ? (
+  useEffect(() => {
+    const reveal = (hash: string) => {
+      const id = hash.replace(/^#/, "");
+      if (!id) return;
+      const part = parts.find((p) => partAnchor(p.id) === id || p.lessons.some((l) => l.slug === id));
+      if (!part) return;
+      setOpen((o) => ({ ...o, [part.id]: true }));
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+    };
+    reveal(window.location.hash);
+    const onAnchor = (e: Event) => reveal((e as CustomEvent<string>).detail);
+    const onHash = () => reveal(window.location.hash);
+    window.addEventListener(COURSE_ANCHOR_EVENT, onAnchor);
+    window.addEventListener("hashchange", onHash);
+    return () => { window.removeEventListener(COURSE_ANCHOR_EVENT, onAnchor); window.removeEventListener("hashchange", onHash); };
+  }, []);
+
+  const started = completed > 0;
+
+  return (
+    <div className="mx-auto w-full max-w-[48rem]">
+      <header className="animate-rise mb-8">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-ink">Inference</p>
+        <h1 className="font-display mt-2 text-[clamp(2rem,3.6vw,2.7rem)] leading-[1.06] font-medium text-ink">
+          Understand inference, <em className="text-accent-ink">top to bottom.</em>
+        </h1>
+        <p className="mt-3 max-w-[40rem] text-[15px] leading-relaxed text-muted">
+          One course, read in order. Each chapter is one idea, with diagrams you can step through and numbers you can change.
+        </p>
+      </header>
+
+      <section aria-label="Continue" className="mb-10 flex flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-card p-5 shadow-sm sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-ink">
+            {!ready ? " " : nextX ? (started ? "Continue" : "Start here") : "Course complete"}
+          </p>
+          {nextX ? (
             <>
-              <h2 className="font-display mt-2 text-[1.9rem] leading-tight text-ink">{next.title}</h2>
-              <p className="mt-2 text-[14px] text-muted">{flatChapters.find((x) => x.chapter.slug === next.chapter && x.lesson.slug === next.lesson)?.lesson.title}</p>
-              <ButtonLink href={`/lesson/${next.lesson}/${next.chapter}/`} variant="primary" className="mt-5" trailing={<ArrowRight size={15} />}>{started ? "Continue" : "Start learning"}</ButtonLink>
+              <p className="font-display mt-1 truncate text-[1.45rem] leading-tight text-ink">{nextX.chapter.title}</p>
+              <p className="mt-0.5 truncate text-[13px] text-muted">Part {nextX.lesson.part.id} · {nextX.lesson.title}</p>
             </>
-          ) : ready ? <p className="mt-2 text-ink">You have read every chapter.</p> : <div className="h-24" />}
+          ) : ready ? <p className="font-display mt-1 text-[1.45rem] text-ink">You have read every chapter.</p> : <div className="h-12" />}
+          <div className="mt-3 flex items-center gap-3">
+            <ProgressBar value={completed} max={total} size="xs" className="max-w-56 flex-1" label="Course progress" />
+            <span className="tabular text-[12px] text-muted">{completed} of {total} read</span>
+          </div>
         </div>
-        <div className="rounded-[var(--radius-lg)] border border-line bg-card p-6 shadow-sm">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted">Progress</p>
-          <p className="font-display tabular mt-2 text-[2.4rem] leading-none text-ink">{completed}<span className="text-muted">/{total}</span></p>
-          <p className="mt-1 text-[12.5px] text-muted">chapters read</p>
-          <ProgressBar value={completed} max={total} size="xs" className="mt-4" label="Course progress" />
-        </div>
+        {nextX ? (
+          <ButtonLink href={`/lesson/${nextX.lesson.slug}/${nextX.chapter.slug}/`} variant="primary" trailing={<ArrowRight size={15} />}>
+            {started ? "Continue" : "Start"}
+          </ButtonLink>
+        ) : null}
       </section>
 
-      {recentItems.length > 0 ? (
-        <section className="mb-12">
-          <SectionHeader title="Recently opened" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {recentItems.map((x) => x && (
-              <Link key={x.chapter.slug} href={`/lesson/${x.lesson.slug}/${x.chapter.slug}/`} className="rounded-[var(--radius)] border border-line bg-card px-4 py-3 no-underline shadow-sm transition-colors hover:border-line-strong">
-                <span className="block text-[14px] font-medium text-ink">{x.chapter.title}</span>
-                <span className="block text-[12px] text-muted">{x.lesson.title}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <div className="flex flex-col gap-3">
+        {parts.map((p) => (
+          <PartSection key={p.id} part={p} open={isOpen(p.id)} onToggle={() => setOpen((o) => ({ ...o, [p.id]: !isOpen(p.id) }))} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      <section>
-        <SectionHeader title="The course" meta="Eight parts, each one building on the last" />
-        <div className="grid gap-4 md:grid-cols-2">
-          {parts.map((p) => {
-            const d = partDone(p.id);
+function PartSection({ part, open, onToggle }: { part: Part; open: boolean; onToggle: () => void }) {
+  const { isDone, setDone, partDone, lessonDone } = useProgress();
+  const d = partDone(part.id);
+  const color = partColor(part);
+  return (
+    <section id={partAnchor(part.id)} className="scroll-mt-20 rounded-[var(--radius-lg)] border border-line bg-card shadow-sm" style={{ "--track": color } as CSSProperties}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-4 px-5 py-4 text-left">
+        <ProgressRing value={d.percent} size={38} stroke={3.5} color={color}><span className="tabular text-[10px] font-semibold text-ink-soft">{part.id}</span></ProgressRing>
+        <span className="min-w-0 flex-1">
+          <span className="font-display block text-[1.3rem] leading-tight text-ink">{part.title}</span>
+          <span className={cn("mt-0.5 block text-[13px] leading-snug text-muted", !open && "truncate")}>{part.blurb}</span>
+        </span>
+        <span className="tabular hidden text-[12px] text-muted sm:block">{d.done}/{d.total}</span>
+        <ChevronRight size={16} className={cn("shrink-0 text-muted transition-transform", open && "rotate-90")} />
+      </button>
+      {open ? (
+        <div className="flex flex-col gap-6 border-t border-line px-3 pt-4 pb-3 sm:px-5">
+          {part.lessons.map((l) => {
+            const ld = lessonDone(l.slug);
             return (
-              <Link key={p.id} href={`/part/${p.id.toLowerCase()}/`} className="group flex flex-col rounded-[var(--radius-lg)] border border-line bg-card p-5 no-underline shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-line-strong hover:shadow-md">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: partColor(p) }}>Part {p.id}</span>
-                  <ProgressRing value={d.percent} size={36} stroke={3.5} color={partColor(p)}><span className="tabular text-[10px] font-semibold text-ink-soft">{d.percent}</span></ProgressRing>
+              <div key={l.slug} id={l.slug} className="scroll-mt-20">
+                <div className="flex items-baseline gap-3 px-2">
+                  <span className="tabular w-6 shrink-0 text-[12px] text-muted">{String(lessonNumber(l.slug)).padStart(2, "0")}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-ink">{l.title}</span>
+                    <span className="block text-[12.5px] text-muted">{l.summary}</span>
+                  </span>
+                  <span className={cn("tabular text-[12px]", ld.total > 0 && ld.done === ld.total ? "text-success" : "text-muted")}>{ld.done}/{ld.total}</span>
                 </div>
-                <h3 className="font-display mt-2 text-[1.4rem] leading-tight text-ink">{p.title}</h3>
-                <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted">{p.blurb}</p>
-                <p className="mt-4 flex items-center justify-between text-[12px] text-muted"><span className="tabular">{p.lessons.length} lessons · {d.total} chapters</span><ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></p>
-              </Link>
+                <ol className="mt-1.5">
+                  {l.chapters.map((c, i) => {
+                    const id = `${l.slug}/${c.slug}`;
+                    const done = isDone(id);
+                    return (
+                      <li key={c.slug} className="group flex items-center gap-3 rounded-[var(--radius-sm)] px-2 py-2 hover:bg-hover">
+                        <DoneCheck checked={done} onChange={(v) => setDone(id, v)} label={`Mark ${c.title} as read`} size={20} />
+                        <Link href={`/lesson/${l.slug}/${c.slug}/`} className="min-w-0 flex-1 no-underline">
+                          <span className={cn("block text-[14.5px]", done ? "text-muted line-through decoration-line-strong" : "text-ink")}>{i + 1}. {c.title}</span>
+                          <span className="block truncate text-[12.5px] text-muted">{c.summary}</span>
+                        </Link>
+                        <ArrowRight size={14} className="text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
             );
           })}
         </div>
-      </section>
-    </div>
+      ) : null}
+    </section>
   );
 }

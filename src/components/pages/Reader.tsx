@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, CheckCircle2, NotebookPen } from "lucide-react";
 import { flatChapters, lessonNumber, partColor } from "@/content/curriculum";
+import { lessonHref, partHref } from "@/lib/course-anchor";
 import { cn } from "@/lib/ui";
 import { clearNoteDraft, readNoteDraft, useNoteDraft } from "@/hooks/useNoteDraft";
 import { useCommand } from "../keys/KeybindingProvider";
@@ -88,9 +89,9 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
   useCommand("reader.outline", () => setFocusOutlineOpen((v) => !v), focus.focusMode);
 
   const crumbs = [
-    { label: "Learn", href: "/learn/" },
-    { label: `${l.part.id} · ${l.part.title}`, href: `/part/${l.part.id.toLowerCase()}/` },
-    { label: l.title, href: `/lesson/${l.slug}/` },
+    { label: "Course", href: "/" },
+    { label: `${l.part.id} · ${l.part.title}`, href: partHref(l.part.id) },
+    { label: l.title, href: lessonHref(l.slug) },
   ];
 
   return (

@@ -212,3 +212,6 @@ export function fmt(n: number, unit = ""): string {
 }
 
 export * from "./extra";
+export * from "./plate";
+export * from "./digit";
+export * from "./netview";

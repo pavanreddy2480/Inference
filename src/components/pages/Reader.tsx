@@ -15,10 +15,11 @@ import {
   FocusOutline, MobileOutline, ReaderFrame, ReaderOutline, ReaderToolbar,
   useDomOutline, useParagraphSpotlight, useReaderCommands, useReadingMinutes, useReadingProgress,
 } from "../reader/ReaderChrome";
+import { CheckYourself } from "../practice/CheckYourself";
 import { ChapterVideos } from "../reader/ChapterVideos";
 import { appendHighlight, parseHighlights, SelectionToolbar, useRenderedHighlights, type HighlightDraft } from "../reader/Highlights";
 import { Badge, CommandKey } from "../ui/Badge";
-import { Button, IconButton } from "../ui/Button";
+import { Button, ButtonLink, IconButton } from "../ui/Button";
 import { CelebrationToast } from "../ui/Celebration";
 import { TextArea } from "../ui/Field";
 import { Card } from "../ui/Surface";
@@ -176,6 +177,8 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
 
         <div data-focus-hide>
           <ChapterFinish
+            lesson={lesson}
+            chapter={chapter}
             done={done}
             saved={saved}
             next={next ? { href: href(next), title: next.chapter.title } : undefined}
@@ -201,8 +204,8 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
   );
 }
 
-function ChapterFinish({ done, saved, next, onDone, onUndo, onToggleSaved }: {
-  done: boolean; saved: boolean; next?: { href: string; title: string };
+function ChapterFinish({ lesson, chapter, done, saved, next, onDone, onUndo, onToggleSaved }: {
+  lesson: string; chapter: string; done: boolean; saved: boolean; next?: { href: string; title: string };
   onDone: () => void; onUndo: () => void; onToggleSaved: () => void;
 }) {
   return (
@@ -214,6 +217,7 @@ function ChapterFinish({ done, saved, next, onDone, onUndo, onToggleSaved }: {
             <p className="mt-1 text-[13.5px] text-muted">Mark it read to track your progress, or save it to come back to.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href={`/practice/${lesson}/#${chapter}`} variant="ghost">Practice questions</ButtonLink>
             <Button variant="ghost" icon={<Bookmark size={15} className={saved ? "fill-current" : ""} />} onClick={onToggleSaved}>
               {saved ? "Saved" : "Save for later"}
             </Button>
@@ -232,6 +236,7 @@ function ChapterFinish({ done, saved, next, onDone, onUndo, onToggleSaved }: {
             </div>
             <button type="button" onClick={onUndo} className="text-[12.5px] text-muted hover:text-ink">Undo</button>
           </div>
+          <CheckYourself lesson={lesson} chapter={chapter} />
           {next ? (
             <Link href={next.href} className="group flex items-center justify-between gap-3 rounded-[var(--radius)] border border-line bg-panel px-4 py-3 no-underline hover:border-line-strong">
               <span className="min-w-0">

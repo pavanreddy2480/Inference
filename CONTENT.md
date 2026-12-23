@@ -278,6 +278,16 @@ export default function Chapter() {
 
 ---
 
+## Practice questions
+
+Every chapter has 10 multiple-choice questions (14 where a lesson has one chapter) in
+`src/content/questions/<lesson-slug>.ts`, in chapter order and Easy, Medium, Hard inside a chapter. The right answer is
+written first; the site moves it. A question's saved progress is keyed by lesson and title, so renaming a title resets it.
+When you add or change a chapter, update its questions and run `node scripts/check-questions.mjs <lesson-slug>`.
+The practice pages (`/practice`, list, quiz, doubts, due reviews, mock round) follow Pondr's.
+
+---
+
 ## 6. Curriculum and file layout
 
 - Course map: `src/content/curriculum.ts` (parts → lessons → chapters, with slug, title and one-line summary).

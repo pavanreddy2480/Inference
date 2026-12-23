@@ -4,7 +4,7 @@ const questions: QuestionBlueprint[] = [
   // [title, difficulty, chapterSlug, prompt, answer, distractor, distractor, distractor, explanation, snippet?]
 
   // course-map
-  ["Meaning of inference", "Easy", "course-map", "What does `AI inference` mean?",
+  ["Meaning of inference", "Easy", "course-map", "What does AI inference mean?",
     "Using an already trained model to produce outputs",
     "Adjusting a model's weights until its answers match known examples",
     "Collecting and labelling the data that a model will learn from",

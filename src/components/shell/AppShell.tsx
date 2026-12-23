@@ -5,6 +5,7 @@ import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/ui";
 import { KeybindingProvider, useCommand } from "../keys/KeybindingProvider";
 import { FocusModeProvider, useFocusMode } from "../providers/FocusModeProvider";
+import { PracticeProvider } from "../providers/PracticeProvider";
 import { ProgressProvider, useProgress } from "../providers/ProgressProvider";
 import { SettingsProvider, useSettings } from "../providers/SettingsProvider";
 import { CommandPalette } from "./CommandPalette";
@@ -19,13 +20,15 @@ export function AppShell({ children }: PropsWithChildren) {
   return (
     <SettingsProvider>
       <ProgressProvider>
-        <FocusModeProvider>
-          <KeybindingProvider>
-            <TopBarSlotProvider>
-              <Layout>{children}</Layout>
-            </TopBarSlotProvider>
-          </KeybindingProvider>
-        </FocusModeProvider>
+       <PracticeProvider>
+         <FocusModeProvider>
+           <KeybindingProvider>
+             <TopBarSlotProvider>
+               <Layout>{children}</Layout>
+             </TopBarSlotProvider>
+           </KeybindingProvider>
+         </FocusModeProvider>
+       </PracticeProvider>
       </ProgressProvider>
     </SettingsProvider>
   );
@@ -41,7 +44,7 @@ function Layout({ children }: PropsWithChildren) {
   const [helpOpen, setHelpOpen] = useState(false);
 
   const reader = isReaderPath(pathname);
-  const focusOn = reader && focus.focusMode;
+  const focusOn = (reader || /^\/practice\/[^/]+/.test(pathname)) && focus.focusMode;
 
   useEffect(() => {
     document.documentElement.dataset.readerFocus = focusOn ? "true" : "false";
@@ -50,7 +53,7 @@ function Layout({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!focusOn) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open], [role=dialog]")) focus.setFocusMode(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open], div[role=dialog]")) focus.setFocusMode(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

@@ -345,6 +345,15 @@ function ReadingSection() {
       <SettingItem label="Celebrate finished chapters" description="A small burst of confetti when you mark a chapter read." keywords="confetti celebration">
         <Switch label="Celebrate finished chapters" checked={r.celebrate} onChange={(celebrate) => update("reading", { celebrate })} />
       </SettingItem>
+      <SettingItem label="Show the answer as soon as you pick" description="Off: pick, then press Check answer." keywords="practice questions quiz">
+        <Switch label="Show the answer as soon as you pick" checked={r.revealOnAnswer} onChange={(revealOnAnswer) => update("reading", { revealOnAnswer })} />
+      </SettingItem>
+      <SettingItem label="Shuffle answer options" description="Practice questions show their options in a mixed order." keywords="practice questions quiz">
+        <Switch label="Shuffle answer options" checked={r.shuffleOptions} onChange={(shuffleOptions) => update("reading", { shuffleOptions })} />
+      </SettingItem>
+      <SettingItem label="Go to the next question after rating" description="For quick practice runs." keywords="practice questions quiz">
+        <Switch label="Go to the next question after rating" checked={r.nextAfterRating} onChange={(nextAfterRating) => update("reading", { nextAfterRating })} />
+      </SettingItem>
     </SectionBlock>
   );
 }
@@ -369,7 +378,7 @@ function TypographyPreview() {
   );
 }
 
-const GROUPS: CommandGroup[] = ["Reading", "General", "Navigation"];
+const GROUPS: CommandGroup[] = ["Reading", "Practice", "General", "Navigation"];
 
 function KeyboardSection() {
   const { settings, update } = useSettings();
@@ -436,6 +445,7 @@ function AccessibilitySection() {
 }
 
 const PROGRESS_KEY = "inference:progress:v2";
+const PRACTICE_KEY = "inference:practice:v1";
 
 function DataSection() {
   const { resetAll } = useSettings();
@@ -447,6 +457,7 @@ function DataSection() {
       app: "inference", version: 1, exportedAt: new Date().toISOString(),
       progress: JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}"),
       settings: JSON.parse(localStorage.getItem("inference:settings") || "{}"),
+      practice: JSON.parse(localStorage.getItem(PRACTICE_KEY) || "{}"),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -464,6 +475,7 @@ function DataSection() {
       if (data?.app !== "inference" || typeof data.progress !== "object") throw new Error("not a backup");
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(data.progress));
       if (data.settings && typeof data.settings === "object") localStorage.setItem("inference:settings", JSON.stringify(data.settings));
+      if (data.practice && typeof data.practice === "object") localStorage.setItem(PRACTICE_KEY, JSON.stringify(data.practice));
       location.reload();
     } catch {
       setMessage("That file is not an Inference backup.");
@@ -471,7 +483,7 @@ function DataSection() {
   }
 
   return (
-    <SectionBlock id="data" title="Your data" description="Progress, saved chapters, notes and settings live in this browser only.">
+    <SectionBlock id="data" title="Your data" description="Progress, practice, saved chapters, notes and settings live in this browser only.">
       <SettingItem label="Back up" description="Download everything as one file, to keep or move to another browser." keywords="export backup download">
         <Button icon={<Download size={14} />} onClick={exportData}>Download backup</Button>
       </SettingItem>

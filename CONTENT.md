@@ -30,7 +30,7 @@ The owner's goals, in his words and in order of importance:
 | C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
 | D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
 | E | Serving systems | ✅ Rewritten (27 chapters). The later 15 are text-first with `ImageSlot` markers where Pavan will draw pictures |
-| F | Accelerators and co-design | ⏳ Old style |
+| F | Accelerators and co-design | ✅ Rewritten (16 chapters, text-first with `ImageSlot` markers) |
 | G | Systems at scale | ⏳ Old style |
 | H | Emerging paradigms | ⏳ Old style |
 
@@ -41,7 +41,6 @@ Work one part at a time, in order.
 
 **Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
 - B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
-- F: *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in); model formats and runtimes (ONNX, TensorRT, GGUF)
 - G: rack-scale systems (NVL72, pods); energy, power and total cost
 
 **Best reference chapters** (match their quality):

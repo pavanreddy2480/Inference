@@ -357,7 +357,7 @@ export default function Chapter() {
       </Analogy>
       <p>
         The price of &quot;everyone looks at everyone&quot; is that the number of pairs grows with the <em>square</em> of the length. Double the
-        context, and attention does four times the work. For 1,000 tokens that is about a million pairs; for 2,000 it is four million. This is why long context is expensive. Part D has a whole chapter on cures.
+        context, and attention does four times the work. For 1,000 tokens that is about half a million pairs; for 2,000 it is two million. This is why long context is expensive. Part D has a whole chapter on cures.
       </p>
       <Figure title="Pairs grow much faster than words" caption="Tokens versus interacting pairs as the context grows (log scale).">
         <AttentionGrowth />

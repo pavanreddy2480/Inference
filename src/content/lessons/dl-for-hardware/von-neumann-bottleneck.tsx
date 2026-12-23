@@ -330,7 +330,7 @@ export default function Chapter() {
         <Bars log format={(v) => `${v} pJ`} items={OPS.map((o) => ({ label: o.n, value: o.pj, tone: o.tone }))} />
       </Figure>
       <p>
-        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× an 8-bit add.{" "}
+        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× a 32-bit integer add.{" "}
         <strong>DRAM</strong> is the main memory, on separate chips. The energy goes into driving long wires: off-chip wires are millimetres to centimetres long, on-chip wires are micrometres. Moving charge
         across distance is what costs.
       </p>

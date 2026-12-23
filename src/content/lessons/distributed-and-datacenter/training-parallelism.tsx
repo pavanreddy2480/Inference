@@ -520,7 +520,7 @@ export default function Chapter() {
         <ZeroStages />
       </Figure>
       <p>
-        Worked example with Llama 3 70B on 64 GPUs: plain DP needs 1.13 TB per GPU. Stage 1 cuts it to 4 bytes full plus 12/64 bytes sharded per parameter, about 293 GB; stage 2 to about 155 GB;
+        Worked example with Llama 3 70B on 64 GPUs: plain DP needs 1.13 TB per GPU. Stage 1 cuts it to 4 bytes full plus 12/64 bytes sharded per parameter, about 296 GB; stage 2 to about 157 GB;
         stage 3 to 1.13 TB / 64 ≈ 17.6 GB. The price of stage 3 is communication: the weights are gathered twice (forward and backward) and gradients reduce-scattered once, about
         1.5× the traffic of plain DP. Stages 1 and 2 cost no extra traffic at all, which is why they are almost always on.
       </p>

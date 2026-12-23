@@ -327,7 +327,7 @@ with cuda.stream(compute_stream):               # tensor cores
     for layer in range(num_layers):
         compute_stream.wait_event(ready[layer])  # waits only if this layer is not here yet
         h = model.layers[layer](h, kv=gpu_kv[layer])`}</Code>
-      <Figure title="Start working as soon as the first layer lands" caption="Notice that with layer-by-layer loading the only visible wait is the first copy, so the request ends at about 24 ms instead of 42 ms, close to the 21 ms that compute alone would take (assuming each layer computes about as long as it copies).">
+      <Figure title="Start working as soon as the first layer lands" caption="Notice that with layer-by-layer loading (drawn four layers at a time) the only visible wait is the first copy, so the request ends at about 24 ms instead of 42 ms, close to the 21 ms that compute alone would take (assuming each layer computes about as long as it copies).">
         <OverlapTimeline />
       </Figure>
       <p>

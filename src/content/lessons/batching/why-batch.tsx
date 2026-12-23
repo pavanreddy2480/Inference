@@ -413,7 +413,7 @@ export default function Chapter() {
         Plug in batch 64 with 1,024 tokens of context: weights 16 GB, KV 64 × 1,024 × 128 KiB ≈ 8.6 GB, so the step is about 24.6 GB / 3.35 TB/s ≈ 7.3 ms and
         produces 64 tokens: about 8,700 tokens per second, roughly 42 times the single user, while each user still gets about 136 tokens per second.
       </p>
-      <Figure title="Long contexts bend the curve down" caption="Drag the batch size and the context. With short contexts the curve climbs until compute catches up (near batch 300 here). With long contexts the KV reads take over long before that and the curve flattens early. Ideal peak numbers for an H100 SXM; real kernels land lower.">
+      <Figure title="Long contexts bend the curve down" caption="Drag the batch size and the context. At 128 tokens the curve climbs until compute catches up, near batch 400. From about 512 tokens up, compute never catches up: the KV reads take over and the curve flattens. Ideal peak numbers for an H100 SXM; real kernels land lower.">
         <Curve />
       </Figure>
       <p>

@@ -113,13 +113,16 @@ function CausalBoundary() {
   const X0 = 64, CW = 66, TW = 60;
   const cx = (j: number) => X0 + j * CW + TW / 2;
   const kvCol = (j: number, y: number) => {
-    const ok = j < 2;
-    return [0, 1, 2].map((l) => (
+    return [0, 1, 2].map((l) => {
+      // Layer 1 sees only the token itself, so identical words after the change still match there.
+      const ok = j < 2 || (l === 0 && j > 2);
+      return (
       <rect key={l} x={cx(j) - 7} y={y + l * 15} width={14} height={12} rx={2} fill={palette[ok ? "sage" : "clay"]} fillOpacity={ok ? 0.6 : 0.45} stroke={palette[ok ? "sage" : "clay"]} strokeWidth={1} />
-    ));
+      );
+    });
   };
   return (
-    <Svg w={660} h={300} label="Two nine-token prompts that differ only in token 3; key and value columns match for the first two tokens and differ for every token after">
+    <Svg w={660} h={300} label="Two nine-token prompts that differ only in token 3; key and value columns match for the first two tokens; after the change they still match in layer 1 but differ from layer 2 on">
       <Label x={330} y={16} size={12} tone="clay">attention carries the difference forward</Label>
       {TOKS1.map((_, j) => j > 2 && (
         <path key={j} d={`M${cx(2)} 56 Q${+((cx(2) + cx(j)) / 2).toFixed(1)} ${+(56 - 10 - (j - 2) * 3.5).toFixed(1)} ${cx(j)} 56`} fill="none" stroke={palette.clay} strokeWidth={1} opacity={0.7} markerEnd="url(#arrow)" />
@@ -396,7 +399,7 @@ export default function Chapter() {
         The words &ldquo;You are a helpful assistant&rdquo; are the same, but the attention in layer 1 mixes &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo; into them, so from layer 2 on their keys and values are different.
         So from token 3 onwards nothing can be reused, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
       </p>
-      <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
+      <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs from layer 2 on because attention mixed in Monday or Tuesday.">
         <CausalBoundary />
       </Figure>
 

@@ -527,7 +527,7 @@ out = flash_attn_varlen_func(
       <h3>2. Memory runs out mid-flight</h3>
       <p>
         When a request is admitted, nobody knows how long its reply will be, so nobody knows how much KV cache it will eventually need. If the engine reserved the
-        maximum (say 8,192 tokens × 128 KiB = 1 GB per sequence for Llama 3 8B), only about 56 sequences would fit, most of them reserving space they never use. So
+        maximum (say 8,192 tokens × 128 KiB = 1 GB per sequence for Llama 3 8B), only about 50 sequences would fit, most of them reserving space they never use. So
         engines allocate KV memory in small pieces as sequences grow. The risk is that the running sequences together grow past the memory available. Then the
         scheduler must <strong>preempt</strong>: pause a sequence, free its KV cache, and later recompute it (vLLM&apos;s default) or bring it back from CPU memory.
         How memory is carved into pieces is the next lesson, <em>Managing the KV cache</em>; how the scheduler picks the victim is part of <em>Scheduling, queues and SLOs</em>, two chapters from here.

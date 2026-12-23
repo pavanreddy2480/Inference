@@ -567,7 +567,7 @@ for m0 in range(0, M, P):
         <>Weight stationary with output-stationary accumulators (the TPU recipe) suits LLM prefill; at single-token decode, every dataflow is bound by reading the weights once.</>,
         <>Row stationary (Eyeriss) balances weight, input and partial-sum reuse for convolutions; GPU GEMMs and FlashAttention are output-stationary designs in disguise.</>,
       ]} />
-      <p>Next: <em>Cerebras, Groq and SambaNova</em>, three companies that escape that last limit by keeping all the weights on the chip, so that nothing has to be loaded.</p>
+      <p>Next: <em>Cerebras, Groq and SambaNova</em>, three companies that attack that last limit by keeping the weights on the chip, or staged close to it.</p>
     </>
   );
 }

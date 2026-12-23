@@ -611,7 +611,7 @@ export default function Chapter() {
       </p>
       <p>
         A back-of-envelope cost: a modest Triton search over 3 choices of <code>BLOCK_M</code>, 3 of <code>BLOCK_N</code>, 2 of <code>BLOCK_K</code>, 2 warp counts and 3 stage counts is 108 configurations.
-        If each takes about a second to compile and a few milliseconds to benchmark, tuning one shape costs about two minutes. A model with 20 distinct GEMM shapes and 8 batch-size buckets has 160 shapes, more than five hours,
+        If each takes about a second to compile and a few milliseconds to benchmark, tuning one shape costs about two minutes. A model with 20 distinct GEMM shapes and 8 batch-size buckets has 160 shapes, almost five hours,
         which is why results are cached on disk, why searches are pruned, and why serving systems tune only for the shapes they will really see.
       </p>
 

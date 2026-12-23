@@ -582,7 +582,7 @@ export default function Chapter() {
       <h2>What this means for inference</h2>
       <ul>
         <li><strong>Decode floor.</strong> Batch-1 decode time ≥ bytes read ÷ HBM bandwidth. For a model that fills memory, that is the sweep time, about 20–40 ms on recent GPUs.</li>
-        <li><strong>Capacity sets the GPU count.</strong> A 405B model in BF16 is 810 GB: at least 11 H100s or 5 Blackwell Ultras just to hold the weights, before any KV cache.</li>
+        <li><strong>Capacity sets the GPU count.</strong> A 405B model in BF16 is 810 GB: at least 11 H100s or 3 Blackwell Ultras just to hold the weights, before any KV cache.</li>
         <li><strong>Memory is a big share of power and cost.</strong> Roughly 100 W of an H100&apos;s 700 W goes to moving bytes at full bandwidth, and HBM is one of the most expensive parts on the bill of materials.</li>
         <li><strong>Packaging sets the ceiling.</strong> Interposer size limits how many stacks fit, which is why the largest chips now span more than one compute die, the subject of the next chapter.</li>
       </ul>

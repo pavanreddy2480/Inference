@@ -492,6 +492,7 @@ export default function Chapter() {
           { label: "Network card (NIC)", value: 7, tone: "ochre" },
           { label: "NCCL watchdog timeouts", value: 7, tone: "plum" },
           { label: "Silent data corruption", value: 6, tone: "clay" },
+          { label: "Everything else", value: 22, tone: "blue" },
         ]} />
       </Figure>
       <p>

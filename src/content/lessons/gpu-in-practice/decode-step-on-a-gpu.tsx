@@ -521,8 +521,8 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         <BatchScaling />
       </Figure>
       <p>
-        This is the economics of LLM serving in one picture. Going from 1 to 16 users barely changes the step time, so total throughput rises about 15×
-        while each user still gets roughly the same speed. Push further and the KV cache grows until it dominates the step and then overflows memory. Managing
+        This is the economics of LLM serving in one picture. At 4K context, going from 1 to 16 users stretches the step only from about 6 ms to 9 ms, so total throughput rises about 11×
+        while each user loses only about a third of their speed. Push further and the KV cache grows until it dominates the step and then overflows memory. Managing
         that cache, and choosing who joins the batch (both in Part E), is what serving engines spend most of their effort on.
       </p>
 

@@ -218,7 +218,7 @@ export default function Chapter() {
         Take the sentence &quot;The key is under the mat&quot;, and a new token that is asking <em>where?</em> Head 1 has query (2, 0) and weight 1. Head 2 has query (−1, 1) and weight 2. For &quot;mat&quot;, with key (1, 3): head 1 gives
         2·1 + 0·3 = 2, head 2 gives −1·1 + 1·3 = 2, and the score is 1·2 + 2·2 = <strong>6</strong>, the highest in the sentence.
       </p>
-      <Figure title="Skim four tokens by hand" caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
+      <Figure title="Skim six tokens by hand" caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
         <ByHand />
       </Figure>
       <p>

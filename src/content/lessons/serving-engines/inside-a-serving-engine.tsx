@@ -477,7 +477,7 @@ export default function Chapter() {
         that say who is speaking. The API server fills in that layout, called the <Term tip="A small template, shipped with the model, that turns a list of chat messages into the exact text layout (with special tokens) the model was fine-tuned on.">chat template</Term>,
         and then the tokenizer turns the result into token IDs (recall <em>Tokens and embeddings</em>).
       </p>
-      <Figure title="Your words get wrapped in markers" caption="Click through the three views of the same request. The purple tokens are the template's markers. Notice that a 24-character message became 16 tokens, and half of them are template.">
+      <Figure title="Your words get wrapped in markers" caption="Click through the three views of the same request. The purple tokens are the template's markers. Notice that a 24-character message became 16 tokens, and 10 of them are template.">
         <TemplateView />
       </Figure>
       <p>

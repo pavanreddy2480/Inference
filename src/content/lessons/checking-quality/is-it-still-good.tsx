@@ -207,7 +207,7 @@ export default function Chapter() {
         KL says how much the model has changed, not whether the change matters. For that, give it work with known answers. Standard tests, called <strong>benchmarks</strong>, cover general knowledge (MMLU), school maths (GSM8K), writing code (HumanEval) and more. One large study by Kurtic and colleagues (2024) ran over 500,000 evaluations on
         quantized Llama 3.1 models:
       </p>
-      <Figure title="Most scores barely move" caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and the small model loses the most at 4 bits. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
+      <Figure title="Most scores barely move" caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and no 4-bit score drops by as much as two points. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
         <Published />
       </Figure>
       <p>

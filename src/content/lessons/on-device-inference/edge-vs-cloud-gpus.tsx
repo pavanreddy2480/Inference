@@ -398,7 +398,7 @@ export default function Chapter() {
       </Callout>
 
       <Recap items={[
-        <>Edge and cloud GPUs share the same SM design; they differ in how many SMs, how much memory and how much bandwidth they have, within a power budget of watts versus hundreds of watts.</>,
+        <>Edge and cloud GPUs are built from the same kind of SM; they differ in how many SMs, how much memory and how much bandwidth they have, within a power budget of watts versus hundreds of watts.</>,
         <>Bandwidth = bus width × rate per wire. LPDDR (edge) is narrow and frugal; HBM (cloud) is thousands of wires wide.</>,
         <>Jetsons use unified memory: no PCIe copy, but the OS, camera and model share both the capacity and the bandwidth.</>,
         <>Single-user decode speed ≈ bandwidth ÷ bytes per token; capacity decides whether the model fits at all. Quantization helps with both.</>,

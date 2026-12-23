@@ -302,7 +302,7 @@ export default function Chapter() {
       </p>
       <p>
         The price is time. An <Tex>{"n"}</Tex>-bit add takes about <Tex>{"n"}</Tex> cycles, and a multiply, which is a series of shifted adds, about{" "}
-        <Tex>{"n^2"}</Tex> cycles. The gift is flexibility: precision is a loop count. A 4-bit multiply takes roughly a quarter of the cycles of an 8-bit one, and any odd width is allowed,
+        <Tex>{"n^2"}</Tex> cycles. The gift is flexibility: precision is a loop count. A 4-bit multiply takes roughly a quarter to a third of the cycles of an 8-bit one, and any odd width is allowed,
         which fits well with the low-bit formats from <em>Training with rounding: QAT and below 4 bits</em>.
       </p>
       <Figure title="Slow per sum, fast in bulk" caption="Drag the precision from 8 to 4 bits and notice the multiply time drop by more than half. Then drag the columns: parallelism, not speed per operation, is where the throughput comes from.">

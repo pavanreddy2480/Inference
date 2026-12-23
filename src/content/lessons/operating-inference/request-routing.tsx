@@ -578,7 +578,7 @@ export default function Chapter() {
         <CacheAffinity />
       </Figure>
       <p>
-        By turn 6, round robin makes the user wait for about 3,000 tokens of recomputation; prefix-aware routing processes only the 200 new ones. Multiply
+        By turn 6, round robin makes the user wait for about 2,600 tokens of recomputation; prefix-aware routing processes only the 200 new ones. Multiply
         that by every conversation, every agent loop and every RAG prompt that shares a long document, and the wasted prefill becomes a large fraction of the
         fleet&apos;s GPU time. This is the idea behind <strong>cache-aware</strong> (or prefix-aware) routing.
       </p>

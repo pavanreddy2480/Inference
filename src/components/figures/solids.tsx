@@ -208,7 +208,7 @@ export function VideoBox() {
 }
 
 export function RackField() {
-  const [k, setK] = useState(24);
+  const [k, setK] = useState(100);
   const racks = Math.ceil((k * 1000) / 72);
   const blocks = useMemo(() => { const b: Block[] = []; for (let r = 0; r * 20 < racks; r++) { const n = Math.min(20, racks - r * 20); b.push({ at: [(r % 5) * 11, Math.floor(r / 5) * 2, 0], size: [n * 0.5, 0.8, 1.5], tone: "clay", cells: [n, 1, 1] }); } return b; }, [racks]);
   const rows = Math.ceil(Math.ceil(racks / 20) / 5);

@@ -198,8 +198,38 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
 
       <SelectionToolbar containerRef={articleRef} onHighlight={(d) => saveHighlight(d)} onNote={(d) => saveHighlight(d, true)} />
 
+      {focus.focusMode ? (
+        <FocusChapterBar
+          prev={prev ? { href: href(prev), title: prev.chapter.title } : undefined}
+          next={next ? { href: href(next), title: next.chapter.title } : undefined}
+          position={`${n} of ${l.chapters.length}`}
+          atEnd={progress >= 95}
+        />
+      ) : null}
+
       {focus.focusMode ? <FocusOutline outline={outline} progress={progress} open={focusOutlineOpen} onOpenChange={setFocusOutlineOpen} /> : null}
     </>
+  );
+}
+
+/** Focus reading hides the page's own navigation, so this small bar floats at the bottom instead. Faint until the end of the chapter. */
+function FocusChapterBar({ prev, next, position, atEnd }: {
+  prev?: { href: string; title: string }; next?: { href: string; title: string }; position: string; atEnd: boolean;
+}) {
+  const item = "flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium no-underline";
+  const link = cn(item, "text-ink hover:bg-hover");
+  const off = cn(item, "text-muted opacity-40");
+  return (
+    <nav aria-label="Chapter navigation" className={cn(
+      "fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-[color-mix(in_srgb,var(--card)_92%,transparent)] p-1 font-sans shadow-md backdrop-blur-md transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100",
+      atEnd ? "opacity-100" : "opacity-40",
+    )}>
+      {prev ? <Link href={prev.href} title={prev.title} className={link}><ArrowLeft size={14} /> Previous</Link>
+        : <span className={off}><ArrowLeft size={14} /> Previous</span>}
+      <span className="tabular border-x border-line px-3 text-[11.5px] text-muted">{position}</span>
+      {next ? <Link href={next.href} title={next.title} className={link}>Next <ArrowRight size={14} /></Link>
+        : <span className={off}>Next <ArrowRight size={14} /></span>}
+    </nav>
   );
 }
 

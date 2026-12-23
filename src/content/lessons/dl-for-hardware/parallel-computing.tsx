@@ -311,9 +311,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Clock speeds stopped rising around 2005: ticking faster made chips too hot. Yet chips kept getting dramatically faster. How? By doing
+        As you saw in the last chapter, clock speeds stopped rising around 2005 because ticking faster made chips too hot. Yet chips kept getting dramatically faster. How? By doing
         <strong> many things at the same time</strong>. This chapter shows the four main ways hardware does that, why AI is perfectly suited to it, and
-        the catch that makes the previous chapter&apos;s memory problem even sharper.
+        the catch that makes the memory bottleneck even sharper.
       </p>
 
       <h2>One chef or many?</h2>
@@ -432,7 +432,7 @@ export default function Chapter() {
 
       <h2>The catch: an army must be fed</h2>
       <p>
-        Here is where the previous chapter comes back with force. Each worker needs operands. One lane doing one multiply-add per tick at 1.8 GHz, with a
+        Here is where the von Neumann bottleneck comes back with force. Each worker needs operands. One lane doing one multiply-add per tick at 1.8 GHz, with a
         fresh 2-byte number each time, needs 3.6 GB/s. Multiply by 16,384 lanes and the army wants about <strong>59 TB/s</strong>. HBM delivers 3.35 TB/s.
       </p>
       <Figure caption="More lanes means more hunger. Without reuse, adding workers only adds idle workers.">

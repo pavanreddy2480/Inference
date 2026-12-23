@@ -480,7 +480,7 @@ export default function Chapter() {
         <><strong>Attention sinks</strong>: models park attention on the first tokens; keep them when evicting, or a windowed cache breaks.</>,
         <><strong>RoPE scaling</strong> (interpolation, NTK, YaRN) bends the rotation dials so long positions land on angles seen in training; it extends reach, not efficiency. <strong>Ring attention</strong> splits one huge sequence across GPUs.</>,
       ]} />
-      <p>Next: models that avoid the growing KV cache altogether, replacing some or all attention layers with a fixed-size memory.</p>
+      <p>Next: <em>Learned sparse attention</em>, where the model itself chooses which old tokens are worth reading.</p>
     </>
   );
 }

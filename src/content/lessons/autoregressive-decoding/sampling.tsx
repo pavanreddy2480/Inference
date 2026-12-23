@@ -703,7 +703,7 @@ export default function Chapter() {
         <>Generation is a loop: pick, append, run again, until an end token. <strong>Every new token needs a full forward pass.</strong></>,
       ]} />
 
-      <p>Next: the very first pass, over the prompt, is a different beast from all the ones after it. That split is called prefill and decode.</p>
+      <p>Next: <em>From text predictor to assistant</em>. The loop only guesses what comes next, so why does it answer your questions?</p>
     </>
   );
 }

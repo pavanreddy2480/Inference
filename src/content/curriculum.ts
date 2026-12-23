@@ -32,6 +32,7 @@ export const parts: Part[] = [
         chapters: [
           c("how-a-computer-works", "How a computer works", "Processor, memory, clock and instructions: the machine every chip is a variation of."),
           c("von-neumann-bottleneck", "Memory hierarchy and the von Neumann bottleneck", "Registers to HBM: why fetching a number costs more than using it."),
+          c("why-chips-stopped-getting-faster", "Why chips stopped getting faster", "Heat ended the free ride around 2005. Every AI chip is an answer to that."),
           c("parallel-computing", "Doing many things at once", "Pipelines, SIMD, many cores and why GPUs have thousands of small ones."),
           c("matrix-multiplication", "Matrix multiplication, the core operation", "Why almost all AI compute is multiply-add, and how a matmul is built."),
           c("computational-graphs", "Models as computational graphs", "Tensors, operators and how a network becomes a recipe the hardware can run."),
@@ -62,6 +63,7 @@ export const parts: Part[] = [
       { slug: "autoregressive-decoding", title: "Autoregressive decoding", summary: "Generating text one token at a time: sampling, prefill, decode and the KV cache.",
         chapters: [
           c("sampling", "From scores to the next word", "Logits, softmax, temperature, top-k and top-p: how the model picks a token."),
+          c("from-predictor-to-assistant", "From text predictor to assistant", "Why a next-word guesser answers questions, and how it knows when to stop."),
           c("prefill-and-decode", "Prefill vs decode", "Reading the prompt at once, then writing one token at a time."),
           c("kv-cache", "The KV cache", "What is remembered between steps, why, and how fast it grows."),
           c("decode-is-memory-bound", "Why decode is memory-bound", "The roofline applied to one generated token, and why batching saves the day."),
@@ -72,15 +74,16 @@ export const parts: Part[] = [
           c("multi-head-latent-attention", "Multi-head latent attention (MLA)", "Compressing keys and values into a small latent, as in DeepSeek."),
           c("flash-attention", "FlashAttention", "Tiling attention so the full score matrix never touches main memory."),
           c("long-context", "Long context techniques", "Sliding windows, sparse attention and stretching RoPE to longer sequences."),
+          c("learned-sparse-attention", "Learned sparse attention", "Skim everything cheaply, then read only the tokens that matter, as in DeepSeek-V3.2."),
         ] },
       { slug: "beyond-attention", title: "Beyond attention", summary: "Models that drop the growing KV cache: state-space, linear-attention and hybrid designs.",
         chapters: [
-          c("state-space-models", "State-space models: Mamba", "A fixed-size memory instead of a growing cache, and what that does to decode."),
-          c("hybrid-models", "Hybrid and linear-attention models", "Mixing attention with recurrent layers, as in Jamba."),
+          c("state-space-models", "State-space models: Mamba", "A fixed-size notepad instead of a growing diary, and what that does to decode."),
+          c("hybrid-models", "Hybrid and linear-attention models", "A few attention layers for exact recall, cheap fixed memory for the rest."),
         ] },
       { slug: "mixture-of-experts", title: "Mixture of experts", summary: "Sparse activation: big capacity, small per-token compute.",
         chapters: [
-          c("moe-basics", "Routing and experts", "How tokens choose experts."),
+          c("moe-basics", "Routing and experts", "How tokens find their experts, why a few take over, and why the model is big to store but small to run."),
         ] },
     ],
   },
@@ -152,6 +155,10 @@ export const parts: Part[] = [
           c("acceptance-and-speedup", "Acceptance rate and speedup", "The math of expected tokens per step."),
           c("medusa-eagle", "Medusa, EAGLE and self-speculation", "Drafting without a second model."),
         ] },
+      { slug: "checking-quality", title: "Checking quality", summary: "Making sure a faster model is still a good model.",
+        chapters: [
+          c("is-it-still-good", "Is the faster model still good?", "Comparing with the original, telling a real drop from luck, and a ladder of checks before release."),
+        ] },
     ],
   },
   {
@@ -162,6 +169,7 @@ export const parts: Part[] = [
         chapters: [
           c("why-batch", "Why batching works", "Amortizing weight reads across requests."),
           c("continuous-batching", "Continuous batching", "Iteration-level scheduling, animated."),
+          c("why-answers-change", "Why the same prompt gives different answers", "Temperature 0 has no dice, yet the output changes. The other people in your batch are the reason."),
           c("chunked-prefill", "Chunked prefill and mixed batches", "Splitting long prompts so decode never stalls."),
           c("scheduling-and-slos", "Scheduling, queues and SLOs", "Fairness, priorities and tail latency."),
         ] },

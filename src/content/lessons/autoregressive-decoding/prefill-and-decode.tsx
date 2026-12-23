@@ -275,7 +275,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The last chapter ended with a loop: run the model, pick a token, append it, run again. Look closely at that loop and you
+        You have now met the loop: run the model, pick a token, append it, run again. Look closely at that loop and you
         will notice the very first run is different from all the others. The first run has to read your whole prompt, maybe
         thousands of tokens. Every later run adds just one token. These two kinds of work have names, <strong>prefill</strong> and{" "}
         <strong>decode</strong>, and they stress a GPU in opposite ways. This chapter shows why, and why it matters for how fast an

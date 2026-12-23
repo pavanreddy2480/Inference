@@ -581,7 +581,7 @@ out = flash_attn_varlen_func(
         <>Selective batching makes ragged batches cheap: token-wise layers run as one flattened GEMM with no padding, and only attention splits tokens by request.</>,
         <>The loop is bounded by a sequence limit, a per-pass token budget and free KV memory, and must run fast enough on the CPU to keep the GPU busy.</>,
       ]} />
-      <p>Next: <em>Chunked prefill and mixed batches</em>, where long prompts are cut into pieces so the decoders never stall.</p>
+      <p>Next: <em>Why the same prompt gives different answers</em>, a surprising side effect of sharing a batch with strangers.</p>
     </>
   );
 }

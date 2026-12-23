@@ -436,7 +436,7 @@ export default function Chapter() {
         <>Moving data costs far more energy than arithmetic: a DRAM read is ~170× a 32-bit multiply. <strong>Reuse</strong> is the only way to amortise it.</>,
         <>Model weights are gigabytes; on-chip memory is megabytes. So LLM decoding streams weights from HBM and is <strong>memory-bound</strong>.</>,
       ]} />
-      <p>Next: how chips do many things at once, and why that makes the data-feeding problem even harder.</p>
+      <p>Next: <em>Why chips stopped getting faster</em>. Memory is one wall. Heat is the other, and it shaped every AI chip.</p>
     </>
   );
 }

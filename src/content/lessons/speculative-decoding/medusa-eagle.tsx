@@ -618,7 +618,7 @@ export default function Chapter() {
         <>EAGLE trains one layer that continues the target&apos;s features, fed with the sampled token, reaching about 0.8 acceptance at <Tex>{"c \\approx 0.05"}</Tex>; EAGLE-3 reports 4.4× on Llama 3.1 8B.</>,
         <>Self-speculation needs no extra network: exit early (LayerSkip, up to 2.16×) or copy from the prompt (n-gram lookup, free on copy-heavy text).</>,
       ]} />
-      <p>Next part: from one fast model to many users at once, starting with <em>Why batching works</em>.</p>
+      <p>Next: <em>Is the faster model still good?</em> You have made the model cheaper in many ways. Now check that nothing broke.</p>
     </>
   );
 }

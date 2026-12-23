@@ -26,10 +26,10 @@ The owner's goals, in his words and in order of importance:
 | Part | Title | State |
 |---|---|---|
 | A | Foundations | ✅ Rewritten to this standard |
-| B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
+| B | Transformer inference | ✅ Rewritten, including learned sparse attention, *Beyond attention* (Mamba, hybrids) and *Mixture of experts* |
 | C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
-| D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
-| E | Serving systems | ✅ Rewritten (27 chapters), figures drawn |
+| D | Model optimization | ✅ Rewritten (14 chapters, including low-bit formats, quantized kernels, and the *Checking quality* lesson) |
+| E | Serving systems | ✅ Rewritten (28 chapters), figures drawn |
 | F | Accelerators and co-design | ✅ Rewritten (16 chapters), figures drawn |
 | G | Systems at scale | ✅ Rewritten (6 chapters), figures drawn |
 | H | Emerging paradigms | ✅ Rewritten (7 chapters), figures drawn |
@@ -40,7 +40,7 @@ then specialised chips and compilers (F), datacenter-scale systems (G), and fina
 Work one part at a time, in order.
 
 **Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
-- B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
+- None right now. Every chapter in `curriculum.ts` has a file.
 
 **Best reference chapters** (match their quality):
 - `src/content/lessons/what-is-inference/neural-networks-from-zero.tsx`: the original quality bar
@@ -296,6 +296,8 @@ Models:
 | Llama 3.1 405B | 126 | 16384 | 128 | 8 | 128 | 53248 | 128256 | ≈ 405B |
 | Mixtral 8x7B | 32 | 4096 | 32 | 8 | 128 | 14336 ×8 experts, top-2 | 32000 | 46.7B total / 12.9B active |
 | DeepSeek-V3 | 61 | 7168 | 128 | MLA (latent 512 + RoPE 64) | 128 | MoE 256 routed + 1 shared, top-8 | | 671B total / 37B active |
+| Qwen3-Next 80B | 48 (12 attention, 36 linear) | 2048 | | 2 | 256 | MoE 512 routed + 1 shared, top-10 | | 80B total / 3B active |
+| Mamba 2.8B | 64 | 2560 (inner 5120) | none | none | | state 16 per channel, conv 4 | | 2.8B |
 
 KV cache per token (FP16): Llama 3 8B ≈ 128 KiB, Llama 3 70B ≈ 320 KiB.
 

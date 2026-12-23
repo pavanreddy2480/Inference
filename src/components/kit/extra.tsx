@@ -94,11 +94,11 @@ export function Term({ children, tip }: { children: ReactNode; tip: ReactNode })
 /** Row of small number tiles. */
 export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
-    <div className="mt-4 grid gap-3 font-sans" style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` }}>
+    <div className={`mt-4 grid gap-2 font-sans sm:gap-3 ${["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2 sm:grid-cols-4"][Math.min(items.length, 4) - 1]}`}>
       {items.map(([k, v], i) => (
-        <div key={i} className="rounded-xl bg-sunken p-3 text-center">
+        <div key={i} className="rounded-xl bg-sunken px-1.5 py-3 text-center sm:px-3">
           <div className="text-xs text-muted">{k}</div>
-          <div className="font-mono text-sm tabular-nums text-ink">{v}</div>
+          <div className="font-mono text-xs tabular-nums text-ink sm:text-sm">{v}</div>
         </div>
       ))}
     </div>
@@ -112,7 +112,7 @@ export function Choice<T extends string | number>({ options, value, onChange, la
   return (
     <div className="flex flex-wrap items-center gap-3 font-sans text-sm text-soft">
       {label && <span>{label}</span>}
-      <div className="inline-flex flex-wrap rounded-full border border-line bg-sunken p-1">
+      <div className="inline-flex flex-wrap rounded-[1.25rem] border border-line bg-sunken p-1">
         {options.map((o) => (
           <button key={String(o.value)} onClick={() => onChange(o.value)}
             className={`rounded-full px-3 py-1 transition ${o.value === value ? "bg-[var(--card-strong)] text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{o.label}</button>

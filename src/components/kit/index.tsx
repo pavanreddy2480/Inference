@@ -71,9 +71,9 @@ export function Slider({ label, value, min, max, step = 1, onChange, format }: {
 }) {
   return (
     <label className="flex items-center gap-3 text-sm text-soft">
-      <span className="w-36 shrink-0">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="h-1 flex-1 accent-[var(--clay)]" />
-      <span className="w-20 text-right font-mono text-xs tabular-nums text-ink">{format ? format(value) : value}</span>
+      <span className="w-28 shrink-0 sm:w-36">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="h-1 min-w-0 flex-1 accent-[var(--clay)]" />
+      <span className="w-16 shrink-0 text-right font-mono text-xs sm:w-20 tabular-nums text-ink">{format ? format(value) : value}</span>
     </label>
   );
 }
@@ -110,7 +110,7 @@ export function Stepper({ steps, render, autoPlayMs }: {
     const t = setInterval(() => setI((x) => (x + 1) % steps.length), autoPlayMs ?? 1800);
     return () => clearInterval(t);
   }, [playing, steps.length, autoPlayMs]);
-  const btn = "rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover disabled:opacity-40";
+  const btn = "shrink-0 whitespace-nowrap rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover disabled:opacity-40";
   return (
     <div className="font-sans">
       <div>{render(i)}</div>
@@ -118,11 +118,11 @@ export function Stepper({ steps, render, autoPlayMs }: {
         <div className="text-sm font-semibold text-ink">{i + 1}. {steps[i].title}</div>
         {steps[i].text && <div className="mt-1 text-sm leading-relaxed text-soft">{steps[i].text}</div>}
       </div>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <button className={btn} disabled={i === 0} onClick={() => { setPlaying(false); setI(i - 1); }}>← Back</button>
         <button className={btn} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
         <button className={btn} disabled={i === steps.length - 1} onClick={() => { setPlaying(false); setI(i + 1); }}>Next →</button>
-        <div className="ml-auto flex gap-1.5">
+        <div className="ml-auto flex flex-wrap justify-end gap-1.5">
           {steps.map((_, k) => (
             <button key={k} aria-label={`Step ${k + 1}`} onClick={() => { setPlaying(false); setI(k); }}
               className={`h-2 rounded-full transition-all ${k === i ? "w-5 bg-clay" : "w-2 bg-line2"}`} />

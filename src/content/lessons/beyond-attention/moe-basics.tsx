@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
@@ -255,29 +255,6 @@ export default function Chapter() {
         Total and active weights do not predict quality by themselves; training data and method matter as much. The simulation is a cartoon of the feedback loop, not of a real training run. Some older designs also cap how many tokens an expert accepts and drop the rest, which makes a token&apos;s result
         depend on its neighbours in the batch. Current serving engines avoid that.
       </Callout>
-
-      <Quiz
-        q="A dense model and an MoE both store 70B weights. The MoE uses 10B per token. For a single user, how do they compare?"
-        choices={[
-          "The MoE needs less memory and is faster",
-          "Both need the same memory for weights, and the MoE decodes faster",
-          "The MoE needs more memory and is slower",
-          "They are the same in every way",
-        ]}
-        answer={1}
-        explain="All experts must be stored, so memory is equal. For one user, only the active weights are read per token, and since decode speed is set by bytes read, the MoE is several times faster."
-      />
-      <Quiz
-        q="Why does DeepSeek-V3 add its balancing number only when choosing experts, and not when mixing their answers?"
-        choices={[
-          "To save memory",
-          "So that balancing the load changes who is asked, but not how much each answer counts",
-          "Because the softmax cannot handle it",
-          "To make the experts smaller",
-        ]}
-        answer={1}
-        explain="The number exists only to spread the traffic. If it also changed the mixing shares, an unpopular expert's opinion would count for more simply because it was idle."
-      />
 
       <Recap items={[
         <>An MoE layer replaces one MLP with many experts, and a small router sends each token to its top few, separately in every layer.</>,

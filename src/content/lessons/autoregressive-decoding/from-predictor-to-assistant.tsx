@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Tex, palette, DataTable, Term, Code,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, type Tone,
 } from "@/components/kit";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
@@ -331,19 +331,6 @@ print(tok.decode(ids))
       <Callout kind="note" title="It is not learning from you">
         During inference the weights never change. A model that &quot;remembers&quot; something you said does so because the words are still in its input, or because the app saved a note and put it back there.
       </Callout>
-
-      <Quiz
-        q="You deploy a new model. Answers start well, but then the model writes “user: thanks!” and replies to itself. What is the likeliest cause?"
-        choices={["The temperature is too low", "The engine is not stopping on this model's end-of-turn token", "The KV cache is full", "The model has too few layers"]}
-        answer={1}
-        explain="The model very likely did produce its end marker. If the engine is watching for a different token, the loop carries on, and the likeliest text after a finished assistant turn is the next user turn."
-      />
-      <Quiz
-        q="Why does instruction tuning need thousands of examples when pre-training needs trillions of tokens?"
-        choices={["Its examples are longer", "It uses a smaller model", "It redirects knowledge the model already has instead of adding new knowledge", "It runs on faster chips"]}
-        answer={2}
-        explain="The base model already knows that Paris is the capital of France. Tuning mostly teaches it that a question calls for an answer, and what a good answer looks like."
-      />
 
       <Recap items={[
         <>Pre-training teaches one skill, guessing the next token, by lowering <Tex>{"-\\ln p"}</Tex> over trillions of tokens. The result continues text; it does not answer.</>,

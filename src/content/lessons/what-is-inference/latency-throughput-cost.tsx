@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Box, Label, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -369,19 +369,6 @@ export default function Chapter() {
         means picking the cheapest point that still meets your latency promise. Most of the techniques in this course (smaller weights, smarter
         attention, better schedulers, faster chips) work by moving the whole curve up and to the right, so you get more of both.
       </Callout>
-
-      <Quiz
-        q="A GPU rents for $4 per hour and produces 2,000 tokens per second. What is the cost per million tokens?"
-        choices={["About $0.56", "About $2.00", "About $5.60", "About $0.05"]}
-        answer={0}
-        explain="2,000 tokens/s × 3,600 s = 7.2 million tokens per hour. $4 ÷ 7.2 million × 1 million ≈ $0.56."
-      />
-      <Quiz
-        q="Doubling the batch size from 4 to 8 at short context mostly…"
-        choices={["Halves every user's speed", "Nearly doubles total throughput while each user slows only slightly", "Has no effect", "Halves the cost of the GPU per hour"]}
-        answer={1}
-        explain="At small batches the step time is dominated by reading the weights, which happens once per step regardless. Twice the requests share almost the same step, so throughput nearly doubles."
-      />
 
       <Recap items={[
         <><strong>TTFT</strong> (first word) and <strong>TPOT</strong> (gap between words) describe what a user feels; end-to-end ≈ TTFT + (n − 1) × TPOT.</>,

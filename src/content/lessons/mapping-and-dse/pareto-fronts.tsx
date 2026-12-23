@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Svg, Box, Arrow, Label, palette,
-  Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -470,19 +470,6 @@ export default function Chapter() {
         There is no single &ldquo;best chip&rdquo;. There is a front of designs where each gain costs something, and a choice on it set by your budget and workload.
         Keeping the front, instead of a single score, turns an argument about what to build into a measured trade-off.
       </Callout>
-
-      <Quiz
-        q="Design P: 3 ms, 4 mJ. Design Q: 3 ms, 5 mJ. Design R: 2 ms, 6 mJ. Which are on the Pareto front?"
-        choices={["Only P", "P and R", "P, Q and R", "Only R"]}
-        answer={1}
-        explain="Q is dominated by P: same latency, more energy. P and R do not dominate each other (R is faster, P uses less energy), so both stay on the front."
-      />
-      <Quiz
-        q="Your inference service is decode-heavy with small batches, and profiling shows the chip is memory-bound during decode. Which upgrade most improves decode latency?"
-        choices={["A bigger PE array", "A bigger on-chip SRAM", "More DRAM bandwidth", "A higher clock for the PE array"]}
-        answer={2}
-        explain="With 16 tokens per weight read, the layer is memory-bound: its time is the 117 MB of weights divided by bandwidth. A bigger array or a faster clock only makes the array wait longer. More SRAM helps only if it holds the weights, which 117 MB per layer would not."
-      />
 
       <Recap items={[
         <>Latency and energy usually conflict, so instead of one best design there is a set of good ones.</>,

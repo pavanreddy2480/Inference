@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Box, Arrow,
+  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Stats, Choice, Box, Arrow,
   palette, fmt, type Tone,
 } from "@/components/kit";
 
@@ -670,35 +670,6 @@ export default function Chapter() {
         (the first and last stages also hold the embedding and output layers), and gradient accumulation across micro-batches. The memory numbers here also leave out activation
         buffers, communication buffers and fragmentation, which can add tens of percent.
       </Callout>
-
-      <Quiz
-        q="A team trains a 13B model with plain data parallelism on 64 GPUs of 80 GB and runs out of memory. Which single change fixes it with the least extra communication?"
-        choices={[
-          "Turn on ZeRO stage 1 (shard the optimizer state)",
-          "Turn on ZeRO stage 3 (shard everything)",
-          "Add tensor parallelism across two servers",
-          "Use 128 data-parallel GPUs instead of 64, without ZeRO",
-        ]}
-        answer={0}
-        explain="Plain DP needs 13B × 16 B = 208 GB per GPU. Stage 1 keeps 4 bytes per parameter in full (52 GB) and shards the 12 optimizer bytes over 64 GPUs (about 2.4 GB): about 54 GB, which fits with room for activations, at no extra traffic. Stage 3 would also fit but costs about 1.5× the traffic; TP across servers is slow; and more plain DP replicas do not reduce memory per GPU at all."
-      />
-      <Quiz
-        q="A pipeline has 8 stages. How many micro-batches per step keep the bubble at or below 10%?"
-        choices={["8", "32", "63", "80"]}
-        answer={2}
-        explain="Solve (p − 1)/(m + p − 1) ≤ 0.1 with p = 8: 7/(m + 7) ≤ 0.1 → m + 7 ≥ 70 → m ≥ 63. That is why real runs use interleaved schedules, which divide the bubble again, instead of relying on huge numbers of micro-batches."
-      />
-      <Quiz
-        q="Why does Llama 3 use tensor parallelism of 8 and not 16, even though 16-way TP would halve the memory per GPU?"
-        choices={[
-          "Tensor parallelism only works with powers of 8",
-          "An H100 server has 8 GPUs on NVLink; TP 16 would push four all-reduces per layer over the network, which is about 9× slower",
-          "The model has only 8 attention heads",
-          "TP 16 would use more memory, not less",
-        ]}
-        answer={1}
-        explain="TP communicates every layer, so it needs the fastest link. Beyond 8 GPUs the traffic leaves the NVLink domain for InfiniBand at roughly 50 GB/s per GPU, and the worked example showed that communication would exceed compute. Memory is instead reduced with PP and FSDP, which tolerate slower links. (Rack-scale systems change this, as the next chapter shows.)"
-      />
 
       <Recap items={[
         <>Training costs about 6 FLOPs per parameter per token and about 16 bytes of state per parameter (BF16 weights and gradients, FP32 master weights and two Adam moments), plus activations.</>,

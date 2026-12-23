@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Callout, Code, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Term,
   Svg, Box, Arrow, Label, MatrixGrid, palette,
 } from "@/components/kit";
 
@@ -538,19 +538,6 @@ for n in range(N):              # batch
           The analogy breaks in one place: a real chip has several suitcases nested inside each other, one per memory level.
         </p>
       </Analogy>
-
-      <Quiz
-        q={<>You double the output tile of a large square GEMM from 128 × 128 to 256 × 256 and keep <Tex>{"T_k"}</Tex> the same. Roughly what happens to the HBM traffic for A and B?</>}
-        choices={["It doubles, because each load is bigger", "It halves, because each A and B value is reused twice as many times before it is reloaded", "It stays the same, because the FLOPs are the same", "It drops by four, because the tile area quadrupled"]}
-        answer={1}
-        explain={<>Each A strip is reloaded once per column of C tiles, and there are now half as many columns of tiles (and likewise for B). Traffic falls by 2, and intensity rises from about 64 to 128 FLOP/byte. The tile area quadruples, but the traffic only depends on its width and height separately, as <Tex>{"1/T_m + 1/T_n"}</Tex>.</>}
-      />
-      <Quiz
-        q={<>In the loop order <code>k, n, m</code> (k outermost, m innermost), which operand can stay in a register during the innermost loop?</>}
-        choices={["A[m][k]", "B[k][n]", "C[m][n]", "None of them"]}
-        answer={1}
-        explain={<>The innermost loop varies only <code>m</code>. <code>B[k][n]</code> has no <code>m</code> in its indices, so it is the same value for the whole inner loop: a weight-stationary order. A and C change with every step.</>}
-      />
 
       <Recap items={[
         <>A loop nest is a program for the chip: reordering loops never changes the result, but it changes which data stays close to the multipliers.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Slider, Svg, Label, Box, Tex, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 const STAGE_TONES: Tone[] = ["blue", "clay", "sage", "plum", "ochre", "teal", "blue", "clay"];
@@ -428,24 +428,6 @@ export default function Chapter() {
           ["Needs", "fastest link (NVLink)", "enough request groups in flight", "even routing, low-latency all-to-all"],
           ["Typical place", "inside a server", "between servers", "inside and across servers, for MoE"],
         ]}
-      />
-
-      <Quiz
-        q="You serve a model with 4 pipeline stages but only ever have 2 request groups in flight. Roughly what fraction of the time is each GPU busy?"
-        choices={["100%", "50%", "25%", "It depends on the link speed"]}
-        answer={1}
-        explain="Each group occupies one stage at a time, so at most 2 of the 4 stages are busy in any slot: about 50%. You need at least as many groups in flight as stages to fill the bubbles."
-      />
-      <Quiz
-        q="A model fits in one 8-GPU server either way. Why would you still choose TP 8 over PP 8 for an interactive chatbot?"
-        choices={[
-          "PP uses more memory",
-          "TP has all 8 GPUs read their weight slices at the same time, so each token is about 8× faster; PP reads the slices one after another",
-          "PP cannot run on NVLink",
-          "TP needs no communication",
-        ]}
-        answer={1}
-        explain="Decode time is set by reading weights. TP divides that reading across GPUs working in parallel; PP only divides memory, so a token still waits for all stages in turn. PP's advantage, talking rarely, matters only on slow links."
       />
 
       <Recap items={[

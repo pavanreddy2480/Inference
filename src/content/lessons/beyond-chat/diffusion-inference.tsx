@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, Code, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
   Term,
 } from "@/components/kit";
 
@@ -428,19 +428,6 @@ image = pipe(
         The FLOP formulas ignore the text encoder (run once per prompt), the VAE decoder (run once per image, but memory-hungry at high resolution), and
         normalisation and modulation layers. Real step times depend heavily on kernels; the time estimates here are only to show orders of magnitude.
       </Callout>
-
-      <Quiz
-        q="Your FLUX.1 service runs at 1024 × 1024. A customer asks for 2048 × 2048. Roughly how much more work per step?"
-        choices={["2× (twice the side length)", "About 4× (four times the tokens)", "More than 4×, because attention grows with tokens squared", "The same; the VAE does the extra work"]}
-        answer={2}
-        explain="Four times the pixels means four times the tokens, so the linear layers do 4× the work. Attention grows with the square of the tokens, about 16×, and it becomes a much larger share. Overall it is around 5×, more than the pixel count alone suggests."
-      />
-      <Quiz
-        q="Why does W4A16 quantization (4-bit weights, 16-bit math) speed up LLM decode much more than it speeds up a diffusion model?"
-        choices={["Diffusion models cannot be quantized", "Decode is memory-bound, so smaller weights help; a diffusion step is compute-bound, so the math, still 16-bit, is the bottleneck", "Diffusion models have fewer parameters", "4-bit weights only work with a KV cache"]}
-        answer={1}
-        explain="Shrinking weights cuts bytes moved, which is the bottleneck only for memory-bound work. A compute-bound diffusion step needs faster arithmetic: FP8 or FP4 math, fewer FLOPs, or fewer steps."
-      />
 
       <Recap items={[
         <>A diffusion model generates by repeatedly predicting and removing noise from a whole canvas; each step is one full pass of a big network.</>,

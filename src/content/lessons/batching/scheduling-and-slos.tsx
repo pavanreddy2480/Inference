@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Arrow, Box, Callout, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
+  Analogy, Arrow, Box, Callout, Code, DataTable, Figure, Label, Picture, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -437,28 +437,6 @@ client.chat.completions.create(
         batch. Use it for the shape of the curve, not for numbers. The preemption costs are ideal roofline and link-rate estimates; real recompute is slower and
         real swap depends on the platform.
       </Callout>
-      <Quiz
-        q="A server runs at 95% utilization to save money. The team drops it to 85% by adding replicas. In the simple queueing model, roughly what happens to the mean latency?"
-        choices={[
-          "It drops by about 10%, in proportion to the utilization",
-          "It drops by about two-thirds: S/(1−ρ) goes from 20 S to about 6.7 S",
-          "Nothing, because the GPUs are the same",
-          "It rises, because there are more replicas to coordinate",
-        ]}
-        answer={1}
-        explain="Latency scales like 1/(1−ρ), not like ρ. At 95% the factor is 1/0.05 = 20; at 85% it is 1/0.15 ≈ 6.7. A 10-point drop in utilization removes two-thirds of the latency, and the p99 shrinks by the same factor."
-      />
-      <Quiz
-        q="Service A completes 12 requests/s with 50% meeting the SLO; service B completes 9 requests/s with 90% meeting it. Which has the higher goodput?"
-        choices={[
-          "A: 12 requests/s",
-          "B: 8.1 requests/s versus A's 6",
-          "They are equal",
-          "It cannot be computed without the GPU type",
-        ]}
-        answer={1}
-        explain="Goodput counts only requests that meet the SLO: A gives 12 × 0.5 = 6 per second, B gives 9 × 0.9 = 8.1 per second. B delivers more useful work despite lower raw throughput."
-      />
 
       <Recap items={[
         <>TTFT (queue + prefill) measures responsiveness; TPOT and ITL (decode iteration time and stalls) measure smoothness; end-to-end latency is TTFT + (n − 1) × TPOT.</>,

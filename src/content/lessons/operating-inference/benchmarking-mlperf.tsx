@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Code, palette, type Tone, Analogy, Picture, Recap, Quiz, Stats, Choice } from "@/components/kit";
+import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Code, palette, type Tone, Analogy, Picture, Recap, Stats, Choice } from "@/components/kit";
 
 /** Why GPU timing needs synchronisation and warm-up. */
 function TimingDemo() {
@@ -95,7 +95,6 @@ function LoadLatency() {
     </div>
   );
 }
-
 
 /* ----------------------------------------------------------------------------
  * Latency distribution: mean vs p50 vs p99.
@@ -345,19 +344,6 @@ export default function Chapter() {
       <Callout kind="warn">
         Treat a published benchmark as a starting guess, then measure your own model, input lengths and traffic with the discipline above. The closer your test is to production, the less the vendor chart matters.
       </Callout>
-
-      <Quiz
-        q="Your measured p50 is 100 ms, p99 is 900 ms. A user sends 50 requests during a session. Roughly how likely is it that at least one takes 900 ms or more?"
-        choices={["About 1%", "About 10%", "About 40%", "About 99%"]}
-        answer={2}
-        explain="Each request has about a 1% chance; the chance none of 50 is slow is 0.99⁵⁰ ≈ 0.61, so about 39% of sessions see at least one."
-      />
-      <Quiz
-        q="A timing loop launches a GPU kernel and reads the clock right after the launch call returns. The result is 8 microseconds. What was measured?"
-        choices={["The kernel's run time", "Mostly the launch overhead; the kernel had barely started", "The time to copy results back", "The warm-up cost"]}
-        answer={1}
-        explain="Launches are asynchronous. Without synchronising, the timer stops before the GPU has done the work."
-      />
 
       <Recap items={[
         <>Fix the traffic, the settings, the latency limits and what the clock includes before you compare anything.</>,

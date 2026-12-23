@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Box, Arrow, Label, palette, type Tone,
+  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -492,28 +492,6 @@ def kv_bytes_per_token(layers, kv_heads, head_dim, bytes_per=2):
 print(decode_ceiling(8e9, 16), decode_ceiling(8e9, 4))   # ~209 vs ~838 tokens/s
 print(kv_bytes_per_token(32, 8, 128))                    # Llama-3-8B-like: 131,072 B = 128 KiB
 print(50257 % 64, 50304 % 64)                            # 17 vs 0: pad the vocabulary`}</Code>
-      <Quiz
-        q="A new chip doubles tensor-core throughput but keeps the same HBM bandwidth. Which workload gains the least?"
-        choices={[
-          "Prefill of long prompts at large batch",
-          "Batch-1 decode of a 70B model",
-          "Training with large batches",
-          "A large dense GEMM with high arithmetic intensity",
-        ]}
-        answer={1}
-        explain="Batch-1 decode reads every weight once per token and does about 2 FLOPs per weight: an arithmetic intensity near 1, far below the ridge. Its speed is set by bandwidth, which did not change. The compute-bound workloads (long prefill, big-batch training, big GEMMs) are the ones that benefit."
-      />
-      <Quiz
-        q="Why did NVIDIA add faster exponential units to Blackwell Ultra, when exponentials are a tiny fraction of an LLM’s FLOPs?"
-        choices={[
-          "Because LLMs started using more activation functions with exponentials",
-          "Because tensor cores grew so fast that the softmax’s exponentials, about one per 4·d matmul FLOPs in attention, took a time comparable to the matmuls and left tensor cores waiting",
-          "Because exponentials are needed for FP4 block scales",
-          "Because sampling at the end of the model is slow",
-        ]}
-        answer={1}
-        explain="Counting FLOPs hides it: per score there are 512 matmul FLOPs (d = 128) and one exp, but the exp unit is about 256× slower than the tensor cores on H100. So exps take about half the matmul time in BF16 and about the same in FP8. Balancing the units, not adding FLOPs, was the fix."
-      />
 
       <Callout title="The big idea">
         Co-design means asking, for every model choice, what the chip does well, and for every chip feature, what models spend time on. Find the bottleneck,

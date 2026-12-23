@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Label, Code, Slider, Choice, Stats, Tex, Term,
-  Picture, Recap, Quiz, palette, type Tone,
+  Picture, Recap, palette, type Tone,
 } from "@/components/kit";
 
 /* H100 (compute capability 9.0) per-SM limits, from NVIDIA's Hopper tuning guide and CUDA programming guide. */
@@ -456,30 +456,6 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         A warp is efficient when it has company (enough resident warps or enough independent loads to hide latency) and when its 32 lanes agree (no divergence).
         Occupancy is about the first, divergence about the second, and the fix for both is usually in how work is laid out, not in the arithmetic.
       </Callout>
-
-      <Quiz
-        q="A kernel uses 128 threads per block, 96 registers per thread and no shared memory. How many blocks fit on an H100 SM, and what is the occupancy?"
-        choices={["16 blocks, 100%", "5 blocks, 31%", "4 blocks, 25%", "8 blocks, 50%"]}
-        answer={1}
-        explain="One block needs 128 × 96 = 12,288 registers (96 is already a multiple of 8, so no rounding). 65,536 / 12,288 = 5.33, so 5 blocks fit: 5 × 4 = 20 warps out of 64, about 31%. Registers are the limit; warp slots would allow 16 blocks."
-      />
-      <Quiz
-        q="Which branch causes no divergence at all in a block of 256 threads?"
-        choices={["if (threadIdx.x % 2 == 0)", "if (threadIdx.x < 100)", "if (threadIdx.x / 32 == 3)", "if (input[threadIdx.x] > 0)"]}
-        answer={2}
-        explain="threadIdx.x / 32 is the warp index, so every lane in a warp gets the same answer. Parity splits every warp; < 100 splits the warp holding threads 96–127; data-dependent conditions usually split warps unless the data happens to be sorted."
-      />
-      <Quiz
-        q="A memory-bound decode kernel runs at 25% occupancy and reaches 95% of HBM bandwidth. Should you try to raise its occupancy?"
-        choices={[
-          "Yes, low occupancy always means poor performance",
-          "No: it is already near the bandwidth roof, so it has enough bytes in flight",
-          "Yes, to reduce divergence",
-          "No, because occupancy cannot be changed",
-        ]}
-        answer={1}
-        explain="Occupancy is a means to hide latency. At 95% of peak bandwidth the kernel already has enough in flight (probably through wide or multiple loads per thread). More warps would not make HBM faster."
-      />
 
       <Recap items={[
         <><strong>Occupancy</strong> = resident warps ÷ 64 on an H100. It is limited by whichever runs out first: warp slots, registers (65,536), shared memory (228 KB) or block slots (32).</>,

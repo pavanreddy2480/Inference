@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, usePlay, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Term, usePlay, type Tone,
 } from "@/components/kit";
 
 const WORKER_TONES: Tone[] = ["clay", "blue", "sage", "ochre", "plum", "teal"];
@@ -442,19 +442,6 @@ export default function Chapter() {
         So parallel hardware makes the memory wall <em>worse</em>: compute scales with the number of workers, but the door to the pantry does not. The way
         out is reuse: load a number once into fast on-chip memory and let many workers use it. Matrix multiplication allows huge reuse, because each weight is needed once for every input that goes through together. Much of fast AI software is about arranging the work so that this reuse really happens.
       </p>
-
-      <Quiz
-        q="A program is 90% parallel. What is the most speedup you can ever get, however many workers you add?"
-        choices={["90×", "10×", "9×", "Unlimited"]}
-        answer={1}
-        explain="The 10% serial part never shrinks, so time can at best drop to 0.1 of the original: a 10× speedup. Amdahl's limit is 1/(1−p)."
-      />
-      <Quiz
-        q="Why does a GPU with thousands of lanes often sit mostly idle while a language model writes for a single user?"
-        choices={["The work is not parallel", "Each weight fetched from memory is used only once, and memory cannot feed that many lanes", "GPUs cannot do multiply-add", "The clock is too slow"]}
-        answer={1}
-        explain="The work is very parallel, but without reuse every lane needs a fresh number from HBM each tick. Bandwidth, not lanes, sets the speed."
-      />
 
       <Recap items={[
         <>Chips got faster after 2005 by doing more at once, not by ticking faster.</>,

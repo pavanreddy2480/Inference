@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Bars, Callout, Choice, DataTable, Figure, Quiz, Recap, Slider, Stats, Stepper, Tex, palette, type Tone,
+  Analogy, Bars, Callout, Choice, DataTable, Figure, Recap, Slider, Stats, Stepper, Tex, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -175,15 +175,6 @@ export default function Chapter() {
         ["Moving the KV cache to CPU memory", "The cache fits with room to spare", "If customers came back to very long chats"],
         ["A mixture-of-experts model", "It needs a wide group of GPUs to pay off", "With far more traffic"],
       ]} />
-
-      <Quiz q="The shop adds more rules, and the shared start of every prompt grows from 2,000 to 4,000 tokens. Prefix caching is on. What gets slower?"
-        choices={["Nothing, the shared part is cached", "Each decode step, because every request reads those extra tokens at every step", "Only the very first request of the day", "Loading the weights"]}
-        answer={1}
-        explain="Prefix caching saves the work of computing the shared part, and stores it once. But attention still looks back at all of it for every new token of every request. With 64 requests, 2,000 extra tokens add 64 × 0.66 GB ≈ 42 GB of reading per step. The step would grow from about 32 ms to about 43 ms and break the 40 ms promise, so the batch would have to shrink." />
-      <Quiz q="Why do we check the quality of the FP8 model before the load test?"
-        choices={["The load test is quicker", "Quality tests need more GPUs", "If the quality is not good enough we will change the model or format, and then the speed numbers are worthless", "Load tests only work in BF16"]}
-        answer={2}
-        explain="A speed result belongs to one exact model and format. If that model is rejected, the measurement has to be done again." />
 
       <Recap items={[
         <>Work in order: promise, memory, speed of one replica, number of replicas, tests, slow release. Each step feeds the next.</>,

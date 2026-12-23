@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Arrow, Label, palette, type Tone,
+  Callout, Code, DataTable, Figure, Stats, Choice, Tex, Analogy, Picture, Recap, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -479,17 +479,6 @@ trtexec --loadEngine=model.plan`}</Code>
       <Figure title="The builder tries every kernel on your GPU" caption="Notice that the builder times real kernels on the real GPU and keeps the fastest; that measurement is exactly why the finished plan is locked to one GPU and one TensorRT version. Timings are illustrative.">
         <TrtBuild />
       </Figure>
-      <Quiz
-        q="A team builds a TensorRT engine on their H100 workstation, copies the .plan file to an edge box with an NVIDIA Jetson Orin, and it refuses to load. What is the right fix?"
-        choices={[
-          "Re-export the PyTorch model to ONNX with a newer opset",
-          "Copy the ONNX file to the Jetson and build the engine there (or for that target), because engines hold kernels chosen and timed for one GPU architecture",
-          "Convert the engine to GGUF",
-          "Turn off FP16 when building",
-        ]}
-        answer={1}
-        explain="An engine is the output of a compile that picked and timed kernels on the H100 (Hopper). The Jetson Orin has an Ampere-generation GPU with different kernels and limits. The portable artifact is the ONNX file; build the engine on, or for, each target."
-      />
 
       <h2>Why LLMs mostly skip the graph formats</h2>
       <p>
@@ -546,17 +535,6 @@ trtexec --loadEngine=model.plan`}</Code>
         runtime with the operators can run it), or as a compiled engine (fastest, locked to one target). LLMs ship weights-only and run in specialised
         engines; smaller fixed-shape models ship as graphs or engines.
       </Callout>
-      <Quiz
-        q="Why can a serving engine read only its own slice of a 140 GB safetensors checkpoint without parsing the rest?"
-        choices={[
-          "Because safetensors compresses each tensor separately",
-          "Because the JSON header lists every tensor’s byte offsets, so the loader can memory-map the file and read only the ranges it needs",
-          "Because safetensors stores one tensor per file",
-          "Because the weights are stored as a graph",
-        ]}
-        answer={1}
-        explain="The 8-byte length plus JSON header is a table of contents: name, dtype, shape and [start, end) offsets. A loader parses that small header, then reads (or memory-maps) only the byte ranges for the tensors assigned to its GPU. No pickle, no code, no full read."
-      />
 
       <Recap items={[
         <>A deployable model needs weights, a description of the computation, and metadata (tokenizer, chat template, hyperparameters).</>,

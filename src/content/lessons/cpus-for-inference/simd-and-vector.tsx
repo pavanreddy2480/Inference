@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code, Stepper,
+  Analogy, Picture, Recap, Stats, Choice, Term, Code, Stepper,
 } from "@/components/kit";
 
 const r1 = (v: number) => +v.toFixed(1);
@@ -466,13 +466,6 @@ float dot512(const float* a, const float* b, int n) {
         </p>
       </Picture>
 
-      <Quiz
-        q="A core has 2 FMA pipes with 5-cycle latency. A kernel keeps 4 independent accumulators. What fraction of FMA peak can it reach?"
-        choices={["100%", "80%", "40%", "20%"]}
-        answer={2}
-        explain="It needs 2 × 5 = 10 FMAs in flight to fill both pipes. With 4 chains, each can issue once every 5 cycles, so 4 FMAs per 5 cycles out of a possible 10: 40%."
-      />
-
       <h2>Small integers: dot-product instructions</h2>
       <p>
         Quantized models (recall <em>Integer formats: INT8 and INT4</em>) store weights as 8-bit or 4-bit integers. Multiplying two 8-bit numbers gives a
@@ -555,18 +548,6 @@ float dot512(const float* a, const float* b, int n) {
         that performance depends on the compiler having enough independent, regular work, and on data arriving on time. You will meet these designs again in
         the lesson <em>Running on your own device</em> in Part D.
       </p>
-
-      <Quiz
-        q="A kernel computes a long dot product of INT8 values on an AVX-512 VNNI core with two pipes, using a single accumulator register. Which change most likely gives the biggest speed-up?"
-        choices={[
-          "Switch to FP32 so the multiply is more accurate",
-          "Use eight or more independent accumulator registers",
-          "Use a gather instruction to load the weights",
-          "Recompile for a VLIW processor",
-        ]}
-        answer={1}
-        explain="With one accumulator, each VNNI instruction must wait for the previous one to finish, so the pipes are mostly idle. Independent accumulators (about pipes × latency of them) let the core issue every cycle. FP32 would cut the lanes by 4×, and gathers are slower than contiguous loads."
-      />
 
       <Recap items={[
         <>A vector instruction pays the per-instruction overhead once and does the work in every lane: 512 bits is 16 FP32, 32 BF16 or 64 INT8 lanes.</>,

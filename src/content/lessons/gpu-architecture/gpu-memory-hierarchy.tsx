@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Svg, Label, DataTable, Code, Slider, Choice, Stats, Bars, Tex, Term,
-  Analogy, Picture, Recap, Quiz, palette, type Tone,
+  Analogy, Picture, Recap, palette, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -432,29 +432,6 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         Latencies here are typical measured values without contention; under heavy load they grow. L1 sits beside shared memory in the same SRAM and also caches
         global loads; a few small special-purpose caches are left out. Exact bandwidths of L2 and the register file are not published, so treat those as estimates.
       </Callout>
-
-      <Quiz
-        q="A warp reads a float[32][32] tile in shared memory down a column (thread t reads tile[t][5]). How long does the read take, and what is the usual fix?"
-        choices={[
-          "1 cycle; nothing to fix",
-          "2 cycles; use float2",
-          "About 32 cycles, because all 32 words are in the same bank; pad the rows to 33 floats",
-          "About 32 cycles, because shared memory is slow; move the tile to registers",
-        ]}
-        answer={2}
-        explain="Each row is 32 words, so tile[t][5] is word 32t + 5, which is always bank 5. All 32 threads queue at one bank. With 33 floats per row, the word is 33t + 5, which lands in bank (t + 5) mod 32: all different."
-      />
-      <Quiz
-        q="A memory-bound kernel reaches only 40% of HBM bandwidth. Its accesses are coalesced. Which change is most likely to help?"
-        choices={[
-          "Use more registers per thread to cache values",
-          "Have each thread load 16 bytes (float4) or issue several independent loads before using them",
-          "Add more arithmetic per byte",
-          "Use a smaller block size",
-        ]}
-        answer={1}
-        explain="With coalescing already fine, the likely problem is too few bytes in flight (Little's law). Wider loads or more independent loads per thread raise the bytes in flight without needing more warps."
-      />
 
       <Recap items={[
         <>A GPU has registers (per thread), shared memory and L1 (per SM), L2 (whole GPU) and HBM (off-chip). On an H100 they span roughly 1, 30, 260 and 480 cycles.</>,

@@ -2,7 +2,7 @@
 import {
   useState } from "react";
 import {
-  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term, Svg, Box, Label, palette,
+  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Recap, Slider, Stats, Tex, Term, Svg, Box, Label, palette,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -361,14 +361,6 @@ float warp_sum(float v) {
         instructions or replaced by a library call. This is why porting <em>FlashAttention</em> or a fast FP8 GEMM to AMD took real engineering, not a
         search-and-replace.
       </p>
-      <Quiz
-        q={<>A kernel uses 48 KB of shared memory per block and runs 4 blocks per SM on an H100. Ported to an MI300X, how many such blocks can share one CU&apos;s LDS?</>}
-        choices={[<>4, the same</>, <>1</>, <>2</>, <>It depends only on the number of threads</>]}
-        answer={1}
-        explain={<>An MI300X CU has 64 KB of LDS, so only one 48 KB block fits at a time (two would need 96 KB). Occupancy drops, and with it the GPU&apos;s ability to hide
-          memory latency, as you saw in <em>Occupancy and divergence</em>. A good port re-tiles the kernel for the smaller scratchpad, which is exactly what
-          AMD-tuned libraries do.</>}
-      />
 
       <h2>ROCm: the whole stack</h2>
       <p>
@@ -453,13 +445,6 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
         Compare the same model, precision, batch size, sequence lengths and software versions. A benchmark from three months ago may already be out of
         date on either side, and vendor-run results are tuned harder than what you will see on day one.
       </Callout>
-      <Quiz
-        q={<>Your team serves a 70B model in BF16 to many users with long contexts. Which property of the MI300X helps you most?</>}
-        choices={[<>Its higher peak BF16 FLOP/s</>, <>Its 192 GB of HBM, which fits the model on one GPU with room for a large KV cache</>, <>Its 64-wide wavefronts</>]}
-        answer={1}
-        explain={<>Long contexts and many users are a KV-cache problem. Fitting the weights on one GPU avoids tensor-parallel communication and leaves tens of GB for
-          KV cache, so you can batch more users per GPU. Peak FLOP/s matters little for decode, and wavefront width is a porting detail, not a benefit.</>}
-      />
 
       <h2>What the picture leaves out</h2>
       <p>

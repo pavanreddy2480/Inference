@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Bars, Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
+  Analogy, Picture, Recap, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -306,17 +306,6 @@ export default function Chapter() {
         The two options also differ in <em>who pays</em>. Recomputing uses the GPU&rsquo;s tensor cores, which every other request in the batch needs at the same moment. Loading uses the GPU&rsquo;s <Term tip="Dedicated DMA hardware on the GPU that moves data between GPU memory and host memory (or other devices) without using the streaming multiprocessors.">copy engines</Term> and the PCIe or network link, which are otherwise mostly idle during decode.
         So even when the two take similar time, loading is usually the better deal for the whole server.
       </Callout>
-      <Quiz
-        q="Model A has 2 × 10¹¹ FLOPs per token to recompute and 400 KiB of KV per token. Model B has 1.6 × 10¹⁰ FLOPs per token and 128 KiB per token. Both run on GPUs achieving 500 TFLOP/s. For which model does an SSD at 3 GB/s beat recomputing?"
-        choices={[
-          "Neither: SSDs are always too slow.",
-          "Only model B, because its KV is smaller.",
-          "Only model A, because it needs about 1 GB/s to break even while B needs about 4 GB/s.",
-          "Both, at any context length.",
-        ]}
-        answer={2}
-        explain="A: 2×10¹¹ ÷ 409,600 ≈ 490,000 FLOPs per byte, so the GPU produces KV at 500×10¹² ÷ 490,000 ≈ 1 GB/s; a 3 GB/s SSD is faster. B: 1.6×10¹⁰ ÷ 131,072 ≈ 122,000 FLOPs per byte, so about 4.1 GB/s; the SSD loses at short context (attention would tip it at long context). The ratio of compute to KV bytes, not the KV size alone, decides."
-      />
 
       <h2>Moving blocks without stalling the GPU</h2>
       <p>
@@ -435,17 +424,6 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \\
           Whether a block is worth keeping comes down to one ratio, the FLOPs it took to make each byte, compared with the bandwidth of the link it would come back over.
         </p>
       </Picture>
-      <Quiz
-        q="An agent waits 20 seconds for a tool while holding 30,000 tokens of Llama 3 70B KV (about 10 GB across 8 GPUs). The server is full and new requests are queueing. What is usually best?"
-        choices={[
-          "Keep the KV in HBM; moving it is too slow.",
-          "Delete it and recompute when the tool returns.",
-          "Copy it to CPU memory now and load it back, layer by layer, when the tool returns.",
-          "Drop the middle 20,000 tokens with an eviction method.",
-        ]}
-        answer={2}
-        explain="10 GB over eight PCIe links at about 50 GB/s each takes about 25 ms each way, overlapped with compute, and frees HBM for other users for 20 seconds. Recomputing 30,000 tokens of a 70B model would cost over 4 PFLOP of GPU time that the queue needs, and eviction loses information the agent may need."
-      />
       <Callout kind="note" title="Simplifications">
         The bandwidths are achievable-ish per-GPU figures; real ones depend on topology, how many GPUs share a PCIe switch or NIC, and on contention with other traffic. The recompute estimate assumes 55% of peak and ignores the time the request waits for a slot in the batch.
         Production systems also weigh the price of memory: 2 TB of DRAM costs far less than another GPU, which is the real reason storage is traded for computation.

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Packet, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Packet, usePlay,
 } from "@/components/kit";
 
 const r1 = (v: number) => +v.toFixed(1);
@@ -573,25 +573,6 @@ export default function Chapter() {
         Real models split attention into many heads (next chapter), tell attention where each word sits (the chapter after that), often share keys and values
         between heads (called GQA, which makes the K and V projections smaller than <Tex>{"d \\times d"}</Tex>), and skip the masked half of the work in optimised kernels.
       </Callout>
-
-      <Quiz
-        q="Why are attention scores divided by √d before the softmax?"
-        choices={["To make the arithmetic cheaper", "Dot products grow with d, and large scores make softmax put nearly all weight on one key", "To make the scores add up to 1", "To hide future tokens"]}
-        answer={1}
-        explain="A dot product of d random-ish numbers has a typical size of about √d. Dividing restores a sensible range so softmax stays soft. Adding to 1 is softmax's job; hiding the future is the mask's job."
-      />
-      <Quiz
-        q="A prompt grows from 8K to 16K tokens. Roughly how does the attention core (QKᵀ and AV) cost change?"
-        choices={["It stays the same", "It doubles", "It quadruples", "It grows 16×"]}
-        answer={2}
-        explain="The core costs 4n²d FLOPs: double n and n² grows 4×. The projections (8nd²) only double."
-      />
-      <Quiz
-        q="In a causal attention matrix, which cells are forced to zero?"
-        choices={["The diagonal", "Cells where the key's position is after the query's position", "Cells where the key's position is before the query's", "The first column"]}
-        answer={1}
-        explain="Above the diagonal: a token may look at itself and everything before it, never at anything after. That is also why earlier rows never change and their keys and values can be cached."
-      />
 
       <Recap items={[
         <>Self-attention is where tokens read each other. Each token&apos;s new vector is a weighted blend of the value vectors of the tokens it can see.</>,

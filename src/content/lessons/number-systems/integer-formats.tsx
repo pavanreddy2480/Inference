@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -432,25 +432,6 @@ export default function Chapter() {
         A single INT8 scale for them wastes almost all the levels on the outliers. Per-channel scales, moving the outliers into the weights, and keeping
         sensitive layers in higher precision all exist for this reason. You will meet them in Part D, in the lesson on quantization.
       </Callout>
-
-      <Quiz
-        q="In 4-bit two's complement, what is the pattern 1111?"
-        choices={["15", "−1", "−7", "−8"]}
-        answer={1}
-        explain="Patterns starting with 1 are negative. One step back from 0000 (zero) on the wheel is 1111, so it is −1. (1000 is −8.)"
-      />
-      <Quiz
-        q="Symmetric INT8 quantization of a group whose largest magnitude is 2.54. What is the scale?"
-        choices={["2.54 / 255 ≈ 0.01", "2.54 / 127 = 0.02", "2.54 / 8 ≈ 0.32", "127 / 2.54 = 50"]}
-        answer={1}
-        explain="The largest magnitude maps to the top integer, 127, so s = 2.54 / 127 = 0.02. Every integer step is worth 0.02."
-      />
-      <Quiz
-        q="A group of weights gains one huge outlier. What happens to the other weights in that group?"
-        choices={["Nothing; each weight is rounded on its own", "Their error grows, because the scale (tick spacing) grows", "They overflow", "They become exactly zero"]}
-        answer={1}
-        explain="The scale is set by the largest magnitude. A bigger scale means coarser ticks, so every ordinary weight is rounded more roughly (many may round to 0)."
-      />
 
       <Recap items={[
         <><strong>Unsigned</strong> N-bit integers cover 0 … 2ᴺ−1; <strong>signed</strong> (two&apos;s complement) cover −2ᴺ⁻¹ … 2ᴺ⁻¹−1. INT8 is −128 … 127, INT4 is −8 … 7.</>,

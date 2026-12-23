@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Code, DataTable, Tex, Svg, Arrow, Label, palette, type Tone,
-  Analogy, Picture, Recap, Quiz,
+  Analogy, Picture, Recap, 
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -555,29 +555,6 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         signals such as abuse or prompt-injection attempts. The metric names here are vLLM&apos;s; SGLang, TensorRT-LLM and others expose the same ideas under
         their own names.
       </Callout>
-
-      <Quiz
-        q="TTFT p95 doubled this afternoon. vllm:request_queue_time_seconds is unchanged, but vllm:request_prefill_time_seconds roughly doubled. What should you check first?"
-        choices={[
-          "Add replicas: the fleet is under-provisioned",
-          "Whether prompts got longer or the prefix-cache hit rate dropped",
-          "Whether the GPUs are throttling their memory clocks during decode",
-          "The router's round-robin order",
-        ]}
-        answer={1}
-        explain="Queue time is flat, so requests are not waiting longer for a slot; under-provisioning would show up there first. Prefill itself got slower, which usually means more tokens to prefill: longer prompts (a new feature, a bigger system prompt) or fewer cache hits (a template change, a routing change)."
-      />
-      <Quiz
-        q="Replica A reports p99 TTFT of 1 s over 9,000 requests; replica B reports 9 s over 1,000 requests. What is the fleet's p99?"
-        choices={[
-          "5 s, the average of the two",
-          "1.8 s, the request-weighted average",
-          "It cannot be computed from these two numbers; you need the histograms",
-          "9 s, the worse of the two",
-        ]}
-        answer={2}
-        explain="Percentiles do not average, weighted or not. The fleet's p99 depends on the full shape of both distributions. Summing histogram buckets across replicas and computing the percentile afterwards (histogram_quantile in Prometheus) gives the right answer."
-      />
 
       <Recap items={[
         <>Users feel TTFT (queue + prefill), TPOT (streaming speed) and end-to-end time; goodput counts the requests that met every target.</>,

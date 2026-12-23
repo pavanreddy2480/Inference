@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, Code, DataTable, MatrixGrid, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -451,17 +451,6 @@ for i in range(K):                 # one input column at a time
           other numbers, which is why the scale cannot grow forever.
         </p>
       </Analogy>
-      <Quiz
-        q="Why does AWQ scale salient channels instead of simply keeping them in FP16?"
-        choices={[
-          "FP16 weights would make the model larger than the original",
-          "Scaling keeps every weight in the same INT4 format, so the fast uniform kernels still work; scattered FP16 channels need awkward mixed-precision kernels",
-          "Scaling makes the activations INT4 too",
-          "FP16 channels cannot be multiplied by INT4 activations",
-        ]}
-        answer={1}
-        explain="The paper shows that 1% FP16 channels work well for accuracy, but a matrix with a few FP16 columns scattered through INT4 is slow to multiply. Scaling gets most of the benefit while the matrix stays uniformly 4-bit; the inverse scale is folded into the previous operation for free."
-      />
 
       <h2>SmoothQuant: making activations quantizable</h2>
       <p>
@@ -539,28 +528,6 @@ for i in range(K):                 # one input column at a time
         Every method here fits the model to its calibration set. A model calibrated only on English Wikipedia can lose more accuracy on code, maths or other languages than the
         perplexity numbers suggest. Use samples that resemble your real traffic (chat transcripts for a chat model), and evaluate on tasks you care about, not only perplexity.
       </Callout>
-      <Quiz
-        q="In the GPTQ example, the final weights are further from the originals than plain rounding, yet the layer's output error is 50× smaller. How is that possible?"
-        choices={[
-          "GPTQ uses more bits for some weights",
-          "Errors in weights whose inputs are correlated can cancel in the dot product, so a set of individually worse weights can produce a much better output",
-          "The calibration data was different from the test data",
-          "GPTQ changes the activations to match",
-        ]}
-        answer={1}
-        explain="The output is a sum of weight × input. When inputs 1 and 2 rise and fall together, a weight that is 0.22 too negative and a neighbour that is about 0.2 too positive almost cancel for every input. GPTQ deliberately chooses such pairs, using the correlations in H."
-      />
-      <Quiz
-        q="With SmoothQuant at α = 1, what happens?"
-        choices={[
-          "Nothing changes",
-          "All the per-channel spread moves into the weights: the activations become flat but the weights inherit the outlier channel and become hard to quantize",
-          "Both tensors become perfectly flat",
-          "The model's output changes because the scales no longer cancel",
-        ]}
-        answer={1}
-        explain="At α = 1, s_j = max|X_j|, so every activation channel is divided down to the same maximum and the weights are multiplied by the full outlier factor. The product is still exact, but now the weight rows have a 45× spread. α ≈ 0.5 balances the two."
-      />
 
       <Recap items={[
         <>PTQ quantizes a finished model using a few hundred calibration samples, one layer at a time, aiming to keep each layer&apos;s <strong>output</strong> <Tex>{"WX"}</Tex> unchanged, not each weight.</>,

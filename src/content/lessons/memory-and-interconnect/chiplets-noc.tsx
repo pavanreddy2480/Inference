@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
@@ -573,24 +573,6 @@ export default function Chapter() {
         <li><strong>Cheaper silicon.</strong> Small dies yield better and can be sorted, which lowers the cost of each GPU, and cost per token with it.</li>
         <li><strong>The same pattern at every scale.</strong> Split the work, then pay to connect the pieces: cores on a NoC, dies in a package, GPUs in a server (<em>NVLink, NVSwitch and MIG</em>), and racks in a datacenter (the next lesson).</li>
       </ul>
-
-      <Quiz
-        q="A design team can build a 600 mm² chip as one die or as two 300 mm² chiplets joined on a silicon bridge. Defect density is very low (0.02 per cm²). What is the strongest argument for staying with one die?"
-        choices={[
-          "One die cannot exceed the reticle limit",
-          "At such a low defect density both options yield well (about 89% vs 94%), so the small yield gain may not pay for the die-to-die links and packaging",
-          "Chiplets always yield worse than one die",
-          "Silicon bridges cannot carry more than 1 TB/s",
-        ]}
-        answer={1}
-        explain="e^(−6 × 0.02) ≈ 89% for one die; e^(−3 × 0.02) ≈ 94% for each half. The gain is small, while the split adds link area, packaging cost and some latency. Chiplets pay off when dies are big, defects are common, or the design simply will not fit in one reticle."
-      />
-      <Quiz
-        q="In a 2D mesh with XY routing, a packet travels from tile (1, 3) to tile (4, 0). How many hops does it take, and which way does it go first?"
-        choices={["3 hops, down first", "6 hops, along the row (X) first", "6 hops, along the column (Y) first", "4 hops, diagonally"]}
-        answer={1}
-        explain="The hop count is the Manhattan distance |4 − 1| + |0 − 3| = 6. Dimension-ordered routing always finishes the X direction before turning to Y, which rules out circular waits and therefore deadlock."
-      />
 
       <Recap items={[
         <>A die cannot exceed the reticle field, about 26 × 33 mm (858 mm²); H100 already uses 814 mm².</>,

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* Llama 3 8B, H100 SXM (dense peaks, datasheet). Weight matmuls only. */
@@ -521,29 +521,6 @@ y = acc * s_x[:, None] * s_w[None, :]  # epilogue: rescale, then add bias, etc.
           weight that the calculators are the bottleneck, only faster calculators help: 8-bit or 4-bit tensor-core math, which requires quantizing the activations too.
         </p>
       </Picture>
-
-      <Quiz
-        q="A W4A16 Llama 3 8B serves a summarization workload: 8,000-token documents in, 200 tokens out, batch of 8. Where does the 4-bit format help?"
-        choices={[
-          "Equally in prefill and decode",
-          "Mostly in decode; the 8,000-token prefill is compute-bound and gets little or nothing",
-          "Mostly in prefill, because it processes more tokens",
-          "Nowhere, because batch 8 is compute-bound",
-        ]}
-        answer={1}
-        explain="Prefill of 8,000 tokens does thousands of FLOPs per weight byte, far past the ridge, so it is limited by FP16 tensor-core math, which W4A16 does not change. Decode at batch 8 is memory-bound, so reading 4× fewer weight bytes speeds it up nearly 4×. Since prefill is a big share of this workload, FP8 or FP4 math would help more."
-      />
-      <Quiz
-        q="A separate kernel converts INT4 weights to BF16 in HBM before each cuBLAS call. Compared with simply storing BF16 weights, one decode step is:"
-        choices={[
-          "About 4× faster, because the checkpoint is 4× smaller",
-          "The same speed",
-          "Slower: it reads the INT4 weights, writes a BF16 copy and reads it again, more than twice the traffic of plain BF16",
-          "Faster, because cuBLAS is well optimized",
-        ]}
-        answer={2}
-        explain="Decode time is bytes moved. Reading 4.3 GB, writing 16 GB and reading 16 GB is about 36 GB per step versus 16 GB for BF16. The benefit of 4-bit weights only appears when the conversion happens in registers, inside the GEMM."
-      />
 
       <Recap items={[
         <>Weight-only quantization (W4A16, W8A16) reduces <strong>bytes</strong>: it speeds up memory-bound decode, not compute-bound prefill.</>,

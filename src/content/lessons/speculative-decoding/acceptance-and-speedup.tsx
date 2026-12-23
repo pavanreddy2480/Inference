@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Choice, Stats, Svg, Label, Tex, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz,
+  Analogy, Picture, Recap, 
 } from "@/components/kit";
 
 /* Expected tokens per round and speedup (Leviathan et al. 2023). */
@@ -472,19 +472,6 @@ export default function Chapter() {
         The formula assumes independent, equal acceptance at every position, a verification pass that costs exactly one target step, and no overheads. Use it to understand
         trade-offs and pick a starting <Tex>{"k"}</Tex>; measure the real speedup on your own traffic.
       </Callout>
-
-      <Quiz
-        q="α = 0.9. Roughly how many tokens per round can you get, at most, no matter how large k is?"
-        choices={["0.9", "1.9", "10", "Unlimited, if k is large enough"]}
-        answer={2}
-        explain="The series 1 + α + α² + … converges to 1/(1−α) = 1/0.1 = 10. Each additional guess only counts if every earlier guess survived, so long chains are rarely completed."
-      />
-      <Quiz
-        q="Draft A: α = 0.8, c = 0.05. Draft B: α = 0.9, c = 0.4. Both use k = 4. Which is faster?"
-        choices={["A, about 2.8× vs 1.6×", "B, because it is right more often", "They are about equal", "Neither beats plain decoding"]}
-        answer={0}
-        explain="A: 3.36 tokens / 1.2 steps ≈ 2.8×. B: 4.10 tokens / 2.6 steps ≈ 1.6×. B's extra accuracy is eaten by its draft cost, just like T5-large in the original paper."
-      />
 
       <Recap items={[
         <>The acceptance rate is the overlap of the two distributions: <Tex>{"\\alpha = \\sum_x \\min(p(x), q(x))"}</Tex>.</>,

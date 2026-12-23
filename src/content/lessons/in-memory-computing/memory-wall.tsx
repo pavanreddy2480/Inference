@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -433,16 +433,6 @@ export default function Chapter() {
         create reuse there: the intensity stays near 1 FLOP per byte no matter how many users share the GPU. Research systems such as AttAcc (ASPLOS 2024) aim HBM-PIM exactly at that:
         the GPU keeps the batched weight matmuls, and the memory does the per-user attention.
       </p>
-      <Quiz
-        q="A team proposes PIM memory to speed up prefill of 2,000-token prompts. What is the likely result?"
-        choices={[
-          "A big win, because prefill reads all the weights too",
-          "Little or no win, because prefill reuses each weight about 2,000 times, so it is compute-bound and needs the GPU's arithmetic",
-          "A big win, because PIM has more bandwidth than HBM",
-        ]}
-        answer={1}
-        explain="Prefill does about 2,000 MACs per weight read, far to the right of the ridge. The bottleneck is arithmetic, and PIM units have a tiny fraction of a GPU's arithmetic. Extra bandwidth does nothing for a kernel that is not waiting on bandwidth."
-      />
 
       <h2>What stands in the way</h2>
       <ul>
@@ -457,16 +447,6 @@ export default function Chapter() {
         are vendor-reported, on selected low-intensity kernels. It is not in any mainstream GPU or AI accelerator today. Its most realistic future is a
         helper for the bandwidth-bound slivers of inference, such as decode attention, not a replacement for the GPU.
       </Callout>
-      <Quiz
-        q="Why can a bank-side PIM unit read weights faster than the GPU can, even though both read the same DRAM cells?"
-        choices={[
-          "The PIM unit runs at a higher clock speed",
-          "Every opened row lands thousands of bits in the sense amplifiers, and many banks do this at once, but only a narrow stream fits through the chip's pins; the PIM unit reads from the wide side",
-          "PIM uses a special faster kind of DRAM cell",
-        ]}
-        answer={1}
-        explain="The cells and the clock are the same (in fact PIM units are slower). The difference is where you tap the data: right after the 8,192-bit-wide sense amplifiers, across many banks in parallel, instead of after the narrow interface."
-      />
 
       <h2>One step closer: let the cells do the work</h2>
       <p>

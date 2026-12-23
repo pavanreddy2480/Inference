@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -523,17 +523,6 @@ export default function Chapter() {
         loss compounds exponentially. <strong>Static power must go</strong>: the field is moving to phase shifters that hold their setting without
         power, such as phase-change materials and tiny mechanical (MEMS) actuators.
       </p>
-      <Quiz
-        q="Doubling a photonic core from 64×64 to 128×128 halves the conversion energy per multiply-add. Why does it not also halve the heater energy per multiply-add?"
-        choices={[
-          "Because heaters run at a lower clock speed",
-          "Because the number of heaters grows as N², the same as the number of multiply-adds, so the ratio stays fixed",
-          "Because larger meshes need hotter heaters",
-          "Because heaters are only used during weight loading",
-        ]}
-        answer={1}
-        explain="Converters sit at the edges (2N of them) while multiply-adds fill the area (N²), so edge cost per operation falls as 1/N. Heaters sit in the area, one per weight, so they scale exactly like the work and their cost per operation never falls. Only a different device (non-volatile shifters) removes it."
-      />
 
       <h2>What blocks language models: size and reloading</h2>
       <p>
@@ -551,12 +540,6 @@ export default function Chapter() {
         then a weight costs a conversion too. The engine is efficient only if each loaded weight tile is reused across many input vectors,
         a batch. This is arithmetic intensity from <em>The roofline model</em> again, with photons instead of HBM bytes.
       </p>
-      <Quiz
-        q="A photonic layer's output is y = (0.3, −0.6). A plain photodetector on each output reads what?"
-        choices={["0.3 and −0.6", "0.09 and 0.36", "0.3 and 0.6", "0.55 and 0.45"]}
-        answer={1}
-        explain="A photodetector measures power, the square of the amplitude: 0.3² = 0.09 and (−0.6)² = 0.36. The sign is lost, which is why real systems add a reference beam (coherent detection) or shift values to be positive."
-      />
 
       <h2>What has been built</h2>
       <p>

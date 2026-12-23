@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -505,19 +505,6 @@ export default function Chapter() {
         <FusionPartition />
       </Figure>
 
-      <Quiz
-        q="A fused kernel combines a GEMM with a long chain of elementwise ops in its epilogue. After fusing, the kernel is slower than the unfused version. Which explanation is most plausible?"
-        choices={[
-          "Fusion always increases HBM traffic",
-          "The extra live values raised register use per thread, fewer warps fit per SM, and the GEMM's main loop lost the latency hiding it depended on",
-          "Elementwise ops cannot run on the same SM as a matmul",
-          "The GPU ran out of HBM capacity",
-        ]}
-        answer={1}
-        explain={<>Fusion saves traffic but costs registers. A GEMM main loop is tuned for a particular register budget and occupancy; a heavy epilogue can push register use past a threshold, so fewer warps fit,
-          or values spill to local memory. Compilers guard against this with limits on what they fuse into a GEMM, and autotuning (below) catches the cases the heuristics miss.</>}
-      />
-
       <h2>Memory planning: let short-lived tensors share space</h2>
       <p>
         Fusion reduces the bytes that <em>move</em>. Memory planning reduces the bytes that must <em>exist</em> at once. Every intermediate tensor is needed only from the moment its producer writes it to the moment
@@ -664,19 +651,6 @@ export default function Chapter() {
           the few huge deliveries still get a hand-planned route.
         </p>
       </Picture>
-
-      <Quiz
-        q="A decode step at batch size 1 runs 300 tiny kernels, each moving a few KiB. A teammate proposes fusing them down to 60 kernels. Roughly what speed-up should you expect on that part of the step, and why?"
-        choices={[
-          "None: the bytes moved are the same",
-          "About 5×, because at these sizes each kernel's time is dominated by launch and gap overhead, not by bytes",
-          "About 300×, because fusion removes all memory traffic",
-          "It will be slower, because fused kernels use more registers",
-        ]}
-        answer={1}
-        explain={<>With a few KiB per kernel, moving the bytes takes nanoseconds; each kernel costs a few microseconds of launch and gap. Going from 300 to 60 kernels removes about four-fifths of that overhead, so roughly 5×.
-          CUDA graphs would cut the per-kernel overhead further; fusion and graphs stack.</>}
-      />
 
       <Recap
         items={[

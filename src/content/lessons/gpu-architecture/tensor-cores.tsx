@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, MatrixGrid, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -411,12 +411,6 @@ export default function Chapter() {
         the wide accumulator keeps a long sum honest. When people say a model &ldquo;runs in FP8&rdquo; they mean the inputs; the adding-up still happens in
         about FP32.
       </Callout>
-      <Quiz
-        q="An H100 runs FP8 at about twice the BF16 rate. A decode step for one user is memory-bound. Roughly how much faster does it get if you switch the weights from BF16 to FP8?"
-        choices={["About 4×: twice the FLOP/s and half the bytes", "About 2×, because the bytes to read halve", "No change, because decode does not use tensor cores", "About 30×, the FP8 vs FP32 ratio"]}
-        answer={1}
-        explain="When memory-bound, time ≈ bytes ÷ bandwidth. FP8 halves the weight bytes, so the step gets about 2× faster. The doubled FP8 FLOP/s is irrelevant: the tensor cores were already mostly idle, waiting for data."
-      />
 
       <h2>What this means for inference</h2>
       <p>
@@ -439,17 +433,6 @@ export default function Chapter() {
         heavy kernels may also lower the clock to stay inside the power limit. FlashAttention-3, among the best-tuned attention kernels on Hopper (its idea is
         taught in the next lesson), reports up to about 740 TFLOP/s, 75% of peak. Shapes that are small or not multiples of the tile size do much worse.
       </Callout>
-      <Quiz
-        q="Why does a Hopper wgmma read its B operand directly from shared memory instead of from registers?"
-        choices={[
-          "Shared memory is faster than registers",
-          "B is huge for a 64×256×16 instruction, and staging it through 128 threads' registers would cost register space and copy instructions",
-          "Registers cannot hold FP16 values",
-          "It is required for FP32 accumulation",
-        ]}
-        answer={1}
-        explain="Registers are faster, but they are scarce and filling them costs instructions. A 16×256 B slice is 4,096 values; letting the tensor core fetch it from shared memory itself saves both the registers and the copy work, which leaves the registers for the large FP32 accumulator."
-      />
 
       <Recap items={[
         <>A tensor core executes a whole tile product <Tex>{"D = A \\times B + C"}</Tex> per instruction, so the fixed cost of fetching, decoding and reading registers is shared by hundreds or thousands of multiply-adds.</>,

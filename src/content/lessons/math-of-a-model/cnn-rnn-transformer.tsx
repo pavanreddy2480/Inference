@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Tabs, Svg, Box, Arrow, Label, MatrixGrid, Slider, DataTable, Stepper, palette, fmt, Tex,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -392,19 +392,6 @@ export default function Chapter() {
         A transformer is two workloads in one model: a CNN-like, compute-bound prefill and an RNN-like, memory-bound decode. Most of the
         inference tricks you will meet later exist to give decode more reuse, mainly by batching many users together.
       </Callout>
-
-      <Quiz
-        q={<>A 3×3 convolution runs over a 112×112 feature map (with padding, so the output is also 112×112). How many times is each weight used per image?</>}
-        choices={["9", "112", "12,544", "1"]}
-        answer={2}
-        explain="Each weight is used once at every output position: 112 × 112 = 12,544 times."
-      />
-      <Quiz
-        q="Why can't you speed up an RNN on a long sequence by adding more arithmetic units?"
-        choices={["RNNs have too many weights", "Each step needs the previous step's hidden state, so steps must run one after another", "RNNs only use integers", "The attention matrix is too big"]}
-        answer={1}
-        explain="The dependency chain is the bottleneck. Extra units can only help within a step or across a batch, not across steps."
-      />
 
       <Recap items={[
         <>Reuse decides performance: how many times a fetched number is used before it is thrown away.</>,

@@ -48,35 +48,6 @@ export function Recap({ items, title = "What to remember" }: { items: ReactNode[
   );
 }
 
-/** A check-yourself question with clickable choices and an explanation. */
-export function Quiz({ q, choices, answer, explain }: { q: ReactNode; choices: ReactNode[]; answer: number; explain: ReactNode }) {
-  const [pick, setPick] = useState<number | null>(null);
-  return (
-    <div className="my-8 rounded-2xl border border-line bg-sunken p-5 font-sans">
-      <div className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted">Check yourself</div>
-      <div className="mb-3 text-[0.98rem] font-medium leading-relaxed text-ink">{q}</div>
-      <div className="grid gap-2">
-        {choices.map((c, i) => {
-          const chosen = pick === i, right = i === answer, show = pick !== null;
-          const tone: Tone | null = show && right ? "sage" : chosen && !right ? "clay" : null;
-          return (
-            <button key={i} onClick={() => setPick(i)}
-              className="rounded-xl border px-4 py-2.5 text-left text-sm text-soft transition hover:bg-hover"
-              style={{ borderColor: tone ? palette[tone] : "var(--line)", background: tone ? mix(tone, 10) : "var(--card)" }}>
-              {c}
-            </button>
-          );
-        })}
-      </div>
-      {pick !== null && (
-        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-3 text-sm leading-relaxed text-soft">
-          <strong className="text-ink">{pick === answer ? "Right. " : "Not quite. "}</strong>{explain}
-        </motion.div>
-      )}
-    </div>
-  );
-}
-
 /** An inline term with a short definition shown on hover/tap. */
 export function Term({ children, tip }: { children: ReactNode; tip: ReactNode }) {
   const [open, setOpen] = useState(false);

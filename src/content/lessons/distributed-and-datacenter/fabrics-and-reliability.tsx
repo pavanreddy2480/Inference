@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Bars, Code, Term,
+  Analogy, Picture, Recap, Bars, Code, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -467,12 +467,6 @@ export default function Chapter() {
           the emptiest lane.
         </p>
       </Analogy>
-      <Quiz
-        q="A training step all-reduces gradients across 1,024 GPUs. 1,023 links run at full speed and one link carries two flows at half speed each. Roughly how fast does the all-reduce run?"
-        choices={["About 99.9% of full speed", "About 75%", "About 50% of full speed", "It fails and restarts"]}
-        answer={2}
-        explain="A collective completes when its last piece arrives, and in a ring or tree every step waits for the slowest link. One link at half speed makes every GPU wait, so the step takes about twice as long. That is why AI fabrics care so much about the worst link, not the average one."
-      />
 
       <h2>With this many parts, failure is routine</h2>
       <p>
@@ -599,17 +593,6 @@ if step % ckpt_every == 0:
         ["Main defence", "fast checkpoints, spares, fast restart", "replication, load balancing, spare capacity"],
         ["What hurts most", "stragglers and long restarts", "large replicas (big blast radius) and slow cold starts"],
       ]} />
-      <Quiz
-        q="A team doubles the number of GPUs in a training job without changing hardware or software. What happens to the best checkpoint interval?"
-        choices={[
-          "It doubles, because there are more GPUs to save",
-          "It stays the same",
-          "It shrinks by about √2 (about 30% shorter), because failures come twice as often",
-          "It halves exactly",
-        ]}
-        answer={2}
-        explain="Doubling GPUs halves M, the time between job interruptions. Since τ_best = √(2CM), the best interval shrinks by √2 if the save time C stays the same. The lost fraction at the best interval, about √(2C/M), grows by √2 too, which is why big runs invest in faster checkpointing."
-      />
 
       <Recap items={[
         <>An AI cluster has three networks: NVLink scale-up, a backend fabric with one NIC per GPU (InfiniBand or RoCE, using RDMA), and a frontend for storage and control.</>,

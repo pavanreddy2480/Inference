@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Label, Slider, Code, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, Tex,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, Tex,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -407,24 +407,6 @@ answers = [c.message.content for c in resp.choices]   # then vote
         Reasoning trades <strong>decode steps</strong> for accuracy. Decode steps are memory-bound, and long ones drag a growing KV cache behind
         them, so the cost of a thought is paid mostly in HBM capacity and bandwidth, not in FLOPs.
       </Callout>
-
-      <Quiz
-        q="A GPU serving 2,000-token chats reaches a high total output rate. Switching to 30,000-token reasoning traces on the same model, the time per decode step stays about the same but total throughput drops more than tenfold. Why?"
-        choices={[
-          "Long contexts make each FLOP slower",
-          "The KV cache of each long trace uses memory that would have held many more sequences, so each step serves far fewer of them",
-          "Reasoning models have more parameters",
-          "Prefill takes longer for reasoning prompts",
-        ]}
-        answer={1}
-        explain="The step still reads roughly the whole memory, but now most of it is per-sequence KV cache that cannot be shared. Fewer sequences per step means fewer tokens per step."
-      />
-      <Quiz
-        q="Each sampled chain of thought gets the right answer 40% of the time. What happens to accuracy if you take a strict majority vote over many chains?"
-        choices={["It rises towards 100%", "It falls towards 0%", "It stays at 40%", "It rises to exactly 50%"]}
-        answer={1}
-        explain="If a single chain is right less than half the time, more votes make the wrong side more likely to win a strict majority. (Plurality voting can still help when wrong answers scatter across many values, which is why self-consistency works in practice.) A verifier that recognises correct chains avoids this trap."
-      />
 
       <Recap items={[
         <>A model can only think by writing tokens; reasoning models are trained to write long chains of thought before they answer.</>,

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
+  Analogy, Picture, Recap, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 const EFF = 0.55 * 989e12; // achieved FLOP/s on an H100 for large compute-bound passes (assumption)
@@ -418,12 +418,6 @@ export default function Chapter() {
         <strong>Video</strong> multiplies all of this by time. Qwen2-VL samples video at 2 frames per second and merges each pair of frames, so a 448 × 448 clip costs (448 ÷ 28)² = 256 tokens for every second. A 10-minute video would be over 150,000 tokens,
         which is why video models sample fewer frames, shrink them, and cap the total (Qwen2-VL caps a video at 16,384 tokens). For video, token count, not FLOPs per token, is the problem to solve.
       </p>
-      <Quiz
-        q="A product team doubles the resolution of the screenshots they send (from 1,000 × 1,000 to 2,000 × 2,000 pixels, with no downscaling). Roughly how does the vision part of the prompt change?"
-        choices={["2× more tokens", "4× more tokens, and somewhat more than 4× more encoder compute", "No change: the encoder always outputs a fixed number of tokens", "16× more tokens"]}
-        answer={1}
-        explain="Tokens scale with area: 4× the pixels gives 4× the 28 × 28 blocks, about 5,200 instead of 1,300. The encoder's attention grows with the square of its patch count, so its compute grows by more than 4×. (Many APIs cap resolution precisely so this cannot run away.)"
-      />
 
       <h2>Speech in: transcription with an encoder and a decoder</h2>
       <p>
@@ -477,12 +471,6 @@ export default function Chapter() {
         So voice systems are built to <strong>stream</strong> at every stage: ASR emits partial transcripts while the user is still talking, the language model starts decoding on the partial text, and TTS speaks the first sentence while the rest is still being written.
         End-to-end speech-to-speech models collapse the chain into one model that listens and speaks at the same time, removing most of the hand-off delays.
       </p>
-      <Quiz
-        q="A TTS model generates 12.5 audio frames per second of speech, one frame per decode step. A server can run a step for a batch of 64 streams in 60 ms, or a batch of 128 streams in 95 ms. Which batch can it use?"
-        choices={["128: it doubles throughput", "64: at 128 each step takes longer than the 80 ms a frame lasts, so every stream falls behind real time", "Either, since the average is what matters", "Neither: TTS cannot be batched"]}
-        answer={1}
-        explain="Each stream needs one frame every 1 ÷ 12.5 = 80 ms. A 95 ms step produces frames more slowly than they play, so every listener hears gaps. The 64-stream batch, at 60 ms, keeps ahead with 20 ms to spare. Real-time audio turns the per-token latency target into a hard deadline."
-      />
 
       <h2>Embeddings: one pass, no decode</h2>
       <p>
@@ -572,17 +560,6 @@ export default function Chapter() {
         The FLOP estimates leave out attention in places, layer norms, the audio front end and network time, and assume 55% of an H100&rsquo;s peak, which small models rarely reach. Encoder sizes and token counts vary a lot between models; image token formulas differ between providers and change over time.
         Use the numbers for orders of magnitude and for the shape of the trade-offs, not as benchmarks.
       </Callout>
-      <Quiz
-        q="Why does an embedding server benefit far less from W4A16 weight-only quantization than a chat server does?"
-        choices={[
-          "Embedding models cannot be quantized.",
-          "Embedding requests are pure prefill, which is compute-bound; shrinking weights mostly helps memory-bound decode.",
-          "Embedding vectors must stay in FP32.",
-          "Embedding servers have no weights to read.",
-        ]}
-        answer={1}
-        explain="Recall from Running quantized models fast that 4-bit weights with 16-bit math cut the bytes read per step, which helps when weight reads are the bottleneck (decode). An embedding pass processes thousands of tokens per weight read, so it is limited by arithmetic; lower-precision math (FP8 or INT8 activations) or a smaller model help more."
-      />
       <Recap items={[
         <>A vision-language model turns an image into tokens with a ViT encoder (about one token per 28 × 28 pixels in Qwen2-VL and Claude), so images make long, compute-heavy prefills; video multiplies that by time.</>,
         <>Whisper-style ASR runs a fixed, compute-bound encoder pass per 30-second window and a memory-bound decoder; the decoder dominates, which is why large-v3-turbo cut it from 32 layers to 4.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Arrow, DataTable, palette, fmt, type Tone,
-  Picture, Recap, Quiz, Stats, Choice, Term,
+  Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -348,12 +348,6 @@ export default function Chapter() {
         Remember that a datacenter&apos;s power budget is fixed by its grid connection. Every megawatt not spent on
         optics is a megawatt that can feed GPUs. That, more than anything, is why the industry is accepting the hard engineering of CPO.
       </p>
-      <Quiz
-        q="A switch with 64 ports of 1.6 Tb/s moves from pluggable optics (about 30 W per port) to co-packaged optics (about 9 W per port). Roughly how much power does the switch save?"
-        choices={["About 130 W", "About 1.3 kW", "About 13 kW", "Nothing: the lasers still use the same power"]}
-        answer={1}
-        explain="Each port saves about 21 W (30 − 9), and 64 × 21 W ≈ 1,344 W, about 1.3 kW per switch. Most of the saving comes from the shorter electrical path and the removed DSPs, not the lasers."
-      />
 
       <h2>More bandwidth from the same chip edge</h2>
       <p>
@@ -390,17 +384,6 @@ export default function Chapter() {
         Copper still wins inside the rack on cost, reliability and zero conversion energy, which is why NVL72 uses it. CPO is shipping in switches
         first; optics directly on GPU packages is the next step, not today&apos;s default.
       </Callout>
-      <Quiz
-        q="Why does photonics help interconnect sooner than it helps computation?"
-        choices={[
-          "Because lasers are cheaper than transistors",
-          "Because for moving data over metres the electrical-to-optical conversion is needed anyway, while for computing it is pure overhead around a free multiply",
-          "Because optical links do not need any electronics",
-          "Because GPUs cannot do matrix multiplication fast enough",
-        ]}
-        answer={1}
-        explain="A long link must leave the electrical domain to travel cheaply, so the conversion is part of the job, and light's flat loss over distance is a pure win. A photonic multiplier pays for conversions in and out of every pass and must beat a highly efficient digital multiplier to break even."
-      />
       <Picture title="The picture to keep">
         <p>
           Picture the electrical path between a chip and its optics as a long, lossy hallway that every bit must walk down before it can jump onto a

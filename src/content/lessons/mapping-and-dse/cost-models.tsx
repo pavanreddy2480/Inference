@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Choice, Bars, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
+  Callout, Code, Figure, Slider, Stats, Choice, Bars, Tex, DataTable, Analogy, Picture, Recap, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -451,19 +451,6 @@ mapping:
         For tensor workloads, latency and energy can be predicted by <strong>counting</strong> actions from the loop nest and <strong>pricing</strong> them per component. That turns a question no one could
         simulate (which of millions of designs is best?) into arithmetic that runs in milliseconds, and it shows you <em>which level</em> of the hierarchy the cost comes from.
       </Callout>
-
-      <Quiz
-        q="A cost model says mapping X uses 30% less DRAM traffic than mapping Y on the same chip, but its absolute energy estimate is 20% off from measurements. Which conclusion is safest?"
-        choices={["Ignore the model, since it is 20% wrong", "Prefer X; analytical models are much more reliable at ranking mappings than at predicting absolute energy", "Prefer Y, because models over-estimate savings", "X and Y must have the same energy, because the MAC count is the same"]}
-        answer={1}
-        explain="Errors such as control overhead or calibration constants tend to affect both mappings similarly, so the ranking survives even when the absolute number is off. The MAC energy is the same for both, but MACs are a small share of the total; DRAM dominates."
-      />
-      <Quiz
-        q="You double the size of an on-chip SRAM buffer. Which statement is most accurate?"
-        choices={["Energy always falls, because there is more reuse", "Bigger tiles become legal, cutting DRAM traffic, but every buffer access gets more expensive; the net effect can go either way", "Nothing changes; only the PE array matters", "Latency doubles"]}
-        answer={1}
-        explain="Capacity buys reuse (fewer DRAM accesses) but costs energy per access, because the wires in a bigger SRAM are longer. Once the tiles needed for good reuse already fit, a bigger buffer mostly adds cost. Try the 1 MiB option in the calculator."
-      />
 
       <Recap items={[
         <>Tensor loop nests have fixed bounds and no data-dependent branches, so their data movement can be counted exactly without simulation.</>,

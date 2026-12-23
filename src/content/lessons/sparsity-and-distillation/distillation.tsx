@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, Box, Arrow, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 function softmax(z: number[], T = 1) {
@@ -530,40 +530,6 @@ loss.backward()                       # gradients flow into the student only`}</
         mid-sized &quot;teacher assistant&quot; in between. The student also inherits the teacher&apos;s mistakes and biases. And check the teacher&apos;s licence: some forbid using its
         outputs to train other models.
       </Callout>
-
-      <Quiz
-        q="A teacher's softmax at T = 1 gives cat 0.999, lynx 0.0009, truck 0.0000001. Why does raising T help the student?"
-        choices={[
-          "It changes which class the teacher thinks is correct",
-          "It makes the small probabilities big enough to produce a real gradient, so the student learns that lynx is far closer to cat than truck is",
-          "It makes the teacher more accurate",
-          "It speeds up training by reducing the number of classes",
-        ]}
-        answer={1}
-        explain="Dividing logits by T keeps their order but shrinks their gaps, so the softmax spreads probability onto the runners-up. The gradient on each student logit is proportional to the difference between student and teacher probabilities; when the teacher's wrong-class probabilities are 0.0009 and 1e-7, those differences are tiny. Softened, they become large enough to teach similarity between classes."
-      />
-      <Quiz
-        q="You distill a 1B student from a 70B teacher, running the teacher online on every training token. Roughly what dominates the compute bill?"
-        choices={[
-          "Training the student, because training costs 3× a forward pass",
-          "The teacher's forward passes: about 2 × 70B FLOPs per token against 6 × 1.2B for the student, roughly 19× more",
-          "They cost about the same",
-          "Neither: the KL divergence computation over the vocabulary",
-        ]}
-        answer={1}
-        explain="Training costs about 6 FLOPs per parameter per token, a forward pass about 2. 2 × 70.6B ≈ 141 GFLOP for the teacher against 6 × 1.23B ≈ 7.4 GFLOP for the student. That is why teams cache top-k logits, distill on a subset of tokens, or use a teacher only a few times larger than the student."
-      />
-      <Quiz
-        q="A distilled 3B model replaces an 8B model on a single GPU, both in BF16. What happens to prefill and decode speed?"
-        choices={[
-          "Only decode gets faster, as with weight-only quantization",
-          "Only prefill gets faster",
-          "Both get faster by up to about 2.5×: the student has 2.5× fewer weights to read and 2.5× fewer FLOPs per token",
-          "Neither: distillation only improves accuracy",
-        ]}
-        answer={2}
-        explain="Unlike W4A16 quantization, which only cuts bytes, a smaller dense model cuts both bytes and FLOPs. Memory-bound decode benefits from the bytes, compute-bound prefill from the FLOPs. Attention and KV cache costs shrink too if the student has fewer layers or heads."
-      />
 
       <Recap items={[
         <>Distillation trains a small student to imitate a large teacher&apos;s output distribution, not just the correct labels; the relative probabilities of wrong answers carry the &quot;dark knowledge&quot;.</>,

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Label, Box, Arrow, Tex, palette,
-  Analogy, Picture, Recap, Quiz, Stats, Bars, Term,
+  Analogy, Picture, Recap, Stats, Bars, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -430,16 +430,6 @@ export default function Chapter() {
         To survive the noise, networks are usually trained or fine-tuned for it: <strong>hardware-aware training</strong> adds random noise to the weights during training (like the
         trick of training through rounding from <em>Training with rounding: QAT and below 4 bits</em>), so the network learns to cope with it. Chips also calibrate each column and re-check weights periodically.
       </p>
-      <Quiz
-        q="A designer doubles the tile from 256 to 512 rows to do more work per read, keeping the same 8-bit ADC. What happens to precision?"
-        choices={[
-          "Nothing, because the ADC still has 8 bits",
-          "It gets worse: the column sum can now be twice as large, so each of the ADC's 256 levels covers twice as much, and one more low bit of every result is lost",
-          "It gets better, because averaging over more rows cancels noise",
-        ]}
-        answer={1}
-        explain="The ADC has a fixed number of levels spread across the possible range of the sum. Doubling the rows doubles that range, so each level becomes twice as coarse. Device errors also add up over more rows. This is why tiles stay around 256 rows and big layers are split."
-      />
 
       <h2>Real chips and results</h2>
       <DataTable
@@ -457,16 +447,6 @@ export default function Chapter() {
         generated tokens. Also notice the capacity: 80 million weights on Mythic&apos;s chip, about 4 million unit cells on all of HERMES. A model with billions of weights would need
         hundreds of chips, plus a way to update the weights when the model changes, and writing analog cells is slow and wears them out.
       </p>
-      <Quiz
-        q="Why is analog IMC a better fit for a security camera's object detector than for a chatbot's large language model today?"
-        choices={[
-          "Cameras need more bits of precision than chatbots",
-          "A detector is small, fixed, and tolerant of slight errors, so it fits on-chip and can be written once; an LLM has billions of weights, needs high accuracy over many layers, and would span hundreds of chips",
-          "Analog chips cannot do matrix multiplication for text",
-        ]}
-        answer={1}
-        explain="Analog crossbars do any matrix–vector product. The issue is fit: weights must live in the cells (capacity), stay put (slow writes), and tolerate noise (accuracy). Small, fixed, error-tolerant models tick all three boxes."
-      />
 
       <h2>The verdict</h2>
       <ul>

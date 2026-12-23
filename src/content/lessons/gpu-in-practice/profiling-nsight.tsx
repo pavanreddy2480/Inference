@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Code, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* H100 SXM peaks used throughout (vendor datasheet, dense). */
@@ -535,19 +535,6 @@ __global__ void gemv_warp_per_row(const bf16* W, const bf16* x, bf16* y, int K) 
         autotuning. Remember that Nsight Compute flushes caches and locks clocks, so compare percentages, not absolute times, with a normal run. And profile
         the program as it runs in production (with CUDA graphs, if it uses them); Nsight Systems can show the kernels inside a graph.
       </Callout>
-
-      <Quiz
-        q="Nsight Compute reports a kernel at 12% of memory peak and 9% of compute peak. What should you look at next?"
-        choices={["Buy a GPU with more bandwidth", "Use tensor cores", "Stall reasons, access patterns and how many SMs the grid keeps busy", "Nothing: low percentages mean the kernel is efficient"]}
-        answer={2}
-        explain="Neither resource is anywhere near its limit, so the kernel is latency-bound or badly structured. More bandwidth or more FLOP/s would not help it. The stall reasons and memory-access statistics will say what it is waiting for."
-      />
-      <Quiz
-        q="Your Nsight Systems trace of a decode loop shows the GPU busy only 40% of the time, with many short kernels separated by gaps. What is the right next step?"
-        choices={["Profile the biggest kernel in Nsight Compute", "Reduce launch overhead: CUDA graphs, fusion, or larger batches", "Rewrite the GEMV with 16-byte loads", "Increase the clock speed"]}
-        answer={1}
-        explain="The GPU is idle 60% of the time, waiting for work. Even an infinitely fast kernel would only remove the 40%. The gaps are a launch problem, so fix how work reaches the GPU first."
-      />
 
       <Recap items={[
         <>Always start with Nsight Systems: a timeline shows whether time is lost between kernels (launches, syncs, CPU work) or inside them.</>,

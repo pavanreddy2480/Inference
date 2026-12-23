@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
 } from "@/components/kit";
 
 /* Llama 3 8B shape */
@@ -451,25 +451,6 @@ export default function Chapter() {
       <p>
         Sending K,V around overlaps with computing on the chunk just received, so with fast links the communication is mostly hidden. Part E explains how a model itself is split across GPUs.
       </p>
-
-      <Quiz
-        q="A prompt grows from 32K to 128K tokens. Roughly how do the KV cache size and attention's prefill FLOPs change?"
-        choices={["Both 4×", "Cache 4×, attention FLOPs 16×", "Cache 16×, attention FLOPs 4×", "Both 16×"]}
-        answer={1}
-        explain="The cache has one entry per token: 4× the tokens, 4× the cache. Attention compares pairs of tokens: 4× the tokens means 16× the pairs."
-      />
-      <Quiz
-        q="A model has 24 layers, each with a sliding window of 4,096 tokens. Can a token be influenced by text 50,000 tokens earlier?"
-        choices={["No, never beyond 4,096", "Yes, in principle: information can hop about 4,096 tokens per layer, up to roughly 98K", "Only if the cache is quantised", "Only with attention sinks"]}
-        answer={1}
-        explain="Each layer hops up to W tokens, so 24 layers can reach about 24 × 4,096 ≈ 98K tokens back. In practice information relayed that far is weak and blurred."
-      />
-      <Quiz
-        q="Why does a RoPE model trained on 4K tokens fail at 16K without any scaling?"
-        choices={["Its KV cache overflows", "The slow rotation dials reach angles it never saw in training", "Softmax cannot handle more than 4K entries", "Its vocabulary is too small"]}
-        answer={1}
-        explain="Fast dials wrap around many times in training, so every angle is familiar. Slow dials only covered part of a turn; beyond 4K they point at unseen angles. Interpolation, NTK and YaRN pull them back into the familiar range."
-      />
 
       <Recap items={[
         <>Long context costs <strong>memory linear in n</strong> (the KV cache, read every decode step) and <strong>prefill compute quadratic in n</strong> (all token pairs), which dominates beyond tens of thousands of tokens.</>,

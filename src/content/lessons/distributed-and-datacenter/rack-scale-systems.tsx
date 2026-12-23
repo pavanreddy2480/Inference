@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Bars,
+  Analogy, Picture, Recap, Bars,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -495,17 +495,6 @@ export default function Chapter() {
           { label: "GB200 NVL72 (liquid-cooled)", value: 120, tone: "clay" },
         ]} />
       </Figure>
-      <Quiz
-        q="Why are the NVLink switch trays placed in the middle of the NVL72 rack rather than at the top?"
-        choices={[
-          "Switch chips are the heaviest part, so they lower the centre of gravity",
-          "Copper links only reach a short distance at these speeds, so the middle keeps every cable short",
-          "Switch chips run hottest and the middle has the best airflow",
-          "So the power shelves can feed them directly",
-        ]}
-        answer={1}
-        explain="Every GPU in every compute tray needs 18 cables to the switch trays. Putting the switches in the middle halves the longest cable run, which matters because copper at 200 Gb/s per lane fades after a metre or two. The rack is liquid-cooled, so airflow is not the reason."
-      />
 
       <h2>What a rack-sized domain buys you</h2>
       <p>
@@ -564,17 +553,6 @@ export default function Chapter() {
         Ironwood figures from Google&rsquo;s announcement (192 GB HBM and 7.37 TB/s per chip, 1.77 PB of HBM per 9,216-chip pod). AMD has announced a
         72-GPU rack of its own (&ldquo;Helios&rdquo;) for 2026; treat announced systems as plans until they ship.
       </p>
-      <Quiz
-        q="A team must run a very large MoE model whose expert layers do an all-to-all among 64 chips on every layer. All else equal, which fabric suits that traffic best?"
-        choices={[
-          "A 3D torus, because it scales to more chips",
-          "A switched domain where every pair is one hop apart",
-          "Scale-out Ethernet, because it has the most total bandwidth",
-          "It makes no difference; bandwidth per chip is all that matters",
-        ]}
-        answer={1}
-        explain="In an all-to-all every chip talks to every other chip at once. In a switched domain each pair is one hop with full bandwidth. In a torus most pairs are several hops apart, so many messages share the same links and the effective bandwidth per pair drops. Tori shine at neighbour and ring traffic; switches shine at all-to-all."
-      />
 
       <h2>The price of a giant domain</h2>
       <p>

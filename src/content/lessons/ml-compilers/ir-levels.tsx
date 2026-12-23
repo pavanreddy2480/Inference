@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Box, Arrow, Label, palette,
+  Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Box, Arrow, Label, palette,
   type Tone,
 } from "@/components/kit";
 
@@ -530,19 +530,6 @@ export default function Chapter() {
         <LoweringFunnel />
       </Figure>
 
-      <Quiz
-        q="A compiler has already lowered a model to fully unrolled, vectorized loops. Now someone wants it to replace the attention computation with a FlashAttention kernel. Why is this hard at this point?"
-        choices={[
-          "Loops cannot express attention",
-          "The fact that a group of loops is \"attention\" (matmul, softmax, matmul) is no longer visible; recognising it means reverse-engineering index arithmetic",
-          "FlashAttention only works on TPUs",
-          "Vectorized code cannot call other kernels",
-        ]}
-        answer={1}
-        explain={<>Pattern-matching &ldquo;this is attention&rdquo; is a graph-level job: three named nodes in a row. After lowering, the same computation is hundreds of loops and index expressions, and recovering its meaning (raising)
-          is hard and fragile. That is why compilers replace attention with a fused kernel at the graph level, before lowering.</>}
-      />
-
       <h2>Shapes: known, unknown and symbolic</h2>
       <p>
         Notice that every type above had concrete numbers in it: <code>tensor&lt;8x512xf32&gt;</code>. With concrete shapes, every loop bound is a constant, every tile size divides cleanly (or the compiler knows exactly
@@ -579,19 +566,6 @@ export default function Chapter() {
           You can always walk down, but walking back up is hard, so every decision should be made on the highest landing where it can be made.
         </p>
       </Picture>
-
-      <Quiz
-        q="Which of these optimizations should a compiler do at the graph level rather than the loop level?"
-        choices={[
-          "Choosing a 128 × 64 tile for a matmul",
-          "Keeping a GEMM accumulator in registers",
-          "Removing a transpose that is immediately undone by another transpose",
-          "Unrolling the reduction loop by 4",
-        ]}
-        answer={2}
-        explain={<>Two transposes cancelling is a fact about operator meaning, visible as two adjacent nodes in a graph. After lowering, they would be two copy loops with swapped indices, much harder to spot.
-          Tile sizes, register use and unrolling are loop and machine decisions that do not exist at the graph level.</>}
-      />
 
       <Recap
         items={[

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Bars, Term,
+  Analogy, Picture, Recap, Stats, Bars, Term,
 } from "@/components/kit";
 
 /* =============================================================================
@@ -373,16 +373,6 @@ export default function Chapter() {
       <Figure title="Model weights are far bigger than on-chip memory" caption="Log scale: each step to the right is ×10. Notice the gap between the blue bars (SRAM on one chip or card) and the clay bars (real model weights).">
         <Capacity />
       </Figure>
-      <Quiz
-        q="A digital IMC chip is very efficient on a 7B-parameter model that fits in its SRAM across a few cards. You load a model ten times larger on the same number of cards. What happens?"
-        choices={[
-          "Efficiency stays the same, because the in-memory arithmetic is exact",
-          "Most weights no longer fit in the arrays, so they must be streamed from external memory every step, and speed and efficiency fall back towards an ordinary accelerator's",
-          "The chip automatically compresses the weights by 10×",
-        ]}
-        answer={1}
-        explain="Exactness is not the issue; location is. The whole benefit comes from weights being stored where they are used. Weights streamed in from LPDDR or HBM pay the full trip, and the arrays spend time waiting to be refilled."
-      />
 
       <h2>Strengths, limits and verdict</h2>
       <DataTable
@@ -405,16 +395,6 @@ export default function Chapter() {
         Axelera Metis, and datacenter cards such as d-Matrix Corsair). Its efficiency claims are strongest at the macro level and at low precision. For large language
         models the binding constraint is SRAM capacity, so these systems either target small models or spread a large one over many chips.
       </Callout>
-      <Quiz
-        q="In the weight-stationary macro, why are the inputs fed one bit at a time rather than as whole 8-bit numbers?"
-        choices={[
-          "Because SRAM cannot store 8-bit numbers",
-          "Because multiplying a weight by a single bit is only an AND gate, which is tiny enough to put beside every cell; the place value is restored later by shift-and-add",
-          "Because bit-serial input is more accurate than parallel input",
-        ]}
-        answer={1}
-        explain="A full 8×8 multiplier beside every weight would be enormous. A one-bit AND is a couple of transistors. Paying 8 cycles instead of 1 buys a design where every cell can take part in the arithmetic."
-      />
 
       <Recap items={[
         <>Raising two wordlines makes a bitline compute AND (and its partner NOR), so an SRAM read can become logic on every column at once.</>,

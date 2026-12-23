@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Code, Tex, DataTable, Slider, Tabs, MatrixGrid, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -437,19 +437,6 @@ y = z + x           # element-wise Add (the "residual" or skip connection)
           reductions) mostly shuffle data. Every arrow is a tensor that has to live somewhere in memory. Much of making a model faster is redrawing this diagram: merging boxes, shortening arrows, and keeping data on-chip.
         </p>
       </Picture>
-
-      <Quiz
-        q="What is the size of a tensor of shape [8, 1024, 4096] stored in FP16?"
-        choices={["32 MB", "64 MB", "128 MB", "8 MB"]}
-        answer={1}
-        explain="8 × 1,024 × 4,096 = 33.6 million numbers, × 2 bytes = about 67 million bytes, roughly 64 MiB."
-      />
-      <Quiz
-        q="Why does fusing a GELU into the preceding matmul speed things up, even though it does not reduce FLOPs?"
-        choices={["GELU becomes a matmul", "The intermediate tensor no longer has to be written to and read back from main memory", "It uses fewer weights", "It lets the model skip layers"]}
-        answer={1}
-        explain="Element-wise ops are limited by memory traffic. Fusion removes the round trip of the intermediate tensor, which was most of GELU's cost."
-      />
 
       <Recap items={[
         <>A tensor is a grid of numbers with a shape and a dtype. Size in bytes = product of the shape × bytes per number.</>,

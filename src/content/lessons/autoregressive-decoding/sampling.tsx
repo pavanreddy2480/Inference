@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, usePlay,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Term, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -675,24 +675,6 @@ export default function Chapter() {
         for past tokens (the KV cache, three chapters from now). Temperature, top-k, top-p and penalties, by contrast, are just a
         bit of arithmetic and sorting on the 128,256 scores: tiny next to the model itself.
       </Callout>
-
-      <Quiz
-        q="With temperature 0.1 and no other filters, which behaviour do you expect?"
-        choices={[
-          "Very creative, surprising text",
-          "Almost always the top token: nearly the same as greedy",
-          "Uniformly random tokens",
-          "Only tokens that have not appeared before",
-        ]}
-        answer={1}
-        explain="Dividing logits by 0.1 multiplies every gap by 10, so the top token takes nearly all the probability. That is almost greedy decoding."
-      />
-      <Quiz
-        q="The model is very sure (top token 95%). You use top-p = 0.9. How many tokens can be sampled?"
-        choices={["Exactly 1", "Exactly 9", "About 90% of the vocabulary", "It depends on k"]}
-        answer={0}
-        explain="The top token alone already covers 95% ≥ 90%, so the nucleus is just that one token. Top-p shrinks when the model is confident."
-      />
 
       <Recap items={[
         <>The model ends with an <strong>output head</strong>: one matrix multiply that turns the last position&apos;s vector into a <strong>logit</strong> (score) for every vocabulary entry, 128,256 of them in Llama 3.</>,

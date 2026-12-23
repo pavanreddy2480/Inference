@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Svg, Box, Label, Packet, usePlay, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Slider, Code, DataTable, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Slider, Code, DataTable, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -450,12 +450,6 @@ GPU1    NV18   X    NV18  ...  NV18
         Keep communication-heavy splits inside the scale-up domain. The size of that domain, 8 GPUs on an HGX server or 72 on an NVL72 rack, sets how
         widely you can split a model finely before the network becomes the bottleneck.
       </Callout>
-      <Quiz
-        q="An 8-GPU HGX H100 server runs a job where GPU 0 streams a large tensor to GPU 5 while the other GPUs are idle. Roughly how fast can it go?"
-        choices={["About 64 GB/s: one link’s share", "About 450 GB/s: all of GPU 0’s NVLink bandwidth", "About 3.35 TB/s: HBM speed", "About 50 GB/s: InfiniBand speed"]}
-        answer={1}
-        explain="Through NVSwitch, GPU 0’s 18 links are not tied to particular partners, so a single flow can use all of them: about 450 GB/s each way. In a direct mesh it would be stuck on the one link between the pair."
-      />
 
       <h2>The opposite problem: one GPU, many small jobs</h2>
       <p>
@@ -531,12 +525,6 @@ $ CUDA_VISIBLE_DEVICES=MIG-<uuid> vllm serve <model>  # each server sees one ins
         Datasheets mix per-direction and bidirectional numbers, and peak with achievable. NVLink “900 GB/s” on H100 is 450 GB/s each way; real transfers
         reach maybe 80–90% of peak. MIG profiles also differ by GPU model and memory size, so check the MIG user guide for your exact card.
       </Callout>
-      <Quiz
-        q="You need to serve three different fine-tuned 7B models for three customers who demand strict isolation, each at low traffic. What fits best?"
-        choices={["Every model cut into slices across 3 GPUs", "One H100 split by MIG into three instances (e.g. 2g.20gb each)", "Time-slicing three processes on one GPU", "Three separate 8-GPU servers"]}
-        answer={1}
-        explain="Each model fits in about 14–20 GB, traffic is low, and isolation matters: MIG gives each customer its own memory, compute and bandwidth with hardware walls. Time-slicing lets one customer’s burst delay the others; cutting small models across GPUs, or buying extra servers, wastes hardware."
-      />
 
       <Recap items={[
         <>Bandwidth falls in steps as data leaves a GPU: about 3.35 TB/s from HBM, hundreds of GB/s over NVLink, tens of GB/s over PCIe or the network (per direction).</>,

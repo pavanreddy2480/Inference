@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -538,25 +538,6 @@ export default function Chapter() {
         A single dot product in a large model sums thousands of products. If the running total were kept in FP16 or FP8, small contributions would vanish in the same way.
         So AI hardware multiplies low-precision inputs but <strong>accumulates in FP32</strong> (or wider), and only rounds the final result back down.
       </Callout>
-
-      <Quiz
-        q="BF16 and FP16 are both 16 bits. Which statement is true?"
-        choices={["BF16 has more precision", "BF16 has a much larger range but less precision", "They have the same range", "FP16 can represent 100,000"]}
-        answer={1}
-        explain="BF16 spends 8 bits on the exponent (same range as FP32, up to about 3.4 × 10³⁸) and only 7 on the mantissa. FP16 spends 5 on the exponent (max 65,504) and 10 on the mantissa."
-      />
-      <Quiz
-        q="In a floating-point format, what happens to the gap between neighbouring values as numbers get bigger?"
-        choices={["It stays the same", "It shrinks", "It doubles at each power of two", "It depends on the sign"]}
-        answer={2}
-        explain="Each binade (power-of-two interval) has the same number of values but is twice as wide as the previous one, so the gap doubles. Relative precision stays roughly constant."
-      />
-      <Quiz
-        q="Why do chips keep the running sum of a dot product in FP32 even when inputs are FP8?"
-        choices={["FP32 multipliers are faster", "Small additions to a large total would be rounded away in a narrow format", "FP8 cannot represent zero", "To save memory"]}
-        answer={1}
-        explain="Once the total is large, the gap between representable values exceeds each new product, so adding it changes nothing. A wide accumulator keeps those contributions."
-      />
 
       <Recap items={[
         <>Floating point is binary scientific notation: <strong>sign</strong>, <strong>exponent</strong> (size) and <strong>mantissa</strong> (detail).</>,

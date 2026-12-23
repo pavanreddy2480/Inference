@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -370,19 +370,6 @@ export default function Chapter() {
         The prefix-cache figure assumes every call hits the cache perfectly. In practice caches get evicted, histories get edited or summarised,
         and tool results inserted mid-context break reuse from that point on.
       </Callout>
-
-      <Quiz
-        q="An agent's 10th model call has a 40,000-token context, of which 39,000 tokens were in the 9th call. With prefix caching, how many tokens must be prefilled?"
-        choices={["40,000", "39,000", "About 1,000", "0"]}
-        answer={2}
-        explain="The KV cache for the shared 39,000-token prefix is reused; only the roughly 1,000 new tokens need to be processed."
-      />
-      <Quiz
-        q="Why is an agent workload 'read-heavy' compared with a chatbot?"
-        choices={["Agents use bigger models", "Tool results are long inputs, while the model's own outputs (tool calls) are short", "Agents decode faster", "Agents don't use a KV cache"]}
-        answer={1}
-        explain="Each step adds thousands of tokens of tool output that must be read, but the model writes only short structured calls."
-      />
 
       <Recap items={[
         <>An agent is a loop of separate model calls interleaved with tool calls; the only state carried between them is the growing history.</>,

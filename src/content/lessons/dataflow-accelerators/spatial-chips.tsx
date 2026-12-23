@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Arrow, Box, Label, Svg, palette, type Tone,
-  Analogy, Callout, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Analogy, Callout, Code, DataTable, Figure, Picture, Recap, Slider, Stats, Tex, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -578,13 +578,6 @@ export default function Chapter() {
           ["Main constraint", "Wafer cost, power, cooling; capacity", "Capacity per chip; chip count", "HBM bandwidth like a GPU's; mapping complexity"],
         ]}
       />
-      <Quiz
-        q={<>A model has 30 GB of weights (16-bit). Which design can hold one complete copy on a single chip, with all weights read from SRAM?</>}
-        choices={[<>GroqChip</>, <>Cerebras WSE-3</>, <>SambaNova SN40L, from its SRAM</>, <>None of them</>]}
-        answer={1}
-        explain={<>Only the wafer has enough SRAM: 44 GB ≥ 30 GB. A GroqChip holds 0.23 GB, so you would need about 130 of them. The SN40L&apos;s SRAM is 0.52 GB;
-          it would keep the weights in its 64 GB HBM tier instead, which runs at HBM speed, not SRAM speed.</>}
-      />
 
       <h2>The bill: capacity, and the KV cache</h2>
       <p>
@@ -636,17 +629,6 @@ export default function Chapter() {
         Tokens-per-second claims depend on the model, precision, prompt length, batch size and number of chips. Peak FLOP/s figures may count sparsity.
         Our bandwidth-over-bytes bound ignores compute, inter-chip links and pipeline bubbles. Compare like with like.
       </Callout>
-      <Quiz
-        q={<>A company serves a 70B model to thousands of users with short prompts and does not care much about per-user speed beyond reading speed (about 20 tokens/s). Which hardware argument is strongest?</>}
-        choices={[
-          <>Spatial SRAM chips, because their bandwidth per chip is far higher</>,
-          <>GPUs with large batches, because many users share each weight read and HBM holds the KV cache cheaply</>,
-          <>It makes no difference, since decode is memory-bound on all hardware</>,
-        ]}
-        answer={1}
-        explain={<>When per-user speed is not the goal, the GPU&apos;s weakness at batch 1 does not matter. Large batches amortise each weight read across many users,
-          and 80–192 GB of HBM per GPU holds a lot of KV cache. The spatial chips&apos; headline advantage is per-user speed, which this customer does not need.</>}
-      />
 
       <h2>What the picture leaves out</h2>
       <p>

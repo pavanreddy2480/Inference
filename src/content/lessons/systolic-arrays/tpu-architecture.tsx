@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
+  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, 
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -410,13 +410,6 @@ export default function Chapter() {
           that crosses the memory interface, exactly the quantity that is large in prefill and tiny in decode.
         </p>
       </Callout>
-      <Quiz
-        q="A TPU v1 runs an MLP layer with a batch of 200 requests. Roughly what fraction of its 92 TOPS can it use, if weight loading is the limit?"
-        choices={["About 100%", "About 50%", "About 15%", "About 1%"]}
-        answer={2}
-        explain={<>Each 64 KiB tile takes about 1.9 µs to load, and 200 rows take 200 × 1.43 ns ≈ 0.29 µs to compute. The MXU is busy about 0.29 / 1.9 ≈ 15% of the time,
-          roughly 14 TOPS. Raising the batch helps, until the latency deadline says stop.</>}
-      />
 
       <h2>Determinism: why no caches?</h2>
       <p>
@@ -613,18 +606,6 @@ y = mlp(x, w_gate, w_up, w_down)   # XLA adds the all-gathers / reduce-scatters`
         Neither design wins everywhere. The deeper comparison, including AWS Trainium (also systolic) and the software lock-in question, comes later in this part, in <em>TPUs, Inferentia,
         Trainium and Gaudi</em> and <em>Software stacks and lock-in</em>.
       </p>
-      <Quiz
-        q="You serve a model on TPU v6e and the profile shows the MXUs are busy only 5% of the time during decode, with batch 16. Which change is most likely to raise MXU utilisation?"
-        choices={[
-          "Switch from BF16 to FP32 so each multiply does more work",
-          "Raise the decode batch so more sequences share each weight read",
-          "Use a smaller hidden size, such as 4,000 instead of 4,096",
-          "Move softmax from the VPU to the scalar unit",
-        ]}
-        answer={1}
-        explain={<>At batch 16 the step does about 16 FLOPs per weight byte, far below v6e&rsquo;s ridge of about 560, so the chip waits on HBM. More sequences per step raise the
-          intensity. FP32 doubles the bytes, 4,000 is not a multiple of 256 and wastes cells, and the scalar unit is not built for math.</>}
-      />
 
       <Recap items={[
         <>The first TPU (2015) was an inference card built around one 256×256 INT8 weight-stationary systolic array: 65,536 MACs at 700 MHz, about 92 TOPS.</>,

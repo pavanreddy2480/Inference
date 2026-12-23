@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, Code, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
   Tex,
 } from "@/components/kit";
 
@@ -700,29 +700,6 @@ schedulingProfiles:
         them, and load signals arrive with a delay of tens of milliseconds or more. Geography matters too: routing to the nearest region saves network
         latency but may land on a busier fleet. None of this changes the core lesson: measure work, not request counts, and remember where the cache is.
       </Callout>
-
-      <Quiz
-        q="A fleet of 8 replicas uses round robin. Users complain about rare but very slow responses, while average latency looks fine. What is the most likely cause?"
-        choices={[
-          "The GPUs are too slow",
-          "Request sizes vary hugely, so some replicas get several heavy requests in a row while others idle",
-          "Round robin sends too many requests to the first replica",
-          "The prefix cache is too large",
-        ]}
-        answer={1}
-        explain="Round robin balances counts, not work. When a few requests are 100× heavier than the rest, an unlucky replica builds a long backlog. The mean hides it; the p99 shows it. A load-aware policy fixes most of it."
-      />
-      <Quiz
-        q="With pure cache affinity, one replica in a busy fleet is at 100% while three others are at 60%. What should the router do?"
-        choices={[
-          "Keep sending to the cache owner: cache hits are always worth it",
-          "Switch to round robin",
-          "Send some of the hot conversations elsewhere once the owner is far enough behind, accepting a cache miss",
-          "Add more replicas until the hot one is no longer busy",
-        ]}
-        answer={2}
-        explain="A cache hit saves prefill work, but waiting in a long queue can cost far more than recomputing a prefix. Thresholds (SGLang's affinity gap and factor, or scorer weights in an endpoint picker) let the router give up a cache when the queue penalty is bigger. Adding replicas would not help: affinity would still pin the hot conversations to one of them."
-      />
 
       <Recap items={[
         <>A replica is a full copy of the model; a router picks a replica for each request. Many replicas side by side is data parallelism.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Choice, Stats, Svg, Box, Arrow, Label, Tex, Code, DataTable, Bars, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Term,
+  Analogy, Picture, Recap, Term,
 } from "@/components/kit";
 
 const r1 = (v: number) => +v.toFixed(1);
@@ -595,25 +595,6 @@ export default function Chapter() {
         Every method here keeps the same two-part recipe as <em>Draft and verify</em>: a cheap proposer and one parallel check by the real model. They differ
         only in where the proposal comes from, and moving it inside the target is what drives <Tex>{"c"}</Tex> toward zero and <Tex>{"\\alpha"}</Tex> up.
       </Callout>
-
-      <Quiz
-        q="Why does EAGLE feed the embedding of the sampled token into its draft layer, not just the target's feature?"
-        choices={["To save memory", "Because the feature alone cannot tell which of several likely tokens was actually sampled", "Because the LM head needs it", "To make the output exact"]}
-        answer={1}
-        explain="After “I”, the feature is the same whether sampling picked “am” or “always”, yet the next word depends heavily on which. Giving the drafter the chosen token removes that ambiguity; on Vicuna-7B it raised EAGLE's speedup from 1.9× to 2.8×."
-      />
-      <Quiz
-        q="Medusa keeps the top 4 guesses from head 1, top 4 from head 2 and top 4 from head 3, as a full tree. How many draft tokens go into the verification pass?"
-        choices={["12", "64", "84", "4"]}
-        answer={2}
-        explain="4 + 4×4 + 4×4×4 = 4 + 16 + 64 = 84 nodes. A full tree grows multiplicatively, which is why Medusa prunes it to a sparse tree (64 nodes in the paper) that keeps only the likely combinations, and why big trees stop paying off once batches are large."
-      />
-      <Quiz
-        q="A drafter for Llama 3.1 8B must read a 4,096 × 128,256 output matrix in BF16 at every draft step. What draft cost c does that matrix alone add?"
-        choices={["About 0.007", "About 0.07", "About 0.7", "Nothing: the LM head is shared"]}
-        answer={1}
-        explain="4,096 × 128,256 × 2 bytes ≈ 1.05 GB, against about 16 GB for a full target step: c ≈ 0.065. Sharing the matrix saves memory, not reads. Cutting the draft vocabulary to 32k, as EAGLE-3's drafter does, reduces it to about 0.26 GB."
-      />
 
       <Recap items={[
         <>A separate draft model costs <Tex>{"c \\approx 0.15"}</Tex> or more and extra memory; drafting from the target itself drives that cost toward zero.</>,

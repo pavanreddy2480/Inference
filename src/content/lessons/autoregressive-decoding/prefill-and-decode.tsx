@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, palette, fmt, usePlay,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -380,13 +380,6 @@ export default function Chapter() {
         does almost all the arithmetic.
       </p>
 
-      <Quiz
-        q="A user pastes a 20-page document (about 10,000 tokens) and asks for a one-word answer. Which phase dominates their wait?"
-        choices={["Prefill", "Decode", "They are about equal", "Sampling"]}
-        answer={0}
-        explain="One output token means one decode step (~5 ms), but reading 10,000 tokens is a big compute-bound prefill, several hundred milliseconds on one H100. TTFT is the whole story here."
-      />
-
       <h2>Serving many users: mixing the phases</h2>
       <p>
         A real server handles many requests at once, so at any moment some are in prefill and many are in decode. The simplest
@@ -408,18 +401,6 @@ export default function Chapter() {
         sometimes go further and run prefill and decode on <em>separate</em> GPUs, each tuned for its own bottleneck. Both ideas
         come back in Part E.
       </p>
-
-      <Quiz
-        q="Why does decode use well under 1% of an H100's math capacity when serving one user?"
-        choices={[
-          "The sampler is slow",
-          "Each weight read from memory is used for only one multiply-add, so the GPU spends nearly all its time waiting for memory",
-          "Attention is quadratic",
-          "Decode uses lower precision",
-        ]}
-        answer={1}
-        explain="With one token per pass, intensity is about 1 FLOP per byte, far below the ridge point of about 295. Memory bandwidth, not math, sets the pace."
-      />
 
       <Recap items={[
         <><strong>Prefill</strong> reads the whole prompt in one pass (a GEMM); <strong>decode</strong> produces one token per pass (a GEMV).</>,

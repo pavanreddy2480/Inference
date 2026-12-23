@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, Code, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -483,24 +483,6 @@ for i in range(M):          # each row of A  (each output row)
         That is why modern chips contain dedicated matrix engines: <strong>Tensor Cores</strong> on NVIDIA GPUs, the <strong> MXU</strong> on Google&apos;s TPUs, <strong>AMX</strong> on recent Intel CPUs, and the neural engines in phones. Each one performs a small matrix multiply (for example a block of 16×16 or 128×128 MACs) as a single hardware operation,
         instead of one multiply-add at a time. Parts C and F open them up.
       </p>
-
-      <Quiz
-        q="How many FLOPs does multiplying a 2,000 × 4,096 matrix by a 4,096 × 4,096 matrix take?"
-        choices={["About 16.8 million", "About 33.6 billion", "About 67 billion", "About 8 million"]}
-        answer={2}
-        explain="M·N·K = 2,000 × 4,096 × 4,096 ≈ 33.6 billion MACs, and each MAC is 2 FLOPs: about 67 billion FLOPs."
-      />
-      <Quiz
-        q="A single user's decode step multiplies one vector by a weight matrix. Why is this hard on hardware?"
-        choices={[
-          "It needs more FLOPs than a matrix-matrix multiply",
-          "Each weight is fetched from memory and used for only one MAC, so the compute units wait for memory",
-          "Vectors cannot be stored in FP16",
-          "The output has the wrong shape",
-        ]}
-        answer={1}
-        explain="With M = 1 there is no reuse of the weights. Batching several users (M > 1) lets each fetched weight do M MACs."
-      />
 
       <Recap items={[
         <>A dot product multiplies two lists pair by pair and adds up: K MACs. A neuron is a dot product.</>,

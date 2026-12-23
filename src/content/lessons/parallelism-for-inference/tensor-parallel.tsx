@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow,
+  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Stats, Choice, Svg, Box, Arrow,
   Label, palette, type Tone,
 } from "@/components/kit";
 
@@ -559,12 +559,6 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
         requests) would serve far more users in total, because no time goes to communication. Choose TP when each user must get tokens faster, or when the
         model or its KV cache does not fit; choose replicas when you need more total throughput.
       </p>
-      <Quiz
-        q="A 70B model runs at TP 4 on H100s. You move to TP 8. Which of these does NOT get divided by two?"
-        choices={["Weight bytes each GPU reads per step", "KV cache each GPU stores per token", "The number of all-reduces per decode step", "Weight memory per GPU"]}
-        answer={2}
-        explain="Weights, weight reads and the (head-split) KV cache all halve per GPU. The number of all-reduces is fixed by the model: two per layer, 160 for 80 layers, at any TP degree. That is why the speed-up from TP 4 to TP 8 is less than 2×."
-      />
 
       <h2>Making the communication cheaper</h2>
       <p>Because TP communication sits on the critical path, engines attack it from several sides:</p>
@@ -597,17 +591,6 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
           shorter; the huddles are the fixed price of working as one.
         </p>
       </Picture>
-      <Quiz
-        q="Why does Megatron split the first MLP matrix by columns and the second by rows, rather than the other way round?"
-        choices={[
-          "Column splits use less memory",
-          "Columns first leaves each GPU with finished hidden features, so the non-linear activation can run locally; rows first would leave partial sums, which need an all-reduce before the activation",
-          "Rows first would need no communication at all",
-          "GPUs can only multiply column slices",
-        ]}
-        answer={1}
-        explain="An activation applied to a partial sum is not the activation of the full sum: σ(a+b) ≠ σ(a)+σ(b). Columns first gives each GPU complete hidden features to activate on its own, and the row-split second matrix then consumes exactly those features, leaving one all-reduce at the end."
-      />
 
       <Recap items={[
         <>A column-split matrix gives each GPU finished slices of the output; a row-split matrix gives full-size partial sums that need an all-reduce.</>,

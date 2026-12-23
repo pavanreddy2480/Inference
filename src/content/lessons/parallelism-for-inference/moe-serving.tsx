@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, Code, DataTable, palette, fmt, type Tone,
-  Picture, Analogy, Recap, Quiz, Stats, Choice,
+  Picture, Analogy, Recap, Stats, Choice,
 } from "@/components/kit";
 
 /* DeepSeek-V3 (from its config): 61 layers, first 3 dense, 58 MoE layers; 256 routed experts + 1 shared, top-8;
@@ -456,24 +456,6 @@ export default function Chapter() {
           (combine). The ring has to be wide enough that, together, it has enough tokens to keep every expert busy.
         </p>
       </Picture>
-
-      <Quiz
-        q="A dense model and an MoE with 64 experts and top-2 routing both run a decode step with 256 tokens. Roughly how many tokens does each MoE expert process?"
-        choices={["256", "128", "8", "2"]}
-        answer={2}
-        explain="Each token picks 2 of 64 experts, so each expert sees about 256 × 2 / 64 = 8 tokens. Its arithmetic intensity is like a dense layer at batch 8, far left of the ridge, even though the dense model's layers see all 256."
-      />
-      <Quiz
-        q="Why does DeepSeek-V3 use expert parallelism across 144 GPUs for decode rather than, say, 16?"
-        choices={[
-          "The experts alone would not fit in 16 GPUs",
-          "Each expert needs thousands of tokens per step to be efficient, and only a wide group can hold enough requests' KV cache to supply them",
-          "All-to-all is faster with more GPUs",
-          "Attention cannot run on fewer than 144 GPUs",
-        ]}
-        answer={1}
-        explain="654 GB of experts would fit in 16 × 80 GB with room to spare, but the batch needed to keep 256 experts busy (≈ 9,400 tokens) means hundreds of requests per GPU at 16 GPUs: far too much KV cache. Spreading over 144 GPUs makes both the experts and the requests per GPU small."
-      />
 
       <Recap items={[
         <>An MoE must store every expert but each token reads only <Tex>{"k"}</Tex> of them: memory follows total parameters, FLOPs follow active ones.</>,

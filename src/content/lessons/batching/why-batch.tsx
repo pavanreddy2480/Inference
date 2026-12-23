@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
-  Analogy, Bars, Callout, Choice, Code, Figure, Label, MatrixGrid, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term,
+  Analogy, Bars, Callout, Choice, Code, Figure, Label, MatrixGrid, Picture, Recap, Slider, Stats, Svg, Tex, Term,
   fmt, palette, usePlay,
 } from "@/components/kit";
 
@@ -434,17 +434,6 @@ export default function Chapter() {
         This is why the KV cache gets a whole lesson of its own (<em>Managing the KV cache</em>, the next one), and why the KV-shrinking tricks you already met, such as GQA, MLA and
         KV cache quantization, matter so much for serving: every byte saved per token is more sequences in the batch.
       </p>
-      <Quiz
-        q="A server runs Llama 3 8B with a batch of 128 at 1,024 tokens of context. The team doubles every user's context to 2,048 tokens. What happens first?"
-        choices={[
-          "The step becomes compute-bound because there is more arithmetic per token",
-          "Each step reads twice as much KV, and fewer sequences fit in memory, so throughput drops",
-          "Nothing changes: the weights are the same size",
-          "The weights must be re-read once per sequence",
-        ]}
-        answer={1}
-        explain="Context length does not change the per-token weight math, but every sequence reads its whole KV cache each step. Doubling C doubles the B·C·k term (17 GB → 34 GB here) and halves how many sequences fit in the same memory."
-      />
 
       <h2>What it buys: cost per token</h2>
       <p>
@@ -490,17 +479,6 @@ export default function Chapter() {
         70–90% of peak bandwidth in decode, so real step times are longer. The 8 GB runtime reserve is a round illustrative figure. Use the model for the shape of
         the curves, not for exact capacity planning.
       </Callout>
-      <Quiz
-        q="Batching 64 users instead of 1 makes the GPU about 40 times more productive. Why doesn't it make each user's tokens 40 times slower?"
-        choices={[
-          "Because the batch runs on 64 different GPUs",
-          "Because each step was dominated by reading weights, which is shared, so the step only grows a little",
-          "Because each user's tokens are computed with lower precision",
-          "Because the KV cache is shared between users",
-        ]}
-        answer={1}
-        explain="Step time is set by bytes moved. The 16 GB of weights are read once for all 64 users; only their KV bytes and the (still small) math grow. So the step goes from about 4.8 ms to about 7.3 ms while producing 64 tokens instead of 1."
-      />
 
       <Recap items={[
         <>A single decode step reads all the weights (16 GB for Llama 3 8B) to make one token; on an H100 that leaves the tensor cores busy for well under 1% of the time.</>,

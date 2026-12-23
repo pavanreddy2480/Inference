@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
-  Callout, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Callout, Tex, DataTable, Analogy, Picture, Recap, Term,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, num, sign, POS, NEG, LOOK,
 } from "@/components/kit";
 import { backward, decode, forward, randomNet, rasterize, SAMPLES, update, type Net } from "@/lib/digit-net";
@@ -389,19 +389,6 @@ export default function Chapter() {
         <li><strong>Small, unpredictable batches</strong> mean inference often cannot keep the arithmetic units busy. Memory bandwidth, not raw compute, is usually the limit. You will see exactly why in <em>The roofline model</em>, the last chapter of this part.</li>
         <li><strong>A waiting user</strong> makes latency a first-class goal, which training never has.</li>
       </ul>
-
-      <Quiz
-        q="A model has 10 billion parameters. Roughly how much memory do its weights need for inference at 2 bytes each, and for training with Adam?"
-        choices={["20 GB and 40 GB", "20 GB and 160 GB", "10 GB and 20 GB", "160 GB and 20 GB"]}
-        answer={1}
-        explain="2 bytes × 10B = 20 GB for inference. Training keeps about 16 bytes per parameter: 16 × 10B = 160 GB, before counting activations."
-      />
-      <Quiz
-        q="In the gradient descent demo, what happens when the step size is too large?"
-        choices={["Training gets more accurate", "The ball overshoots the bottom and can bounce or fly away", "The loss curve changes shape", "Nothing; step size only affects speed"]}
-        answer={1}
-        explain="Each step jumps past the bottom of the valley. A little too big and it zig-zags; much too big and the loss grows every step. Choosing the step size is a big part of training well."
-      />
 
       <Recap items={[
         <>Training finds the weights; inference uses them. Inference is just the forward pass with frozen weights.</>,

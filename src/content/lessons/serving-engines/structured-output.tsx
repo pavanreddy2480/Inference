@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -481,17 +481,6 @@ ws     ::= [ \\t\\n]?
         Together with a stack that shares structure between alternatives and a fast C++ implementation, the paper reported up to 100 times speedup over earlier solutions. XGrammar is now a default backend in vLLM, SGLang and TensorRT-LLM;
         Microsoft&rsquo;s llguidance, written in Rust, is the other common choice, and vLLM can use either.
       </p>
-      <Quiz
-        q="Why can't a regular expression (a finite-state machine) enforce arbitrary nested JSON?"
-        choices={[
-          "Regular expressions do not support the { character",
-          "Checking that every bracket is closed in the right order needs memory that grows with nesting depth; a machine with a fixed number of states cannot remember unlimited depth",
-          "Regular expressions are too slow on GPUs",
-          "JSON uses Unicode",
-        ]}
-        answer={1}
-        explain="To accept { { { } } } but reject { { } you must count how many brackets are open, and of which kind. A finite-state machine can only count up to its number of states. A pushdown automaton adds a stack, which grows as deep as the nesting needs."
-      />
 
       <h2>Inside the engine: one mask per request, every step</h2>
       <p>
@@ -596,17 +585,6 @@ print(r.choices[0].message.content)   # {"name": "Ada Lovelace", "age": 36}`}</C
         Renormalising over the legal tokens is not the same as asking what the model would say if it &ldquo;wanted&rdquo; to write this format. When the model&rsquo;s favourite tokens are all blocked, the survivors may be odd low-probability tokens.
         A good prompt that already makes the format likely, plus the mask as a safety net, gives better answers than the mask alone.
       </Callout>
-      <Quiz
-        q="A batch of 128 requests all use the same JSON schema. Which part of the work is done once, and which part is done for every request at every step?"
-        choices={[
-          "Everything is done once for the whole batch",
-          "Compiling the schema into an automaton and precomputing token masks is done once (and cached); tracking each request's state and building its mask from that state is done per request per step",
-          "Each request recompiles the schema at every step",
-          "Masks are computed on the GPU, so nothing runs per request",
-        ]}
-        answer={1}
-        explain="The compiled grammar and its token tables depend only on the schema, so they are built once and shared. But each request is at a different point in its output (one is in the name, another is writing digits), so each has its own state and needs its own mask every step. That per-step part is what must be fast and overlapped with the forward pass."
-      />
       <Recap items={[
         <>Prompting makes valid output likely, not certain; constrained decoding makes it certain by setting the logits of format-breaking tokens to <Tex>{"-\\infty"}</Tex> before sampling.</>,
         <>A schema or regex becomes a finite-state machine; nested JSON needs a context-free grammar and a pushdown automaton (FSM plus stack).</>,

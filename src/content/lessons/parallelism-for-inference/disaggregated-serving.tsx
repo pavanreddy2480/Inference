@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow, Label, palette, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -532,17 +532,6 @@ export default function Chapter() {
         (a point-to-point library that moves data across NVLink, InfiniBand, RoCE or Ethernet behind one interface), Moonshot AI’s <strong>Mooncake</strong>{" "}
         transfer engine, and connectors such as LMCache.
       </p>
-      <Quiz
-        q="A team runs Llama 3 70B with prefill on one 8-GPU server and decode on another, connected by one 100 Gb Ethernet card per GPU. For 4,000-token prompts, roughly how does the KV transfer compare with prefill?"
-        choices={[
-          "Transfer takes several times longer than prefill",
-          "Transfer is roughly a tenth of the prefill time, and mostly hidden if sent layer by layer",
-          "Transfer is free because the KV cache is tiny",
-          "It depends only on the prompt length, not the link",
-        ]}
-        answer={1}
-        explain="KV cache: 4,000 × 320 KiB ≈ 1.3 GB, about 13 ms over eight 12.5 GB/s links. Prefill: about 145 ms. So roughly 9%, and layer-by-layer sending hides most of it. The ratio does not depend on prompt length; it depends on the model (KV bytes per FLOP) and the link."
-      />
 
       <h2>Sizing the two pools</h2>
       <p>
@@ -638,17 +627,6 @@ python tests/v1/kv_connector/nixl_integration/toy_proxy_server.py --port 8192 \\
           by layer while it is still being written. Each room is sized, configured and scaled for its own job, and neither ever waits for the other’s kind of work.
         </p>
       </Picture>
-      <Quiz
-        q="Your service mostly handles 300-token prompts with 1,500-token answers, on two 8-GPU servers, and users complain about TTFT spikes during busy periods. Is disaggregation the first thing to try?"
-        choices={[
-          "Yes: disaggregation always improves TTFT",
-          "Probably not: prompts are short and the cluster is small, so prefill interference is modest; look at queueing, batch limits and chunked prefill settings first",
-          "Yes, because long answers mean heavy prefill",
-          "No, because disaggregation only works for MoE models",
-        ]}
-        answer={1}
-        explain="With 300-token prompts each prefill is short, so it barely disturbs decode, and splitting two servers into pools leaves little room to balance. TTFT spikes under load usually come from queueing; scheduling and chunked-prefill settings are cheaper fixes. Disaggregation shines with long prompts and many GPUs."
-      />
 
       <Recap items={[
         <>Prefill is compute-bound and sets TTFT; decode is memory-bound and sets TPOT. Sharing GPUs makes long prompts stall or slow everyone’s streams.</>,

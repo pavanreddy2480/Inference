@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Analogy, Picture, Recap, Quiz, Term, Arrow, Box, Label, Svg, palette, type Tone,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Analogy, Picture, Recap, Term, Arrow, Box, Label, Svg, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -416,17 +416,6 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
       <p>
         The practical recipe is to run the same test client against each engine, with your own prompts, and compare them at your own latency limit. How to run that test properly is the subject of the next chapter.
       </p>
-      <Quiz
-        q="A blog post shows engine A serving 3× more requests per second than engine B. The test sent 200 questions about the same 6,000-token document. What should you conclude for your coding assistant, whose prompts share little?"
-        choices={[
-          "Engine A will also be about 3× faster for you",
-          "Very little: the test rewards prefix reuse, which your workload barely has, so you need to measure with your own prompts",
-          "Engine B must have a bug",
-          "Engine A uses better tensor cores",
-        ]}
-        answer={1}
-        explain="With 200 requests sharing a 6,000-token prefix, an engine with good prefix caching skips almost all prefill. That is a real strength, but it is a strength on that workload. With little sharing, both engines must do the full prefill, and the gap may disappear or reverse."
-      />
 
       <h2>Picking your first engine</h2>
       <p>
@@ -479,17 +468,6 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         Engines borrow each other&rsquo;s ideas quickly: prefix caching, chunked prefill, overlapped scheduling and FP8 are now everywhere. Treat any ranking, including the table above, as a snapshot,
         and check current release notes before you decide.
       </Callout>
-      <Quiz
-        q="Why does llama.cpp's server, with -c 16384 -np 4, run out of room for a 6,000-token document even when the other three slots are idle?"
-        choices={[
-          "GGUF files cannot hold long contexts",
-          "The context is split evenly up front, so each slot has only 4,096 tokens and cannot borrow from idle slots",
-          "The CPU is too slow",
-          "Quantization limits the context length",
-        ]}
-        answer={1}
-        explain="The 16,384-token budget is cut into four fixed 4,096-token slots when the server starts. That is the reserve-in-advance style of KV memory that PagedAttention replaced with blocks handed out on demand."
-      />
       <Recap items={[
         <>All serving engines share one skeleton (API, scheduler, KV manager, kernels, hardware backends); they differ in which layer they invest in.</>,
         <>vLLM bets on breadth (models, chips, features); SGLang on reusing shared prefixes and a fast frontend; TensorRT-LLM on NVIDIA&rsquo;s own kernels and newest formats; llama.cpp on small machines and low-bit GGUF weights.</>,

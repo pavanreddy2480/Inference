@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Slider, Choice, Stats, Svg, Label, Tex, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Term,
+  Analogy, Picture, Recap, Term,
 } from "@/components/kit";
 
 /* Llama 3 8B in BF16 on an H100 SXM, ideal roofline numbers.
@@ -484,19 +484,6 @@ export default function Chapter() {
           ["Output", "target's distribution", "exactly the target's distribution"],
           ["Best when", "large batches", "small batches, memory-bound decode"],
         ]}
-      />
-
-      <Quiz
-        q="A draft proposes 5 tokens. The target disagrees with the third one. How many tokens does the round add to the text?"
-        choices={["2", "3", "5", "6"]}
-        answer={1}
-        explain="The first two guesses are accepted, and the target's own token replaces the third guess. 2 + 1 = 3. Guesses 4 and 5 are thrown away because they were built on the rejected third token."
-      />
-      <Quiz
-        q="With sampling, the draft gives a token probability 0.4 and the target gives it 0.1. What happens when the draft proposes it?"
-        choices={["Always accepted", "Accepted with probability 0.25", "Always rejected", "Accepted with probability 0.1"]}
-        answer={1}
-        explain="Accept with min(1, p/q) = 0.1/0.4 = 0.25. The draft proposes it 40% of the time and it survives a quarter of those, so it ends up in the text 10% of the time: exactly the target's probability."
       />
 
       <Recap items={[

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, fmt, DataTable, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
@@ -267,24 +267,6 @@ export default function Chapter() {
         The facts-in-a-table examples use one head and tidy numbers. In a real model nothing is stored as neatly as &quot;Ann → 5&quot;. Hybrids are also still changing quickly, and the best ratio depends on the task: some teams have gone back to full attention for long
         reasoning. Treat 3 : 1 as a common choice, not a law.
       </Callout>
-
-      <Quiz
-        q="A hybrid has attention in 1 of every 4 layers. As a chat grows very long, its memory approaches what fraction of an all-attention model's?"
-        choices={["Zero, because the state is fixed", "One quarter", "One half", "The same"]}
-        answer={1}
-        explain="The fixed states become negligible, but the attention layers that remain still store every token. One layer in four growing means a quarter of the growth."
-      />
-      <Quiz
-        q="Two requests share their first 10,000 tokens and then differ. An engine has the final memory of the first request. Why can't a pure state-space model reuse it for the second?"
-        choices={[
-          "The state is too large to copy",
-          "The state already includes what came after the shared part, and that cannot be removed",
-          "State-space models do not have prompts",
-          "The weights changed in between",
-        ]}
-        answer={1}
-        explain="The state is overwritten at every token. Unless the engine saved a copy at or before the 10,000-token point, the shared part has to be processed again."
-      />
 
       <Recap items={[
         <>Drop the softmax and attention collapses into one fixed table, <Tex>{"S = \\sum k\\,v"}</Tex>, which is updated once per token. That is linear attention.</>,

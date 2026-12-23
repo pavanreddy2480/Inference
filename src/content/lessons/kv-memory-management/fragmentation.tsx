@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Term, usePlay,
 } from "@/components/kit";
 
 /* Shared numbers: Llama 3 8B on one H100 SXM. */
@@ -461,17 +461,6 @@ out = acc / l`}</Code>
         Large blocks waste more space in each request&rsquo;s last block and share less precisely. Tiny blocks mean longer block tables, more lookups and short, inefficient memory reads.
         In the vLLM paper, blocks of 16 to 128 tokens worked best on long ShareGPT conversations, while on short Alpaca prompts anything above 32 hurt. That is why 16 became the default.
       </Callout>
-      <Quiz
-        q="A server reserves 8,192 tokens per request, and requests average 600 tokens. Switching to paged allocation with 16-token blocks raises the batch from 50 to about 680. Why is the speed-up in tokens per second smaller than 13×?"
-        choices={[
-          "Paging makes the attention kernel 13× slower.",
-          "Each decode step must still read every request's KV cache, so step time grows with the batch; only the weight read is shared.",
-          "The GPU runs out of compute at a batch of 50.",
-          "Block tables take up most of the freed memory.",
-        ]}
-        answer={1}
-        explain="The weights (16 GB) are read once per step no matter the batch, but each request's KV (600 × 128 KiB ≈ 79 MB) is read separately. At a batch of 680 that is about 54 GB of KV per step, more than three times the weights, so step time grows and the gain is about 4×, not 13×. Compute is nowhere near its limit, and block tables are tiny."
-      />
 
       <h2>Sharing blocks</h2>
       <p>
@@ -498,17 +487,6 @@ out = acc / l`}</Code>
         Also, paging is not the only way to avoid fragmentation: Microsoft&rsquo;s vAttention keeps the cache contiguous in <em>virtual</em> addresses and lets the GPU&rsquo;s own page tables map physical memory on demand, so unmodified kernels can be used.
       </Callout>
 
-      <Quiz
-        q="With paged allocation, which memory can still be wasted while a request is running?"
-        choices={[
-          "Space reserved for its maximum possible output length.",
-          "Gaps between its blocks, because blocks must be adjacent.",
-          "The unfilled slots of its last block, fewer than one block's worth.",
-          "Nothing: paging stores exactly one slot per token with zero overhead.",
-        ]}
-        answer={2}
-        explain="Blocks are allocated only when needed and may live anywhere, so there is no reservation and no external fragmentation. The only waste is the unfilled tail of the current last block, on average (b−1)/2 slots, plus a tiny block table."
-      />
       <Recap items={[
         <>Decode throughput rises with batch size, and batch size is limited by KV cache memory, so wasted KV memory is lost throughput.</>,
         <>Contiguous allocation must reserve each request&rsquo;s worst-case length; earlier systems used only 20&ndash;38% of KV memory for real tokens.</>,

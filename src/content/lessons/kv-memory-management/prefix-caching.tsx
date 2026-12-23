@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, Stepper, Svg, Label, Arrow, palette, type Tone,
+  Analogy, Picture, Recap, Stepper, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 
 /* Shared numbers: Llama 3 8B on one H100 SXM (same as the previous chapter). */
@@ -399,17 +399,6 @@ export default function Chapter() {
       <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
         <CausalBoundary />
       </Figure>
-      <Quiz
-        q="Two prompts are identical except that one has an extra space in its very first line. How much of the KV cache can they share?"
-        choices={[
-          "Almost all of it, since 99.9% of the text is the same.",
-          "Only the tokens before the first token that differs.",
-          "All of it, because whitespace is ignored by the model.",
-          "Everything except the line with the space.",
-        ]}
-        answer={1}
-        explain="Each token's keys and values depend on every token before it. The extra space changes the token sequence (it usually produces a different token), so every position from that point on sees a different history and gets different K and V. Only the identical beginning is shareable."
-      />
 
       <h2>Finding a match: hashing blocks</h2>
       <p>
@@ -570,17 +559,6 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct            # --no-enable-prefix-cach
 
 # SGLang: RadixAttention is on by default
 python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   # --disable-radix-cache turns it off`}</Code>
-      <Quiz
-        q="A chat app puts the current date and time, to the second, as the first line of its 3,000-token system prompt. Prefix caching is on. What hit rate should it expect on the system prompt?"
-        choices={[
-          "About 100%, because the rest of the prompt never changes.",
-          "About 50%.",
-          "Close to 0%, because the first block differs for almost every request.",
-          "It depends on the block size only.",
-        ]}
-        answer={2}
-        explain="The first block contains the timestamp, so its hash differs every second, and every later block's hash includes the first one. Matching stops at block 0. Moving the timestamp to the end of the prompt (or rounding it to the day) restores nearly full reuse."
-      />
 
       <h2>Across many GPUs, and between customers</h2>
       <p>
@@ -600,17 +578,6 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   #
         &ldquo;Bit-for-bit equal&rdquo; is true mathematically. In practice the last digits can differ between a fresh prefix and a cached one, for the reason you saw in <em>Why the same prompt gives different answers</em>. Both are valid results of the model.
       </Callout>
 
-      <Quiz
-        q="Prefix caching is on and the hit rate is 95% on a 6,000-token shared prefix. Which metric improves the least?"
-        choices={[
-          "Time to first token.",
-          "Prefill GPU compute per request.",
-          "Time per output token during decode.",
-          "KV memory used by many concurrent requests that share the prefix.",
-        ]}
-        answer={2}
-        explain="The cache skips prefill work, which helps TTFT and compute, and shared blocks are stored once, which saves memory. But each decode step still reads the whole 6,000-token KV cache, shared or not, so time per output token barely changes."
-      />
       <Recap items={[
         <>In a causal model each token&rsquo;s keys and values depend only on the tokens before it, so prompts that share a beginning share that part of the KV cache exactly; identical text later in a prompt does not.</>,
         <>vLLM names each full block by a hash of its tokens and the previous block&rsquo;s hash, looks the chain up in a table and stops at the first miss; matches are whole blocks.</>,

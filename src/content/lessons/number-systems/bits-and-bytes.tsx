@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -350,19 +350,6 @@ export default function Chapter() {
       <Figure title="One hex digit stands for four bits" caption="The 16 hex digits and the 4 bits each one stands for. A byte is two of them side by side.">
         <HexTable />
       </Figure>
-
-      <Quiz
-        q="How many different values can 6 bits represent?"
-        choices={["6", "12", "36", "64"]}
-        answer={3}
-        explain={<>Each bit doubles the count: 2 × 2 × 2 × 2 × 2 × 2 = 2⁶ = 64.</>}
-      />
-      <Quiz
-        q="A 13-billion-parameter model is stored with 8 bits per weight. Roughly how much memory do the weights need?"
-        choices={["1.6 GB", "13 GB", "26 GB", "104 GB"]}
-        answer={1}
-        explain="8 bits is 1 byte, so 13 billion weights take 13 billion bytes, about 13 GB. At 16 bits it would be 26 GB."
-      />
 
       <Recap items={[
         <>A <strong>bit</strong> is one on/off switch. <Tex>{"N"}</Tex> bits make <Tex>{"2^N"}</Tex> patterns: 4 bits → 16, 8 → 256, 16 → 65,536.</>,

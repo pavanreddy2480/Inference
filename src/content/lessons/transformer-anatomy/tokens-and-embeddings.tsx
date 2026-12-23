@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Arrow, Label, Tex, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -573,19 +573,6 @@ export default function Chapter() {
         Prices, speeds and context limits are all counted in tokens. The same sentence can be a different number of tokens in different models,
         and languages or code that the tokenizer saw less of in training usually take more tokens per word.
       </Callout>
-
-      <Quiz
-        q="BPE has learned the merges e+s, es+t, l+o and lo+w. How does it split the new word “lowest”?"
-        choices={["l · o · w · e · s · t", "low · est", "lowest", "lo · west"]}
-        answer={1}
-        explain="Apply the merges in the order they were learned: e+s → es, es+t → est, l+o → lo, lo+w → low. The word becomes two familiar pieces, even though “lowest” itself was never in the training text."
-      />
-      <Quiz
-        q="Llama 3 8B has V = 128,256 and d = 4,096. Which step costs about 1 GFLOP for every generated token?"
-        choices={["Tokenizing the prompt", "The embedding lookup", "The output head", "Converting IDs back to text"]}
-        answer={2}
-        explain="The lookup only copies one row. The output head compares the final vector with all 128,256 rows: 128,256 × 4,096 multiply-adds ≈ 0.53 G MACs ≈ 1.05 GFLOPs."
-      />
 
       <Recap items={[
         <>Text is cut into <strong>tokens</strong>: sub-word pieces from a fixed vocabulary, between letters and whole words.</>,

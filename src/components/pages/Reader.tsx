@@ -15,7 +15,6 @@ import {
   FocusOutline, MobileOutline, ReaderFrame, ReaderOutline, ReaderToolbar,
   useDomOutline, useParagraphSpotlight, useReaderCommands, useReadingMinutes, useReadingProgress,
 } from "../reader/ReaderChrome";
-import { CheckYourself } from "../practice/CheckYourself";
 import { ChapterVideos } from "../reader/ChapterVideos";
 import { appendHighlight, parseHighlights, SelectionToolbar, useRenderedHighlights, type HighlightDraft } from "../reader/Highlights";
 import { Badge, CommandKey } from "../ui/Badge";
@@ -236,7 +235,6 @@ function ChapterFinish({ lesson, chapter, done, saved, next, onDone, onUndo, onT
             </div>
             <button type="button" onClick={onUndo} className="text-[12.5px] text-muted hover:text-ink">Undo</button>
           </div>
-          <CheckYourself lesson={lesson} chapter={chapter} />
           {next ? (
             <Link href={next.href} className="group flex items-center justify-between gap-3 rounded-[var(--radius)] border border-line bg-panel px-4 py-3 no-underline hover:border-line-strong">
               <span className="min-w-0">

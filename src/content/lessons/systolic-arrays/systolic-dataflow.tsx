@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
+  Callout, Figure, Slider, Stats, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, 
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -520,13 +520,6 @@ export default function Chapter() {
       <Figure title="A long stream hides the start and end" caption="Set a 256×256 array and a stream of 64. Then raise the stream to 4096. The same fixed fill-and-drain cost becomes negligible.">
         <FillDrain />
       </Figure>
-      <Quiz
-        q="A 128×128 output-stationary array multiplies two 128×128 matrices (so K = 128). Roughly what fraction of the time is the average cell busy?"
-        choices={["About 99%", "About 50%", "About 33%", "About 1%"]}
-        answer={2}
-        explain={<>The work is K = 128 ticks per cell, but the job takes about 128 + 2 × 127 = 382 ticks, so each cell is busy about 128 / 382 ≈ 34% of the time.
-          With K = 4096 the same array would be about 94% busy. Small, square-ish matrices are a poor fit for a big array unless the next job is overlapped with the drain.</>}
-      />
 
       <h2>Keeping the weights still instead</h2>
       <p>
@@ -635,18 +628,6 @@ for n0 in range(0, N, P):                 # which 128 output columns
           produced by small delay buffers at the edges, not by software. The principle is unchanged.
         </p>
       </Callout>
-      <Quiz
-        q="A chip designer doubles the side of a systolic array from 128 to 256 at the same clock speed. What happens to peak compute and to the bandwidth needed to keep the edges fed?"
-        choices={[
-          "Both double",
-          "Compute ×4, edge bandwidth ×2",
-          "Compute ×2, edge bandwidth ×4",
-          "Both ×4",
-        ]}
-        answer={1}
-        explain={<>Compute scales with the number of cells, N², so it grows 4×. Inputs enter along the edges, 2N values per tick, so the feeding bandwidth only doubles.
-          That favourable ratio is why systolic arrays tend to be big. The catch is that the matrices must be big too, or the extra cells sit idle.</>}
-      />
 
       <Recap items={[
         <>A systolic array is a grid of multiply-accumulate cells that pass numbers to their neighbours on every clock tick, so each value fetched from memory is reused across a whole row or column.</>,

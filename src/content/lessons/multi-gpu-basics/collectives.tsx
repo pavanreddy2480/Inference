@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Label, Stepper,
+  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Stats, Choice, Svg, Label, Stepper,
   palette, type Tone,
 } from "@/components/kit";
 import { motion } from "motion/react";
@@ -485,12 +485,6 @@ export default function Chapter() {
         That identity is not a curiosity. It is exactly how the fastest all-reduce algorithm works, and it is why engines sometimes replace one
         all-reduce with its two halves and do useful work in between.
       </p>
-      <Quiz
-        q="An MoE layer must send each token to whichever GPU holds the expert the router picked, and different tokens go to different GPUs. Which collective is that?"
-        choices={["All-reduce", "Broadcast", "All-to-all", "All-gather"]}
-        answer={2}
-        explain="Every GPU has a different set of tokens for every other GPU, so each pair exchanges a different piece: that is all-to-all. All-gather would send the same data to everyone; all-reduce would add the tokens together, which makes no sense for routing."
-      />
 
       <h2>The obvious all-reduce, and why it is slow</h2>
       <p>
@@ -741,17 +735,6 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
           want as few gates as possible: one-shot kernels, trees, or a switch that does the adding for you.
         </p>
       </Picture>
-      <Quiz
-        q="You double the NVLink bandwidth of a server that runs Llama 3 70B decode with tensor parallelism at batch 8. What happens to the time spent in all-reduces?"
-        choices={[
-          "It halves, because all-reduce is bandwidth-bound",
-          "It barely changes, because 128 KiB messages are dominated by per-step latency",
-          "It doubles, because more bandwidth means more steps",
-          "It disappears, because NVLink is faster than HBM",
-        ]}
-        answer={1}
-        explain="With 128 KiB per all-reduce the bandwidth term is well under a microsecond while the latency term is tens of microseconds. Doubling β halves the tiny part. To speed this up you need fewer or cheaper steps: one-shot kernels, NVLS, fusion, CUDA graphs."
-      />
 
       <Recap items={[
         <>A collective is a group operation that every rank calls together; inference mainly uses all-reduce (tensor parallel), all-to-all (expert parallel), all-gather and broadcast.</>,

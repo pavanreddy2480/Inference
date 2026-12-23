@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, Code, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -508,17 +508,6 @@ export default function Chapter() {
         A real engine runs the same rule with numbers that are hundreds of times bigger: budgets of a few thousand tokens, a cap of a few hundred running requests
         (<code>max_num_seqs</code>), and one extra check that the toy hides: <em>memory</em>.
       </p>
-      <Quiz
-        q="In step 2 of the toy engine, why did B get only 7 of its 9 prompt tokens?"
-        choices={[
-          "The scheduler always splits prompts in half",
-          "A was already running, so its 1 decode token was scheduled first; only 7 tokens of budget were left",
-          "B's KV blocks were full",
-          "B arrived too late to be scheduled at all",
-        ]}
-        answer={1}
-        explain="Running requests are served first so they keep streaming smoothly. The prompt of a new request gets whatever budget remains, and the rest of it waits for the next step. That is chunked prefill."
-      />
 
       <h2>Memory: the KV block manager</h2>
       <p>
@@ -594,17 +583,6 @@ data: {"choices":[{"index":0,"delta":{"content":" hums"}}], ...}
 ...
 data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}], ...}
 data: [DONE]`}</Code>
-      <Quiz
-        q="Why does the detokenizer sometimes send nothing at all after receiving a token?"
-        choices={[
-          "The GPU has not finished the forward pass yet",
-          "The token holds only part of a multi-byte character, or might be the start of a stop string, so showing it now could be wrong",
-          "Tokens are always sent in pairs",
-          "The scheduler paused the request",
-        ]}
-        answer={1}
-        explain="Tokens are byte chunks. Half a UTF-8 character would show up as �, and a text that might be the start of a stop string must not leak out before the engine knows. The detokenizer waits one more token and then sends the safe text."
-      />
 
       <h2>Keeping the GPU fed: overlapping CPU and GPU</h2>
       <p>

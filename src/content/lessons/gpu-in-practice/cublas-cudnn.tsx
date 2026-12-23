@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Tabs, Term,
+  Analogy, Picture, Recap, Stats, Choice, Tabs, Term,
 } from "@/components/kit";
 
 const PEAK = 989e12, BW = 3.35e12, SMS = 132; // H100 SXM
@@ -492,25 +492,6 @@ export default function Chapter() {
         Which backend is fastest for a given shape changes with each library release and GPU generation, and so do the fusions each library
         supports. Treat any table like the one above as a starting point, and re-benchmark when you upgrade.
       </Callout>
-
-      <Quiz
-        q="You want row-major C = A·B but cuBLAS assumes column-major storage. What is the standard trick?"
-        choices={["Transpose A and B in memory first", "Call cuBLAS with the operands swapped, computing Bᵀ·Aᵀ = Cᵀ, which is row-major C", "Use FP32 instead", "Call cuBLAS twice"]}
-        answer={1}
-        explain="A row-major matrix read as column-major is its transpose. So cuBLAS computing Cᵀ = Bᵀ·Aᵀ from your unchanged buffers writes Cᵀ in column-major, which is exactly C in row-major. No copies."
-      />
-      <Quiz
-        q="A GEMM with 133 equal tiles runs on 132 SMs, one tile per SM. Roughly how much of the SM time is used?"
-        choices={["About 99%", "About 50%", "About 75%", "Exactly 100%"]}
-        answer={1}
-        explain="132 tiles fill the first wave and the 133rd runs alone in a second wave, so the kernel takes two waves of time for 1.01 waves of work: about 50%. A tile shape giving 132 or fewer tiles would be nearly twice as fast."
-      />
-      <Quiz
-        q="Why does a mixture-of-experts layer benefit from a grouped GEMM?"
-        choices={["Experts need higher precision", "Each expert's GEMM is small and alone cannot fill the GPU; one grouped launch runs all experts' tiles together", "It reduces the number of FLOPs", "cuBLAS cannot multiply small matrices"]}
-        answer={1}
-        explain="The FLOPs are the same. The win is full waves and fewer launches: many small, differently sized problems become one grid that fills every SM, instead of a series of launches that each leave most SMs idle."
-      />
 
       <Recap items={[
         <>A framework call passes through vendor libraries (cuBLAS, cuBLASLt, cuDNN), template libraries (CUTLASS/CuTe) or small kernel languages (Triton) down to Tensor Core instructions.</>,

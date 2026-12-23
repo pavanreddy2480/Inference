@@ -77,7 +77,7 @@ function LoadLatency() {
         <text transform={`translate(14 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.muted}>latency (ms)</text>
         <path d={path(0.5)} fill="none" stroke={palette.sage} strokeWidth={2.2} />
         <path d={path(0.99)} fill="none" stroke={palette.clay} strokeWidth={2.2} />
-        <Label x={X(60)} y={Y(lat(60, 0.5)) + 18} size={11} tone="sage" bold>p50</Label>
+        <Label x={X(50)} y={Y(lat(50, 0.5)) - 6} size={11} tone="sage" bold>p50</Label>
         <Label x={X(40)} y={Y(lat(40, 0.99)) - 8} size={11} tone="clay" bold>p99</Label>
         <motion.line x1={L} x2={W - R} initial={false} animate={{ y1: Y(slo), y2: Y(slo) }} stroke={palette.ochre} strokeDasharray="5 4" strokeWidth={1.5} />
         <Label x={W - R - 4} y={Y(slo) - 6} anchor="end" size={11} tone="ochre" bold>p99 target</Label>

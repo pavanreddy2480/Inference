@@ -4,3 +4,16 @@
 @import "../styles/base.css";
 @import "../styles/ui.css";
 @import "../styles/lesson.css";
+
+/* Drawings keep a readable size on phones: they scroll sideways, and a soft shadow shows that there is more. */
+@media (max-width: 639px) {
+  .svg-scroll {
+    overflow-x: auto;
+    background:
+      linear-gradient(90deg, var(--card) 30%, transparent) left / 36px 100% no-repeat local,
+      linear-gradient(270deg, var(--card) 30%, transparent) right / 36px 100% no-repeat local,
+      linear-gradient(90deg, color-mix(in srgb, var(--ink) 13%, transparent), transparent) left / 10px 100% no-repeat scroll,
+      linear-gradient(270deg, color-mix(in srgb, var(--ink) 13%, transparent), transparent) right / 10px 100% no-repeat scroll;
+  }
+  .svg-scroll > svg { min-width: var(--svg-min); }
+}

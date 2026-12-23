@@ -5,6 +5,7 @@ import {
   Callout, Figure, Svg, Label, DataTable, Code, Slider, Choice, Stats, Bars, Tex, Term,
   Analogy, Picture, Recap, Quiz, palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* H100 SXM numbers. Capacities from NVIDIA docs; latencies from microbenchmarks of a Hopper GPU
  * (Luo et al., "Benchmarking and Dissecting the Nvidia Hopper GPU Architecture", 2024); register and shared-memory
@@ -277,6 +278,10 @@ export default function Chapter() {
         you are using close. The GPU version has a twist. Its closest levels are enormous by CPU standards, because each SM must hold the working data of
         up to 64 warps at once.
       </p>
+      <p>
+        Here is where those levels sit in a real chip. Registers and shared memory are inside the processor, the L2 cache runs across its middle, and HBM stands beside it in towers:
+      </p>
+      <Picture3D scene="hero" caption="An H100-style chip with its front sliced off. Tap the numbers. Notice that the levels get larger and farther away as you move out from the processor." />
       <Figure caption="Click each level. Sizes are for an H100 SXM; latencies are microbenchmark measurements on a Hopper GPU and approximate. The bottom level is not on the GPU at all.">
         <LevelExplorer />
       </Figure>

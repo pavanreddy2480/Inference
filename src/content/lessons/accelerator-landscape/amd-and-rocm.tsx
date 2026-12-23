@@ -4,6 +4,7 @@ import {
 import {
   Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term, Svg, Box, Label, palette,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* Vendor figures, dense (no sparsity):
  * H100 SXM: 989 TFLOP/s BF16, 80 GB, 3.35 TB/s (NVIDIA).
@@ -252,6 +253,10 @@ export default function Chapter() {
       <Figure caption={<>Notice that one MI300X is really eight GPUs&apos; worth of compute dies (clay) sitting on a shared memory system: four I/O dies with one Infinity Cache, ringed by eight HBM stacks. The H100 is one big die.</>}>
         <Chiplets />
       </Figure>
+      <p>
+        The flat plan hides the best part: the chip is built upwards as well. Lift the top layer and you can see how it goes together:
+      </p>
+      <Picture3D scene="mi300x" caption="The package pulled apart, simplified. The orange dies normally sit flat on the blue ones. Notice that the compute is on top and the links to memory are underneath." />
       <p>
         Why chiplets? Small dies have better manufacturing <Term tip="Yield: the fraction of dies on a wafer that work. A defect ruins the die it lands on, so smaller dies lose less silicon per defect.">yield</Term> than one huge die, different
         parts can use different processes (the compute dies use a newer, more expensive process than the I/O dies), and the same chiplets can be reused

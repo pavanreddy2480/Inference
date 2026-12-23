@@ -237,7 +237,7 @@ function Overlap() {
           </motion.g>
         ))}
         <line x1={+(x0 + end * scale).toFixed(1)} x2={+(x0 + end * scale).toFixed(1)} y1={14} y2={120} stroke={palette.ink} strokeDasharray="4 3" />
-        <Label x={+(x0 + end * scale).toFixed(1)} y={136} size={11} tone="ink" bold>{`done at ${end.toFixed(1)}`}</Label>
+        <Label x={+Math.min(x0 + end * scale, W - 36).toFixed(1)} y={136} size={11} tone="ink" bold>{`done at ${end.toFixed(1)}`}</Label>
         <Label x={x0} y={160} anchor="start" size={11}>{mode === 2 ? "A and B are two halves of the batch; darker = A" : "attention → dispatch → experts → combine, three layers in a row"}</Label>
       </Svg>
       <Stats items={[["Time for 3 layers", `${end.toFixed(1)} units`], ["Compute busy", `${Math.round((busy / end) * 100)}%`], ["Speed-up", `${(30 / end).toFixed(2)}×`]]} />

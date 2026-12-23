@@ -80,7 +80,7 @@ function RequestTimeline() {
     <div>
       <Svg w={660} h={200} label="Timeline: a long prefill block, then one short decode step per output token">
         <line x1={X0} x2={X0 + W} y1={110} y2={110} stroke={palette.line} />
-        {[0, 50, 100, 150].map((t) => (
+        {[0, 50, 100, 150].filter((t) => t / 1000 < total).map((t) => (
           <g key={t}>
             <line x1={X(t / 1000)} x2={X(t / 1000)} y1={110} y2={116} stroke={palette.line} />
             <Label x={X(t / 1000)} y={130} size={11}>{t} ms</Label>

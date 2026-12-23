@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. The kitchen map: every part of a computer as a part of a kitchen.
@@ -356,6 +357,10 @@ export default function Chapter() {
         </p>
       </Analogy>
 
+      <p>
+        Open the case of a real desktop computer and you can point at the same parts. This is what the kitchen looks like:
+      </p>
+      <Picture3D scene="computer" caption="Tap the numbers. Notice that the graphics card is almost a second computer, with its own processor and memory under the fans." />
       <h2>The smallest part: a switch</h2>
       <p>
         A computer chip is made of <strong>transistors</strong>. A transistor is an electrically controlled switch: put a voltage on its

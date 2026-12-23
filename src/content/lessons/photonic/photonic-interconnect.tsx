@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Arrow, DataTable, palette, fmt, type Tone,
   Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Copper loss grows with distance and with speed; fibre barely notices.
@@ -324,6 +325,10 @@ export default function Chapter() {
           ["Optical I/O chiplets", "Light-based links built into the processor package, for GPU-to-GPU and memory", "Prototypes and early products, e.g. Ayar Labs TeraPHY (about 8 Tb/s, 16 wavelengths, UCIe interface), Lightmatter Passage"],
         ]}
       />
+      <p>
+        This is the third row of the table, co-packaged optics, as an object:
+      </p>
+      <Picture3D scene="optics" caption="A simplified co-packaged switch. Notice how short the copper is: the data turns into light almost as soon as it leaves the chip." />
       <p>
         Broadcom&apos;s Davisson switch carries sixteen 6.4 Tb/s optical engines around the switch chip and claims about 70% lower optics power than
         pluggables. NVIDIA claims 3.5× better power efficiency, 4× fewer lasers and 10× better resiliency for its CPO switches, partly because there

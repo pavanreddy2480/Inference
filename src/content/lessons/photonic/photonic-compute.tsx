@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Interference: two waves add, and their relative phase decides the sum.
@@ -396,6 +397,7 @@ export default function Chapter() {
         Most phase shifters are small heaters: silicon&apos;s refractive index rises with temperature, so warming the arm slows the light
         and shifts its phase. A second coupler then lets the two arms interfere, and the result leaves through two outputs.
       </p>
+      <Picture3D scene="photonic" caption="One interferometer on a chip. Tap 1 to 6 to follow the light. The guides are drawn much thicker than they really are." />
       <Figure caption="Drag θ. At 0° all the light leaves through the bottom output; at 180° all of it leaves through the top; in between it splits. The total always stays 100%: the MZI only moves light around, it never adds or removes any.">
         <Mzi />
       </Figure>

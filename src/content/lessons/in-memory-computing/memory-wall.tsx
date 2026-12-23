@@ -5,6 +5,7 @@ import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
  * Figure 1: energy of one FP16 multiply-accumulate vs the energy of fetching its weight.
@@ -357,6 +358,7 @@ export default function Chapter() {
         capacitors to the <strong>sense amplifiers</strong>, small circuits at the bottom of the bank that detect each cell&apos;s tiny charge and
         hold it as a clean 0 or 1.
       </p>
+      <Picture3D scene="dram" caption="A tiny corner of a memory chip: 20 cells out of billions. One row is open. Tap 4, 5 and 6 to follow its bits out." />
       <p>
         In a typical DDR4 chip, one row is 1 KB, or 8,192 bits, all copied into the sense amplifiers at once. But the chip has only 8 data
         pins, and a read sends 8 beats down them: 64 bits. So the chip opens 8,192 bits to hand you 64. And it has 16 banks that could each be

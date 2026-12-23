@@ -118,7 +118,7 @@ function Roof() {
   const dots: { i: number; label: string; tone: Tone; dy: number }[] = [
     { i: 1, label: "LLM decode, 1 user", tone: "ochre", dy: -12 },
     { i: 64, label: "LLM decode, batch 64", tone: "ochre", dy: -12 },
-    { i: tok, label: "one diffusion step", tone: "clay", dy: 22 },
+    { i: tok, label: "one diffusion step", tone: "clay", dy: tok < 295 ? 22 : -12 },
   ];
   const util = perf(tok) / peak;
   return (

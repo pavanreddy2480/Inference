@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Dynamic power: N gates, C, V, f.
@@ -246,6 +247,10 @@ export default function Chapter() {
         down only slightly since.
       </p>
 
+      <p>
+        Engineers also attacked the leak itself, by changing the shape of the transistor. The more sides of the channel the gate can hold, the better it shuts off the current:
+      </p>
+      <Picture3D scene="transistors" caption="Go from left to right. The gate (ochre) touches more and more sides of the channel (blue), so less current slips past when the switch is off." />
       <h2>The power wall</h2>
       <p>
         The end came quickly. Intel had planned a chip called Tejas that would push clocks far higher, and cancelled it in May 2004. In October it cancelled the 4 GHz

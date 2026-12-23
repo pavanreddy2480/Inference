@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. TPU v1: loading one 256×256 INT8 weight tile from DDR3 vs computing with it.
@@ -575,6 +576,7 @@ def matmul(x, w, bm=512, bn=512):
         torus (a grid whose edges wrap around) or, on v4, v5p and Ironwood, a 3D torus built from 4×4×4 cubes. From v4 onwards, <strong>optical circuit switches</strong>{" "}
         rewire which cubes connect to which, so a pod can be carved into slices of different shapes and a failed cube can be routed around.
       </p>
+      <Picture3D scene="torus" caption="One 4 × 4 × 4 cube of chips. Pick any chip and count its six links. No chip is ever at an edge, because each line wraps around." />
       <Figure caption="Notice that every chip has a direct link to each neighbour, including across the wrapped edges. Collectives such as all-reduce run over these links.">
         <TpuTorus />
       </Figure>

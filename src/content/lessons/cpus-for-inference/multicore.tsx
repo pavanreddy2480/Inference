@@ -27,7 +27,7 @@ function SplitWork() {
         <Choice label="Split" value={mode} onChange={setMode} options={[{ value: "rows", label: "By output rows" }, { value: "cols", label: "By input columns" }]} />
         <Choice label="Threads" value={t} onChange={setT} options={[1, 2, 4, 8].map((v) => ({ value: v, label: String(v) }))} />
       </div>
-      <Svg w={640} h={260} label="A weight matrix coloured by which thread reads each part, and the output vector it produces">
+      <Svg w={640} h={288} label="A weight matrix coloured by which thread reads each part, and the output vector it produces">
         <Label x={mx + (C * cell) / 2} y={my - 14} size={12} bold tone="ink">weight matrix W (rows = outputs)</Label>
         {Array.from({ length: R }).flatMap((_, r) => Array.from({ length: C }).map((_, c) => {
           const o = owner(r, c);

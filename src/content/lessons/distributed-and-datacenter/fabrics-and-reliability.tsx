@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars, Code, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 function Blk({ x, y, w, h, tone, lines, dim, size = 12.5 }: {
   x: number; y: number; w: number; h: number; tone: Tone; lines: string[]; dim?: boolean; size?: number;
@@ -373,6 +374,10 @@ export default function Chapter() {
       <Figure caption="Click a spine to fail it. Leaf 1 can still reach leaf 4 through the other spines: the network loses a quarter of its bandwidth but stays connected.">
         <LeafSpine />
       </Figure>
+      <p>
+        On a diagram the links are thin lines. In the building they are thousands of cables that run above the racks:
+      </p>
+      <Picture3D scene="hall" caption="A small, simplified datacenter hall. Tap the numbers and trace a cable from a rack to the plum switch racks." />
       <p>
         How many GPUs can such a tree hold? Work it out for a switch with <Tex>{"k"}</Tex> ports. For full speed, each leaf uses half its ports for
         GPUs and half for links up to spines, so <Tex>{"k/2"}</Tex> GPUs per leaf. Each spine has <Tex>{"k"}</Tex> ports, one per leaf, so there can be{" "}

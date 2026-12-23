@@ -364,7 +364,7 @@ function Handshake() {
       const copy = { s: 312, e: 322 };
       const book = overlap ? { s: 338, e: 400 } : { s: 322, e: 384 };
       const launch = overlap ? { s: 322, e: 330 } : { s: 384, e: 392 };
-      const gpu2 = { s: launch.e + 4, e: launch.e + 4 + 300 };
+      const gpu2 = { s: launch.e + 4, e: 520 }; // runs on past the edge of the drawing
       const X = (t: number) => +(L + (t / 520) * (W - L - 14)).toFixed(1);
       const show = (k: number) => s >= k || overlap;
       const seg = (sp: Span, y: number, tone: Tone, on: boolean, label?: string) => (

@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, Arrow, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 function Blk({ x, y, w, h, tone, lines, size = 12.5 }: {
   x: number; y: number; w: number; h: number; tone: Tone; lines: string[]; size?: number;
@@ -331,6 +332,10 @@ export default function Chapter() {
         10 MW per 9,216-chip pod, are liquid-cooled. In <strong>direct-to-chip</strong> liquid cooling, a cold plate sits on each chip and coolant flows
         through it. Water carries about 3,500 times more heat per litre than air, so a thin pipe does the work of a gale.
       </p>
+      <p>
+        Here is a cold plate cut in half, sitting on its chip:
+      </p>
+      <Picture3D scene="coldplate" caption="A cold plate cut open. Tap 1 to 6 to follow the heat from the transistors to the warm water." />
       <Figure caption="Follow the heat from left to right: chip, cold plate, rack manifold, the coolant distribution unit (CDU) that hands heat to the building's water, and finally the outdoors.">
         <CoolingLoop />
       </Figure>

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Svg, Box, Label, Packet, usePlay, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Slider, Code, DataTable, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. The bandwidth ladder: inside a GPU, between GPUs, between servers.
@@ -404,6 +405,7 @@ export default function Chapter() {
         GPU, not to a pair: GPU 0 can aim its full 450 GB/s at GPU 1, or split it seven ways when everyone talks to everyone. The switch can even do
         arithmetic on the data passing through it (NVIDIA calls this NVLink SHARP), which you will use in <em>Collectives and NCCL</em>.
       </p>
+      <Picture3D scene="server" caption="A simplified board with eight GPUs. One cooler is removed so that you can see the chip. Notice how much of the space is there only to remove heat." />
       <Figure caption="Compare the two fabrics with the two traffic patterns. The switch wins big when one pair talks; for everyone-to-everyone, both give each flow about 64 GB/s.">
         <NodeFabric />
       </Figure>

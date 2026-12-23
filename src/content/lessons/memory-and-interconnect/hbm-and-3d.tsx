@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
  * Figure 1: the same 3.35 TB/s built two ways: chips on a board vs stacks on silicon.
@@ -472,6 +473,10 @@ export default function Chapter() {
         layer that wires them as if they were on one chip. The HBM stack itself is true 3D, so an accelerator package is a 2.5D arrangement of 3D towers.
       </p>
 
+      <p>
+        Now put the pieces together. This is a tower and a processor cut open side by side, with the path of a single weight drawn in red:
+      </p>
+      <Picture3D scene="close" caption="Tap 1 to 5 in order to follow one weight from its memory die to the processor. Shapes are simplified and not to scale." />
       <h2>Each generation: faster pins, then more wires</h2>
       <p>
         Every few years a new HBM generation raises the pin speed, and every so often it doubles the width. The bandwidth of one stack is always width × pin rate / 8:

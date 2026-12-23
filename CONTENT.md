@@ -119,20 +119,28 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 
 ## 4. Visual design of diagrams and animations
 
-> **Text first (Pavan, 2026-12-23).** Pavan will redraw the pictures himself. When writing a chapter, put the effort into the text and
-> mark each picture's place with `<ImageSlot id="kebab-id" title="…" brief={<>exactly what to draw and what to notice</>} />`
-> (from `@/components/kit`). Simple widgets built from existing controls (Slider + Stats, Choice, DataTable, Bars) are still fine.
-
 ### Principles
 1. **Each figure teaches one idea.** If you can't say what the figure teaches in one sentence, split it or cut it.
 2. **Interactive beats static.** Let the reader *do* something: drag, step, toggle, play. Make the effect of the action obvious.
 3. **The caption tells the reader what to do and what to notice**: "Drag the batch size. Watch the dot cross the ridge."
 4. **Show real numbers in the figure** (values in cells, live stats under the chart).
-5. **No decorative diagrams.** No stock-photo-style illustration.
+5. **No decorative diagrams.** A picture of a real object earns its place only when its parts are labelled and explained.
 6. **Consistency across the course.** The same thing should look the same everywhere (see colour semantics).
 
-### Plates: the new diagram style (pilot)
-The first two chapters of Foundations use this style, and the rest of the site waits for Pavan's go-ahead (2026-12-23).
+### 3D pictures: what the real thing looks like
+Use one when the chapter talks about a physical object that the reader has probably never seen: a chip, a rack, a memory cell.
+`<Picture3D scene="rack" caption="…" />` (from `@/components/kit/picture3d`) shows a still image with numbered markers.
+Tapping a marker, or its name, explains that part. The text stays outside the image, so it is readable on phones and by screen readers.
+
+- Images are made with Blender: `pip install bpy` (Python 3.13), then `python scripts/render3d/scenes.py <name>`. Each takes about two minutes.
+  Shared materials, light and camera live in `scripts/render3d/lib.py`, so every picture matches. `scripts/render3d/chip.py` makes the cut-open chip.
+- For a new one: write a scene function, try it small first (`<name> 640 10 /tmp/preview`), render it into `src/figures`, then add its words to `src/components/kit/scenes.ts`.
+- Backgrounds are transparent, so one image works in light and dark. No animation. Four to seven markers, one or two short sentences each.
+- Colours mean the same as in the drawings: clay = compute, green = memory, blue = cache, plum = switches, ochre = control or wires.
+- Say when something is simplified or not to scale.
+
+### Plates: large hands-on drawings
+The first two chapters of Foundations use this style. The other chapters keep the normal `Figure` card. Both are fine.
 It replaced a first version that copied eight example drawings, each in its own loud colour. Three ideas matter more than the look:
 
 1. **One running example per lesson, and make it real.** These chapters share a tiny digit-reading network (`src/lib/digit-net`,
@@ -220,11 +228,12 @@ Interaction:
 - `Packet({ points, play, duration?, delay?, tone?, r?, label? })` and `usePlay()` → `[count, button]`
 
 SVG primitives:
-- `Svg({ w, h, label, children })`: includes an `url(#arrow)` marker
+- `Svg({ w, h, label, children })`: includes an `url(#arrow)` marker. On phones it keeps a readable size and scrolls sideways, so put the main point on the left
 - `Box({ x, y, w, h, label?, sub?, tone?, fill?, active?, size? })`
 - `Arrow({ x1, y1, x2, y2, active?, dashed?, tone? })`
 - `Label({ x, y, children, anchor?, size?, tone?, bold? })`
 - `MatrixGrid({ x, y, rows, cols, cell?, hl?: (r,c) => Tone | undefined, values?, label? })`
+- `Picture3D({ scene, caption })` from `@/components/kit/picture3d`: a 3D picture with numbered markers
 - `palette` (tone → CSS var), `type Tone`, `fmt(n, unit)` → "1.20T"
 
 ### Skeleton

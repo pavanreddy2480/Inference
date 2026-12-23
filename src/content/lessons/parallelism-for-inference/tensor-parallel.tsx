@@ -95,8 +95,8 @@ function SplitPanel({ ox, mode }: { ox: number; mode: "col" | "row" }) {
       {WM.map((row, r) => <Cells key={r} x={WX} y={WY + r * C} vals={row} tones={row.map((_, c) => wTone(r, c))} />)}
       {mode === "col" ? (
         <g>
-          <Label x={ox + 38} y={WY + 4 * C + 14} size={11}>full x on</Label>
-          <Label x={ox + 38} y={WY + 4 * C + 28} size={11}>both GPUs</Label>
+          <Label x={ox + 26} y={WY + 4 * C + 14} size={11}>x goes</Label>
+          <Label x={ox + 26} y={WY + 4 * C + 28} size={11}>to both</Label>
           <Label x={WX - 6} y={WY + 4 * C + 32} anchor="end" size={11} tone="ink">y =</Label>
           <Cells x={WX} y={WY + 4 * C + 14} vals={[12, 5, 8, 8]} tones={["clay", "clay", "blue", "blue"]} />
           <Label x={WX + C - 1} y={WY + 5 * C + 30} size={11} tone="clay" bold>GPU 0</Label>
@@ -302,7 +302,7 @@ function ScalingBars() {
       <line x1={+(X0 + 5.7 * S).toFixed(1)} x2={+(X0 + 5.7 * S).toFixed(1)} y1={164} y2={226} stroke={palette.sage} strokeWidth={1.6} strokeDasharray="4 3" />
       <Label x={+(X0 + 5.7 * S - 4).toFixed(1)} y={236} anchor="start" size={11} tone="sage">perfect scaling from TP 2: 22.7 ÷ 4 ≈ 5.7 ms</Label>
       {[0, 5, 10, 15, 20].map((t) => <Label key={t} x={+(X0 + t * S).toFixed(1)} y={256} size={11}>{t} ms</Label>)}
-      <g transform="translate(420 244)">
+      <g transform="translate(462 214)">
         <rect width={12} height={12} rx={2} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} /><Label x={18} y={10} anchor="start" size={11}>weight reads</Label>
         <rect x={100} width={12} height={12} rx={2} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} /><Label x={118} y={10} anchor="start" size={11}>160 ARs</Label>
       </g>

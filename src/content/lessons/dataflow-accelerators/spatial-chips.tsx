@@ -5,6 +5,7 @@ import {
   Arrow, Box, Label, Svg, palette, type Tone,
   Analogy, Callout, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* Public per-chip figures (vendor docs / papers):
  * H100 SXM: 80 GB HBM3, 3.35 TB/s.
@@ -480,6 +481,7 @@ export default function Chapter() {
         The cores form a 2D mesh: each one talks directly to its four neighbours over on-wafer wires. Data moving across the wafer never leaves
         silicon, which is why communication is cheap. A CS-3 system packages one wafer with its power delivery and water cooling.
       </p>
+      <Picture3D scene="wafer" caption="Everything here is drawn to the same scale. Compare the big square with the normal GPU die beside it." />
       <Figure caption="Notice the scale: the WSE-3 square is about as big as all the usable dies of a normal wafer put together, and every tiny core in it has its own SRAM, so a defect costs one tile, not the chip.">
         <WaferScale />
       </Figure>

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Label, DataTable, Tex, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, MatrixGrid,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Inside an NPU: a weight-stationary MAC array fed from local SRAM.
@@ -346,6 +347,7 @@ export default function Chapter() {
         and the memory controllers all on one die, with LPDDR memory packaged right beside it. Like the Jetson in <em>Small chips and big chips</em>, every unit reads the same physical memory,
         which Apple calls <strong>unified memory</strong>. There is no separate &ldquo;video memory&rdquo; to copy into, so the model is loaded once and any unit can use it.
       </p>
+      <Picture3D scene="soc" caption="A laptop-style chip, simplified. Notice that every engine reaches memory through the same narrow strip of controllers (5)." />
       <Figure caption="Choose who reads the model. Each unit has its own path into the shared cache, but they all drink from the same 120 GB/s. Two units decoding at once each get only part of it.">
         <Soc />
       </Figure>

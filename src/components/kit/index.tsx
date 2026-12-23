@@ -5,7 +5,7 @@
  */
 import katex from "katex";
 import { motion, AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 /* ------------------------------ text blocks ------------------------------ */
 
@@ -70,10 +70,10 @@ export function Slider({ label, value, min, max, step = 1, onChange, format }: {
   label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; format?: (v: number) => string;
 }) {
   return (
-    <label className="flex items-center gap-3 text-sm text-soft">
-      <span className="w-28 shrink-0 sm:w-36">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="h-1 min-w-0 flex-1 accent-[var(--clay)]" />
-      <span className="w-16 shrink-0 text-right font-mono text-xs sm:w-20 tabular-nums text-ink">{format ? format(value) : value}</span>
+    <label className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 text-sm text-soft sm:flex">
+      <span className="sm:w-36 sm:shrink-0">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="order-last col-span-2 h-1 w-full min-w-0 accent-[var(--clay)] sm:order-none sm:w-auto sm:flex-1" />
+      <span className="shrink-0 text-right font-mono text-xs sm:w-20 tabular-nums text-ink">{format ? format(value) : value}</span>
     </label>
   );
 }
@@ -82,7 +82,7 @@ export function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }
   const [i, setI] = useState(0);
   return (
     <div className="font-sans">
-      <div className="mb-4 inline-flex rounded-full border border-line bg-sunken p-1 text-sm">
+      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-sunken p-1 text-sm [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         {tabs.map((t, k) => (
           <button key={t.label} onClick={() => setI(k)} className={`rounded-full px-3 py-1 transition ${k === i ? "bg-[var(--card-strong)] text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{t.label}</button>
         ))}
@@ -143,7 +143,8 @@ export type Tone = keyof typeof palette;
 
 export function Svg({ w, h, children, label }: { w: number; h: number; children: ReactNode; label: string }) {
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-full" style={{ fontFamily: "var(--font-ui)" }}>
+    <div className="svg-scroll" style={{ "--svg-min": `${Math.round(w * 0.88)}px` } as CSSProperties}>
+    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="mx-auto block h-auto w-full" style={{ fontFamily: "var(--font-ui)" }}>
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />
@@ -151,6 +152,7 @@ export function Svg({ w, h, children, label }: { w: number; h: number; children:
       </defs>
       {children}
     </svg>
+    </div>
   );
 }
 

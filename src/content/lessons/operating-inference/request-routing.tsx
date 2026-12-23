@@ -199,7 +199,7 @@ function PowerOfTwo() {
         <Choice value={d} onChange={setD} options={[{ value: 1, label: "Pick 1 at random" }, { value: 2, label: "Pick 2, take the lighter" }, { value: 50, label: "Check all 50" }]} />
         <button onClick={() => setSeed(seed + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">↻ New run</button>
       </div>
-      <Svg w={600} h={226} label="Two hundred requests spread over fifty replicas; each column is one replica's load">
+      <Svg w={660} h={226} label="Two hundred requests spread over fifty replicas; each column is one replica's load">
         <line x1={L} x2={L + NB * cell} y1={base - 4 * cell - 1} y2={base - 4 * cell - 1} stroke={palette.sage} strokeDasharray="4 3" />
         <Label x={L + NB * cell + 6} y={base - 4 * cell + 3} anchor="start" size={11} tone="sage" bold>fair share: 4</Label>
         {bins.map((v, i) => (

@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Shared block helper: a tinted rectangle with up to three centred lines.
@@ -419,6 +420,10 @@ export default function Chapter() {
         each with two NVLink switch chips: 18 switch chips in total. Power shelves at the top and bottom turn the building&rsquo;s AC into DC for a
         copper busbar running down the back of the rack.
       </p>
+      <p>
+        Pull out one tray and this is what you would see:
+      </p>
+      <Picture3D scene="rack" caption="A simplified NVL72 rack with one compute tray pulled out. Find the 18 compute trays and the nine switch trays between them." />
       <Figure caption="Notice two kinds of link. Blue NVLink-C2C ties each GPU to its CPU (shared memory); the 18 purple NVLink links per GPU go down to the switch trays.">
         <ComputeTray />
       </Figure>

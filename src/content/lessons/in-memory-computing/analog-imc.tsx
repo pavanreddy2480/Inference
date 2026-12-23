@@ -5,6 +5,7 @@ import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Label, Box, Arrow, Tex, palette,
   Analogy, Picture, Recap, Quiz, Stats, Bars, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
  * Figure 1: Ohm's law in one cell. I = V × G (V in volts, G in microsiemens → I in µA).
@@ -338,6 +339,10 @@ export default function Chapter() {
       <Figure caption="Step through. Notice that steps 3 and 4 happen at the same instant in real hardware: every cell multiplies and every column adds at once.">
         <Crossbar2x2 />
       </Figure>
+      <p>
+        A larger crossbar works in the same way. This one is drawn as the small structure it really is:
+      </p>
+      <Picture3D scene="crossbar" caption="Six inputs, six outputs and 36 weights. Tap 1 to 5 to follow a number through the grid." />
       <p>Written as a formula, each column <Tex>{"j"}</Tex> produces:</p>
       <Tex block>{"I_j = \\sum_i V_i \\, G_{ij}"}</Tex>
       <p>

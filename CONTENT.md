@@ -32,7 +32,7 @@ The owner's goals, in his words and in order of importance:
 | E | Serving systems | ✅ Rewritten (27 chapters), figures drawn |
 | F | Accelerators and co-design | ✅ Rewritten (16 chapters), figures drawn |
 | G | Systems at scale | ✅ Rewritten (6 chapters), figures drawn |
-| H | Emerging paradigms | ⏳ Old style |
+| H | Emerging paradigms | ✅ Rewritten (7 chapters), figures drawn |
 
 **Why this order:** each part only uses ideas from earlier parts. You learn what a model computes (A, B), then the hardware it runs on (C),
 then how to make the model cheaper on that hardware (D), then how to serve it to many users across many GPUs (E),

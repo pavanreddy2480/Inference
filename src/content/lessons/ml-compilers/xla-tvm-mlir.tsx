@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Box, Arrow,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Box, Arrow,
   Label, palette, type Tone,
 } from "@/components/kit";
 
@@ -492,19 +492,6 @@ export default function Chapter() {
         not found by search. Its graph level is <strong>Relax</strong> (which replaced the older Relay) and was redesigned to handle dynamic shapes symbolically, which matters for LLMs.
       </p>
 
-      <Quiz
-        q="In TVM, you change a schedule from 32 × 32 tiles to 64 × 16 tiles and add vectorization. What can change?"
-        choices={[
-          "Only the speed: the computed values are identical by construction",
-          "The speed and the numerical result, because the loops run in a different order",
-          "Only the output shape",
-          "Nothing, unless you also change the compute definition",
-        ]}
-        answer={0}
-        explain={<>That is the whole point of the algorithm/schedule split: a schedule is restricted to transformations that preserve the answer, so a tuner can try thousands of them without checking correctness.
-          (Strictly, reordering a floating-point sum can change the last bits, the same way any parallel reduction does; the math is the same.)</>}
-      />
-
       <h2>MLIR: a kit for building compilers</h2>
       <p>
         By 2018, every ML compiler team was rebuilding the same plumbing: a text format and parser for their IR, a verifier, a printer, a pass manager, a way to attach source locations for error messages,
@@ -576,18 +563,6 @@ export default function Chapter() {
           the fastest. MLIR: a box of standard, interlocking parts (dialects and passes) from which the other two kinds of compiler, and most new ones, are assembled.
         </p>
       </Picture>
-
-      <Quiz
-        q="A team serving a JAX model on TPUs sees latency spikes of several seconds, but only for the first request of certain batch sizes. What is the most likely cause, and fix?"
-        choices={[
-          "The TPU is overheating; add cooling",
-          "Each new batch shape triggers a fresh XLA trace and compile; pad batches to a few fixed buckets and compile them at startup",
-          "The KV cache is full; add memory",
-          "XLA is falling back to the CPU; disable fusion",
-        ]}
-        answer={1}
-        explain={<>XLA compiles one program per distinct shape. The first request at a new batch size pays the full compile; later ones hit the cache. Bucketing limits the number of shapes, and compiling all buckets during warm-up moves the cost out of the request path.</>}
-      />
 
       <Recap
         items={[

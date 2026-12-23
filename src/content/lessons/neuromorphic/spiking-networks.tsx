@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Arrow, Tex, palette, type Tone, Code, DataTable,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
 } from "@/components/kit";
 
 /* A small labelled box with one bold line and optional grey lines. */
@@ -620,40 +620,6 @@ class Spike(torch.autograd.Function):
         precision loss of binary spikes. The useful idea that survives all of this is broader than spikes: <em>do work only
         when something changes</em>.
       </p>
-
-      <Quiz
-        q="A spiking layer runs for 8 time steps, and each input neuron spikes with probability 0.25 per step. Weights are INT8 in a small SRAM (about 1.25 pJ per read). Roughly how does its energy per synapse compare with an INT8 dense layer?"
-        choices={[
-          "The SNN wins easily: additions are about 7 times cheaper than multiply-adds",
-          "The SNN uses roughly 1.7 times more energy, because 2 spikes per synapse means 2 weight reads",
-          "They are exactly equal",
-          "The SNN uses no energy for silent steps, so it always wins",
-        ]}
-        answer={1}
-        explain="Spikes per synapse n = 0.25 × 8 = 2. SNN: 2 × (0.03 + 1.25) ≈ 2.56 pJ. Dense: 0.23 + 1.25 ≈ 1.48 pJ. The weight read dominates both, and the spiking layer pays it twice. Additions being cheap does not matter when memory costs five times more than the arithmetic."
-      />
-      <Quiz
-        q="With β = 0.5 and w = 0.3, a LIF neuron receives an input spike every step. Will it ever fire (threshold 1)?"
-        choices={[
-          "Yes, after enough steps the potential always reaches the threshold",
-          "No: the potential settles at 0.3 / (1 − 0.5) = 0.6, below the threshold",
-          "Yes, on the second step",
-          "It depends on the reset value",
-        ]}
-        answer={1}
-        explain="Without firing, v settles where the leak removes what the input adds: v = 0.5v + 0.3, so v = 0.6. The ceiling is below 1, so the leak always wins. To make it fire you need a larger weight, a slower leak (β closer to 1) or a lower threshold."
-      />
-      <Quiz
-        q="Why can't you train a spiking network with ordinary backpropagation?"
-        choices={[
-          "Spikes are integers, and PyTorch only supports floats",
-          "The spike is a step function, whose derivative is zero almost everywhere, so no gradient reaches the weights",
-          "Spiking networks have no loss function",
-          "Backpropagation needs the network to have more than one layer",
-        ]}
-        answer={1}
-        explain="The step's derivative is zero wherever the potential actually sits, so the chain rule multiplies the gradient by zero. Surrogate gradients keep the step in the forward pass and swap in a smooth derivative for the backward pass."
-      />
 
       <Recap items={[
         <>Dense hardware does every multiply-add, even on zeros; event-driven hardware does work only for inputs that spiked, and a spike turns a multiply into an add.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -428,25 +428,6 @@ export default function Chapter() {
         All speeds here are single-user estimates from bandwidth alone. Real engines lose time to kernel launches, sampling and attention over long contexts, and small devices throttle when hot.
         Quality also changes with quantization; the planner shows what fits and how fast, not how well the model answers. For that, use the checks from <em>Is the faster model still good?</em>
       </Callout>
-
-      <Quiz
-        q="An 8B model at Q4_K_M (4.9 GB) runs at 12 tok/s on a laptop with 4K context. You switch to Q8_0 (8.5 GB) on a machine with enough memory. Roughly what speed do you expect?"
-        choices={["About 24 tok/s", "About 12 tok/s", "About 7 tok/s", "About 3 tok/s"]}
-        answer={2}
-        explain="Bytes per token go from about 5.4 GB to about 9 GB (weights plus a 0.5 GB cache), so speed drops by about 9 ÷ 5.4 ≈ 1.7×: 12 ÷ 1.7 ≈ 7 tok/s."
-      />
-      <Quiz
-        q="With 90% of a model's bytes on a 272 GB/s GPU and 10% on a 60 GB/s CPU, what share of each token's time is spent on the CPU part?"
-        choices={["10%", "About 20%", "About a third", "About 90%"]}
-        answer={2}
-        explain="Per GB of model: GPU 0.9 ÷ 272 ≈ 3.3 ms, CPU 0.1 ÷ 60 ≈ 1.7 ms. The CPU's 10% of bytes takes about 1.7 ÷ 5.0 ≈ 34% of the time."
-      />
-      <Quiz
-        q={<>You need a 32K-token context for long documents on an 8 GB GPU with Llama 3.1 8B. What is the most effective change?</>}
-        choices={["Use more CPU threads", "Quantize the KV cache to Q8_0 (or Q4_0) and keep weights at Q4_K_M", "Switch from Q4_K_M to F16 weights", "Increase -ngl"]}
-        answer={1}
-        explain="At 32K tokens the F16 cache is 4.3 GB, too much next to 4.9 GB of weights. A Q8_0 cache is about 2.3 GB, bringing the total to about 7.6 GB: just squeezed in. A Q4_0 cache (about 1.2 GB) leaves comfortable room."
-      />
 
       <Recap items={[
         <>Memory needed ≈ system share + weights (params × bits ÷ 8) + KV cache (per-token size × context) + a few hundred MB of buffers.</>,

@@ -77,7 +77,7 @@ A good chapter usually flows like this:
 5. **Scale it up to reality**: real models and real chips, with an interactive calculator.
 6. **Consequences for inference / hardware**: why this matters for speed, memory and cost.
 7. **Pitfalls and simplifications**: what the picture leaves out.
-8. **Check yourself** (quizzes), **Recap**, and **one sentence pointing to the next chapter**.
+8. **Recap**, and **one sentence pointing to the next chapter**.
 
 Connect chapters explicitly: "Recall from *The KV cache*…", "You will meet this again in the roofline chapter…".
 Refer to other chapters by **title in italics**, not by URL.
@@ -109,7 +109,7 @@ Refer to other chapters by **title in italics**, not by URL.
 - **5–9 figures**, at least one per key idea, mostly interactive. Every figure sits in `<Figure title="…" caption="…">`. The title is the claim the figure makes, in 3–7 plain words.
 - **1–4 `<Analogy>` / `<Picture>` blocks** (only where they help).
 - **1–3 `<Callout>`**: `idea` for the single biggest takeaway, `warn` for pitfalls or simplifications.
-- **1–3 `<Quiz>`**: test understanding, not recall; the `explain` teaches.
+- **No quizzes or "Check yourself" cards in chapters.** Questions live on the practice pages.
 - **`<Recap items={[…]}>`**: 4–6 one-sentence takeaways.
 - **Last line**: one sentence naming the next chapter.
 
@@ -226,11 +226,10 @@ Green-vs-red for positive/negative weights; dim (`active={false}`, opacity ≈ 0
 
 Text and structure:
 - `Callout({ kind?: "idea" | "warn" | "note", title?, children })`
-- `Analogy({ title?, children })`: teal box, "Think of it like this"
+- `Analogy({ title?, children })`: aside, "Think of it like this"
 - `Picture({ title?, children })`: plum box, "Mental picture"
-- `Note({ tone, title, children })`: generic tinted box
+- All asides share one style (neutral panel, coloured left rule: clay key idea, ochre caution, blue analogy or mental picture). Don't build your own boxes; figures, tables and code share one card (`card` in kit/plate.tsx).
 - `Recap({ items: ReactNode[], title? })`
-- `Quiz({ q, choices: ReactNode[], answer: number, explain })`
 - `Term({ tip, children })`: inline hover/tap definition
 - `Tex({ children: string, block? })`, `Code({ children, title? })`, `DataTable({ head, rows })`, `Figure({ title, caption, children })`
 
@@ -259,7 +258,7 @@ SVG primitives:
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Callout } from "@/components/kit";
+  Analogy, Picture, Recap, Stats, Choice, Bars, Callout } from "@/components/kit";
 
 function MyDiagram() {
   const [n, setN] = useState(4);
@@ -280,7 +279,6 @@ export default function Chapter() {
       <p>…</p>
       <Figure title="More X means less Y" caption="Drag X. Notice Y."><MyDiagram /></Figure>
       <Picture><p>The picture to keep in your head.</p></Picture>
-      <Quiz q="…" choices={["…", "…"]} answer={1} explain="…" />
       <Recap items={[<>…</>, <>…</>]} />
       <p>Next: …</p>
     </>
@@ -290,12 +288,24 @@ export default function Chapter() {
 
 ---
 
+## Practice questions
+
+Every chapter has 10 multiple-choice questions (14 where a lesson has one chapter) in
+`src/content/questions/<lesson-slug>.ts`, in chapter order and Easy, Medium, Hard inside a chapter. The right answer is
+written first; the site moves it. A question's saved progress is keyed by lesson and title, so renaming a title resets it.
+When you add or change a chapter, update its questions and run `node scripts/check-questions.mjs <lesson-slug>`.
+The practice pages (`/practice`, list, quiz, doubts, due reviews, mock round) follow Pondr's.
+
+---
+
 ## 6. Curriculum and file layout
 
 - Course map: `src/content/curriculum.ts` (parts → lessons → chapters, with slug, title and one-line summary).
   You **may** add, rename, split or reorder chapters and lessons when it improves the learning order; keep slugs kebab-case,
   and keep existing slugs when a chapter keeps its topic (links and reading progress depend on them).
 - Chapter file: `src/content/lessons/<lesson-slug>/<chapter-slug>.tsx`. A chapter listed without a file shows a placeholder.
+- YouTube links: `src/content/videos.ts`, keyed by chapter slug, at most two per chapter. They show after the chapter text,
+  so chapter files need no links of their own. Run `node scripts/check-videos.mjs` after editing.
 - The UI shell (`src/app`, `src/components/{shell,pages,ui,providers}`, `src/styles`) follows the **Pondr** design language and is
   maintained separately. **Content work must not change the shell or layout.**
 - Reading typography comes from `.prose-lesson` in `src/styles/lesson.css` (serif body, h2 for outline).
@@ -372,6 +382,6 @@ the kit and the final visual pass and build.
 - [ ] 5–9 figures, each teaching one idea, mostly interactive, with "do this / notice that" captions.
 - [ ] Analogies only where they truly fit; one `Picture` of the core mental model.
 - [ ] Worked example with real numbers; real model/chip numbers verified and labelled.
-- [ ] Quizzes, Recap, one-line pointer to the next chapter.
+- [ ] Recap, one-line pointer to the next chapter.
 - [ ] Light and dark mode both look right; readable at phone width; no overlaps.
 - [ ] `npx tsc --noEmit` clean; no console or hydration errors; `npm run build` passes.

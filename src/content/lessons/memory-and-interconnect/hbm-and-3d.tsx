@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
 import { MemoryTowers } from "@/components/figures/solids";
@@ -590,30 +590,6 @@ export default function Chapter() {
         <li><strong>Memory is a big share of power and cost.</strong> Roughly 100 W of an H100&apos;s 700 W goes to moving bytes at full bandwidth, and HBM is one of the most expensive parts on the bill of materials.</li>
         <li><strong>Packaging sets the ceiling.</strong> Interposer size limits how many stacks fit, which is why the largest chips now span more than one compute die, the subject of the next chapter.</li>
       </ul>
-
-      <Quiz
-        q="A vendor moves from 8-high to 12-high stacks of the same HBM3E dies, with the same number of stacks and the same pin speed. What happens?"
-        choices={["Bandwidth rises by 50%", "Capacity rises by 50%, bandwidth stays the same", "Both rise by 50%", "Neither changes; only the base die matters"]}
-        answer={1}
-        explain="Each stack still has 1,024 data wires at the same speed, so bandwidth is unchanged. Each extra die adds 24 Gb (3 GB), so 12 dies hold 36 GB instead of 24 GB. That is why the sweep time grows: there is more to read through the same pipe."
-      />
-      <Quiz
-        q="Why can't you get HBM's 1,024 wires per stack by putting the memory on an ordinary circuit board instead of an interposer?"
-        choices={[
-          "DRAM dies cannot run at 5 Gb/s off silicon",
-          "Board wiring is roughly a hundred times coarser, so thousands of wires don't fit in the space, and the long traces would cost far more energy per bit",
-          "Boards cannot carry digital signals faster than 1 Gb/s",
-          "JEDEC forbids it",
-        ]}
-        answer={1}
-        explain="It is a geometry and energy problem. A board's traces are about 100 µm wide; an interposer's about 1 µm. Only silicon wiring can squeeze thousands of connections into the few millimetres between die and stack, and short wires are also what keep HBM at a few pJ per bit."
-      />
-      <Quiz
-        q="An accelerator has 8 HBM4 stacks of 48 GB at 8 Gb/s. Roughly what is its batch-1 decode floor for a model that fills its memory?"
-        choices={["About 3 ms", "About 24 ms", "About 240 ms", "About 2.4 ms"]}
-        answer={1}
-        explain="Per stack: 2,048 × 8 / 8 = 2,048 GB/s ≈ 2 TB/s, so 8 stacks give about 16.4 TB/s. Capacity is 8 × 48 = 384 GB. Sweep time = 384 / 16.4 ≈ 23 ms. Doubling the width doubled bandwidth, but taller stacks doubled capacity too."
-      />
 
       <Recap items={[
         <>HBM gets bandwidth from width: 1,024 wires per stack (2,048 in HBM4), possible only because the stack sits millimetres from the GPU on a silicon interposer.</>,

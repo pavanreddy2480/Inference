@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, type Tone,
-  Analogy, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 const PEAK = 989e12, BW = 3.35e12; // H100 SXM dense BF16, HBM3
@@ -460,19 +460,6 @@ __device__ float warp_sum(float v) {
         compute <Tex>{"e^x"}</Tex> are far slower than the tensor cores), and for
         repeated K/V reads that mostly hit the 50 MB L2 cache.
       </Callout>
-
-      <Quiz
-        q="A softmax kernel reads each 4,096-element FP32 row once into registers (one warp per row), then writes the result. Roughly how much faster is it than separate max, sum and normalize kernels on the same row?"
-        choices={["About the same: softmax is compute-bound", "About 2×: four trips per element become two", "About 100×", "Slower, because shuffles are expensive"]}
-        answer={1}
-        explain="Separate kernels: read (max), read (sum), read + write (normalize) = 4 trips per element. The fused one-warp-per-row kernel makes 2. Softmax is memory-bound, so time follows bytes: about 2× faster."
-      />
-      <Quiz
-        q="A model uses 8 query heads per KV head. What is the approximate intensity of its decode attention kernel, and is it memory- or compute-bound on an H100?"
-        choices={["8 FLOP/byte, memory-bound", "295 FLOP/byte, balanced", "1 FLOP/byte, memory-bound", "800 FLOP/byte, compute-bound"]}
-        answer={0}
-        explain="Each cached K/V byte serves g = 8 query heads, about 8 FLOPs per byte, far below the ridge of about 295. It is memory-bound, provided the kernel reads each KV head once for the whole group."
-      />
 
       <Recap items={[
         <>Softmax, normalization and activations do about 1 FLOP per byte; their speed is the number of HBM trips per element, so fusing them is the whole game.</>,

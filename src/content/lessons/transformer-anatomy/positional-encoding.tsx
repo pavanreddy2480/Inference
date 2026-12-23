@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, palette,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -485,25 +485,6 @@ export default function Chapter() {
         modern LLMs, by RoPE: rotating each pair of numbers in the queries and keys by an angle proportional to position, so attention scores depend on the
         distance between words.
       </Callout>
-
-      <Quiz
-        q="Without any position information (and with no mask), what does attention compute for the word “dog” in “man bites dog” compared with “dog bites man”?"
-        choices={["Something completely different", "Exactly the same result", "The same result, but only if the sentence is short", "An error"]}
-        answer={1}
-        explain="Dot products, softmax and weighted averages all ignore order. Same words in, same answer for each word out."
-      />
-      <Quiz
-        q="With RoPE, a query at position 10 meets a key at position 7. Which pair gives exactly the same score (same word vectors)?"
-        choices={["Query at 7, key at 10", "Query at 103, key at 100", "Query at 20, key at 14", "Query at 10, key at 70"]}
-        answer={1}
-        explain="Only the gap m − n matters. 10 − 7 = 3 and 103 − 100 = 3. Swapping them gives a gap of −3, which is a turn the other way and usually a different score."
-      />
-      <Quiz
-        q="GPT-2 uses a learned table of 1,024 position vectors. What happens with a 2,000-token input?"
-        choices={["It works, just slower", "Positions beyond 1,024 have no vector, so the model cannot handle them as trained", "It automatically switches to RoPE", "The extra tokens are given position 0"]}
-        answer={1}
-        explain="A learned table is a hard wall. Inputs longer than the table must be cut or the model must be changed and retrained."
-      />
 
       <Recap items={[
         <>Attention compares words as a set, so without help a transformer cannot tell “dog bites man” from “man bites dog”.</>,

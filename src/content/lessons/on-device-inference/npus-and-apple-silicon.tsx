@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Label, DataTable, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, MatrixGrid,
+  Analogy, Picture, Recap, Stats, Choice, Term, MatrixGrid,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -436,19 +436,6 @@ export default function Chapter() {
           ["Snapdragon X Elite", "45 TOPS", "135 GB/s", "varies by laptop"],
           ["Jetson Orin Nano Super", "67 TOPS (INT8, sparse, GPU + DLA)", "102 GB/s", "8 GB"],
         ]}
-      />
-
-      <Quiz
-        q="You move single-user decode of an 8B, 4-bit model from the GPU to the Neural Engine on an M4 (10× the peak compute). Roughly how much faster does it generate tokens?"
-        choices={["About 10× faster", "About 3× faster", "About the same speed, though possibly using less energy", "Slower, because NPUs cannot run language models"]}
-        answer={2}
-        explain="Decode sits on the shared memory slope: tokens/s ≈ 120 GB/s ÷ 4.5 GB on either unit. The NPU may save energy per token, but it cannot read memory faster."
-      />
-      <Quiz
-        q="Why does a growing KV cache cause trouble for many NPU compilers?"
-        choices={["NPUs cannot store FP16 numbers", "The compiler plans buffers and tiles for fixed tensor shapes, and the cache changes size every token", "KV caches are too small for an NPU", "Attention has no matrix multiplication in it"]}
-        answer={1}
-        explain="NPU efficiency comes from planning everything ahead of time. A shape that changes each step forces fixed-size buffers, several compiled variants, or a fallback to the CPU/GPU."
       />
 
       <Recap items={[

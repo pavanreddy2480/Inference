@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
-  Analogy, Arrow, Callout, Choice, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
+  Analogy, Arrow, Callout, Choice, Code, DataTable, Figure, Label, Picture, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
 import { RereadChunks } from "@/components/figures/serving";
 
@@ -471,28 +471,6 @@ llm = LLM(
           leaves late because of it.
         </p>
       </Picture>
-      <Quiz
-        q="An engine serves Llama 3 8B on an H100 with a token budget of 128. Streams are smooth, but users who paste long documents complain that the first token takes much longer than it used to. Why?"
-        choices={[
-          "Chunks of 128 make the attention result slightly wrong, so it must be recomputed",
-          "128 is below the ridge (about 300 tokens here), so each iteration pays a full weight read for very few prefill tokens and the prompt needs many iterations",
-          "The decoders get fewer tokens per iteration",
-          "Chunked prefill disables the KV cache",
-        ]}
-        answer={1}
-        explain="Below the ridge, an iteration's time is set by the weight read (about 5–6 ms) no matter how few tokens it carries. With room for only about 100 prefill tokens per iteration, an 8,192-token prompt needs about 80 iterations, roughly 0.5 s, versus about 0.14 s with a 512-token budget."
-      />
-      <Quiz
-        q="With 30 users decoding, why can the engine add about 340 prefill tokens to a decode iteration without making it longer?"
-        choices={[
-          "Because prefill tokens don't need the weights",
-          "Because the decode iteration is memory-bound: the tensor cores sit mostly idle while the weights stream, and those idle cycles can process prefill tokens",
-          "Because prefill tokens are processed on the CPU",
-          "Because the KV cache of the new prompt is already in memory",
-        ]}
-        answer={1}
-        explain="The iteration's length is set by streaming about 20 GB from HBM (about 6 ms). In 6 ms the tensor cores could do about 370 tokens' worth of math, and the decoders use only 30. Extra prefill tokens fill that idle compute until the math time catches up with the memory time."
-      />
 
       <Recap items={[
         <>Decode iterations are memory-bound (about 6 ms for 30 users here); a long prefill makes an iteration compute-bound and long (about 133 ms for 8,192 tokens).</>,

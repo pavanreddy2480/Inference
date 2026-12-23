@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Arrow, Box, Callout, Choice, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
+  Analogy, Arrow, Box, Callout, Choice, Code, DataTable, Figure, Label, Picture, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
 import { MixedPass } from "@/components/figures/serving";
 
@@ -474,17 +474,6 @@ out = flash_attn_varlen_func(
         tensor-core time and memory. The flattened batch does only useful work, and it turns many small requests into one GEMM with enough rows to use the tensor
         cores well (<em>Making a matrix multiply fast</em>).
       </p>
-      <Quiz
-        q="In one iteration, the engine runs 50 decoding sequences and one 2,000-token prefill. How many times is each weight matrix read from HBM in that iteration?"
-        choices={[
-          "51 times, once per request",
-          "2,050 times, once per token",
-          "Once: all 2,050 tokens are flattened into one matrix and multiplied together",
-          "Twice: once for the decoders and once for the prefill",
-        ]}
-        answer={2}
-        explain="The token-wise layers don't care which request a row came from, so all 2,050 rows form a single GEMM and each weight matrix streams from HBM once (tiling may re-read pieces from L2, but not from HBM per request). Only attention splits the rows by request."
-      />
 
       <h2>The scheduling loop</h2>
       <p>
@@ -541,7 +530,7 @@ out = flash_attn_varlen_func(
       <h3>2. Memory runs out mid-flight</h3>
       <p>
         When a request is admitted, nobody knows how long its reply will be, so nobody knows how much KV cache it will eventually need. If the engine reserved the
-        maximum (say 8,192 tokens × 128 KiB = 1 GB per sequence for Llama 3 8B), only about 56 sequences would fit, most of them reserving space they never use. So
+        maximum (say 8,192 tokens × 128 KiB = 1 GB per sequence for Llama 3 8B), only about 50 sequences would fit, most of them reserving space they never use. So
         engines allocate KV memory in small pieces as sequences grow. The risk is that the running sequences together grow past the memory available. Then the
         scheduler must <strong>preempt</strong>: pause a sequence, free its KV cache, and later recompute it (vLLM&apos;s default) or bring it back from CPU memory.
         How memory is carved into pieces is the next lesson, <em>Managing the KV cache</em>; how the scheduler picks the victim is part of <em>Scheduling, queues and SLOs</em>, two chapters from here.
@@ -565,17 +554,6 @@ out = flash_attn_varlen_func(
         total KV bytes read. The throughput numbers from Orca and Anyscale come from specific models, hardware and traffic, and the gain on your traffic depends on
         how varied your reply lengths are.
       </Callout>
-      <Quiz
-        q="A team serves a classifier that always outputs exactly one token. Would continuous batching help much compared with static (dynamic) batching?"
-        choices={[
-          "Yes, about 20×, like for chat",
-          "Not much: every request finishes after the same single step, so static batches have no idle slots to fill",
-          "No, because continuous batching only works with long prompts",
-          "Yes, because it removes the prefill",
-        ]}
-        answer={1}
-        explain="Continuous batching wins by refilling slots freed by requests that finish early. If every request takes exactly the same number of steps, a static batch has no holes, and the classic dynamic batching from the previous chapter is already efficient."
-      />
 
       <Recap items={[
         <>Static batching runs a group of requests until the longest finishes; short replies leave idle slots and late arrivals wait for the whole batch.</>,

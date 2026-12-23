@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -533,20 +533,6 @@ export default function Chapter() {
         Keep this in proportion: the projections are only part of the layer. The other part, the MLP (two chapters from now), is about four times bigger again, so
         for the whole layer the crossover happens at a much longer context. We will do that full count in <em>Parameter and FLOP budget</em>.
       </p>
-
-      <Quiz
-        q="A model has d = 4096 and 32 heads. Someone proposes 64 heads instead, keeping d the same. Roughly what happens to the FLOPs of the attention scores?"
-        choices={["They double: twice as many heads", "They stay about the same: each head's slice halves to 64", "They halve", "They grow 4× because of the n × n grids"]}
-        answer={1}
-        explain="Heads split d; they do not add to it. 64 heads × 64 numbers = 4096, the same multiplies per query–key pair. You get more, smaller patterns for the same arithmetic (though there are now twice as many n × n weight grids to store and softmax)."
-      />
-
-      <Quiz
-        q="During decode, which of these does the model keep from earlier tokens?"
-        choices={["Their queries", "Their keys and values", "Their attention weights", "Their output after W_O"]}
-        answer={1}
-        explain="Future tokens need to compare against old keys and mix old values. Old queries are never used again: each query only scores its own row."
-      />
 
       <Recap items={[
         <>One attention pattern blends everything a word looks at into one average. <strong>Multiple heads</strong> let each word ask several separate questions at once.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Svg, Box, Label, Slider, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -330,7 +330,7 @@ export default function Chapter() {
         <Bars log format={(v) => `${v} pJ`} items={OPS.map((o) => ({ label: o.n, value: o.pj, tone: o.tone }))} />
       </Figure>
       <p>
-        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× an 8-bit add.{" "}
+        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× a 32-bit integer add.{" "}
         <strong>DRAM</strong> is the main memory, on separate chips. The energy goes into driving long wires: off-chip wires are millimetres to centimetres long, on-chip wires are micrometres. Moving charge
         across distance is what costs.
       </p>
@@ -414,19 +414,6 @@ export default function Chapter() {
         For LLM inference the question is rarely &quot;how fast can the chip multiply?&quot; but &quot;how fast can it bring in the weights, and how many
         times does it use each one?&quot; Keep that question in mind through every chapter that follows.
       </Callout>
-
-      <Quiz
-        q="A chip does 400 TFLOP/s and its memory delivers 2 TB/s. About how many FLOPs must it do per byte fetched to stay busy?"
-        choices={["2", "200", "800", "0.005"]}
-        answer={1}
-        explain="400×10¹² ÷ 2×10¹² = 200 FLOPs per byte. Anything less and the arithmetic units wait on memory."
-      />
-      <Quiz
-        q="Why does a cache barely help when a GPU generates one token for one user of a 70B model?"
-        choices={["Caches are disabled on GPUs", "The weights are far bigger than the cache and each is used only once per token", "The weights are stored as integers", "HBM is faster than the cache"]}
-        answer={1}
-        explain="140 GB of weights stream through 50 MB of L2. Each weight is used once and evicted before it is needed again, so there is no reuse for the cache to exploit."
-      />
 
       <Recap items={[
         <>In a von Neumann machine, the processor and memory share one connection. Everything must cross it: the <strong>von Neumann bottleneck</strong>.</>,

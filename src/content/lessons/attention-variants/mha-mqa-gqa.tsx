@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 import { SharedHeads } from "@/components/figures/basics";
@@ -485,30 +485,6 @@ export default function Chapter() {
         The memory savings of GQA assume the number of GPUs splitting a layer does not exceed the number of KV heads. Past that point the
         KV heads are duplicated, and cache memory per GPU stops shrinking.
       </Callout>
-
-      <Quiz
-        q="A model has 64 query heads and 8 KV heads. How much smaller is its KV cache than the same model with MHA?"
-        choices={["2×", "8×", "16×", "64×"]}
-        answer={1}
-        explain="MHA would have 64 KV heads. The cache scales with the number of KV heads, so 64 / 8 = 8× smaller. The number of query heads does not enter the cache size at all."
-      />
-      <Quiz
-        q="Why does GQA speed up decode but barely change prefill?"
-        choices={[
-          "Prefill does not use attention",
-          "Decode is limited by reading the cache; prefill is limited by arithmetic, which GQA does not reduce",
-          "GQA only works for the first token",
-          "Prefill uses MQA automatically",
-        ]}
-        answer={1}
-        explain="GQA cuts bytes, not FLOPs: every query head still does the same multiply-adds. Decode is memory-bound so fewer bytes means faster steps; prefill is compute-bound so it hardly notices."
-      />
-      <Quiz
-        q="Falcon 7B has 32 layers, 1 KV head and head dimension 64. What is its KV cache per token in BF16?"
-        choices={["8 KiB", "64 KiB", "128 KiB", "512 bytes"]}
-        answer={0}
-        explain="2 × 32 × 1 × 64 × 2 bytes = 8,192 bytes = 8 KiB. Compare Llama 3 8B at 128 KiB."
-      />
 
       <Recap items={[
         <>Decode reads the whole KV cache every step, and its size is <Tex>{"2 L\\, n_{kv}\\, d_{head}"}</Tex> numbers per token. Only the KV heads count, not the query heads.</>,

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Arrow, DataTable, Tex, Code, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 const r1 = (v: number) => +v.toFixed(1);
@@ -596,25 +596,6 @@ export default function Chapter() {
         candidates, and a model searched at batch 1 may be the wrong choice at batch 256. Re-measure when anything in the deployment stack changes. And the
         accuracy proxy (a few epochs, or inherited weights) only roughly ranks candidates; the winner must still be trained or distilled properly.
       </Callout>
-
-      <Quiz
-        q="Network A has 300M MACs and network B has 580M MACs. On the target phone, which is faster?"
-        choices={["A, because it does about half the arithmetic", "B, because more MACs means better use of the hardware", "You cannot tell without measuring (or a latency table for that phone)", "They are the same speed"]}
-        answer={2}
-        explain="MACs ignore memory traffic, kernel launches, and which operations the chip runs well. NASNet-A (564M MACs) took 183 ms on a Pixel 1 while MobileNetV1 (575M) took 113 ms. Only a measurement on that device, or a table built from measurements, tells you."
-      />
-      <Quiz
-        q="Why did ProxylessNAS's GPU-specialised network come out shallower and wider than its phone-specialised network?"
-        choices={["GPUs have more memory", "On a GPU a wider layer costs little extra time, but every extra layer adds a sequential kernel", "GPUs cannot run 3×3 kernels", "The GPU search used a different dataset"]}
-        answer={1}
-        explain="A GPU has thousands of parallel lanes. A small layer leaves most of them idle, so making it wider or using a bigger kernel is nearly free, while each additional layer is another step that must wait for the previous one. A phone CPU has far less parallelism, so its time tracks the arithmetic more closely."
-      />
-      <Quiz
-        q="With MnasNet's soft reward (T = 75 ms, w = −0.07), which candidate scores higher: 74.0% at 50 ms or 75.2% at 78 ms?"
-        choices={["74.0% at 50 ms", "75.2% at 78 ms", "Exactly equal", "Neither: both are rejected"]}
-        answer={0}
-        explain="74.0% × (50/75)^−0.07 = 0.740 × 1.0288 ≈ 0.761, and 75.2% × (78/75)^−0.07 ≈ 0.750. So the faster, less accurate network wins here: the soft reward pays a bonus for coming in under the target, about 3% for being 1.5× faster."
-      />
 
       <Recap items={[
         <>FLOPs or MACs do not predict speed: equal-MAC networks ran at 113 ms and 183 ms on the same phone, because of memory traffic, kernel overheads and operator support.</>,

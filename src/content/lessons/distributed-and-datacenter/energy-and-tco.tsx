@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, Arrow, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Bars,
+  Analogy, Picture, Recap, Bars,
 } from "@/components/kit";
 import { RackField } from "@/components/figures/solids";
 import { PowerPlant } from "@/components/figures/hardware";
@@ -354,12 +354,6 @@ export default function Chapter() {
           water.
         </p>
       </Analogy>
-      <Quiz
-        q="A datacenter runs at PUE 1.5. The operator replaces air cooling with warm-water liquid cooling and reaches PUE 1.15, with the same servers. Roughly how much less electricity does the building use?"
-        choices={["About 5%", "About 23%", "About 35%", "About 50%"]}
-        answer={1}
-        explain="Total power is IT power × PUE. Going from 1.5 to 1.15 with the same IT load cuts total power by 0.35 ÷ 1.5 ≈ 23%. The servers use exactly the same energy; all the saving comes from the overhead."
-      />
 
       <h2>A whole cluster: power is the new bottleneck</h2>
       <p>
@@ -432,17 +426,6 @@ export default function Chapter() {
         debated: a chip that still works may be uneconomic once a newer one does three times the work per watt. Treat the calculator as a way to see
         which terms matter, not as a price list. In places where electricity is expensive, or for older, cheaper chips, energy becomes a much larger share.
       </Callout>
-      <Quiz
-        q="An inference team can either cut its electricity price by 30% or raise average GPU utilization from 50% to 65%. With costs like the worked example, which saves more per token?"
-        choices={[
-          "Cheaper electricity, because power is the biggest cost of a datacenter",
-          "Higher utilization: it spreads all the fixed costs over 30% more useful hours",
-          "They save about the same",
-          "Neither changes cost per token",
-        ]}
-        answer={1}
-        explain="Electricity is only around 6% of the total here, so cutting it by 30% saves about 2%. Raising utilization from 50% to 65% means the same yearly cost buys 30% more busy hours, cutting cost per token by about 23%. Capital costs dominate, so using the hardware fully matters most."
-      />
 
       <Recap items={[
         <>Energy per token = power ÷ tokens per second. A busy GPU&rsquo;s power is roughly fixed, so <strong>throughput is energy efficiency</strong>.</>,

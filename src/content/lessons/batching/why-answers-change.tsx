@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable, Code, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { DoesItMatter } from "@/components/figures/serving";
 
@@ -263,24 +263,6 @@ client.chat.completions.create(
       <Callout kind="warn" title="Temperature 0 is not a quality setting">
         People often choose temperature 0 to make a model &quot;reliable&quot;. It removes the dice, but as you have seen it does not guarantee the same answer, and it certainly does not guarantee a correct one. A model can be wrong in exactly the same way 1,000 times out of 1,000.
       </Callout>
-
-      <Quiz
-        q="You run a model on your own GPU, one request at a time, temperature 0, same software. You send the same prompt 100 times with caching off. What should you expect?"
-        choices={["About 8 different answers", "100 different answers", "The same answer nearly every time", "It depends on the time of day"]}
-        answer={2}
-        explain="With no other traffic, the batch is always just you, so the additions are grouped the same way every time. It is the changing batch, not the GPU, that usually causes the variation."
-      />
-      <Quiz
-        q="Why did all 1,000 answers agree for 102 tokens before splitting?"
-        choices={[
-          "The GPU makes its first error after about 100 tokens",
-          "The tiny differences were there all along, but only at token 103 were two words close enough for them to matter",
-          "The KV cache filled up at token 103",
-          "The temperature rises during the answer",
-        ]}
-        answer={1}
-        explain="Rounding differences appear from the first token. They change the output only when the top two candidates are nearly tied."
-      />
 
       <Recap items={[
         <>Computer addition rounds after every step, so the grouping of a sum changes its last digits.</>,

@@ -42,6 +42,7 @@
 
 .app-main--focus {
   padding-top: 4.5rem;
+  padding-bottom: 6rem; /* room for the floating chapter bar */
 }
 
 /* Hide feature-level chrome that marks itself as secondary during focus reading. */

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, usePlay,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -593,36 +593,6 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         Its authors reported decoding up to 8× faster on very long sequences (CodeLlama 34B, up to 64K tokens), with the biggest gains at small
         batch sizes and long contexts, exactly when one block per head would leave the GPU idle.
       </p>
-
-      <Quiz
-        q="FlashAttention makes attention several times faster. Which of these does it reduce?"
-        choices={["The number of FLOPs", "The traffic to and from HBM", "The size of the KV cache", "The precision of the result"]}
-        answer={1}
-        explain="Same FLOPs, same exact result, same KV cache. It wins by never writing the n × n score matrix to HBM, which turns a memory-bound computation into a compute-bound one for long sequences."
-      />
-      <Quiz
-        q="In online softmax, the running max goes from 4 to 6. What happens to the running sum ℓ and output o?"
-        choices={["They are reset to zero", "They are multiplied by e^(4−6) ≈ 0.135 before adding the new term", "They are multiplied by e^(6−4)", "Nothing; only m changes"]}
-        answer={1}
-        explain="Old weights were measured relative to max 4. Relative to the new max 6 each is smaller by e^(4−6), so ℓ and o are scaled by that factor, then the new score's weight is added."
-      />
-      <Quiz
-        q="In a fused attention kernel, where does the score tile S = QKⱼᵀ live?"
-        choices={["In HBM, then read back", "In L2 cache", "In shared memory only", "In the registers of the warps that computed it"]}
-        answer={3}
-        explain="The Tensor Core mma leaves its result in the warp's registers, the softmax is applied there, and the same registers feed the P·V mma. S never leaves the warp."
-      />
-      <Quiz
-        q="Why does decode need Flash-Decoding (split-K) rather than plain FlashAttention?"
-        choices={[
-          "Decode has a larger score matrix",
-          "With one query per head there is too little parallel work, so most of the GPU idles while one block reads the cache",
-          "Decode cannot use softmax",
-          "FlashAttention is approximate at decode",
-        ]}
-        answer={1}
-        explain="FlashAttention parallelises over query blocks. Decode has a single query, so splitting the long key/value cache across SMs is what keeps the GPU and its memory system busy."
-      />
 
       <Recap items={[
         <>Naive attention writes the <Tex>{"n \\times n"}</Tex> score matrix to HBM and reads it back, so its memory traffic grows with <Tex>{"n^2"}</Tex> and it is memory-bound.</>,

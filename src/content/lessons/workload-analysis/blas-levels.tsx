@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, DataTable, Box, Arrow, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
 import { LineSheetCube } from "@/components/figures/solids";
 
@@ -363,19 +363,6 @@ export default function Chapter() {
       <Callout kind="warn" title="Batching does not rescue attention">
         Weights are shared across users; KV caches are not. When a new token looks back at the earlier text, it reads that user&apos;s own notes, and nobody else can use them. So this traffic grows with both the number of users and the length of their texts. Part D and Part E return to it.
       </Callout>
-
-      <Quiz
-        q="A server decodes for 32 users at once with a 4096 × 4096 FP16 weight matrix. Roughly what is the intensity of that weight multiply?"
-        choices={["About 1 FLOP/byte", "About 32 FLOP/byte", "About 4,096 FLOP/byte", "About 0.5 FLOP/byte"]}
-        answer={1}
-        explain="The weights are read once and used 32 times, so intensity ≈ N = 32 in FP16. Still below an H100's ridge of about 295, so still memory-bound, but 32× more productive than one user."
-      />
-      <Quiz
-        q="Why are GEMV kernels simple but GEMM kernels intricate?"
-        choices={["GEMM uses more bits per number", "GEMV has no reuse to exploit, while GEMM needs careful tiling to turn reuse into fewer memory trips", "GEMV runs on the CPU", "GEMM cannot be parallelised"]}
-        answer={1}
-        explain="A GEMV can only stream the matrix once; the best kernel just streams fast. A GEMM's reuse only pays off if tiles are arranged to fit the on-chip memory."
-      />
 
       <Recap items={[
         <>BLAS levels sort routines by reuse: level 1 (vector·vector) and level 2 (matrix·vector, GEMV) use each number about once; level 3 (matrix·matrix, GEMM) reuses each number many times.</>,

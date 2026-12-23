@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Arrow, Label, Svg, palette, type Tone,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Term, Arrow, Label, Svg, palette, type Tone,
 } from "@/components/kit";
 import { ThinStrips } from "@/components/figures/solids";
 
@@ -535,17 +535,6 @@ export default function Chapter() {
         loading and evicting adapters every step; one that groups requests by adapter batches better but can starve a rare adapter. Production systems add fairness rules, like the per-customer
         quotas of <em>Scheduling, queues and SLOs</em>.
       </p>
-      <Quiz
-        q="A batch has 64 requests. In case 1 they all use the same adapter; in case 2 they use 64 different adapters. All adapters are rank 16 and already on the GPU. Which statement is right?"
-        choices={[
-          "Both cases cost the same, because the FLOPs are the same",
-          "Case 2 reads 64 adapters' weights instead of one, so its decode step moves more bytes and is slower",
-          "Case 1 is slower because one adapter must be read 64 times",
-          "Case 2 is impossible: an engine can only use one adapter per batch",
-        ]}
-        answer={1}
-        explain="The FLOPs are indeed the same, but decode is memory-bound. A shared adapter is read once and reused by all 64 rows, just like the base weights. With 64 different adapters, 64 sets of weights must be read, about 1.7 GB extra for rank-16 attention adapters on Llama 3 8B, which adds roughly 10% to a 4.8 ms step even in the ideal case."
-      />
 
       <h2>Prefix caching and routing: the adapter is part of the key</h2>
       <p>
@@ -601,17 +590,6 @@ curl http://localhost:8000/v1/completions -H "Content-Type: application/json" \\
           <li><strong>Quantized bases</strong> (for example FP8 or AWQ weights) work, with the adapter kept in BF16; quality should be checked, since the adapter was usually trained against the unquantized base.</li>
         </ul>
       </Callout>
-      <Quiz
-        q="Two customers send the same 2,000-token system prompt, each through their own LoRA adapter that targets q, k, v and o. Why can't the engine reuse one customer's cached KV blocks for the other?"
-        choices={[
-          "Prefix caching is turned off when LoRA is enabled",
-          "The adapters change the key and value projections (and every layer's input after the first), so the same tokens produce different K and V vectors",
-          "KV blocks are private to each user for security",
-          "The prompts are tokenized differently",
-        ]}
-        answer={1}
-        explain="KV cache entries are the outputs of the K and V projections. Different adapters mean different projections, so the cached numbers belong to one adapter only. Engines put the adapter ID into the cache key so they never mix them up."
-      />
       <Recap items={[
         <>Full fine-tunes cost a whole model each (16 GB for an 8B model); a LoRA adapter is two thin matrices per layer, about 27 MB at rank 16 on the attention projections of Llama 3 8B.</>,
         <>Engines keep adapters unmerged and compute <Tex>{"xW + (xA)B"}</Tex>: one shared GEMM for the whole batch, plus a tiny per-request correction.</>,

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, usePlay, type Tone,
-  Picture, Recap, Quiz, Stats, Choice, Bars, Term, DataTable,
+  Picture, Recap, Stats, Choice, Bars, Term, DataTable,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -484,13 +484,6 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <Quiz
-        q="You double the context length of every request and keep the batch size the same. What happens to the KV cache?"
-        choices={["It stays the same", "It doubles", "It quadruples", "It halves"]}
-        answer={1}
-        explain="The cache is bytes-per-token × tokens × requests. It grows linearly with context: twice the tokens, twice the cache. (Attention compute is what grows quadratically without a cache.)"
-      />
-
       <h2>How engineers fight back</h2>
       <p>
         Because the cache limits batch size, and batch size drives cost, a lot of inference engineering is about shrinking it or
@@ -521,18 +514,6 @@ export default function Chapter() {
           ["8 KV heads (GQA, the real model), BF16", "128 KiB", "1 GiB"],
           ["8 KV heads, FP8 cache", "64 KiB", "0.5 GiB"],
         ]}
-      />
-
-      <Quiz
-        q="Why does a KV cache let a decode step process only one token?"
-        choices={[
-          "Because the model forgets earlier tokens",
-          "Because earlier tokens' keys and values never change (causal attention), so they can be stored and reused",
-          "Because the cache stores earlier tokens' outputs, so attention is skipped",
-          "Because queries are cached",
-        ]}
-        answer={1}
-        explain="Causal attention means a token's K and V depend only on earlier tokens, so they are final once computed. The new token still runs attention, reading every cached K and V, but nothing old is recomputed."
       />
 
       <Recap items={[

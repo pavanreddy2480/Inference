@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
 import { FewerLaunches } from "@/components/figures/basics";
 
@@ -521,19 +521,6 @@ for t in range(max_tokens):
         dynamic shapes (like a KV cache that grows by concatenation) and any <code>.item()</code> call break capture or force a fallback to eager mode. And a
         graph does nothing for long kernels: if your trace shows no gaps, the problem is elsewhere.
       </Callout>
-
-      <Quiz
-        q="A decode step launches 400 kernels. On GPU A each step's work takes 6 ms; on GPU B, which has twice the memory bandwidth, it takes 3 ms. The CPU needs 10 µs per launch. Without graphs, how much faster is B than A?"
-        choices={["2× faster", "About 1.5× faster", "No faster at all", "Slower"]}
-        answer={1}
-        explain="Launching takes 400 × 10 µs = 4 ms per step. On A the GPU work (6 ms) is longer, so a step takes about 6 ms. On B the CPU's 4 ms is now the bottleneck, so a step takes about 4 ms, not 3. 6 ÷ 4 = 1.5×. A CUDA graph would let B reach its full 2×."
-      />
-      <Quiz
-        q="You capture a decode step as a CUDA graph. On the next token you allocate a fresh input tensor, fill it with the new token ids and replay the graph. What happens?"
-        choices={["The graph uses the new tensor", "The graph reads the old buffer, so it decodes from the wrong input", "CUDA raises an error", "The graph re-captures itself"]}
-        answer={1}
-        explain="The graph recorded device addresses, not tensors. Replaying it reads whatever sits at the old address. That is why graph code keeps static buffers and copies new data into them before each replay."
-      />
 
       <Recap items={[
         <>Every kernel launch costs a few microseconds of CPU and GPU overhead before any arithmetic happens; in eager PyTorch the framework adds more.</>,

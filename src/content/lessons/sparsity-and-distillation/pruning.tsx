@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, Code,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Stepper, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Stepper, Term,
 } from "@/components/kit";
 import { CutTheShort } from "@/components/figures/solids";
 
@@ -533,19 +533,6 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
           Structured pruning removes whole rows of fixtures: the room darkens more, but now there is genuinely less to power. The next chapter finds a pattern in between that the hardware can wire for.
         </p>
       </Picture>
-
-      <Quiz
-        q="You prune 50% of an FP16 LLM's weights with Wanda and save it as a normal PyTorch checkpoint. How does decode speed change on an H100?"
-        choices={["About 2× faster: half the weights", "About 1.4× faster: fewer non-zero multiplies", "No change: the zeros are still stored, read and multiplied", "Slower: sparse kernels have overhead"]}
-        answer={2}
-        explain="A dense tensor stores zeros like any other number. The bytes read per token, and therefore decode time, are identical. You would need a sparse format plus a kernel that exploits it."
-      />
-      <Quiz
-        q="Why does plain magnitude pruning hurt LLMs so much more than Wanda?"
-        choices={["LLM weights are all the same size", "Some input channels are huge outliers, so small weights on those channels still produce large products", "Magnitude pruning removes more weights", "Wanda retrains the model"]}
-        answer={1}
-        explain="A weight's effect on the output is w × x. On outlier channels a small |w| still gives a large product. Wanda's score |w|·‖x‖ measures that product directly; magnitude alone cannot see it."
-      />
 
       <Recap items={[
         <>Trained weights cluster near zero; pruning removes the least important ones. Removing half of them often costs little, removing 90% usually costs a lot.</>,

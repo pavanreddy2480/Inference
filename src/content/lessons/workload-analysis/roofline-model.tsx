@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* Peak dense FP16/BF16 tensor throughput and HBM bandwidth, from vendor datasheets. */
@@ -418,19 +418,6 @@ export default function Chapter() {
         The basic roofline ignores latency, caches, the time to start each kernel and imperfect overlap, so real kernels land below the roof. Extended versions add a roof
         per cache level and per unit type. It is an upper bound that tells you where to look, not a forecast.
       </Callout>
-
-      <Quiz
-        q="A chip has 1,000 TFLOP/s peak and 4 TB/s bandwidth. An operation has intensity 50 FLOP/byte. What is its best possible speed?"
-        choices={["1,000 TFLOP/s", "200 TFLOP/s", "50 TFLOP/s", "4 TFLOP/s"]}
-        answer={1}
-        explain="min(1000, 4 × 50) = 200 TFLOP/s. The ridge is 250 FLOP/B, so at 50 the operation is memory-bound and can use at most 20% of peak."
-      />
-      <Quiz
-        q="Your decode kernel is memory-bound. Which upgrade helps most?"
-        choices={["A chip with 2× the FLOP/s and the same bandwidth", "A chip with the same FLOP/s and 1.5× the bandwidth", "Faster CPU", "More Tensor Cores"]}
-        answer={1}
-        explain="On the slanted part of the roof, speed = bandwidth × intensity. More bandwidth lifts you; more compute raises a ceiling you are not touching."
-      />
 
       <Recap items={[
         <>A chip is limited by peak compute <Tex>{"P"}</Tex> (FLOP/s) or memory bandwidth <Tex>{"B"}</Tex> (bytes/s). Time ≈ max(FLOPs/<Tex>{"P"}</Tex>, bytes/<Tex>{"B"}</Tex>).</>,

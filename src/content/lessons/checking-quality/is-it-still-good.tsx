@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, palette, DataTable, Code, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { GreenDashboard, SwapTheOrder } from "@/components/figures/serving";
 
@@ -210,7 +210,7 @@ export default function Chapter() {
         KL says how much the model has changed, not whether the change matters. For that, give it work with known answers. Standard tests, called <strong>benchmarks</strong>, cover general knowledge (MMLU), school maths (GSM8K), writing code (HumanEval) and more. One large study by Kurtic and colleagues (2024) ran over 500,000 evaluations on
         quantized Llama 3.1 models:
       </p>
-      <Figure title="Most scores barely move" caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and the small model loses the most at 4 bits. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
+      <Figure title="Most scores barely move" caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and no 4-bit score drops by as much as two points. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
         <Published />
       </Figure>
       <p>
@@ -301,19 +301,6 @@ done
       <Callout>
         Never ask &quot;is this model good?&quot; Ask &quot;<strong>is it different from the original in a way my users would notice?</strong>&quot; That question has a cheap answer, because you have the original to compare with.
       </Callout>
-
-      <Quiz
-        q="After quantizing, your score on a 164-question coding test goes from 80% to 78%. What should you conclude?"
-        choices={["The model lost 2% of its coding skill", "Nothing yet: the test is too small to detect a change that size", "The quantized model is broken", "The test must have been run wrongly"]}
-        answer={1}
-        explain="The uncertainty on 164 questions at 80% is about ±6 points. Use more questions, or compare question by question and count breaks against fixes."
-      />
-      <Quiz
-        q="You turn on speculative decoding and the KL against the original jumps from near zero to 0.3. What does that suggest?"
-        choices={["That is the normal price of speculation", "The draft model is too small", "There is a bug, because speculative decoding should not change the predictions", "The prompt set is too easy"]}
-        answer={2}
-        explain="Correct speculative decoding gives exactly the target model's distribution (see Draft and verify). A poor draft model makes it slower, not different. A large change means that something is implemented or configured wrongly."
-      />
 
       <Recap items={[
         <>A damaged model does not crash. It stays fluent and gets things wrong a little more often, so quality must be measured on purpose.</>,

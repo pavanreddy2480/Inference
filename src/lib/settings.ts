@@ -40,6 +40,12 @@ export type AppSettings = {
     autoAdvance: boolean;
     /** Show the confetti toast when a chapter is marked done. */
     celebrate: boolean;
+    /** Practice: show the options of a question in a shuffled order. */
+    shuffleOptions: boolean;
+    /** Practice: show the answer as soon as an option is picked. */
+    revealOnAnswer: boolean;
+    /** Practice: go to the next question after rating one. */
+    nextAfterRating: boolean;
   };
   accessibility: {
     reduceMotion: (typeof REDUCE_MOTION_OPTIONS)[number];
@@ -55,7 +61,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appearance: { theme: "light", palette: "paper", accent: "ochre", density: "comfortable", radius: "soft", sidebar: "expanded" },
   typography: { readFont: "newsreader", readerScale: 1, lineHeight: 1.72, measure: 72 },
   keybindings: { preset: "default" },
-  reading: { spotlight: false, autoAdvance: false, celebrate: true },
+  reading: { spotlight: false, autoAdvance: false, celebrate: true, shuffleOptions: false, revealOnAnswer: true, nextAfterRating: false },
   accessibility: { reduceMotion: "system", underlineLinks: false, strongFocus: false, largeTargets: false },
 };
 
@@ -112,6 +118,9 @@ export function normalizeSettings(input: unknown): AppSettings {
       spotlight: bool(r.spotlight, d.reading.spotlight),
       autoAdvance: bool(r.autoAdvance, d.reading.autoAdvance),
       celebrate: bool(r.celebrate, d.reading.celebrate),
+      shuffleOptions: bool(r.shuffleOptions, d.reading.shuffleOptions),
+      revealOnAnswer: bool(r.revealOnAnswer, d.reading.revealOnAnswer),
+      nextAfterRating: bool(r.nextAfterRating, d.reading.nextAfterRating),
     },
     accessibility: {
       reduceMotion: pick(REDUCE_MOTION_OPTIONS, x.reduceMotion, d.accessibility.reduceMotion),

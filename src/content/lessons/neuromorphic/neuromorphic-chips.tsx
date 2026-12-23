@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, DataTable, Figure, Stepper, Svg, Arrow, Label, palette, type Tone, Tex,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Slider, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Slider, Bars,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -527,24 +527,6 @@ export default function Chapter() {
         sending small messages instead of dense tensors all reappear in mainstream designs: in activation sparsity, in the
         on-chip SRAM of Groq and Cerebras, and in the in-memory computing of the previous lesson.
       </p>
-
-      <Quiz
-        q="A layer has 1 million neurons. Spike packets are 32 bits; a dense design sends 8-bit activations. Above roughly what fraction of neurons firing per step does the event-driven design send more bits?"
-        choices={["About 2%", "About 25%", "About 50%", "Never: spikes always send fewer bits"]}
-        answer={1}
-        explain="Dense: 1M × 8 = 8M bits. Event: f × 1M × 32 bits. They are equal at f = 8/32 = 25%. Above a quarter of neurons firing, the addresses cost more than just sending the values."
-      />
-      <Quiz
-        q="Why does a neuromorphic chip struggle to hold an LLM, even though Hala Point has 1.15 billion neurons?"
-        choices={[
-          "Its neurons are too slow",
-          "Weights live in small on-chip SRAMs (about 24 MiB per Loihi 2 chip), so billions of weights need hundreds or thousands of chips",
-          "LLMs use floating point, which neuromorphic chips cannot represent at all",
-          "Neuromorphic chips cannot do additions",
-        ]}
-        answer={1}
-        explain="The design keeps weights beside each neuron to make spikes cheap, but SRAM is small. An 8 GB model needs about 318 Loihi 2 chips just for storage, versus a fraction of one GPU's HBM. Neuron counts do not measure weight capacity."
-      />
 
       <Recap items={[
         <>Neuromorphic chips use many small cores that keep neuron state and weights in local SRAM, work only when spikes arrive, and send spikes as address packets through routers.</>,

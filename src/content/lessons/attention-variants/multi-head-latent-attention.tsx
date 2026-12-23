@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 /* DeepSeek-V3 attention shape (config.json / paper). */
@@ -472,40 +472,6 @@ export default function Chapter() {
         often do the opposite: rebuild ordinary keys and values and run standard attention, because that does fewer FLOPs. The weights are
         the same; only the order of multiplication changes.
       </Callout>
-
-      <Quiz
-        q="What exactly does MLA store in the KV cache for each token and layer (DeepSeek-V3)?"
-        choices={[
-          "128 keys and 128 values, each 128 numbers",
-          "8 shared keys and values",
-          "A 512-number latent plus a 64-number RoPE key shared by all heads",
-          "Nothing: keys and values are recomputed from the hidden state",
-        ]}
-        answer={2}
-        explain="576 numbers: the compressed latent from which every head's keys and values can be rebuilt, plus one small rotated key that carries position."
-      />
-      <Quiz
-        q="Why can't MLA simply apply RoPE to the keys it rebuilds from the latent?"
-        choices={[
-          "RoPE only works with MQA",
-          "The position-dependent rotation would sit between the query and the up-projection, so the up-projection could not be absorbed into the query",
-          "The latent has no room for position",
-          "RoPE would double the cache size",
-        ]}
-        answer={1}
-        explain="Absorption relies on moving W_UK onto the query once. A rotation that differs for every cached token blocks that move, forcing every key to be rebuilt each step. A separate small RoPE key avoids this."
-      />
-      <Quiz
-        q="MLA does more arithmetic per cached byte than MHA. Why is that a good trade for decode?"
-        choices={[
-          "Decode is memory-bound, so the GPU has spare compute while it waits for bytes",
-          "Arithmetic is free on all hardware",
-          "Decode is compute-bound, so more FLOPs make it faster",
-          "Because MLA uses fewer layers",
-        ]}
-        answer={0}
-        explain="MHA decode attention runs at about 1 FLOP/byte, far below the ridge. Spending more FLOPs to read far fewer bytes moves it towards the ridge, where both resources are used."
-      />
 
       <Recap items={[
         <>GQA shrinks the cache by making heads share. MLA instead stores a small <strong>latent</strong> per token and rebuilds every head&apos;s own keys and values from it.</>,

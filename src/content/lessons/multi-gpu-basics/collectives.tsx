@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Label, Stepper,
+  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Stats, Choice, Svg, Label, Stepper,
   palette, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
@@ -400,7 +400,7 @@ function OneShotVsRing() {
       {dat(X0 + a * S, 114, 2 * S, "ds")}
       <Label x={+(X0 + a * S + 2 * S + 6).toFixed(1)} y={132} anchor="start" size={12} tone="ink" bold>≈ 3.5 µs</Label>
       <Label x={X0} y={160} anchor="start" size={11}>1 sync, then read all 7 peers: 7 × 128 KiB ≈ 2 µs</Label>
-      <Label x={X0} y={178} anchor="start" size={12} tone="clay" bold>7× more bytes, 14× fewer steps</Label>
+      <Label x={X0} y={178} anchor="start" size={12} tone="clay" bold>4× more bytes, 14× fewer steps</Label>
       <line x1={X0} x2={X0 + 22 * S} y1={192} y2={192} stroke={palette.line} />
       {[0, 5, 10, 15, 20].map((t) => <Label key={t} x={X0 + t * S} y={208} size={11}>{t} µs</Label>)}
       <g transform="translate(90 226)">
@@ -486,12 +486,6 @@ export default function Chapter() {
         That identity is not a curiosity. It is exactly how the fastest all-reduce algorithm works, and it is why engines sometimes replace one
         all-reduce with its two halves and do useful work in between.
       </p>
-      <Quiz
-        q="An MoE layer must send each token to whichever GPU holds the expert the router picked, and different tokens go to different GPUs. Which collective is that?"
-        choices={["All-reduce", "Broadcast", "All-to-all", "All-gather"]}
-        answer={2}
-        explain="Every GPU has a different set of tokens for every other GPU, so each pair exchanges a different piece: that is all-to-all. All-gather would send the same data to everyone; all-reduce would add the tokens together, which makes no sense for routing."
-      />
 
       <h2>The obvious all-reduce, and why it is slow</h2>
       <p>
@@ -715,7 +709,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
         <li>
           <strong>One-shot all-reduce.</strong> Inside one NVLink server, every GPU can read the other GPUs’ memory directly. So instead of 14 ring steps,
           each GPU writes its 128 KiB where the others can see it, waits once, then reads all seven peers’ vectors and adds them itself. It moves 7 × 128 KiB,
-          about seven times the ring’s traffic, but at 450 GB/s that is only about 2 µs, and there is only one synchronisation instead of 14. vLLM and
+          about four times the ring’s traffic, but at 450 GB/s that is only about 2 µs, and there is only one synchronisation instead of 14. vLLM and
           TensorRT-LLM ship such custom all-reduce kernels for small messages and fall back to NCCL for large ones; a <strong>two-shot</strong> variant
           (a reduce-scatter then an all-gather, each done in one step) covers the middle sizes. NCCL itself added symmetric-memory kernels in version 2.27 and
           reports up to 9× lower latency for small all-reduces.
@@ -734,7 +728,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
           half communicates while the other computes, as you will see in <em>Serving a mixture of experts</em>.
         </li>
       </ul>
-      <Figure title="Send everything once and finish sooner" caption={<>Notice that the ring’s time is almost all ochre latency; one-shot moves seven times the bytes and still finishes about six times sooner.</>}>
+      <Figure title="Send everything once and finish sooner" caption={<>Notice that the ring’s time is almost all ochre latency; one-shot moves four times the bytes and still finishes about six times sooner.</>}>
         <OneShotVsRing />
       </Figure>
       <Picture>
@@ -744,17 +738,6 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
           want as few gates as possible: one-shot kernels, trees, or a switch that does the adding for you.
         </p>
       </Picture>
-      <Quiz
-        q="You double the NVLink bandwidth of a server that runs Llama 3 70B decode with tensor parallelism at batch 8. What happens to the time spent in all-reduces?"
-        choices={[
-          "It halves, because all-reduce is bandwidth-bound",
-          "It barely changes, because 128 KiB messages are dominated by per-step latency",
-          "It doubles, because more bandwidth means more steps",
-          "It disappears, because NVLink is faster than HBM",
-        ]}
-        answer={1}
-        explain="With 128 KiB per all-reduce the bandwidth term is well under a microsecond while the latency term is tens of microseconds. Doubling β halves the tiny part. To speed this up you need fewer or cheaper steps: one-shot kernels, NVLS, fusion, CUDA graphs."
-      />
 
       <Recap items={[
         <>A collective is a group operation that every rank calls together; inference mainly uses all-reduce (tensor parallel), all-to-all (expert parallel), all-gather and broadcast.</>,

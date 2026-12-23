@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, usePlay, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
 } from "@/components/kit";
 import { DecodeOnRoofline } from "@/components/figures/basics";
 
@@ -479,24 +479,6 @@ export default function Chapter() {
         token or squeeze more tokens out of each read. Batching makes the <em>whole GPU</em> more productive. Real systems use all
         of them at once.
       </p>
-
-      <Quiz
-        q="One user, Llama 3 8B in BF16 on an H100, ~5 ms per token. You switch to a GPU with 2× the FLOP/s but the same memory bandwidth. Roughly how long per token now?"
-        choices={["About 2.5 ms", "About 5 ms", "About 10 ms", "About 1 ms"]}
-        answer={1}
-        explain="The step is memory-bound: its time is bytes ÷ bandwidth. Extra compute only shortens the tiny math part, which was already hidden behind the memory read."
-      />
-      <Quiz
-        q="Why does batching help the weight reads but not the KV cache reads?"
-        choices={[
-          "The KV cache is stored on the CPU",
-          "All users share the same weights, but each user's KV cache belongs to that user alone",
-          "The KV cache is compressed",
-          "Attention is skipped in batched decode",
-        ]}
-        answer={1}
-        explain="One read of a weight can serve every user in the batch. A user's keys and values are only useful for that user's own attention, so B users means B separate cache reads."
-      />
 
       <Recap items={[
         <>A decode step reads all the weights (16 GB for Llama 3 8B in BF16) plus the KV cache to produce one token per user. The math takes ~0.016 ms; the reading takes ~4.8 ms on an H100.</>,

@@ -15,9 +15,10 @@ import {
   FocusOutline, MobileOutline, ReaderFrame, ReaderOutline, ReaderToolbar,
   useDomOutline, useParagraphSpotlight, useReaderCommands, useReadingMinutes, useReadingProgress,
 } from "../reader/ReaderChrome";
+import { ChapterVideos } from "../reader/ChapterVideos";
 import { appendHighlight, parseHighlights, SelectionToolbar, useRenderedHighlights, type HighlightDraft } from "../reader/Highlights";
 import { Badge, CommandKey } from "../ui/Badge";
-import { Button, IconButton } from "../ui/Button";
+import { Button, ButtonLink, IconButton } from "../ui/Button";
 import { CelebrationToast } from "../ui/Celebration";
 import { TextArea } from "../ui/Field";
 import { Card } from "../ui/Surface";
@@ -43,6 +44,7 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
   const color = partColor(l.part);
 
   const articleRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const [typographyOpen, setTypographyOpen] = useState(false);
   const [focusOutlineOpen, setFocusOutlineOpen] = useState(false);
   const [noteFocus, setNoteFocus] = useState(0);
@@ -170,9 +172,14 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
         <div ref={articleRef}>
           <div data-reader-markdown className="prose-lesson">{children}</div>
         </div>
+        <div ref={endRef} className="h-px" aria-hidden="true" />
+
+        <ChapterVideos chapter={chapter} />
 
         <div data-focus-hide>
           <ChapterFinish
+            lesson={lesson}
+            chapter={chapter}
             done={done}
             saved={saved}
             next={next ? { href: href(next), title: next.chapter.title } : undefined}
@@ -193,30 +200,78 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
 
       <SelectionToolbar containerRef={articleRef} onHighlight={(d) => saveHighlight(d)} onNote={(d) => saveHighlight(d, true)} />
 
+      {focus.focusMode ? (
+        <FocusChapterBar
+          prev={prev ? { href: href(prev), title: prev.chapter.title } : undefined}
+          next={next ? { href: href(next), title: next.chapter.title } : undefined}
+          position={`${n} of ${l.chapters.length}`}
+          endRef={endRef}
+        />
+      ) : null}
+
       {focus.focusMode ? <FocusOutline outline={outline} progress={progress} open={focusOutlineOpen} onOpenChange={setFocusOutlineOpen} /> : null}
     </>
   );
 }
 
-function ChapterFinish({ done, saved, next, onDone, onUndo, onToggleSaved }: {
-  done: boolean; saved: boolean; next?: { href: string; title: string };
+/** Focus reading hides the page's own navigation, so this small bar appears once the end of the chapter is on screen. */
+function FocusChapterBar({ prev, next, position, endRef }: {
+  prev?: { href: string; title: string }; next?: { href: string; title: string }; position: string; endRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end) return;
+    // Also true once the end has scrolled off the top.
+    const measure = () => setAtEnd(end.getBoundingClientRect().top <= window.innerHeight);
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(document.body);
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      resized.disconnect();
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [endRef]);
+  const item = "flex h-10 items-center gap-2 rounded-full px-3 sm:px-4 text-[13px] font-medium leading-none no-underline";
+  const link = cn(item, "text-ink hover:bg-hover");
+  const off = cn(item, "text-muted opacity-40");
+  return (
+    <nav aria-label="Chapter navigation" className={cn(
+      "fixed bottom-6 left-[calc(50%-1.5rem)] z-30 flex -translate-x-1/2 items-center gap-1 sm:left-1/2 sm:gap-2 whitespace-nowrap rounded-full border border-line bg-card p-1.5 font-sans shadow-lg transition-[opacity,translate,visibility] duration-200",
+      atEnd ? "visible opacity-100" : "invisible translate-y-3 opacity-0",
+    )}>
+      {prev ? <Link href={prev.href} title={prev.title} className={link}><ArrowLeft size={15} /> Previous</Link>
+        : <span className={off}><ArrowLeft size={15} /> Previous</span>}
+      <span className="tabular px-2 text-[12.5px] leading-none text-muted">{position}</span>
+      {next ? <Link href={next.href} title={next.title} className={link}>Next <ArrowRight size={15} /></Link>
+        : <span className={off}>Next <ArrowRight size={15} /></span>}
+    </nav>
+  );
+}
+
+function ChapterFinish({ lesson, chapter, done, saved, next, onDone, onUndo, onToggleSaved }: {
+  lesson: string; chapter: string; done: boolean; saved: boolean; next?: { href: string; title: string };
   onDone: () => void; onUndo: () => void; onToggleSaved: () => void;
 }) {
   return (
-    <Card id="chapter-finish" className="mt-14 p-6 font-sans">
+    <Card id="chapter-finish" className="mt-6 p-5 font-sans sm:p-6">
       {!done ? (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4">
           <div>
             <p className="font-display text-[1.35rem] text-ink">Finished reading?</p>
             <p className="mt-1 text-[13.5px] text-muted">Mark it read to track your progress, or save it to come back to.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" icon={<Bookmark size={15} className={saved ? "fill-current" : ""} />} onClick={onToggleSaved}>
-              {saved ? "Saved" : "Save for later"}
-            </Button>
             <Button variant="primary" icon={<Check size={15} />} onClick={onDone}>
               Mark as read
               <CommandKey command="reader.done" className="ml-1 [&_kbd]:border-transparent [&_kbd]:bg-[color-mix(in_srgb,var(--bg)_18%,transparent)] [&_kbd]:text-bg" />
+            </Button>
+            <ButtonLink href={`/practice/${lesson}/#${chapter}`} variant="ghost">Practice questions</ButtonLink>
+            <Button variant="ghost" icon={<Bookmark size={15} className={saved ? "fill-current" : ""} />} onClick={onToggleSaved}>
+              {saved ? "Saved" : "Save for later"}
             </Button>
           </div>
         </div>
@@ -277,9 +332,9 @@ function Notebook({ chapterId, title, savedNotes, highlightCount, focusToken, on
         onBlur={() => { if (dirty) save(draft); }}
         placeholder="The idea in your own words, a number worth remembering, or a question to come back to."
         aria-label={`Notes for ${title}`}
-        rows={6}
+        rows={3}
         indentWithTab
-        className="min-h-40 resize-y font-mono text-[13px]"
+        className="min-h-24 resize-y font-mono text-[13px]"
       />
       <div className="mt-2 flex items-center justify-end gap-2">
         {savedNotes ? <Button size="sm" variant="ghost" onClick={() => save("")}>Clear</Button> : null}

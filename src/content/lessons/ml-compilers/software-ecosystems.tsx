@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Callout, Code, Figure, Slider, Stats, Tex, DataTable, Analogy, Picture, Recap, Term,
   Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
@@ -406,19 +406,6 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
         Software stacks move fast. A comparison from a year ago may be wrong today in either direction, because a library release or a new fused kernel can change results by tens of percent.
         Prefer recent measurements on your own model, engine version and batch sizes, and recall from <em>Benchmarking and MLPerf</em> how much the setup matters.
       </Callout>
-
-      <Quiz
-        q="A new chip has 50% more peak FLOP/s than your current GPU, but 20% of your step time is in operators that run 4× slower on it. Roughly what is the net effect?"
-        choices={["About 1.5× faster", "About 1.2× faster", "About 1.3× slower", "About the same"]}
-        answer={2}
-        explain={<>New time = 0.8 / 1.5 + 0.2 × 4 = 0.53 + 0.80 = 1.33 of the old step, so about 1.3× slower. The long tail, a fifth of the old time, became 60% of the new time.</>}
-      />
-      <Quiz
-        q="Your team wants to keep the option of moving to another vendor's accelerator later. Which choice keeps that option most open?"
-        choices={["Write all custom kernels in CUDA C++ with inline PTX for speed", "Write the model in PyTorch, use torch.compile and Triton for custom kernels, and serve through a multi-backend engine", "Use only the vendor's proprietary inference runtime", "Buy the chip with the highest peak FLOP/s"]}
-        answer={1}
-        explain="Lock-in is the height at which your code commits to one chip. PyTorch, Triton-based compilation and a multi-backend engine all commit high in the stack, leaving the per-chip work to backends that vendors maintain. CUDA C++ with PTX commits at the very bottom."
-      />
 
       <Recap items={[
         <>Between your model and the chip sit many layers (framework, graph compiler, kernel languages, libraries, runtime, tools), and each needs a fast version for every chip.</>,

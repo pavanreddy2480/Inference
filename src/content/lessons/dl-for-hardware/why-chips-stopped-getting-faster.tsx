@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { TwoLaws, DarkSilicon } from "@/components/figures/basics";
 import { Picture3D } from "@/components/kit/picture3d";
@@ -315,24 +315,6 @@ export default function Chapter() {
         limits have also gone up: AI chips now use 700 watts and more, with liquid cooling to match. And the cube rule is only a rule of thumb for the upper part of a
         chip&apos;s speed range. None of this brings back the old bargain.
       </Callout>
-
-      <Quiz
-        q="A new process makes transistors half the area, but the voltage and clock both stay the same. What happens to the heat from a fully busy chip of the same size?"
-        choices={["It halves", "It stays the same", "It rises by about 1.4 times", "It doubles"]}
-        answer={2}
-        explain="There are twice as many transistors, and each has 0.7 times the capacitance, so 2 × 0.7 = 1.4. The heat still grows even without a faster clock, which is why some of the chip may have to stay idle."
-      />
-      <Quiz
-        q="Why couldn't engineers keep lowering the voltage and carry on?"
-        choices={[
-          "Low voltages make wires melt",
-          "A lower voltage needs a lower threshold, and then transistors leak heavily even when they are off",
-          "Power stations cannot supply low voltages",
-          "Lower voltage makes each flip cost more energy",
-        ]}
-        answer={1}
-        explain="Leakage grows about ten-fold for each small step down in the threshold, and that sensitivity is set by temperature, not by the size of the transistor. Past a point, the leak costs more than the lower voltage saves."
-      />
 
       <Recap items={[
         <>Moore&apos;s law (more transistors) and Dennard scaling (faster at the same heat) are different. The second ended around 2005.</>,

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* Seeded pseudo-random numbers (no Math.random in render). */
@@ -497,30 +497,6 @@ for (int i = 0; i < nblocks; i++) {          // one block = 32 weights
           exists to read fewer bytes per token.
         </p>
       </Picture>
-
-      <Quiz
-        q="How many bytes does one Q4_0 block take, and what does that mean for a 4,096 × 4,096 weight matrix?"
-        choices={["16 bytes; 8 MB", "18 bytes; about 9.4 MB", "32 bytes; 16 MB", "34 bytes; about 17.8 MB"]}
-        answer={1}
-        explain="2 bytes of FP16 scale + 16 bytes of codes = 18 bytes per 32 weights (4.5 bits each). 16.8M weights ÷ 32 × 18 B ≈ 9.4 MB, versus 33.5 MB in FP16."
-      />
-      <Quiz
-        q="Why do ggml's CPU kernels quantize the activation vector to 8 bits instead of dequantizing the weights to floats?"
-        choices={[
-          "Because activations are less important than weights",
-          "So the inner loop is integer multiply-adds on packed data, and the weight matrix is never expanded in memory",
-          "Because CPUs cannot multiply floating-point numbers",
-          "To make the GGUF file smaller",
-        ]}
-        answer={1}
-        explain="The activation vector is tiny, so quantizing it is cheap. The weights stay packed; SIMD integer instructions process a whole block at once; one float multiply per block applies both scales."
-      />
-      <Quiz
-        q="A laptop has 16 GB of RAM. You run an 8B Q4_K_M model while a browser uses 12 GB. Tokens come out at well under one per second. What is most likely happening?"
-        choices={["The CPU has too few threads", "The model pages are being evicted and re-read from the SSD every token", "Q4_K_M is too slow a format", "The GGUF metadata is corrupted"]}
-        answer={1}
-        explain="With mmap, pages that do not fit are dropped and faulted back in from disk. Decode then runs at SSD speed (a few GB/s) instead of RAM speed. Close the browser or use a smaller model."
-      />
 
       <Recap items={[
         <>llama.cpp = ggml (tensors, quantized types, per-hardware backends) + libllama (model graphs, tokenizer, KV cache, sampling) + tools.</>,

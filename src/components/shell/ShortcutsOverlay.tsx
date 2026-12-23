@@ -7,7 +7,7 @@ import { useKeybindings } from "../keys/KeybindingProvider";
 import { KeyCombo } from "../ui/Badge";
 import { Dialog } from "../ui/Dialog";
 
-const GROUPS: CommandGroup[] = ["Reading", "General", "Navigation"];
+const GROUPS: CommandGroup[] = ["Reading", "Practice", "General", "Navigation"];
 
 export function ShortcutsOverlay({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { bindings } = useKeybindings();

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
-  Analogy, Picture, Recap, Quiz,
+  Analogy, Picture, Recap, 
 } from "@/components/kit";
 import { SpeedField } from "@/components/figures/solids";
 
@@ -565,24 +565,6 @@ export default function Chapter() {
         A new engine version, a different quantization, a longer system prompt or a new feature that doubles output length can each move per-GPU throughput by
         20–50%. A capacity plan is a living number: keep the benchmark script next to the plan and run it after each change.
       </Callout>
-
-      <Quiz
-        q="Your SLO tightens from 15 ms to 10 ms per output token. Using the Llama 3 8B table, roughly what happens to the number of GPUs needed for decode?"
-        choices={[
-          "Nothing: the GPU is just as fast",
-          "It rises by about a third, because the batch must shrink from about 128 to about 64",
-          "It halves, because faster tokens mean shorter requests",
-          "It doubles, because latency and GPU count are inversely proportional",
-        ]}
-        answer={1}
-        explain="A tighter per-token target forces a smaller batch, so the weights are shared by fewer requests: output per GPU drops from about 8,600 to about 6,500 tokens/s. 8,600 ÷ 6,500 ≈ 1.33, so you need about a third more decode GPUs for the same traffic."
-      />
-      <Quiz
-        q="Traffic is 20 requests per second; each request takes 10 seconds from arrival to last token. With 8,000-token contexts, one GPU can hold about 57 requests' KV cache. What is the minimum number of GPUs memory alone requires?"
-        choices={["1", "2", "4", "20"]}
-        answer={2}
-        explain="Little's law: L = λ × W = 20 × 10 = 200 requests in flight. At about 57 per GPU that needs 200 ÷ 57 ≈ 3.5, so 4 GPUs before you even consider speed, headroom or spares."
-      />
 
       <Recap items={[
         <>Decode step time ≈ (weight bytes + batch × context × KV bytes per token) ÷ bandwidth. Bigger batches raise GPU output and lower each user&apos;s speed.</>,

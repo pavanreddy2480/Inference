@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Analogy, Picture, Recap, Stats, Choice,
 } from "@/components/kit";
 import { FitsInside } from "@/components/figures/solids";
 
@@ -427,13 +427,6 @@ export default function Chapter() {
         parameter lives in the layers, and most of those in the MLPs.
       </p>
 
-      <Quiz
-        q="You double the number of layers in Llama 3 8B and change nothing else. Roughly how many parameters does it have now?"
-        choices={["About 16B", "About 15B", "About 32B", "About 9B"]}
-        answer={1}
-        explain="Only the layers double: 6.98B becomes 13.96B. The embedding and output head (1.05B) stay the same, so the total is about 15.0B, not 16B."
-      />
-
       <h2>FLOPs per token: about two per parameter</h2>
       <p>
         Now the arithmetic. From <em>Counting FLOPs and bytes</em>: when a token&apos;s vector goes through a weight matrix, each weight is used in exactly one
@@ -534,13 +527,6 @@ export default function Chapter() {
         A mixture-of-experts model cuts <strong>FLOPs per token</strong> to its active parameters, but its <strong>memory</strong> is set by its total
         parameters, and at realistic batch sizes it reads most of those bytes every step. MoE trades memory for compute.
       </Callout>
-
-      <Quiz
-        q="DeepSeek-V3 has 671B total and 37B active parameters. Stored in FP8 (1 byte each), roughly how much memory do its weights need, and how many FLOPs does one token cost (ignoring attention over the context)?"
-        choices={["37 GB and about 1.3 TFLOP", "671 GB and about 74 GFLOP", "37 GB and about 74 GFLOP", "671 GB and about 1.3 TFLOP"]}
-        answer={1}
-        explain="Memory follows the total: 671B × 1 byte ≈ 671 GB, several GPUs' worth. Compute follows the active parameters: about 2 × 37B ≈ 74 GFLOP per token, like a mid-sized dense model."
-      />
 
       <Recap items={[
         <>A model&apos;s size follows from a handful of config numbers: <Tex>{"N = 2Vd + L(\\text{attn} + 3 d\\, d_{ff} + 2d)"}</Tex> (untied head).</>,

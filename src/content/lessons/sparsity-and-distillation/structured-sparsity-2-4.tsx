@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, palette, Code,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Stepper, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Stepper, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -463,19 +463,6 @@ layer.weight = torch.nn.Parameter(
         2:4 sparsity works because the pattern is fixed: constant-size metadata and a small selector in front of the multipliers. The headline 2× is a compute number; in memory-bound decode
         the real gain comes from reading 44% fewer weight bytes, and the end-to-end gain is smaller still.
       </Callout>
-
-      <Quiz
-        q="A group of four weights is [0.5, 0.4, 0.3, 0.01]. Which 2:4 compression keeps the most weight energy?"
-        choices={["Keep 0.5 and 0.01", "Keep 0.5 and 0.4, indices 0 and 1", "Keep 0.5, 0.4 and 0.3", "Keep 0.4 and 0.3"]}
-        answer={1}
-        explain="Exactly two survivors per group; the two largest are 0.5 and 0.4, at slots 0 and 1. Keeping three would break the rule. Note that 0.3, a fairly large weight, is lost: that is the price of the rigid pattern."
-      />
-      <Quiz
-        q="You serve an FP16 2:4 model at batch 1 on an H100. Which saving mostly sets the matmul speedup?"
-        choices={["The 2× faster sparse tensor cores", "Reading about 44% fewer weight bytes", "Fewer kernel launches", "A smaller KV cache"]}
-        answer={1}
-        explain="At batch 1 the matmul is memory-bound, so faster math is idle. Time is set by bytes read: 36 bits instead of 64 per group of four, an ideal 1.78× on the matmul. The KV cache is not affected by weight sparsity at all."
-      />
 
       <Recap items={[
         <>2:4 sparsity: in every group of four consecutive weights, at most two are non-zero. That is 50% sparsity with a fixed, hardware-friendly pattern.</>,

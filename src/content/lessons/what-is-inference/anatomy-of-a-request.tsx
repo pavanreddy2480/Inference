@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Term, Packet, usePlay,
+  Analogy, Picture, Recap, Stats, Term, Packet, usePlay,
 } from "@/components/kit";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -396,19 +396,6 @@ export default function Chapter() {
           ["Prefill", "GPU", "Arithmetic speed (compute-bound)", "Faster arithmetic, reusing prompts already read"],
           ["Decode", "GPU", "Memory bandwidth (memory-bound)", "Batching, smaller weights, faster memory"],
         ]}
-      />
-
-      <Quiz
-        q="Why does a chatbot generate its answer one token per forward pass instead of all at once?"
-        choices={["GPUs can only output one number at a time", "Each token depends on the tokens before it, so the next one can't be computed until the previous one is chosen", "To save electricity", "Because the tokenizer is slow"]}
-        answer={1}
-        explain="Language models predict the next token given everything so far. Token 3 depends on token 2, so they must be produced in order. That sequential loop is what makes decode a long chain of small steps."
-      />
-      <Quiz
-        q="A user pastes a 30,000-token document and asks for a one-sentence summary. Which phase dominates their wait?"
-        choices={["Decode", "Prefill", "Tokenizing", "Detokenizing"]}
-        answer={1}
-        explain="The answer is short, so there are few decode steps, but the whole 30,000-token prompt must be read in prefill first. Long input, short output: prefill dominates TTFT and the total."
       />
 
       <Recap items={[

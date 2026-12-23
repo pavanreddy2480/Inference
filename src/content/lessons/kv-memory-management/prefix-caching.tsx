@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Callout, Code, DataTable, Figure, Slider, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, Stepper, Svg, Label, Arrow, palette, type Tone,
+  Analogy, Picture, Recap, Stepper, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
 import { WhichCopy } from "@/components/figures/serving";
 
@@ -114,13 +114,16 @@ function CausalBoundary() {
   const X0 = 64, CW = 66, TW = 60;
   const cx = (j: number) => X0 + j * CW + TW / 2;
   const kvCol = (j: number, y: number) => {
-    const ok = j < 2;
-    return [0, 1, 2].map((l) => (
+    return [0, 1, 2].map((l) => {
+      // Layer 1 sees only the token itself, so identical words after the change still match there.
+      const ok = j < 2 || (l === 0 && j > 2);
+      return (
       <rect key={l} x={cx(j) - 7} y={y + l * 15} width={14} height={12} rx={2} fill={palette[ok ? "sage" : "clay"]} fillOpacity={ok ? 0.6 : 0.45} stroke={palette[ok ? "sage" : "clay"]} strokeWidth={1} />
-    ));
+      );
+    });
   };
   return (
-    <Svg w={660} h={300} label="Two nine-token prompts that differ only in token 3; key and value columns match for the first two tokens and differ for every token after">
+    <Svg w={660} h={300} label="Two nine-token prompts that differ only in token 3; key and value columns match for the first two tokens; after the change they still match in layer 1 but differ from layer 2 on">
       <Label x={330} y={16} size={12} tone="clay">attention carries the difference forward</Label>
       {TOKS1.map((_, j) => j > 2 && (
         <path key={j} d={`M${cx(2)} 56 Q${+((cx(2) + cx(j)) / 2).toFixed(1)} ${+(56 - 10 - (j - 2) * 3.5).toFixed(1)} ${cx(j)} 56`} fill="none" stroke={palette.clay} strokeWidth={1} opacity={0.7} markerEnd="url(#arrow)" />
@@ -397,20 +400,9 @@ export default function Chapter() {
         The words &ldquo;You are a helpful assistant&rdquo; are the same, but the attention in layer 1 mixes &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo; into them, so from layer 2 on their keys and values are different.
         So from token 3 onwards nothing can be reused, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
       </p>
-      <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
+      <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs from layer 2 on because attention mixed in Monday or Tuesday.">
         <CausalBoundary />
       </Figure>
-      <Quiz
-        q="Two prompts are identical except that one has an extra space in its very first line. How much of the KV cache can they share?"
-        choices={[
-          "Almost all of it, since 99.9% of the text is the same.",
-          "Only the tokens before the first token that differs.",
-          "All of it, because whitespace is ignored by the model.",
-          "Everything except the line with the space.",
-        ]}
-        answer={1}
-        explain="Each token's keys and values depend on every token before it. The extra space changes the token sequence (it usually produces a different token), so every position from that point on sees a different history and gets different K and V. Only the identical beginning is shareable."
-      />
 
       <h2>Finding a match: hashing blocks</h2>
       <p>
@@ -571,17 +563,6 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct            # --no-enable-prefix-cach
 
 # SGLang: RadixAttention is on by default
 python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   # --disable-radix-cache turns it off`}</Code>
-      <Quiz
-        q="A chat app puts the current date and time, to the second, as the first line of its 3,000-token system prompt. Prefix caching is on. What hit rate should it expect on the system prompt?"
-        choices={[
-          "About 100%, because the rest of the prompt never changes.",
-          "About 50%.",
-          "Close to 0%, because the first block differs for almost every request.",
-          "It depends on the block size only.",
-        ]}
-        answer={2}
-        explain="The first block contains the timestamp, so its hash differs every second, and every later block's hash includes the first one. Matching stops at block 0. Moving the timestamp to the end of the prompt (or rounding it to the day) restores nearly full reuse."
-      />
 
       <h2>Across many GPUs, and between customers</h2>
       <p>
@@ -603,17 +584,6 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   #
         &ldquo;Bit-for-bit equal&rdquo; is true mathematically. In practice the last digits can differ between a fresh prefix and a cached one, for the reason you saw in <em>Why the same prompt gives different answers</em>. Both are valid results of the model.
       </Callout>
 
-      <Quiz
-        q="Prefix caching is on and the hit rate is 95% on a 6,000-token shared prefix. Which metric improves the least?"
-        choices={[
-          "Time to first token.",
-          "Prefill GPU compute per request.",
-          "Time per output token during decode.",
-          "KV memory used by many concurrent requests that share the prefix.",
-        ]}
-        answer={2}
-        explain="The cache skips prefill work, which helps TTFT and compute, and shared blocks are stored once, which saves memory. But each decode step still reads the whole 6,000-token KV cache, shared or not, so time per output token barely changes."
-      />
       <Recap items={[
         <>In a causal model each token&rsquo;s keys and values depend only on the tokens before it, so prompts that share a beginning share that part of the KV cache exactly; identical text later in a prompt does not.</>,
         <>vLLM names each full block by a hash of its tokens and the previous block&rsquo;s hash, looks the chain up in a table and stops at the first miss; matches are whole blocks.</>,

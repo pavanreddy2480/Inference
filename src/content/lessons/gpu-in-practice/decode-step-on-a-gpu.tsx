@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Code, DataTable, palette, fmt, type Tone,
-  Picture, Recap, Quiz, Stats, Choice, Bars,
+  Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 
 /* Llama 3 8B (official config) on an H100 SXM (datasheet), BF16 weights and KV cache. */
@@ -521,8 +521,8 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         <BatchScaling />
       </Figure>
       <p>
-        This is the economics of LLM serving in one picture. Going from 1 to 16 users barely changes the step time, so total throughput rises about 15×
-        while each user still gets roughly the same speed. Push further and the KV cache grows until it dominates the step and then overflows memory. Managing
+        This is the economics of LLM serving in one picture. At 4K context, going from 1 to 16 users stretches the step only from about 6 ms to 9 ms, so total throughput rises about 11×
+        while each user loses only about a third of their speed. Push further and the KV cache grows until it dominates the step and then overflows memory. Managing
         that cache, and choosing who joins the batch (both in Part E), is what serving engines spend most of their effort on.
       </p>
 
@@ -547,19 +547,6 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         keep all 132 SMs busy at batch 1, and often run with quantized weights or KV cache. A model too big for one GPU adds communication kernels to every
         layer (Part E). And prefill, which processes thousands of tokens at once, has a completely different, compute-bound timeline.
       </Callout>
-
-      <Quiz
-        q="At batch 1 and 4K context, which single change would cut the Llama 3 8B decode step time the most?"
-        choices={["Fusing every RMSNorm into the next GEMV", "Storing the weights in 8 bits instead of 16", "Halving the attention kernel's run time", "Doubling the tensor cores' FLOP/s"]}
-        answer={1}
-        explain="Reading weights is about 5.3 ms of a roughly 6 ms step. 8-bit weights halve those bytes and save about 2.6 ms. Fusion saves a few hundred microseconds, attention is about 0.2 ms at this context, and the tensor cores are nearly idle already."
-      />
-      <Quiz
-        q="You raise the batch from 8 to 64 users, all at 32K context. Which slice of the step grows the most?"
-        choices={["The weight GEMVs", "The KV-cache reads in attention", "The LM head", "Launch overhead"]}
-        answer={1}
-        explain="The weights are read once per step whatever the batch size, so the GEMVs barely change. Each user's KV cache is read separately: 64 users × 32K tokens × 128 KiB is about 275 GB per step, which does not even fit in memory. At long context, batching is limited by the KV cache."
-      />
 
       <Recap items={[
         <>A Llama 3 8B decode step is about 390 kernels: around a dozen per layer, plus embedding, LM head and sampling.</>,

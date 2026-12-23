@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Arrow, Code, DataTable, Tex, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -375,17 +375,6 @@ if (wg == 0) {                                // ---- producer ----
           ["Touches HBM", "reads A and B", "only to write the output"],
         ]}
       />
-      <Quiz
-        q="Why can a warp-specialized GEMM get away with only one producer warp, when Little's law asks for over a megabyte in flight?"
-        choices={[
-          "Because the producer runs at a higher clock",
-          "Because each TMA instruction moves a whole tile (tens of KB), and the producer issues several before any are consumed, so a single thread can keep many KB in flight",
-          "Because the consumers also load data",
-          "Because HBM latency is lower on Hopper",
-        ]}
-        answer={1}
-        explain="Bytes in flight is what matters, not the number of threads. One TMA copy of a 128×64 BF16 tile is 16 KB; with 3–4 stages of A and B tiles in flight, one thread has far more than the ~13 KB per SM that Little's law requires."
-      />
 
       <h2>Ping-pong: two teams take turns</h2>
       <p>
@@ -428,17 +417,6 @@ if (wg == 0) {                                // ---- producer ----
         these from scratch: they come from CUTLASS, cuBLAS, FlashAttention, or small special-purpose languages such as Triton that generate them (Part F). It also helps mainly
         compute-bound work (prefill, large-batch GEMMs, long-context attention); a batch-1 decode GEMV is limited by HBM bandwidth no matter how the warps are organised.
       </Callout>
-      <Quiz
-        q="In the ping-pong schedule, what happens if the epilogue takes longer than a tile's MMA work?"
-        choices={[
-          "Nothing; ping-pong always keeps the tensor cores 100% busy",
-          "The tensor cores idle while waiting for a warpgroup to finish its epilogue, so the gain shrinks",
-          "The kernel deadlocks",
-          "The producer takes over the epilogue",
-        ]}
-        answer={1}
-        explain="Ping-pong can only hide a side job behind the other warpgroup's MMA work. If the side job is longer, the tensor cores finish one warpgroup's tile and then wait. Try it in the figure by dragging the length above 8."
-      />
 
       <Recap items={[
         <><strong>Warp specialization</strong> gives warps different jobs: producers only move data (via TMA), consumers only run tensor-core MMAs.</>,

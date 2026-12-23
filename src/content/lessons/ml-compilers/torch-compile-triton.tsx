@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Arrow, Label, palette, type Tone,
+  Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -438,17 +438,6 @@ def fused_rmsnorm(x_ptr, w_ptr, out_ptr, n_cols, RBLOCK: tl.constexpr):
         <strong> AOTInductor</strong>: it compiles an exported model ahead of time into a shared library packaged as a <code>.pt2</code> file, which you will meet
         again in the next chapter.
       </p>
-      <Quiz
-        q="You compile a model and see almost no speed-up. TORCH_LOGS shows a graph break inside every transformer layer, caused by a line that calls .item() on a tensor to decide how many tokens to keep. What is the best fix?"
-        choices={[
-          "Switch to mode=\"max-autotune\" so the matmuls get faster",
-          "Rewrite the logic with tensor ops (for example torch.where or a mask) so the decision stays on the GPU and the layer becomes one graph",
-          "Increase the recompile limit",
-          "Run the model in float32 so Dynamo can trace it",
-        ]}
-        answer={1}
-        explain=".item() copies a value to Python, so Dynamo must end the graph there, run Python, and start again: every layer is split, fusion cannot cross the split, and each break costs a round trip. Autotuning the matmuls does not touch the problem. Expressing the decision with tensor ops keeps everything in one graph."
-      />
 
       <h2>Triton: write blocks, not threads</h2>
       <p>
@@ -587,17 +576,6 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
         Triton lets you write the kernels the compiler cannot, at the level of blocks instead of threads. Most of the speed-up comes from fusion, so the
         first thing to check when it disappoints is whether graph breaks are blocking it.
       </Callout>
-      <Quiz
-        q="A Triton vector kernel is launched with n = 1,000,000 and BLOCK = 1,024. How many program instances run, and what does the mask do in the last one?"
-        choices={[
-          "976 instances; the mask is not needed because 1,000,000 is even",
-          "977 instances; in the last one only 576 of the 1,024 lanes are inside the vector, and the mask stops the other 448 from loading or storing",
-          "1,000,000 instances, one per element",
-          "1 instance that loops over the whole vector",
-        ]}
-        answer={1}
-        explain="grid = cdiv(1,000,000, 1,024) = 977. The first 976 instances cover 976 × 1,024 = 999,424 elements, leaving 576 for the last instance. Its other 448 lanes would point past the end of the array, so the mask turns them off."
-      />
 
       <Recap items={[
         <>Eager PyTorch runs one kernel per op: every intermediate goes to HBM and back, and every op pays Python and launch overhead.</>,

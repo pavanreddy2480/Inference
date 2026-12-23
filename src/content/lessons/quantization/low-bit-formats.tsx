@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 import { ScoreDrop } from "@/components/figures/serving";
 
@@ -646,17 +646,6 @@ def quantize_nvfp4(x):
           ["AMD MI355X", "yes (OCP), plus MXFP8", "MXFP4 and MXFP6 at 2× the FP8 rate"],
         ]}
       />
-      <Quiz
-        q="You serve an NVFP4 checkpoint on an H100. What do you get compared with an FP8 checkpoint?"
-        choices={[
-          "4× faster math, because NVFP4 is 4 bits",
-          "Fewer weight bytes to read (helps memory-bound decode), but no faster math: the weights must be converted to FP8 or BF16 before the tensor core multiplies them",
-          "Nothing at all: the H100 cannot load the file",
-          "The same speed and memory as FP8, because the H100 pads FP4 to 8 bits in HBM",
-        ]}
-        answer={1}
-        explain="Hopper's tensor cores have no FP4 instruction, so the kernel must unpack and rescale the 4-bit weights on the chip and multiply in FP8 or BF16. The bytes read from HBM still shrink (4.5 bits instead of 8), which speeds up small-batch decode. The 4× arithmetic rate needs a Blackwell-class GPU."
-      />
 
       <h2>What it costs in accuracy</h2>
       <p>
@@ -677,28 +666,6 @@ def quantize_nvfp4(x):
         recipes pair it with the error-correcting and outlier-taming methods of the next chapter (GPTQ-style rounding, rotations) or with a short fine-tune. Also, a format
         name says nothing about <em>which</em> tensors were quantized: many &ldquo;FP4&rdquo; checkpoints keep attention, embeddings and the output layer in FP8 or BF16.
       </Callout>
-      <Quiz
-        q="An MXFP4 block's largest value is 3.1. Its power-of-two scale is 2^(floor(log2 3.1) − 2) = 0.5, so 3.1 becomes 6.2 on the E2M1 grid. What happens, and how does NVFP4 avoid it?"
-        choices={[
-          "Nothing: 6.2 is representable in E2M1",
-          "6.2 is above E2M1's maximum of 6, so it clips to 6 (and if the value had been 2.1, the top grid values would sit unused). NVFP4's E4M3 scale can be about 3.1 / 6 ≈ 0.52, putting the largest value almost exactly at 6",
-          "The block is converted to FP8 automatically",
-          "NVFP4 avoids it by using 32-value blocks",
-        ]}
-        answer={1}
-        explain="With a power-of-two scale, the largest value lands anywhere between 4 and 8 on the grid, so it either clips (above 6) or wastes the top levels (below 6). An E4M3 scale has 3 mantissa bits, so it can match the block's range to within a few percent. NVFP4 also uses smaller blocks (16), not larger."
-      />
-      <Quiz
-        q="Why does FP8 inference use E4M3 rather than E5M2 for weights and activations?"
-        choices={[
-          "E4M3 has a wider range",
-          "With a per-tensor or per-token scale the values already fit in E4M3's window, so the extra mantissa bit (half the relative error) is worth more than E5M2's extra range",
-          "E5M2 is not supported by H100",
-          "E4M3 uses fewer bits",
-        ]}
-        answer={1}
-        explain="Both are 8 bits. The scale slides each tensor into the format's range, so range is rarely the limit at inference time; precision is. E5M2's wide range pays off for gradients in training, whose magnitudes are hard to predict."
-      />
 
       <Recap items={[
         <>A float grid has the same number of levels as an integer grid of the same width, but packs them near zero, so it suits bell-shaped data and survives outliers better.</>,

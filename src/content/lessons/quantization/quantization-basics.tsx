@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -632,17 +632,6 @@ export default function Chapter() {
           ["W4A4 (FP4 on Blackwell)", "≈ 0.56", "4-bit tensor cores", "both, if accuracy holds"],
         ]}
       />
-      <Quiz
-        q="A chat service runs Llama 3 70B on H100s at batch 4. Moving from BF16 to W4A16 roughly does what to the time per decode step?"
-        choices={[
-          "Nothing: the matmuls still run in BF16",
-          "Cuts it by about 3–4×, because the step is limited by reading weight bytes",
-          "Cuts it by about 2×, because INT4 math is twice as fast as INT8",
-          "Makes it slower, because weights must be expanded",
-        ]}
-        answer={1}
-        explain="At batch 4 a decode step is deep in the memory-bound region: about 4 FLOPs per weight, far below the H100's ridge of about 295. Time ≈ bytes ÷ bandwidth, and 4.25-bit weights are about 3.8× fewer bytes than 16-bit ones. The BF16 arithmetic was never the bottleneck. Expanding the weights does cost something, but good kernels hide it at small batches."
-      />
 
       <h2>What it costs in quality</h2>
       <p>
@@ -663,28 +652,6 @@ export default function Chapter() {
         multiplied by large activations and matter more. Also, some layers are much more sensitive than others: embeddings, the final output projection, and often the first and
         last transformer blocks are commonly left in higher precision.
       </Callout>
-      <Quiz
-        q="Why does clipping help more at 3 bits than at 8 bits?"
-        choices={[
-          "Clipping error is larger at 8 bits",
-          "Rounding error grows with the step size, so at 3 bits there is much more rounding error to trade away; clipping error does not depend on the bits",
-          "8-bit formats cannot be clipped",
-          "At 3 bits there are no outliers",
-        ]}
-        answer={1}
-        explain="With 7 levels the steps are huge and rounding error dominates, so shrinking the range buys a lot. With 255 levels rounding error is already tiny and clipping the tail mostly adds error, so the best clip sits near the maximum."
-      />
-      <Quiz
-        q="Activation outliers sit in a few fixed channels of every token. Why can't you give each channel its own INT8 scale and be done?"
-        choices={[
-          "INT8 has too few levels for per-channel scales",
-          "It would use too much memory",
-          "Channels are the dimension the matmul sums over, so a per-channel scale does not factor out of the sum and the integer matmul breaks",
-          "Per-channel scales only work for weights in FP8",
-        ]}
-        answer={2}
-        explain="In Y = XW each output sums over channels. A scale per token or per output column is constant within that sum and can be applied once at the end. A per-input-channel scale differs inside the sum, so you would have to rescale every product. The fix (SmoothQuant) is to move that per-channel scale into the weights instead."
-      />
 
       <Recap items={[
         <>Decode reads every weight per token, so bits per weight set both the memory footprint and the speed ceiling: 4-bit weights are about 3.8× fewer bytes than BF16.</>,

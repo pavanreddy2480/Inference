@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Label, Box, DataTable, Code, Slider, Choice, Stats, Tex, Term,
-  Analogy, Picture, Recap, Quiz, palette, type Tone,
+  Analogy, Picture, Recap, palette, type Tone,
 } from "@/components/kit";
 import { LanesAndRow } from "@/components/figures/basics";
 import { Picture3D } from "@/components/kit/picture3d";
@@ -499,24 +499,6 @@ __device__ float warp_sum(float v) {
         with load, and Hopper adds <strong>thread block clusters</strong> (up to 16 blocks spread over neighbouring SMs that can read each other&apos;s shared memory) and engines that copy data in the
         background. Both come back in the next lesson, <em>Writing fast GPU code</em>. The core idea, many warps hiding latency on a few schedulers, holds throughout.
       </Callout>
-
-      <Quiz
-        q="A kernel is launched with 96 threads per block. How many warps does each block contain, and how many lanes are wasted?"
-        choices={["3 warps, none wasted", "3 warps, 32 lanes wasted", "4 warps, 32 lanes wasted", "96 warps, none wasted"]}
-        answer={0}
-        explain="96 / 32 = 3 full warps, so no lanes are idle. A block of 100 threads would need 4 warps, and the last one would run with only 4 of its 32 lanes active: 28 lanes wasted."
-      />
-      <Quiz
-        q="Why can a GPU switch to another warp in a single cycle, when a CPU thread switch takes microseconds?"
-        choices={[
-          "GPU threads have no registers",
-          "Every resident warp's registers already live in the SM's register file, so nothing is saved or restored",
-          "The GPU uses a faster operating system",
-          "Warps share one set of registers",
-        ]}
-        answer={1}
-        explain="The register file is sized to hold the state of all resident warps at once (256 KB per SM). Switching is just choosing a different warp's registers on the next cycle. The price is that register use per thread limits how many warps can be resident."
-      />
 
       <Recap items={[
         <>You write a kernel for one thread; a launch creates a <strong>grid</strong> of <strong>blocks</strong>, and each block is cut into <strong>warps</strong> of 32 consecutive threads.</>,

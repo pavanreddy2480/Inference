@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Recap, Slider, Stats, Tex, Term,
   Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 import { BreakEven } from "@/components/figures/hardware";
@@ -431,17 +431,6 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         23 GB per token at 0.82 TB/s: about 28 ms per step. On one Ironwood chip it fits with over 100 GB to spare, and one step reads 70 GB at 7.38 TB/s:
         about 9.5 ms. The newest generations all moved the same way: much more HBM and bandwidth per chip, because inference is a memory problem.
       </p>
-      <Quiz
-        q={<>Ironwood&apos;s FP8 ridge point is about 4,614 TFLOP/s ÷ 7.38 TB/s ≈ 625 FLOP/byte. What does that say about serving a dense model on it?</>}
-        choices={[
-          <>It is compute-bound even at batch 1</>,
-          <>Decode stays memory-bound until the batch is several hundred tokens, so large batches are needed to use its compute</>,
-          <>The ridge point does not apply to TPUs</>,
-        ]}
-        answer={1}
-        explain={<>From <em>Why decode is memory-bound</em>, batch-B decode does roughly B FLOP per byte of weights in 16-bit, and about 2B in FP8 (one byte per weight).
-          Reaching 625 FLOP/byte therefore needs a batch of roughly 300 tokens or more. Below that, the step time is set by bandwidth, so the high peak is only reached with heavy batching (or prefill).</>}
-      />
 
       <h2>The trade-offs</h2>
       <DataTable
@@ -466,13 +455,6 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         Peaks are measured differently by each vendor (FP8 versus MXFP8, dense versus sparse), memory units mix GB and GiB, and the cheapest chip per hour
         may not be the cheapest per token. Compare measured tokens per second per dollar on your own model.
       </Callout>
-      <Quiz
-        q={<>A startup wants to serve a newly released open-weight model with an unusual attention layer next week, and might switch clouds later. Which choice fits best?</>}
-        choices={[<>TPUs, because they have the highest peak FLOP/s</>, <>Trainium, because it is cheaper per chip</>, <>GPUs, because new architectures usually run there first and they are available in every cloud</>]}
-        answer={2}
-        explain={<>The deciding factors are day-one model support and portability, not peak numbers. Custom chips can be excellent once the compiler and kernels support a
-          model, but an unusual new layer may not run well on them for weeks, and moving away later means re-porting. A later chapter, <em>Software stacks and lock-in</em>, looks at that question.</>}
-      />
 
       <Recap items={[
         <>Hyperscalers build chips to cut cost per token, secure supply and co-design chip, network and software; it only pays at the scale of hundreds of thousands of chips.</>,

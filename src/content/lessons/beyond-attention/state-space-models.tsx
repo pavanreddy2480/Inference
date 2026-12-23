@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { DiaryOrNotepad } from "@/components/figures/solids";
 
@@ -297,19 +297,6 @@ export default function Chapter() {
       <Callout>
         A state-space model trades <strong>perfect recall</strong> for <strong>constant cost</strong>. Selection makes the trade a good one by letting each word decide what the memory keeps.
       </Callout>
-
-      <Quiz
-        q="Two 7B models run on the same GPU, one user each, 200 tokens of context. One is a transformer and one is a state-space model. Which decodes faster?"
-        choices={["The state-space model, by about 10 times", "The transformer, by about 10 times", "About the same", "The transformer cannot run"]}
-        answer={2}
-        explain="At 200 tokens the KV cache is tiny next to the weights, and both models must read all their weights for every token. The state-space model's advantage grows with context length."
-      />
-      <Quiz
-        q="In the selective update, the network outputs a very small Δ for the word “um”. What does that do?"
-        choices={["Wipes the memory and writes “um”", "Leaves the memory almost unchanged", "Doubles the memory", "Stops the generation"]}
-        answer={1}
-        explain="With a tiny step size, e^(−Δ) is almost 1, so nearly all of the old memory is kept and almost none of the new input gets in."
-      />
 
       <Recap items={[
         <>Attention keeps every token (a diary). A state-space model keeps a fixed-size state (a notepad) and updates it at every token.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, type Tone,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, type Tone,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -476,19 +476,6 @@ export default function Chapter() {
         A single simple core: 2 billion FLOP/s. A modern desktop CPU: about 5 trillion. A datacenter GPU: about 67 trillion in plain FP32 and
         nearly 1,000 trillion with its matrix units. Those are <em>peaks</em>, reached only if the data arrives fast enough. Whether it does is the big question.
       </p>
-
-      <Quiz
-        q="In the five-instruction multiply-accumulate program, how many instructions actually did arithmetic?"
-        choices={["All five", "Two (MUL and ADD)", "One", "Four"]}
-        answer={1}
-        explain="LOAD, LOAD and STORE only move data between memory and registers. Only MUL and ADD use the ALU, and every instruction also had to be fetched."
-      />
-      <Quiz
-        q="A chip has 100 cores at 2 GHz, and each core can do 8 fused multiply-adds per tick. What is its peak?"
-        choices={["1.6 TFLOP/s", "3.2 TFLOP/s", "800 GFLOP/s", "16 TFLOP/s"]}
-        answer={1}
-        explain="100 × 2×10⁹ × 8 FMAs = 1.6×10¹² FMAs per second, and each FMA is 2 FLOPs, so 3.2 TFLOP/s."
-      />
 
       <Recap items={[
         <>A computer is a kitchen: the <strong>ALU</strong> cooks, <strong>registers</strong> are the counter, <strong>memory</strong> is the pantry, the <strong>bus</strong> is the door.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code, Stepper,
+  Analogy, Picture, Recap, Stats, Choice, Term, Code, Stepper,
 } from "@/components/kit";
 
 const r1 = (v: number) => +v.toFixed(1);
@@ -487,29 +487,6 @@ for jc in 0..N step nc:          // 5: panel of B columns
         column-wise access, and some blocked kernels, hit the same few sets over and over. Libraries avoid it by padding the leading dimension by a cache
         line or two, or by packing, as above. If a kernel is mysteriously slow at exactly 4096 and fine at 4000, suspect this.
       </Callout>
-
-      <Quiz
-        q="An AVX-512 micro-kernel uses a 4 × 16 tile (4 accumulators). It is well blocked for every cache. What will most likely limit it?"
-        choices={[
-          "DRAM bandwidth",
-          "Conflict misses in L1",
-          "Too few independent accumulators to hide FMA latency, and little reuse per load",
-          "Running out of vector registers",
-        ]}
-        answer={2}
-        explain="4 accumulators can keep at most 4 of the 8 needed FMAs in flight (about 50% of peak), and the tile does only 2·4·16 / (4·(4+16)) = 1.6 FLOP per byte from L1. It uses 4 + 1 + 1 = 6 registers, far below 32: a taller or wider tile would be much better."
-      />
-      <Quiz
-        q="Why do inference engines pack weights at load time instead of inside each matmul call, as general BLAS libraries do?"
-        choices={[
-          "Packing changes the numerical result",
-          "The weights are constant, so a one-time reorder is reused for every token, while activations change each call",
-          "Packing needs a GPU",
-          "Packed weights take less memory",
-        ]}
-        answer={1}
-        explain="A general GEMM sees new matrices each call, so it packs on the fly. Weights in inference never change, so the packing cost is paid once and every later call reads the ideal layout directly."
-      />
 
       <Recap items={[
         <>Each level costs roughly: L1 ≈ 5 cycles, L2 ≈ 14, L3 ≈ 50, DRAM ≈ 400. A kernel is fast only if almost every operand comes from L1 or registers.</>,

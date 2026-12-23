@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* The eight weights used throughout the chapter (illustrative values). */
@@ -628,29 +628,6 @@ class QATLinear(nn.Linear):
           the straight-through estimator is the string that connects them during the backward pass. When training ends, you throw the smooth copy away and ship the shadow.
         </p>
       </Picture>
-
-      <Quiz
-        q="During QAT you notice a latent weight sitting at 0.60 on a grid with levels …, 0.39, 0.65, … Its gradient keeps pointing downward by small amounts. What happens to the weight the network actually uses?"
-        choices={[
-          "Nothing ever, because the gradient of rounding is zero",
-          "It stays at 0.65 for a while, then hops to 0.39 once the latent weight crosses the midpoint 0.52",
-          "It moves smoothly from 0.65 toward 0.39 each step",
-          "It is clipped to the largest level",
-        ]}
-        answer={1}
-        explain="The straight-through estimator passes the gradient to the latent FP32 weight, which drifts down a little each step. The rounded weight is constant until the latent weight crosses the midpoint between the two levels, then jumps."
-      />
-      <Quiz
-        q="A team serves a 70B model to one user at a time on an H100. They compare 4-bit weights (about 4.25 bits with scales) with a ternary BitNet-style model of the same size, run through an unoptimized path that expands weights to FP16 in HBM before each matmul. Which will decode faster?"
-        choices={[
-          "Ternary, because 1.58 bits is fewer bytes than 4.25",
-          "Neither: decode speed depends only on FLOPs",
-          "Probably the 4-bit model with a fused kernel: expanding to FP16 in memory means reading FP16-sized weights, losing the savings",
-          "They are identical because both are quantized",
-        ]}
-        answer={2}
-        explain="Decode is memory-bound, so what counts is the bytes actually read from HBM per token. If the ternary weights are expanded to FP16 in memory first, every token reads FP16-sized weights again. Small storage only helps if the kernel reads the small format and converts it on the chip, which is the topic of the next chapter."
-      />
 
       <Recap items={[
         <>Each bit removed doubles the rounding step; below 4 bits, rounding after training changes what a layer computes too much to repair.</>,

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Bars, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code, Stepper,
+  Analogy, Picture, Recap, Stats, Choice, Term, Code, Stepper,
 } from "@/components/kit";
 import { OneInstruction } from "@/components/figures/solids";
 
@@ -528,13 +528,6 @@ _tile_release();`}</Code>
         </p>
       </Picture>
 
-      <Quiz
-        q="A server switches its batch-1 decode from AVX-512 to AMX kernels. Roughly how much faster will token generation get?"
-        choices={["About 16×", "About 4×", "Hardly at all", "It gets slower by 16×"]}
-        answer={2}
-        explain="Batch-1 decode is about 1 FLOP per byte, deep in the memory-bound region. Time per token is weight bytes ÷ bandwidth, which AMX does not change. Prefill, where intensity is in the hundreds, is what speeds up."
-      />
-
       <h2>When is a CPU the right place to run a model?</h2>
       <p>
         You now have every piece needed to answer this honestly. A CPU server loses on bandwidth: about 0.6–0.85 TB/s per socket against 3.35 TB/s for an
@@ -559,18 +552,6 @@ _tile_release();`}</Code>
         Matrix units make CPUs good at the compute-bound half of inference (prefill and large batches) but cannot help the memory-bound half (decode). Choose a
         CPU for capacity, sparsity, availability or a single local user; choose a GPU when many users share a dense model.
       </Callout>
-
-      <Quiz
-        q="DeepSeek-V3 (671B total, 37B active parameters) in a 4-bit format is about 380 GB. Why can a single Xeon socket with 845 GB/s decode it at a usable speed for one user?"
-        choices={[
-          "Because AMX makes decode compute-bound",
-          "Because each token only reads the active ~21 GB of weights, so the ceiling is about 845 ÷ 21 ≈ 40 tokens/s, and the full 380 GB fits in DRAM",
-          "Because the whole model fits in the L3 cache",
-          "Because CPUs have more bandwidth than GPUs",
-        ]}
-        answer={1}
-        explain="Decode reads only the experts a token is routed to (plus shared layers), about 37B × 4.5 bits ≈ 21 GB. Bandwidth ÷ bytes gives a ceiling around 40 tokens/s. The capacity to hold all 380 GB is the CPU's real advantage; a single 80 GB GPU cannot hold it at all."
-      />
 
       <Recap items={[
         <>A vector FMA uses each input once; an outer product (SME) or tile multiply (AMX) uses each input many times, so one instruction does 256 to 8,192 multiply-adds.</>,

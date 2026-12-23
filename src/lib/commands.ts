@@ -4,7 +4,7 @@ import type { KeymapPreset } from "@/lib/settings";
 
 export type CommandScope = "global" | "reader";
 
-export type CommandGroup = "General" | "Navigation" | "Reading";
+export type CommandGroup = "General" | "Navigation" | "Reading" | "Practice";
 
 export type CommandDefinition = {
   id: string;
@@ -26,6 +26,7 @@ export const COMMANDS: CommandDefinition[] = [
   { id: "sidebar.toggle", label: "Toggle sidebar", group: "General", scope: "global", keys: both("mod+\\") },
 
   { id: "nav.course", label: "Go to the course", group: "Navigation", scope: "global", keys: both("g h"), href: "/" },
+  { id: "nav.practice", label: "Go to Practice", group: "Navigation", scope: "global", keys: both("g p"), href: "/practice/" },
   { id: "nav.saved", label: "Go to Saved", group: "Navigation", scope: "global", keys: both("g r"), href: "/saved/" },
   { id: "nav.settings", label: "Go to Settings", group: "Navigation", scope: "global", keys: both("g s"), href: "/settings/" },
   { id: "nav.continue", label: "Continue reading", group: "Navigation", scope: "global", keys: both("g c") },
@@ -42,6 +43,12 @@ export const COMMANDS: CommandDefinition[] = [
   { id: "reader.bookmark", label: "Save chapter for later", group: "Reading", scope: "reader", keys: both("b") },
   { id: "reader.notes", label: "Open chapter notes", group: "Reading", scope: "reader", keys: { default: "shift+n", vim: "shift+n", none: null } },
   { id: "reader.outline", label: "Toggle outline in focus", group: "Reading", scope: "reader", keys: both("o") },
+
+  { id: "review.reveal", label: "Reveal or check the answer", group: "Practice", scope: "global", keys: both("space") },
+  { id: "review.again", label: "Rate: again", group: "Practice", scope: "global", keys: both("1") },
+  { id: "review.hard", label: "Rate: hard", group: "Practice", scope: "global", keys: both("2") },
+  { id: "review.good", label: "Rate: good", group: "Practice", scope: "global", keys: both("3") },
+  { id: "review.easy", label: "Rate: easy", group: "Practice", scope: "global", keys: both("4") },
 ];
 
 export const COMMAND_BY_ID = new Map(COMMANDS.map((command) => [command.id, command]));

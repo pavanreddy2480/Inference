@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, palette, type Tone,
-  Picture, Recap, Quiz, Stats, Choice, Term,
+  Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* Llama 3 8B: 32 layers, 8 KV heads, head dim 128 → 2·32·8·128 = 65,536 numbers per token, 128 KiB in BF16. */
@@ -573,29 +573,6 @@ def attend(q, cache):
         document, multi-step reasoning, long code edits) are the most sensitive. Evaluate on your own long-context workload before shipping 4-bit or 2-bit KV. Also note
         that some layers and heads are far more sensitive than others; several methods keep them at higher precision.
       </Callout>
-
-      <Quiz
-        q="A chatbot serves one user at a time with Llama 3 8B, and conversations are about 2,000 tokens long. Would a 4-bit KV cache noticeably speed up decoding?"
-        choices={[
-          "Yes, about 4× faster, because the cache is 4× smaller",
-          "Barely: the cache is about 0.26 GB against 16 GB of weights, so the step reads almost the same number of bytes",
-          "Yes, because attention becomes compute-bound",
-          "No, because a KV cache cannot be quantized during decode",
-        ]}
-        answer={1}
-        explain="2,000 tokens × 128 KiB ≈ 0.26 GB. A decode step reads about 16.3 GB, of which the cache is under 2%. Shrinking it 4× saves about 0.2 GB, roughly 1% of the step. KV quantization pays when contexts are long or batches are large, so that the cache rivals or exceeds the weights. Here weight quantization is what helps."
-      />
-      <Quiz
-        q="Why do keys get one scale per channel while values get one scale per token?"
-        choices={[
-          "Keys are larger tensors than values",
-          "Keys have a few channels that are large for every token; per-channel scales keep those outliers from coarsening the small channels that decide attention. Values vary token by token and are averaged by attention, so per-token scales fit them",
-          "Per-channel scales are cheaper to compute",
-          "Values are never quantized",
-        ]}
-        answer={1}
-        explain="The grouping should follow the structure. Key outliers live in fixed columns, so a column scale isolates them; a row scale would be stretched by the outlier in every row. Values have no column pattern but some tokens are louder, so a row scale fits. A practical bonus: per-token value scales can be computed the moment a token arrives, while per-channel key scales need a window of tokens."
-      />
 
       <Recap items={[
         <>The KV cache is 128 KiB per token for Llama 3 8B; at long contexts or large batches it outgrows the weights and sets both memory use and decode step time.</>,

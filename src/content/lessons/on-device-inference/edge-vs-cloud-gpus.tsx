@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Label, DataTable, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -400,26 +400,8 @@ export default function Chapter() {
         (NVIDIA quotes INT8 TOPS with sparsity, which is four times larger). Newer modules such as the Jetson AGX Thor (128 GB LPDDR5X, 273 GB/s) raise capacity a lot but bandwidth only modestly.
       </Callout>
 
-      <Quiz
-        q="A Jetson AGX Orin (204.8 GB/s, 64 GB) and an L4 (300 GB/s, 24 GB) both run a 30B model at 4.5 bits per weight (about 17 GB). Which is faster for one user, and by roughly how much?"
-        choices={["AGX Orin, because it has more memory", "L4, by about 1.5×", "L4, by about 3× because it has more SMs", "They are the same: both fit the model"]}
-        answer={1}
-        explain="Both fit, so capacity no longer matters. Decode at batch 1 is bandwidth-bound: 300 / 204.8 ≈ 1.46. Extra SMs help prefill, not single-user decode."
-      />
-      <Quiz
-        q="Why does the H100 use far less energy per token than a Jetson when serving 128 users, but not when serving one?"
-        choices={[
-          "Its transistors are more efficient",
-          "Batching reuses each weight byte for many users, and memory traffic is most of the energy",
-          "HBM uses less power than LPDDR",
-          "The H100 runs at a lower clock",
-        ]}
-        answer={1}
-        explain="At batch 1 both chips are memory-bound and pay roughly the same energy per byte moved. Batching amortizes the weight reads over many tokens, which only a shared server can do."
-      />
-
       <Recap items={[
-        <>Edge and cloud GPUs share the same SM design; they differ in how many SMs, how much memory and how much bandwidth they have, within a power budget of watts versus hundreds of watts.</>,
+        <>Edge and cloud GPUs are built from the same kind of SM; they differ in how many SMs, how much memory and how much bandwidth they have, within a power budget of watts versus hundreds of watts.</>,
         <>Bandwidth = bus width × rate per wire. LPDDR (edge) is narrow and frugal; HBM (cloud) is thousands of wires wide.</>,
         <>Jetsons use unified memory: no PCIe copy, but the OS, camera and model share both the capacity and the bandwidth.</>,
         <>Single-user decode speed ≈ bandwidth ÷ bytes per token; capacity decides whether the model fits at all. Quantization helps with both.</>,

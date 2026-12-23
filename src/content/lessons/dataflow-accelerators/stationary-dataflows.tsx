@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import {
   Svg, Arrow, Label, palette, type Tone,
   Callout, Figure, Slider, Stats, Choice, Bars, Tex, Code, DataTable,
-  Analogy, Picture, Recap, Quiz,
+  Analogy, Picture, Recap, 
 } from "@/components/kit";
 import { ThreeReuses } from "@/components/figures/hardware";
 
@@ -455,19 +455,6 @@ export default function Chapter() {
       <Figure title="A thin job cannot fill the array" caption="Drag M from 1 upwards. Notice that output and input stationary cannot even occupy the array until M reaches the array side, while weight stationary occupies it but starves for weights.">
         <FillCalc />
       </Figure>
-      <Quiz
-        q="In the simple counting model, why does output stationary read the weights ⌈M/128⌉ times while weight stationary reads them once?"
-        choices={[
-          "Output stationary stores weights in FP32, so it needs more reads",
-          "Output stationary holds a tile of outputs, so every 128 tokens form a new tile that needs all the weights streamed through again",
-          "Weight stationary compresses the weights",
-          "Output stationary has no global buffer",
-        ]}
-        answer={1}
-        explain={<>An output-stationary array covers 128 tokens × 128 output features at a time. To finish those outputs, all K weights of those 128 columns must stream past.
-          The next group of 128 tokens is a new tile, and the same weights must stream past again. Weight stationary instead loads each weight once and streams all M tokens
-          through it.</>}
-      />
 
       <h2>Row stationary, by hand</h2>
       <p>
@@ -575,18 +562,6 @@ for m0 in range(0, M, P):
           decode, no choice can save you from reading every weight.
         </p>
       </Picture>
-      <Quiz
-        q="A team builds a weight-stationary accelerator for an LLM chat service. At low traffic, most decode steps have a batch of 2. What will the chip's efficiency mostly depend on?"
-        choices={[
-          "The size of the PE register files",
-          "Whether it uses row stationary instead",
-          "How fast it can load weights from memory, because each loaded tile is used by only 2 rows",
-          "The precision of the partial sums",
-        ]}
-        answer={2}
-        explain={<>With M = 2, each weight is used twice per load. The array finishes its work in 2 ticks and then waits for the next tile. Memory bandwidth for weights sets the
-          speed, as on TPU v1 and on every GPU during small-batch decode. Changing the dataflow cannot create reuse that the workload does not have; batching can.</>}
-      />
 
       <Recap items={[
         <>A dataflow chooses which of the three operands of a MAC (weight, input, partial sum) stays in each PE while the other two move.</>,
@@ -595,7 +570,7 @@ for m0 in range(0, M, P):
         <>Weight stationary with output-stationary accumulators (the TPU recipe) suits LLM prefill; at single-token decode, every dataflow is bound by reading the weights once.</>,
         <>Row stationary (Eyeriss) balances weight, input and partial-sum reuse for convolutions; GPU GEMMs and FlashAttention are output-stationary designs in disguise.</>,
       ]} />
-      <p>Next: <em>Cerebras, Groq and SambaNova</em>, three companies that escape that last limit by keeping all the weights on the chip, so that nothing has to be loaded.</p>
+      <p>Next: <em>Cerebras, Groq and SambaNova</em>, three companies that attack that last limit by keeping the weights on the chip, or staged close to it.</p>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 import { BlockSizes } from "@/components/figures/basics";
@@ -606,30 +606,6 @@ __global__ void block_sum(const float* x, float* out) {
         touches, and that choice, more than the arithmetic, decides whether the kernel is fast: coalesced or strided, full waves or a long
         tail, private or shared.
       </Callout>
-
-      <Quiz
-        q="You launch add<<<(n + 255) / 256, 256>>> with n = 1,000. How many threads run, and how many must do nothing?"
-        choices={["1,000 threads, none idle", "1,024 threads, 24 idle", "1,256 threads, 256 idle", "4 threads, each doing 250 elements"]}
-        answer={1}
-        explain="(1000 + 255) / 256 = 4 blocks in integer division, so 4 × 256 = 1,024 threads. Threads 1,000 to 1,023 fail the i < n guard and skip the work."
-      />
-      <Quiz
-        q="A kernel reads a row-major matrix with row = blockIdx.x × blockDim.x + threadIdx.x and col = blockIdx.y. Why is it slow?"
-        choices={[
-          "Too few threads per block",
-          "Neighbouring threads of a warp read from different rows, so each float needs its own 32-byte sector",
-          "blockIdx.y cannot be used for columns",
-          "The guard costs too much",
-        ]}
-        answer={1}
-        explain="Neighbouring threads differ in row, and rows are a whole row-length apart in memory. The warp touches 32 sectors to use 128 bytes, an 8× waste of bandwidth. Put threadIdx.x on the column instead."
-      />
-      <Quiz
-        q="An H100 has 132 SMs and your kernel fits one block per SM. Which grid wastes the most SM time?"
-        choices={["132 blocks", "264 blocks", "140 blocks", "1,320 blocks"]}
-        answer={2}
-        explain="140 blocks is one full wave plus a second wave of only 8 blocks: two waves of time for 1.06 waves of work, about 53% use. 132, 264 and 1,320 are whole numbers of waves."
-      />
 
       <Recap items={[
         <>A CUDA program runs on the CPU (host) and launches <strong>kernels</strong> on the GPU (device); the two have separate memories joined by a slow PCIe link.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code,
+  Analogy, Picture, Recap, Stats, Choice, Term, Code,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -430,24 +430,6 @@ numactl --cpunodebind=1 --membind=1  ./server --threads 64 --port 8001 &`}</Code
           ["Two sockets slower than one", "Weights on one node, cross-socket reads", "One process per socket with numactl, or interleave"],
           ["Speed jumps around between runs", "Threads migrating, OS noise", "Pin threads, leave a core free"],
         ]}
-      />
-
-      <Quiz
-        q="A single-socket server has 614 GB/s of memory bandwidth and each core can stream about 12 GB/s. You run 4-bit Llama 3 8B (about 4.5 GB) with 128 threads. Roughly what decode ceiling should you expect, and how many threads would reach it?"
-        choices={["About 340 tok/s, needs all 128 threads", "About 136 tok/s, reached with about 52 threads", "About 136 tok/s, needs all 128 threads", "About 27 tok/s, reached with 1 thread"]}
-        answer={1}
-        explain="The ceiling is 614 ÷ 4.5 ≈ 136 tokens/s. 614 ÷ 12 ≈ 52 threads already ask for all the bandwidth; the other 76 add nothing for decode (though they help prefill)."
-      />
-      <Quiz
-        q="A two-socket server runs one inference process across all cores, and the model is loaded by the main thread. Decode is slower than on one socket alone. Why?"
-        choices={[
-          "The second socket's cores are slower",
-          "First touch put all the weights on socket 0, so half the cores read through the slow socket-to-socket link",
-          "Two sockets have half the cache",
-          "Amdahl's law limits two-socket scaling to 1×",
-        ]}
-        answer={1}
-        explain="The page placement follows the first thread to touch the memory. All weights live on socket 0, socket 1's DRAM sits idle, and socket 1's cores fight over the narrow link. Running one process per socket with local memory fixes it."
       />
 
       <Recap items={[

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Term, usePlay,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -486,13 +486,6 @@ export default function Chapter() {
         <GateDemo />
       </Figure>
 
-      <Quiz
-        q="In Llama 3 8B, how many numbers are in one SwiGLU MLP's weights (one layer)?"
-        choices={["2 × 4,096 × 14,336 ≈ 117M", "3 × 4,096 × 14,336 ≈ 176M", "4,096 × 4,096 ≈ 17M", "14,336 × 14,336 ≈ 206M"]}
-        answer={1}
-        explain="Three matrices (gate, up, down), each connecting 4,096 to 14,336: 3 × 58.7M ≈ 176.2M."
-      />
-
       <h2>The residual stream: a running notebook</h2>
       <p>
         You now have both halves, attention and the MLP. What glues them together? They do <em>not</em> replace the token&apos;s vector with their output. They <strong>add</strong> their output to it:
@@ -588,18 +581,6 @@ export default function Chapter() {
         This has a direct consequence for inference: when the model generates a token and must read every weight from memory, most of those bytes are MLP
         weights. Any trick that shrinks or skips MLP weights (quantization, or the mixture-of-experts idea in the next chapter) attacks the biggest pile.
       </p>
-
-      <Quiz
-        q="A colleague removes the residual adds, so each sublayer's output replaces the vector instead of being added to it. What is the most direct problem?"
-        choices={[
-          "The model gets more parameters",
-          "Information from earlier (even the original word) can be lost at every sublayer",
-          "Tokens can no longer see each other",
-          "The MLP becomes narrower",
-        ]}
-        answer={1}
-        explain="With adds, each sublayer writes a note into a running total, and nothing is erased. Without them, every sublayer must reproduce everything it wants to keep, and deep stacks become very hard to train."
-      />
 
       <Recap items={[
         <>Attention moves information <strong>between</strong> tokens; the <strong>MLP</strong> processes each token alone with shared weights.</>,

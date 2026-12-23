@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
 /* H100 SXM, dense, from the NVIDIA datasheet. */
@@ -560,19 +560,6 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
         A GEMM that reaches 75% of peak at 4096³ can reach under 1% of the compute peak at M = 8. That is not a bad kernel; it is the roofline.
         Always judge a decode GEMM by achieved <em>bandwidth</em> (bytes of weights per second), not by FLOP/s.
       </Callout>
-
-      <Quiz
-        q="A thread computes an 8 × 8 register tile. Per step of k it loads 8 values of A and 8 of B from shared memory. How many FMAs does it do per shared-memory load?"
-        choices={["0.5", "1", "4", "64"]}
-        answer={2}
-        explain="64 FMAs (every pair of the 8 + 8 values) for 16 loads: 4 FMAs per load, eight times better than the 0.5 of the shared-memory-only kernel. That is why register tiling was the biggest jump on the ladder."
-      />
-      <Quiz
-        q="A shared-memory-tiled BF16 GEMM uses 64 × 64 tiles. Roughly where does it sit on an H100's roofline?"
-        choices={["Compute-bound: 32 FLOP/B is above the ridge", "Memory-bound: about 32 FLOP/B, well below the BF16 ridge of about 295", "Exactly at the ridge", "It depends only on the clock speed"]}
-        answer={1}
-        explain="Intensity ≈ T / b = 64 / 2 = 32 FLOP/byte. Tensor Cores need about 295, so the kernel can use at most about 11% of peak. Bigger tiles, and L2 reuse between blocks, are needed to feed Tensor Cores."
-      />
 
       <Recap items={[
         <>The naive one-thread-per-output GEMM has an intensity of about 0.25 FLOP/byte in FP32 and reaches about 1% of cuBLAS.</>,

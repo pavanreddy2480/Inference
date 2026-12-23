@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone,
-  Analogy, Picture, Recap, Quiz,
+  Analogy, Picture, Recap, 
 } from "@/components/kit";
 import { WarmOrNot } from "@/components/figures/serving";
 
@@ -588,29 +588,6 @@ spec:
         autoscale only the burst, or spill burst traffic to another region or provider. The simulation also assumes every replica is identical; in reality new
         replicas start with empty prefix caches and serve slightly slower until they warm up.
       </Callout>
-
-      <Quiz
-        q="A team autoscales on nvidia-smi GPU utilization with a target of 80%. Their replicas sit at 95–100% around the clock, so the autoscaler keeps adding replicas, yet queues are empty and latency is fine. What is going on?"
-        choices={[
-          "The GPUs are genuinely overloaded and need more replicas",
-          "GPU utilization only says a kernel was running; a decode loop shows near 100% even at small batch, so it is a poor scaling signal",
-          "The KV cache is too small",
-          "The autoscaler checks too often",
-        ]}
-        answer={1}
-        explain="nvidia-smi utilization is the fraction of time some kernel was active, not how much compute or bandwidth was used. A decoding engine keeps launching kernels even with a handful of requests, so it reads near 100%. Scale on queue length, concurrency, KV usage or TTFT instead."
-      />
-      <Quiz
-        q="A replica of Llama 3 70B (BF16, 4 GPUs) downloads its 141 GB of weights from an object store with one stream at about 0.2 GB/s. Which change shortens the cold start the most?"
-        choices={[
-          "Upgrade from PCIe Gen4 to Gen5",
-          "Use 8 GPUs instead of 4",
-          "Read the weights from a local NVMe cache, or stream them with many parallel reads",
-          "Turn off CUDA graphs",
-        ]}
-        answer={2}
-        explain="The single download stream is the slowest link by far: 141 GB ÷ 0.2 GB/s ≈ 12 minutes. NVMe at about 7 GB/s takes about 20 s, and parallel streams can approach the NIC's speed. PCIe is already about 50 GB/s per GPU, and skipping CUDA graphs saves seconds while slowing every later token."
-      />
 
       <Recap items={[
         <>A cold start is: get a node, pull the image, start the process, load the weights, warm up, pass the health check. For big models, weight loading dominates.</>,

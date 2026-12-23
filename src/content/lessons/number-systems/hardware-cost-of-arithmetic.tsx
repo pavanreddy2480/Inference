@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { EnergyCubes } from "@/components/figures/solids";
 
@@ -505,19 +505,6 @@ export default function Chapter() {
       <p>
         You will meet this balance again in <em>The roofline model</em>, at the end of this part, measured in seconds instead of joules.
       </p>
-
-      <Quiz
-        q="Going from a 16-bit to an 8-bit integer multiplier, roughly how much smaller does the multiplier get?"
-        choices={["2× smaller", "4× smaller", "8× smaller", "No change"]}
-        answer={1}
-        explain="Multiplier cost grows with the square of the width: (16/8)² = 4. Adders, which grow linearly, only get 2× smaller."
-      />
-      <Quiz
-        q="A chip spends 1 pJ on a multiply and 500 pJ fetching the weight from DRAM. Which change saves the most energy?"
-        choices={["A faster multiplier", "Storing weights in 4 bits instead of 16", "Using FP32 instead of FP16", "Adding more multipliers"]}
-        answer={1}
-        explain="Data movement is 99.8% of the cost here. Shrinking each weight 4× cuts the dominant term 4×; improving the multiplier barely registers."
-      />
 
       <Recap items={[
         <>An adder is a row of n small circuits; cost grows with <strong>n</strong>. A multiplier is an n × n grid; cost grows with <strong>n²</strong>.</>,

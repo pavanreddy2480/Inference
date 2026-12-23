@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Figure,
-  Callout, Tex, Analogy, Picture, Recap, Quiz, Term,
+  Callout, Tex, Analogy, Picture, Recap, Term,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, ink, sign, num, POS, NEG, LOOK,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
@@ -407,19 +407,6 @@ export default function Chapter() {
         A surprising lesson you will meet again and again: for large models, the second cost usually dominates. The arithmetic units sit
         idle, waiting for numbers to arrive. Most of the clever engineering in AI inference is about feeding those units faster or needing fewer bytes.
       </p>
-
-      <Quiz
-        q="A layer has 1,000 inputs and 4,000 neurons. How many multiply-adds does it need for one input (ignoring the bias)?"
-        choices={["5,000", "4,000", "4,000,000", "1,000"]}
-        answer={2}
-        explain="Every neuron reads every input: 1,000 × 4,000 = 4,000,000 weights, and each weight is used in one multiply-add."
-      />
-      <Quiz
-        q="Why does a network need an activation function like ReLU?"
-        choices={["To make the arithmetic faster", "Without a bend, many layers collapse into one straight-line function", "To store the weights in less memory", "To turn text into numbers"]}
-        answer={1}
-        explain="Multiplying and adding only ever produces straight-line (linear) functions, no matter how many layers you stack. The bend is what lets depth add power."
-      />
 
       <Recap items={[
         <>A neural network turns input numbers into output numbers. Images, text and sound are all converted to numbers first.</>,

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Box, Arrow, Code, palette, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -490,23 +490,6 @@ for (int k = 0; k < num_k_tiles; ++k) {
         memory-bound and no pipeline can make it faster than bandwidth allows. What pipelining buys there is reaching that bandwidth limit at all,
         instead of falling well short of it because of latency. Stages also cost shared memory (228 KB per SM on H100), which caps tile sizes.
       </Callout>
-      <Quiz
-        q="A kernel streams weights for a decode step. Its loads are perfectly coalesced, but profiling shows only 40% of peak HBM bandwidth. What is the most likely fix?"
-        choices={["Use FP32 instead of BF16", "Keep more bytes in flight: more pipeline stages, or more warps issuing loads", "Use fewer, larger warps", "Add __syncthreads() after every load"]}
-        answer={1}
-        explain="Coalescing is fine, so each request is efficient; there just are not enough requests outstanding to cover the latency (Little's law). Deeper async pipelines or more concurrent loads raise the bytes in flight until the bus is full."
-      />
-      <Quiz
-        q="Why does cp.async help even when a kernel has plenty of warps?"
-        choices={[
-          "It makes HBM faster",
-          "Data skips the registers, so threads spend fewer instructions and registers on copying and those registers can hold accumulators instead",
-          "It removes the need for shared memory",
-          "It compresses the data",
-        ]}
-        answer={1}
-        explain="The bytes take the same trip from HBM. The saving is inside the SM: no register staging, fewer instructions, and the thread is free to keep computing while the copy completes."
-      />
 
       <Recap items={[
         <>HBM gets its bandwidth from <strong>width</strong>: 1,024 bits per stack, stacks millimetres from the GPU on an interposer. Bandwidth = bus width × per-pin rate.</>,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
 import { TeachThePicker, ScatteredReads } from "@/components/figures/basics";
 
@@ -219,7 +219,7 @@ export default function Chapter() {
         Take the sentence &quot;The key is under the mat&quot;, and a new token that is asking <em>where?</em> Head 1 has query (2, 0) and weight 1. Head 2 has query (−1, 1) and weight 2. For &quot;mat&quot;, with key (1, 3): head 1 gives
         2·1 + 0·3 = 2, head 2 gives −1·1 + 1·3 = 2, and the score is 1·2 + 2·2 = <strong>6</strong>, the highest in the sentence.
       </p>
-      <Figure title="Skim four tokens by hand" caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
+      <Figure title="Skim six tokens by hand" caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
         <ByHand />
       </Figure>
       <p>
@@ -298,19 +298,6 @@ export default function Chapter() {
         The counts cover attention only. A layer also runs its MLP or experts, so the whole model speeds up by less than 13 times. Quality at long context depends on the indexer picking well, and a fact that needs
         many scattered tokens at once is harder than one needle. DeepSeek reports little change in quality on its benchmarks, but it is worth testing on your own long documents.
       </Callout>
-
-      <Quiz
-        q="A chat has 1,500 tokens so far. How does DSA with k = 2,048 compare with full attention for the next token?"
-        choices={["About 17 times cheaper", "About 13 times cheaper", "Slightly more expensive", "It cannot run"]}
-        answer={2}
-        explain="With fewer than 2,048 tokens, every one of them is selected, so full attention still reads everything. The skim is extra work on top. The savings only appear at long context."
-      />
-      <Quiz
-        q="Your GPU runs out of memory holding 128K-token conversations. Would switching from full to learned sparse attention fix it?"
-        choices={["Yes, only 2,048 tokens are kept", "No, every token must stay in the cache because any of them may be picked later", "Yes, the indexer replaces the cache", "Only if k is made smaller"]}
-        answer={1}
-        explain="Sparse attention reduces how much is read per step, not how much is stored. For capacity you need a smaller cache per token (GQA, MLA, or fewer bits per number), a place outside the GPU to put old entries, or a design that does not keep every token."
-      />
 
       <Recap items={[
         <>At long context most attention weights are near zero, so most of the reading is wasted. The hard part is choosing what to skip.</>,

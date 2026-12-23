@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, DataTable, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
 import { TwoBills, PairsGrow } from "@/components/figures/basics";
 
@@ -416,19 +416,6 @@ export default function Chapter() {
         for that kind of FLOP (an exponential, for example, does not run on matrix units). Counting gives you a floor on bytes and a fixed amount of work; it is a
         starting point, not a stopwatch.
       </Callout>
-
-      <Quiz
-        q="A matmul multiplies a 1 × 8192 activation by an 8192 × 8192 FP16 weight matrix. Roughly what is its arithmetic intensity?"
-        choices={["About 1 FLOP/byte", "About 8 FLOP/byte", "About 4,000 FLOP/byte", "It depends on the GPU"]}
-        answer={0}
-        explain="FLOPs = 2 × 8192² ≈ 134M; bytes ≈ 2 × 8192² ≈ 134 MB (the weights). One FLOP per byte. Intensity is a property of the operation, not the chip."
-      />
-      <Quiz
-        q="Which of these has the highest arithmetic intensity?"
-        choices={["Adding two large tensors", "A dot product of two long vectors", "Prefill of a 2,048-token prompt through a 4096 × 4096 layer", "One new token looking back at 100,000 stored tokens"]}
-        answer={2}
-        explain="Prefill reuses each weight for every one of the 2,048 tokens, giving roughly 1,000 FLOP/byte. The other three use each byte about once."
-      />
 
       <Recap items={[
         <>Every operation has two costs: <strong>FLOPs</strong> (arithmetic) and <strong>bytes</strong> (data moved to and from memory). A MAC is 2 FLOPs.</>,

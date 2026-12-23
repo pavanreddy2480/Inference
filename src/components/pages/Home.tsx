@@ -41,7 +41,7 @@ export function Home() {
   const started = completed > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[48rem]">
+    <div className="mx-auto w-full max-w-[72rem]">
       <header className="animate-rise mb-8">
         <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-ink">Inference</p>
         <h1 className="font-display mt-2 text-[clamp(2rem,3.6vw,2.7rem)] leading-[1.06] font-medium text-ink">
@@ -52,7 +52,7 @@ export function Home() {
         </p>
       </header>
 
-      <section aria-label="Continue" className="mb-10 flex flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-card p-5 shadow-sm sm:flex-row sm:items-center">
+      <section aria-label="Continue" className="mb-10 flex max-w-[48rem] flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-card p-5 shadow-sm sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-ink">
             {!ready ? " " : nextX ? (started ? "Continue" : "Start here") : "Course complete"}
@@ -75,7 +75,7 @@ export function Home() {
         ) : null}
       </section>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         {parts.map((p) => (
           <PartSection key={p.id} part={p} open={isOpen(p.id)} onToggle={() => setOpen((o) => ({ ...o, [p.id]: !isOpen(p.id) }))} />
         ))}
@@ -89,8 +89,8 @@ function PartSection({ part, open, onToggle }: { part: Part; open: boolean; onTo
   const d = partDone(part.id);
   const color = partColor(part);
   return (
-    <section id={partAnchor(part.id)} className="scroll-mt-20 rounded-[var(--radius-lg)] border border-line bg-card shadow-sm" style={{ "--track": color } as CSSProperties}>
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-4 px-5 py-4 text-left">
+    <section id={partAnchor(part.id)} className="scroll-mt-20" style={{ "--track": color } as CSSProperties}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-4 rounded-[var(--radius-md)] px-2 py-3 text-left hover:bg-hover">
         <ProgressRing value={d.percent} size={38} stroke={3.5} color={color}><span className="tabular text-[10px] font-semibold text-ink-soft">{part.id}</span></ProgressRing>
         <span className="min-w-0 flex-1">
           <span className="font-display block text-[1.3rem] leading-tight text-ink">{part.title}</span>
@@ -100,36 +100,35 @@ function PartSection({ part, open, onToggle }: { part: Part; open: boolean; onTo
         <ChevronRight size={16} className={cn("shrink-0 text-muted transition-transform", open && "rotate-90")} />
       </button>
       {open ? (
-        <div className="flex flex-col gap-6 border-t border-line px-3 pt-4 pb-3 sm:px-5">
+        <div className="mt-2 mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {part.lessons.map((l) => {
             const ld = lessonDone(l.slug);
+            const complete = ld.total > 0 && ld.done === ld.total;
             return (
-              <div key={l.slug} id={l.slug} className="scroll-mt-20">
-                <div className="flex items-baseline gap-3 px-2">
-                  <span className="tabular w-6 shrink-0 text-[12px] text-muted">{String(lessonNumber(l.slug)).padStart(2, "0")}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold text-ink">{l.title}</span>
-                    <span className="block text-[12.5px] text-muted">{l.summary}</span>
-                  </span>
-                  <span className={cn("tabular text-[12px]", ld.total > 0 && ld.done === ld.total ? "text-success" : "text-muted")}>{ld.done}/{ld.total}</span>
+              <article key={l.slug} id={l.slug} className="flex scroll-mt-20 flex-col rounded-[var(--radius-lg)] border border-line bg-card p-4 shadow-sm transition-colors hover:border-line-strong">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="tabular text-[12px] font-semibold text-muted">{String(lessonNumber(l.slug)).padStart(2, "0")}</span>
+                  <span className={cn("tabular text-[12px]", complete ? "text-success" : "text-muted")}>{ld.done}/{ld.total}</span>
                 </div>
-                <ol className="mt-1.5">
+                <h3 className="mt-1 text-[15.5px] leading-snug font-semibold text-ink">{l.title}</h3>
+                <p className="mt-1 text-[12.5px] leading-snug text-muted">{l.summary}</p>
+                <ProgressBar value={ld.done} max={ld.total} size="xs" className="mt-3" label={`${l.title} progress`} />
+                <ol className="mt-2 -mx-1.5 flex flex-col">
                   {l.chapters.map((c, i) => {
                     const id = `${l.slug}/${c.slug}`;
                     const done = isDone(id);
                     return (
-                      <li key={c.slug} className="group flex items-center gap-3 rounded-[var(--radius-sm)] px-2 py-2 hover:bg-hover">
-                        <DoneCheck checked={done} onChange={(v) => setDone(id, v)} label={`Mark ${c.title} as read`} size={20} />
-                        <Link href={`/lesson/${l.slug}/${c.slug}/`} className="min-w-0 flex-1 no-underline">
-                          <span className={cn("block text-[14.5px]", done ? "text-muted line-through decoration-line-strong" : "text-ink")}>{i + 1}. {c.title}</span>
-                          <span className="block truncate text-[12.5px] text-muted">{c.summary}</span>
+                      <li key={c.slug} className="group flex items-center gap-2.5 rounded-[var(--radius-sm)] px-1.5 py-1.5 hover:bg-hover">
+                        <DoneCheck checked={done} onChange={(v) => setDone(id, v)} label={`Mark ${c.title} as read`} size={18} />
+                        <Link href={`/lesson/${l.slug}/${c.slug}/`} title={c.summary} className={cn("min-w-0 flex-1 text-[13.5px] leading-snug no-underline", done ? "text-muted line-through decoration-line-strong" : "text-ink")}>
+                          {i + 1}. {c.title}
                         </Link>
-                        <ArrowRight size={14} className="text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                        <ArrowRight size={13} className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
                       </li>
                     );
                   })}
                 </ol>
-              </div>
+              </article>
             );
           })}
         </div>

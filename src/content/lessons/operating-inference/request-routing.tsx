@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, Code, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice,
+  Tex,
 } from "@/components/kit";
 
 /* Seeded random numbers, so the server render and the browser render agree. */

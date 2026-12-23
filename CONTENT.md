@@ -29,7 +29,7 @@ The owner's goals, in his words and in order of importance:
 | B | Transformer inference | ✅ Rewritten, except the *Beyond attention* (placeholders) and *Mixture of experts* (old style) lessons |
 | C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
 | D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
-| E | Serving systems | ⏳ Old style (its *Inference beyond chat* lesson starts with the rewritten agentic-workloads chapter) |
+| E | Serving systems | ✅ Rewritten (27 chapters). The later 15 are text-first with `ImageSlot` markers where Pavan will draw pictures |
 | F | Accelerators and co-design | ⏳ Old style |
 | G | Systems at scale | ⏳ Old style |
 | H | Emerging paradigms | ⏳ Old style |
@@ -41,7 +41,6 @@ Work one part at a time, in order.
 
 **Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
 - B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
-- E: multi-LoRA serving; structured output; request routing; cold starts and autoscaling; *Inference beyond chat* lesson (reasoning and test-time compute, diffusion, vision/speech/embeddings)
 - F: *Accelerator landscape* lesson (AMD and ROCm, TPUs/Inferentia/Trainium/Gaudi, software stacks and lock-in); model formats and runtimes (ONNX, TensorRT, GGUF)
 - G: rack-scale systems (NVL72, pods); energy, power and total cost
 
@@ -115,6 +114,10 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 ---
 
 ## 4. Visual design of diagrams and animations
+
+> **Text first (Pavan, 2026-12-23).** Pavan will redraw the pictures himself. When writing a chapter, put the effort into the text and
+> mark each picture's place with `<ImageSlot id="kebab-id" title="…" brief={<>exactly what to draw and what to notice</>} />`
+> (from `@/components/kit`). Simple widgets built from existing controls (Slider + Stats, Choice, DataTable, Bars) are still fine.
 
 ### Principles
 1. **Each figure teaches one idea.** If you can't say what the figure teaches in one sentence, split it or cut it.

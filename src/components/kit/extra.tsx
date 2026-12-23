@@ -178,3 +178,20 @@ export function usePlay(): [number, ReactNode] {
   );
   return [n, btn];
 }
+
+/**
+ * A marked place for a picture that will be drawn later.
+ * `id` is a short unique name (e.g. "paged-kv-block-table"); `brief` says exactly what the picture must show.
+ */
+export function ImageSlot({ id, title, brief, caption }: { id: string; title: string; brief: ReactNode; caption?: ReactNode }) {
+  return (
+    <figure className="my-9 font-sans" data-image-slot={id}>
+      <div className="rounded-2xl border-2 border-dashed border-line bg-sunken/50 p-5 sm:p-6">
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted">Image to come · {id}</div>
+        <div className="mt-1 text-base font-semibold text-ink">{title}</div>
+        <div className="mt-2 text-sm leading-relaxed text-muted">{brief}</div>
+      </div>
+      {caption && <figcaption className="mt-2 px-1 text-center text-sm text-muted">{caption}</figcaption>}
+    </figure>
+  );
+}

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import {
   Callout, Figure, Stepper, Svg, Box, Arrow, Label, Slider, Code, Tex, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
+  Term,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------

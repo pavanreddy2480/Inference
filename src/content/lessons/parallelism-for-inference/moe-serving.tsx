@@ -283,10 +283,10 @@ function LoadBalance() {
         <line x1={x0 - 6} x2={W - 16} y1={base} y2={base} stroke={palette.line} />
         <motion.line x1={x0 - 6} x2={W - 16} stroke={palette.sage} strokeDasharray="5 4" strokeWidth={1.5} initial={false} animate={{ y1: base - mean * scaleY, y2: base - mean * scaleY }} />
         <Label x={W - 16} y={base - mean * scaleY - 6} anchor="end" size={11} tone="sage" bold>perfect balance</Label>
-        <motion.line x1={x0 - 6} x2={W - 16} stroke={palette.clay} strokeDasharray="5 4" strokeWidth={1.5} initial={false} animate={{ y1: base - mx * scaleY, y2: base - mx * scaleY }} />
-        <motion.text x={W - 16} textAnchor="end" fontSize={11} fontWeight={600} fill={palette.clay} initial={false} animate={{ y: Math.max(14, base - mx * scaleY - 6) }}>everyone waits for this GPU</motion.text>
+        <motion.line x1={x0 - 6} x2={W - 16} stroke={palette.clay} strokeDasharray="5 4" strokeWidth={1.5} initial={false} animate={{ y1: +(base - mx * scaleY).toFixed(1), y2: +(base - mx * scaleY).toFixed(1) }} />
+        <motion.text x={W - 16} textAnchor="end" fontSize={11} fontWeight={600} fill={palette.clay} initial={false} animate={{ y: +Math.max(14, base - mx * scaleY - 6).toFixed(1) }}>everyone waits for this GPU</motion.text>
         {load.map((l, g) => {
-          const h = Math.min(170, l * scaleY);
+          const h = +Math.min(170, l * scaleY).toFixed(1);
           const hot = l === mx;
           return (
             <g key={g}>

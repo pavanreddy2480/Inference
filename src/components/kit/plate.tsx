@@ -14,22 +14,36 @@ export const sign = (v: number, max = 1) => `color-mix(in srgb, ${v >= 0 ? POS :
 /** Number with a true minus sign. */
 export const num = (v: number, d = 1) => { const s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? "−" : "") + s; };
 
+/** The one surface for anything set apart from the text: figures, tables, code, recap. */
+export const card = "rounded-2xl bg-card shadow-[var(--shadow-md)] ring-1 ring-line";
+
+/** The one style for every aside. The colour says what kind it is: clay = key idea, ochre = caution, blue = a picture to hold. */
+export function Aside({ tone, title, children }: { tone: "clay" | "ochre" | "blue"; title: string; children: ReactNode }) {
+  const color = tone === "blue" ? "var(--ink-blue)" : `var(--${tone})`;
+  return (
+    <aside className="my-8 rounded-r-xl border-l-[3px] bg-panel px-5 py-4 font-sans text-[0.95rem] leading-relaxed text-soft" style={{ borderColor: color }}>
+      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest" style={{ color }}>{title}</div>
+      {children}
+    </aside>
+  );
+}
+
 /** The title on every figure card: the point of the drawing, in the display font. */
 export function FigTitle({ children }: { children: ReactNode }) {
-  return <div className="mb-5 text-[1.35rem] font-medium leading-tight tracking-tight text-ink sm:text-[1.6rem]" style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}>{children}</div>;
+  return <div className="mb-5 text-[1.2rem] font-medium leading-tight tracking-tight text-ink sm:text-[1.35rem]" style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}>{children}</div>;
 }
 /** The sentence under a drawing. */
-export const figSay = "mt-5 text-[1rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink";
+export const figSay = "mt-5 text-[0.95rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink";
 
 /** A drawing with a claim as its title and one live line underneath. */
 export function Plate({ title, children, say, controls }: { title: string; children: ReactNode; say?: ReactNode; controls?: ReactNode }) {
   return (
-    <figure className="my-12 font-sans" data-no-highlight aria-label={title}>
-      <div className="rounded-2xl bg-card p-4 shadow-[var(--shadow-md)] ring-1 ring-line sm:p-7">
+    <figure className="my-10 font-sans" data-no-highlight aria-label={title}>
+      <div className={`${card} p-4 sm:p-6`}>
         <FigTitle>{title}</FigTitle>
         {children}
         {controls && <div className="mt-5 flex flex-wrap items-center gap-2">{controls}</div>}
-        {say && <div aria-live="polite" className="mt-4 min-h-[3.2em] text-[1rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink">{say}</div>}
+        {say && <div aria-live="polite" className="mt-4 min-h-[3.2em] text-[0.95rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink">{say}</div>}
       </div>
     </figure>
   );

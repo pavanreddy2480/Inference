@@ -214,9 +214,9 @@ Green-vs-red for positive/negative weights; dim (`active={false}`, opacity ≈ 0
 
 Text and structure:
 - `Callout({ kind?: "idea" | "warn" | "note", title?, children })`
-- `Analogy({ title?, children })`: teal box, "Think of it like this"
+- `Analogy({ title?, children })`: aside, "Think of it like this"
 - `Picture({ title?, children })`: plum box, "Mental picture"
-- `Note({ tone, title, children })`: generic tinted box
+- All asides share one style (neutral panel, coloured left rule: clay key idea, ochre caution, blue analogy or mental picture). Don't build your own boxes; figures, tables and code share one card (`card` in kit/plate.tsx).
 - `Recap({ items: ReactNode[], title? })`
 - `Term({ tip, children })`: inline hover/tap definition
 - `Tex({ children: string, block? })`, `Code({ children, title? })`, `DataTable({ head, rows })`, `Figure({ title, caption, children })`

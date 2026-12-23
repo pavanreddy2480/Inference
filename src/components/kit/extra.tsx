@@ -6,35 +6,24 @@
 import { motion, useInView } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import { palette, type Tone } from "./index";
-import { pill } from "./plate";
+import { Aside, card, pill } from "./plate";
 
 const mix = (tone: Tone, pct: number) => `color-mix(in srgb, ${palette[tone]} ${pct}%, transparent)`;
 
-/** A tinted aside with a custom heading. Use Analogy / Picture / Recap below instead of this directly. */
-export function Note({ tone, title, icon, children }: { tone: Tone; title: string; icon?: string; children: ReactNode }) {
-  return (
-    <aside className="my-7 rounded-2xl border p-5 font-sans text-[0.95rem] leading-relaxed text-soft"
-      style={{ borderColor: mix(tone, 40), background: mix(tone, 6) }}>
-      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest" style={{ color: palette[tone] }}>{icon ? `${icon} ` : ""}{title}</div>
-      <div className="[&_p]:mb-2 [&_p:last-child]:mb-0">{children}</div>
-    </aside>
-  );
-}
-
 /** An everyday comparison ("think of it like…"). */
 export function Analogy({ title = "Think of it like this", children }: { title?: string; children: ReactNode }) {
-  return <Note tone="teal" title={title}>{children}</Note>;
+  return <Aside tone="blue" title={title}>{children}</Aside>;
 }
 
 /** The one picture the reader should keep in their head. */
 export function Picture({ title = "Mental picture", children }: { title?: string; children: ReactNode }) {
-  return <Note tone="plum" title={title}>{children}</Note>;
+  return <Aside tone="blue" title={title}>{children}</Aside>;
 }
 
 /** End-of-chapter summary: numbered takeaways. */
 export function Recap({ items, title = "What to remember" }: { items: ReactNode[]; title?: string }) {
   return (
-    <section className="my-10 rounded-2xl border border-line bg-card p-6 font-sans shadow-[var(--shadow-md)]">
+    <section className={`my-10 p-5 font-sans sm:p-6 ${card}`}>
       <div className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-muted">{title}</div>
       <ol className="!m-0 !list-none space-y-3 !p-0">
         {items.map((it, i) => (

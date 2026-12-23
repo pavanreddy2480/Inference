@@ -208,21 +208,21 @@ function ChapterFinish({ lesson, chapter, done, saved, next, onDone, onUndo, onT
   onDone: () => void; onUndo: () => void; onToggleSaved: () => void;
 }) {
   return (
-    <Card id="chapter-finish" className="mt-14 p-6 font-sans">
+    <Card id="chapter-finish" className="mt-6 p-5 font-sans sm:p-6">
       {!done ? (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4">
           <div>
             <p className="font-display text-[1.35rem] text-ink">Finished reading?</p>
             <p className="mt-1 text-[13.5px] text-muted">Mark it read to track your progress, or save it to come back to.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <ButtonLink href={`/practice/${lesson}/#${chapter}`} variant="ghost">Practice questions</ButtonLink>
-            <Button variant="ghost" icon={<Bookmark size={15} className={saved ? "fill-current" : ""} />} onClick={onToggleSaved}>
-              {saved ? "Saved" : "Save for later"}
-            </Button>
             <Button variant="primary" icon={<Check size={15} />} onClick={onDone}>
               Mark as read
               <CommandKey command="reader.done" className="ml-1 [&_kbd]:border-transparent [&_kbd]:bg-[color-mix(in_srgb,var(--bg)_18%,transparent)] [&_kbd]:text-bg" />
+            </Button>
+            <ButtonLink href={`/practice/${lesson}/#${chapter}`} variant="ghost">Practice questions</ButtonLink>
+            <Button variant="ghost" icon={<Bookmark size={15} className={saved ? "fill-current" : ""} />} onClick={onToggleSaved}>
+              {saved ? "Saved" : "Save for later"}
             </Button>
           </div>
         </div>
@@ -283,9 +283,9 @@ function Notebook({ chapterId, title, savedNotes, highlightCount, focusToken, on
         onBlur={() => { if (dirty) save(draft); }}
         placeholder="The idea in your own words, a number worth remembering, or a question to come back to."
         aria-label={`Notes for ${title}`}
-        rows={6}
+        rows={3}
         indentWithTab
-        className="min-h-40 resize-y font-mono text-[13px]"
+        className="min-h-24 resize-y font-mono text-[13px]"
       />
       <div className="mt-2 flex items-center justify-end gap-2">
         {savedNotes ? <Button size="sm" variant="ghost" onClick={() => save("")}>Clear</Button> : null}

@@ -46,3 +46,7 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
 .prose-lesson ul { list-style: disc; } .prose-lesson ol { list-style: decimal; }
 .prose-lesson li::marker { color: var(--muted-strong); }
+
+/* Asides end flush, and source notes under tables read as notes, not body text. */
+.prose-lesson aside p:last-child, .prose-lesson aside ul:last-child, .prose-lesson aside ol:last-child { margin-bottom: 0; }
+.prose-lesson > p.text-sm, .prose-lesson > div > p.text-sm { font-family: var(--font-ui); font-size: .8em; line-height: 1.55; margin-top: -.75rem; }

@@ -7,22 +7,13 @@ import katex from "katex";
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import { FigTitle, figSay, pill, ring } from "./plate";
+import { Aside, card, FigTitle, figSay, pill, ring } from "./plate";
 
 /* ------------------------------ text blocks ------------------------------ */
 
 export function Callout({ kind = "idea", title, children }: { kind?: "idea" | "warn" | "note"; title?: string; children: ReactNode }) {
-  const s = {
-    idea: ["border-clay/40 bg-clay/5", "text-clay", "Key idea"],
-    warn: ["border-ochre/50 bg-ochre/5", "text-ochre", "Watch out"],
-    note: ["border-blue/40 bg-blue/5", "text-blue", "Note"],
-  }[kind];
-  return (
-    <aside className={`my-7 rounded-2xl border p-5 font-sans text-[0.95rem] leading-relaxed text-soft ${s[0]}`}>
-      <div className={`mb-1 text-[11px] font-semibold uppercase tracking-widest ${s[1]}`}>{title ?? s[2]}</div>
-      {children}
-    </aside>
-  );
+  const [tone, label] = ({ idea: ["clay", "Key idea"], warn: ["ochre", "Watch out"], note: ["blue", "Note"] } as const)[kind];
+  return <Aside tone={tone} title={title ?? label}>{children}</Aside>;
 }
 
 /** LaTeX. Inline by default; pass `block` for a centred display equation. */
@@ -35,8 +26,8 @@ export function Tex({ children, block = false }: { children: string; block?: boo
 
 export function Code({ children, title }: { children: string; title?: string }) {
   return (
-    <figure className="my-6 overflow-hidden rounded-xl border border-[var(--code-border)] bg-[var(--code-bg)] font-sans">
-      {title && <figcaption className="border-b border-[var(--code-border)] px-4 py-1.5 font-mono text-xs text-muted">{title}</figcaption>}
+    <figure className={`my-8 overflow-hidden font-sans ${card}`}>
+      {title && <figcaption className="border-b border-line px-4 py-2 font-mono text-xs text-muted">{title}</figcaption>}
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-ink">{children.trim()}</pre>
     </figure>
   );
@@ -45,8 +36,8 @@ export function Code({ children, title }: { children: string; title?: string }) 
 /** A drawing on the same card as a `Plate`: the point as its title, then the drawing, then what to do and notice. */
 export function Figure({ title, caption, children }: { title?: string; caption?: ReactNode; children: ReactNode }) {
   return (
-    <figure className="my-12 font-sans">
-      <div className="fig-card rounded-2xl bg-card p-4 shadow-[var(--shadow-md)] ring-1 ring-line sm:p-7">
+    <figure className="my-10 font-sans">
+      <div className={`fig-card ${card} p-4 sm:p-6`}>
         {title && <FigTitle>{title}</FigTitle>}
         {children}
         {caption && <figcaption className={figSay}>{caption}</figcaption>}
@@ -57,13 +48,13 @@ export function Figure({ title, caption, children }: { title?: string; caption?:
 
 export function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="my-7 overflow-x-auto rounded-xl border border-line font-sans text-sm">
+    <div className={`my-8 overflow-x-auto font-sans text-sm ${card}`}>
       <table className="w-full text-left">
         <thead className="bg-sunken text-xs uppercase tracking-wider text-muted">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+          <tr>{head.map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="px-3 py-2 text-soft">{c}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="px-4 py-2.5 align-top text-soft">{c}</td>)}</tr>)}
         </tbody>
       </table>
     </div>

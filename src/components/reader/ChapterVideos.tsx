@@ -6,7 +6,7 @@ export function ChapterVideos({ chapter }: { chapter: string }) {
   const videos = chapterVideos[chapter];
   if (!videos?.length) return null;
   return (
-    <section className="mt-12 font-sans" aria-labelledby="chapter-videos" data-focus-hide>
+    <section className="mt-14 font-sans" aria-labelledby="chapter-videos" data-focus-hide>
       <h2 id="chapter-videos" className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-muted">Watch it explained</h2>
       <ul className="space-y-2">
         {videos.map((video) => (

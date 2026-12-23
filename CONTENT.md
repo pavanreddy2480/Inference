@@ -23,24 +23,30 @@ The owner's goals, in his words and in order of importance:
 
 ### Status (update this when it changes)
 
-| Part | Title | State |
-|---|---|---|
-| A | Foundations | ✅ Rewritten to this standard |
-| B | Transformer inference | ✅ Rewritten, including learned sparse attention, *Beyond attention* (Mamba, hybrids) and *Mixture of experts* |
-| C | CPU and GPU platforms | ✅ Rewritten (20 chapters, including CPU matrix units, CUDA graphs, one decode step, Nsight, and the on-device lesson) |
-| D | Model optimization | ✅ Rewritten (14 chapters, including low-bit formats, quantized kernels, and the *Checking quality* lesson) |
-| E | Serving systems | ✅ Rewritten (28 chapters), figures drawn |
-| F | Accelerators and co-design | ✅ Rewritten (16 chapters), figures drawn |
-| G | Systems at scale | ✅ Rewritten (6 chapters), figures drawn |
-| H | Emerging paradigms | ✅ Rewritten (7 chapters), figures drawn |
+Every chapter in `curriculum.ts` is written (130 chapters). The course was reordered on 2026-12-23 so that nothing is used before it is taught.
 
-**Why this order:** each part only uses ideas from earlier parts. You learn what a model computes (A, B), then the hardware it runs on (C),
-then how to make the model cheaper on that hardware (D), then how to serve it to many users across many GPUs (E),
-then specialised chips and compilers (F), datacenter-scale systems (G), and finally research frontiers (H).
-Work one part at a time, in order.
+| Part | Title | The question it answers | Chapters |
+|---|---|---|---|
+| A | Foundations | What are we running, and on what? | 19 |
+| B | How a language model works | What does a chatbot do to write one word? | 11 |
+| C | CPUs and GPUs | How does a real chip do that quickly? | 18 |
+| D | Making models cheaper to run | Can the same model cost less? | 25 |
+| E | Serving many people | How do we serve thousands of people? | 28 |
+| F | Chips built for AI | What if the chip is designed around the math? | 16 |
+| G | Datacenters | How do you build a machine from thousands of chips? | 6 |
+| H | What comes next | What might replace all this? | 7 |
 
-**Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
-- None right now. Every chapter in `curriculum.ts` has a file.
+**Why this order.** Each part only uses ideas from earlier parts: the basics (A), what a language model computes (B), the chip that runs it (C),
+making it cheaper (D), many users and many GPUs (E), special chips and compilers (F), datacenters (G), research (H).
+
+**Rules that keep the order clear:**
+- A chapter may only rely on chapters before it. If it must mention a later idea, explain it in one plain sentence.
+- The first paragraph picks up from the previous chapter. The last line is `Next: <em>Exact title of the next chapter</em>, <why it comes next>.`
+- One chapter at or near the end of a part ties it together (roofline, decode is memory-bound, one decode step on a GPU, fitting a model in 8 GB, design a deployment, co-design, total cost).
+- After moving, renaming or adding a chapter run `node scripts/check-order.mjs` (add `--refs` to list every "last chapter", "Part D" and so on, and check each by eye).
+- Chapter slugs never change. If a chapter moves to another lesson, add it to `movedChapters` in `curriculum.ts` so that old links and saved progress follow.
+
+**Placeholder chapters** (listed in `curriculum.ts`, no file yet, shown as "being written"): none right now.
 
 **Best reference chapters** (match their quality):
 - `src/content/lessons/what-is-inference/neural-networks-from-zero.tsx`: the original quality bar

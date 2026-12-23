@@ -312,16 +312,16 @@ export default function Chapter() {
   return (
     <>
       <p>
-        DeepSeek-V3 does about as much arithmetic per token as a 37-billion-parameter dense model, yet nobody serves it on one GPU. The smallest unit DeepSeek
+        The last chapter showed how expert parallelism puts different experts on different GPUs. This one asks how many GPUs you need, and why the answer is so large. DeepSeek-V3 does about as much arithmetic per token as a 37-billion-parameter dense model, yet nobody serves it on one GPU. The smallest unit DeepSeek
         itself deploys for decoding spans 18 servers. Why would a model that is cheap per token need so much hardware? This chapter answers that question
-        with tools you already have: the roofline, the size of the KV cache, and the all-to-all from <em>Pipeline and expert parallelism</em>. The short
-        version: a mixture-of-experts model is <strong>compute-light</strong>, <strong>memory-heavy</strong> and, once spread out,
-        <strong> communication-heavy</strong>, and serving it well means fixing all three at once.
+        with tools you already have: the roofline, the size of the KV cache, and the all-to-all. The short
+        version: a mixture-of-experts model is <strong>compute-light</strong>, <strong>memory-heavy</strong> and, once spread out,{" "}
+        <strong>communication-heavy</strong>, and serving it well means fixing all three at once.
       </p>
 
       <h2>Store everything, use a little</h2>
       <p>
-        Recall from <em>Routing and experts</em>: every MoE layer holds many experts, and each token uses only its top-<Tex>{"k"}</Tex>. Any token
+        Recall from <em>Mixture of experts</em>: every MoE layer holds many experts, and each token uses only its top-<Tex>{"k"}</Tex>. Any token
         might pick any expert, so <strong>every expert must sit in GPU memory</strong>, ready. The FLOPs follow the experts a token uses; the memory follows
         the experts that exist.
       </p>
@@ -368,8 +368,8 @@ export default function Chapter() {
         <ExpertRoofline />
       </Figure>
       <Callout>
-        A mixture of experts divides the batch among its experts. To keep each expert as busy as a dense layer, the engine must gather
-        <Tex>{" E/k "}</Tex> times more tokens into each step: roughly 9,400 decode tokens per step for DeepSeek-V3 on H100s.
+        A mixture of experts divides the batch among its experts. To keep each expert as busy as a dense layer, the engine must gather{" "}
+        <Tex>{"E/k "}</Tex> times more tokens into each step: roughly 9,400 decode tokens per step for DeepSeek-V3 on H100s.
       </Callout>
 
       <h2>Why the expert group must be wide</h2>
@@ -382,8 +382,8 @@ export default function Chapter() {
         <WideEP />
       </Figure>
       <p>
-        This is why DeepSeek&apos;s published decode deployment unit is <strong>18 servers (144 H800 GPUs) with EP 144</strong>: each GPU keeps about two routed
-        experts per layer and a modest number of requests, and together they form one huge batch for the experts. Prefill, which has thousands of
+        This is why DeepSeek&apos;s published decode deployment unit is <strong>18 servers (144 H800 GPUs, an H100 with slower links) with EP 144</strong>, meaning expert parallelism over 144 GPUs: each GPU keeps about two routed
+        experts per layer and a modest number of requests, and together they form one huge batch for the experts. DeepSeek reads prompts on a separate group of machines (the next chapter explains why). Prefill, which has thousands of
         tokens per request already, uses a smaller unit of 4 servers with EP 32.
       </p>
       <Analogy title="A food court with 256 stalls">
@@ -426,8 +426,8 @@ export default function Chapter() {
         <LoadBalance />
       </Figure>
       <p>
-        This is what DeepSeek&apos;s <strong>expert-parallel load balancer (EPLB)</strong> does: it measures expert popularity over a window of traffic, keeps
-        <em> redundant copies</em> of the hottest experts (DeepSeek&apos;s prefill unit carries 32 extra expert copies), and rearranges experts so each GPU gets
+        This is what DeepSeek&apos;s <strong>expert-parallel load balancer (EPLB)</strong> does: it measures expert popularity over a window of traffic, keeps{" "}
+        <em>redundant copies</em> of the hottest experts (DeepSeek&apos;s prefill unit carries 32 extra expert copies), and rearranges experts so each GPU gets
         about the same load. SGLang reports EPLB speed-ups of 1.49× in prefill and 2.54× in decode on its DeepSeek deployment. The cost is memory for the copies,
         and occasional reshuffles as traffic shifts.
       </p>
@@ -482,7 +482,7 @@ export default function Chapter() {
         <>Wide expert parallelism with data-parallel attention divides both the experts and the requests&apos; KV cache across many GPUs, making that batch possible.</>,
         <>Two all-to-alls per MoE layer are hidden by overlapping two half-batches, and hot experts are handled by copying and repacking them (EPLB).</>,
       ]} />
-      <p>Next: <em>Disaggregated prefill and decode</em>, why the deployments above put prompt processing and token generation on different GPUs.</p>
+      <p>Next: <em>Disaggregated prefill and decode</em>, because the deployments above read prompts and write answers on different GPUs, and we have not yet said why.</p>
     </>
   );
 }

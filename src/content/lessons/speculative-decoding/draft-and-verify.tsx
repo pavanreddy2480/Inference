@@ -321,7 +321,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        A language model writes one token at a time. Token 101 cannot start until token 100 exists, because token 100 is part of its input. For
+        The last two lessons changed the model itself: fewer bits, then fewer weights. This lesson leaves the model alone and
+        looks at how it writes. A language model writes one token at a time. Token 101 cannot start until token 100 exists, because token 100 is part of its input. For
         Llama 3 8B on an H100 each of those steps reads all 16 GB of weights and takes about 4.8 ms, and during that time the GPU&apos;s arithmetic
         units are almost entirely idle. This chapter shows a way to turn that idle arithmetic into <strong>several tokens per step</strong>, without
         changing what the model writes. It is called <strong>speculative decoding</strong>. By the end you will be able to run one round of it by hand,
@@ -447,7 +448,7 @@ export default function Chapter() {
       <Code title="one round of speculative sampling (simplified)">{ROUND_CODE}</Code>
       <p>
         A bad draft costs <em>speed</em>, never <em>quality</em>. That property is what made speculative decoding the rare optimization you can switch on in production
-        without re-running your evaluations: vLLM, SGLang, TensorRT-LLM and llama.cpp all ship it.
+        without testing the model&apos;s quality all over again. The programs that run models for users, called serving engines, all ship it (vLLM, SGLang, TensorRT-LLM and llama.cpp are the ones you will meet).
       </p>
 
       <h2>What it really costs</h2>
@@ -462,7 +463,7 @@ export default function Chapter() {
           away. Engines roll the KV cache back to the last accepted token.
         </li>
         <li>
-          <strong>Spare compute.</strong> Verification is only &ldquo;free&rdquo; while the pass stays left of the knee. A server batching many users already fills
+          <strong>Spare compute.</strong> Verification is only &ldquo;free&rdquo; while the pass stays left of the knee, the point (about 300 tokens here) where arithmetic starts to take longer than reading the weights. A server batching many users already fills
           the pass with tokens: 64 users × 5 tokens each is 320 tokens, past the ideal knee. Then each verification pass really does cost more than a plain step.
         </li>
       </ul>
@@ -505,7 +506,7 @@ export default function Chapter() {
         <>Rejection sampling (accept with <Tex>{"\\min(1, p/q)"}</Tex>, resample from <Tex>{"\\max(0, p-q)"}</Tex>) makes the output exactly the target&apos;s distribution: a bad draft costs speed, never quality.</>,
         <>It pays off when compute is spare (small batches); it costs draft memory and wasted work, and fades at large batch sizes.</>,
       ]} />
-      <p>Next: how often the draft is right, and how to turn that number into a predicted speedup, in <em>Acceptance rate and speedup</em>.</p>
+      <p>Next: <em>Acceptance rate and speedup</em>, which turns how often the draft is right into how much faster you go.</p>
     </>
   );
 }

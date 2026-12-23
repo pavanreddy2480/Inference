@@ -255,6 +255,9 @@ export default function Chapter() {
   return (
     <>
       <p>
+        Until now this part took the model as fixed and asked which chip, layout and compiler would run it best. What if you may change both the model and the chip?
+      </p>
+      <p>
         In February 2023 Andrej Karpathy reported that the most dramatic speed-up he had found for his small GPT training code, about 25%, came from one
         change: making the vocabulary size 50,304 instead of 50,257. The extra 47 tokens are never used. They only make one matrix dimension a multiple of 64,
         and that lets the GPU use faster kernels with fewer wasted lanes. The model changed a number to suit the chip.
@@ -299,12 +302,12 @@ export default function Chapter() {
       </p>
       <Tex block>{"\\text{speed-up} = \\frac{1}{(1 - p) + p / s}"}</Tex>
       <p>
-        In a compute-bound prefill, suppose the linear layers take 70% of the time and attention, norms and everything else take 30%. With <Tex>{"s = 2"}</Tex>:
+        In a compute-bound prefill, suppose the linear layers take 70% of the time and attention, norms and everything else take 30%. With <Tex>{"s = 2"}</Tex>:{" "}
         <Tex>{"1 / (0.3 + 0.35) \\approx 1.54\\times"}</Tex>, not 2×. In practice sparse kernels rarely reach the full 2×, so the real gain is smaller still.
       </p>
       <p>
         Now decode at batch 1, which is memory-bound (<em>Why decode is memory-bound</em>). Faster arithmetic does nothing there; what matters is bytes. A 2:4
-        weight in FP16 stores half the values (16 bits each) plus 2 bits of index per kept value, so per original weight it costs
+        weight in FP16 stores half the values (16 bits each) plus 2 bits of index per kept value, so per original weight it costs{" "}
         <Tex>{"0.5 \\times 16 + 0.5 \\times 2 = 9"}</Tex> bits instead of 16. Decode could get up to <Tex>{"16/9 \\approx 1.8\\times"}</Tex> faster, but only
         because the weights got smaller, the same reason 8-bit quantization helps. The hardware feature built to save FLOPs pays off in decode by saving bytes.
       </p>
@@ -322,7 +325,7 @@ export default function Chapter() {
       </p>
       <h3>Wave quantization</h3>
       <p>
-        There is a second, larger effect. An H100 SXM has 132 SMs. If a matmul has 133 output tiles, the first 132 run together in one <strong>wave</strong>,
+        There is a second, larger effect, the one you met in <em>What compilers speed up</em>. An H100 SXM has 132 SMs. If a matmul has 133 output tiles, the first 132 run together in one <strong>wave</strong>,
         and then one SM computes the last tile while 131 sit idle: the matmul takes two waves for barely more than one wave of work. Work it out for an output of
         1,024 × 2,112: that is 8 × 17 = 136 tiles, so two waves, and the SMs are busy only <Tex>{"136 / 264 \\approx 52\\%"}</Tex> of the time. Shrink N to
         2,048 and you get 128 tiles in one wave, at 97%.
@@ -396,13 +399,13 @@ export default function Chapter() {
         <li><strong>Algorithm to chip:</strong> FlashAttention tiles attention so the score matrix lives in SRAM and never reaches HBM; fused kernels keep
           intermediates in registers (<em>torch.compile and Triton</em>).</li>
         <li><strong>Chip to algorithm:</strong> async copy engines (TMA) and warp specialization let loads overlap math (<em>Warp specialization</em>); spatial
-          chips such as Groq and Cerebras hold weights in huge on-chip SRAM so decode never waits for HBM (<em>SambaNova, Cerebras and Groq</em>); systolic
+          chips such as Groq and Cerebras hold weights in huge on-chip SRAM so decode never waits for HBM (<em>Cerebras, Groq and SambaNova</em>); systolic
           arrays pass operands neighbour to neighbour so each value is fetched once and reused many times (<em>How a systolic array computes</em>).</li>
       </ul>
       <h3>The softmax story, with numbers</h3>
       <p>
         Balance matters too. A chip is a set of units: tensor cores, vector units, special-function units, memory. Speed one up and another becomes the limit.
-        Attention is the cleanest example. For each score in an attention head with dimension <Tex>{"d"}</Tex>, the two matmuls (<Tex>{"QK^T"}</Tex> and
+        Attention is the cleanest example. For each score in an attention head with dimension <Tex>{"d"}</Tex>, the two matmuls (<Tex>{"QK^T"}</Tex> and{" "}
         <Tex>{"PV"}</Tex>) cost <Tex>{"4d"}</Tex> FLOPs, and the softmax costs one exponential. For <Tex>{"d = 128"}</Tex> that is 512 matmul FLOPs per exponential.
       </p>
       <p>
@@ -526,7 +529,11 @@ print(50257 % 64, 50304 % 64)                            # 17 vs 0: pad the voca
         <>Chips take years and models take months, so programmability is insurance; ideas that suit current hardware win the “hardware lottery”.</>,
       ]} />
       <p>
-        That ends Part F. Part G zooms out from one chip to many: it begins with the memory that feeds them, in <em>HBM and 3D memory</em>.
+        That ends Part F. You now know how AI chips are built, how a layer is laid out on them, how compilers write their code, and how models and chips shape each
+        other. Again and again the limit was memory, so Part G, on datacenters, starts there.
+      </p>
+      <p>
+        Next: <em>HBM and 3D memory</em>, about how memory is stacked beside the chip to feed it faster.
       </p>
     </>
   );

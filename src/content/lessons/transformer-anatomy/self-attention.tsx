@@ -423,7 +423,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        So far each token is a vector that knows what it is (its embedding) and where it is (its position). But it knows nothing about its
+        The last chapter turned every token into a vector that says what the token is. But that vector knows nothing about its
         neighbours. The vector for “bank” is the same in “river bank” and “bank account”. Somewhere, words must be able to read each other.
         That place is <strong>self-attention</strong>, and it is the one step in a transformer where information moves between tokens.
         In this chapter you will compute it by hand, number by number.
@@ -475,13 +475,21 @@ export default function Chapter() {
 
       <h2>Computing it by hand</h2>
       <p>
-        Here is the whole recipe on four tokens with real numbers. Pick a token to follow (start with “it”), then step through. Every number is computed
+        One step in the recipe needs a word first: <strong>softmax</strong>. It turns any list of scores into shares that are all positive and add
+        up to 1. Raise <Tex>{"e"}</Tex> (about 2.718) to each score, then divide each result by the total. Try it on the scores 2, 1 and 0:
+      </p>
+      <Tex block>{"e^2 = 7.39,\\quad e^1 = 2.72,\\quad e^0 = 1 \\quad\\text{(total } 11.11) \\;\\Longrightarrow\\; 0.67,\\; 0.24,\\; 0.09"}</Tex>
+      <p>
+        The biggest score gets the biggest share, but nobody gets zero. Those shares are the blend weights we were looking for.
+      </p>
+      <p>
+        Now the whole recipe, on four tokens with real numbers. Pick a token to follow (start with “it”), then step through. Every number is computed
         live from the small matrices in this page.
       </p>
       <Figure caption="Step through all eight stages. The outlined row follows the token you picked. Watch the last step: “it” ends up mostly made of “cat”.">
         <WorkedExample />
       </Figure>
-      <p>Put together, the four stages are one famous line:</p>
+      <p>Once Q, K and V are made, there are four moves: score, scale, softmax, blend. Together they are one famous line:</p>
       <Tex block>{"\\text{Attention}(Q,K,V)=\\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V"}</Tex>
       <p>
         Read it from the inside out: compare every query with every key (<Tex>{"QK^\\top"}</Tex>), shrink the scores (<Tex>{"\\div\\sqrt{d_k}"}</Tex>),
@@ -496,8 +504,8 @@ export default function Chapter() {
 
       <h2>Why divide by √d?</h2>
       <p>
-        A dot product adds up <Tex>{"d"}</Tex> products. With random-ish numbers, the total wanders further from zero as <Tex>{"d"}</Tex> grows: its typical size grows like
-        <Tex>{"\\sqrt{d}"}</Tex>. Real heads use <Tex>{"d_k = 128"}</Tex>, so raw scores can be in the tens. Softmax then turns into a hard “winner takes all”:
+        A dot product adds up <Tex>{"d"}</Tex> products. With random-ish numbers, the total wanders further from zero as <Tex>{"d"}</Tex> grows: its typical size grows like{" "}
+        <Tex>{"\\sqrt{d}"}</Tex>. Real heads use <Tex>{"d_k = 128"}</Tex>, so raw scores can be in the tens. Softmax then turns into a hard “winner takes all”:{" "}
         <Tex>{"e^{20}"}</Tex> is about half a billion times <Tex>{"e^{0}"}</Tex>. One key gets all the weight, the others get none, and during training
         the gradients that would teach the model to spread its attention all but vanish. Dividing by <Tex>{"\\sqrt{d}"}</Tex> brings the scores back to a
         sensible size, whatever the width.
@@ -511,7 +519,7 @@ export default function Chapter() {
         The table of weights <Tex>{"A"}</Tex>, one row per asking token and one column per token being looked at, is called the <strong>attention matrix</strong>.
         Drawn as a heatmap it shows, at a glance, who listens to whom. Each row adds up to 1.
       </p>
-      <Figure caption="Click any row to read it. Toggle the mask: in causal mode, every cell to the right of the diagonal (the future) turns grey and the rest of the row re-balances to still add up to 1.">
+      <Figure caption="Click any row to read it. Toggle the mask (the next section explains it): in causal mode, every cell to the right of the diagonal (the future) turns grey and the rest of the row re-balances to still add up to 1.">
         <Heatmap />
       </Figure>
 
@@ -519,7 +527,7 @@ export default function Chapter() {
       <p>
         A chatbot writes one token at a time, left to right. When it is choosing word 8, words 9, 10 and 11 do not exist yet. And during training, when the
         model learns to predict each next word from a whole sentence at once, letting word 8 see word 9 would be cheating: the answer would be sitting
-        right there. So generating models use a <strong>causal mask</strong>: before the softmax, every score where the key comes <em>after</em> the query is set to
+        right there. So generating models use a <strong>causal mask</strong>: before the softmax, every score where the key comes <em>after</em> the query is set to{" "}
         <Tex>{"-\\infty"}</Tex>. Since <Tex>{"e^{-\\infty} = 0"}</Tex>, those cells get exactly zero weight.
       </p>
       <Figure caption="Step through a sentence being generated. Each new token adds one row and one key/value pair. Notice that rows already on screen never change.">
@@ -538,7 +546,7 @@ export default function Chapter() {
         attention as one big head with <Tex>{"d_k = d"}</Tex>; the next chapter splits it into many heads, which keeps the totals the same.
       </p>
       <ul>
-        <li><strong>Projections.</strong> <Tex>{"X"}</Tex> (<Tex>{"n \\times d"}</Tex>) times each <Tex>{"d \\times d"}</Tex> weight matrix: <Tex>{"2nd^2"}</Tex> FLOPs each. Q, K, V and the output projection that follows attention make <Tex>{"8nd^2"}</Tex>.</li>
+        <li><strong>Projections.</strong> <Tex>{"X"}</Tex> (<Tex>{"n \\times d"}</Tex>) times each <Tex>{"d \\times d"}</Tex> weight matrix: <Tex>{"2nd^2"}</Tex> FLOPs each. Q, K, V and one more matrix that tidies up the result (the output projection, explained in the next chapter) make <Tex>{"8nd^2"}</Tex>.</li>
         <li><strong>Scores.</strong> <Tex>{"Q K^\\top"}</Tex>: an <Tex>{"n \\times d"}</Tex> times <Tex>{"d \\times n"}</Tex> matrix product gives the <Tex>{"n \\times n"}</Tex> score table. <Tex>{"2n^2 d"}</Tex> FLOPs.</li>
         <li><strong>Mixing.</strong> <Tex>{"A V"}</Tex>: <Tex>{"n \\times n"}</Tex> times <Tex>{"n \\times d"}</Tex>. Another <Tex>{"2n^2 d"}</Tex> FLOPs.</li>
       </ul>
@@ -552,18 +560,18 @@ export default function Chapter() {
       </Figure>
       <p>
         The score table is the other problem. At 32K tokens a single Llama 3 8B layer would hold <Tex>{"32{,}768^2 \\times 32"}</Tex> heads × 2 bytes ≈ 69 GB of scores,
-        more than most GPUs have in total. Real kernels never store it; <em>FlashAttention</em> (later in this part) computes it in small tiles that live only in
+        more than most GPUs have in total. Real kernels never store it; a method called <em>FlashAttention</em> (in Part C) computes it in small tiles that live only in
         on-chip memory. And when generating one token at a time, the core shrinks to <Tex>{"4nd"}</Tex> FLOPs per layer (one query row against <Tex>{"n"}</Tex> stored keys),
         but it must read all <Tex>{"n"}</Tex> stored keys and values from memory to do it. That trade sets up the memory-bound story of decoding.
       </p>
       <Callout>
-        Self-attention lets every token build a new vector as a weighted blend of the others. Weights come from query–key dot products, scaled by
+        Self-attention lets every token build a new vector as a weighted blend of the others. Weights come from query–key dot products, scaled by{" "}
         <Tex>{"\\sqrt{d}"}</Tex> and softmaxed per row. Its cost has a part linear in sequence length (projections, <Tex>{"8nd^2"}</Tex>) and a part that grows with the
         square (<Tex>{"4n^2d"}</Tex>).
       </Callout>
       <Callout kind="warn" title="Simplifications here">
-        Real models split attention into many heads (next chapter), rotate queries and keys with RoPE before scoring (previous chapter), often share keys and values
-        between heads (GQA, which makes the K and V projections smaller than <Tex>{"d \\times d"}</Tex>), and skip the masked half of the work in optimised kernels.
+        Real models split attention into many heads (next chapter), tell attention where each word sits (the chapter after that), often share keys and values
+        between heads (called GQA, which makes the K and V projections smaller than <Tex>{"d \\times d"}</Tex>), and skip the masked half of the work in optimised kernels.
       </Callout>
 
       <Quiz
@@ -592,7 +600,7 @@ export default function Chapter() {
         <>The <strong>causal mask</strong> blocks the future. Earlier rows never change, which is why keys and values can be cached during generation.</>,
         <>Cost per layer ≈ <Tex>{"8nd^2 + 4n^2d"}</Tex> FLOPs. The square term takes over beyond <Tex>{"n \\approx 2d"}</Tex>, and the <Tex>{"n \\times n"}</Tex> score table is too big to store at long lengths.</>,
       ]} />
-      <p>Next: real models do not run one big attention but many small ones side by side, and that changes the shapes the hardware sees.</p>
+      <p>Next: <em>Multi-head attention</em>, because one attention lets each word ask only one question, and real models let it ask many at once.</p>
     </>
   );
 }

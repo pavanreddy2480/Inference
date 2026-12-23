@@ -353,18 +353,19 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Lift the heatsink off an H100 and you see a large, shiny rectangle in the middle and a row of small rectangles along two of its sides. The big one is
+        Part F ended with co-design, and with one lesson above all: bytes are the scarce thing. So Part G, which zooms out from one chip to a whole
+        datacenter, starts with the part that supplies those bytes. Lift the heatsink off an H100 and you see a large, shiny rectangle in the middle and a row of small rectangles along two of its sides. The big one is
         the GPU. The small ones are towers of memory chips, each a stack of eight or more dies about as tall as a credit card is thick. Those few square
         centimetres hold all 80 GB of the GPU&apos;s memory and deliver 3.35 TB/s.
       </p>
       <p>
-        In <em>HBM and asynchronous copy</em> you met the formula that makes this possible: bandwidth is bus width times pin speed, and HBM wins by being
+        You already know the short version from <em>HBM controllers and async copy</em>: bandwidth is bus width times pin speed, and HBM wins by being
         wide. This chapter is about the physical object behind that formula. How do you build a stack of memory, why must it sit millimetres from the
         GPU, and why do those same choices limit how much memory an accelerator can have, how much power it burns, and how many accelerators the world
         can build? By the end you will be able to read an accelerator&apos;s memory spec and work out its bandwidth, capacity and decode floor by hand.
       </p>
 
-      <h2>The problem: thousands of wires</h2>
+      <h2>The problem: fast memory needs thousands of wires</h2>
       <p>
         Recall from <em>Why decode is memory-bound</em> that generating one token means reading every weight once. For decode, the memory system is the
         speed limit. So suppose you want 3.35 TB/s, the bandwidth of an H100. That is 3.35 × 10<sup>12</sup> bytes, or about 26.8 × 10<sup>12</sup> bits, every second.
@@ -386,20 +387,18 @@ export default function Chapter() {
       </Figure>
       <p>
         The power numbers come from a simple product. Moving one bit across an interface costs some energy, measured in picojoules per bit (pJ/bit). HBM
-        costs roughly 3 to 5 pJ/bit end to end; memory on a board costs several times that because its wires are long. At 4 pJ/bit:
+        costs roughly 3 to 5 pJ/bit end to end; memory on a board costs about twice that because its wires are long. At 4 pJ/bit:
       </p>
       <Tex block>{"26.8\\times10^{12}\\ \\tfrac{\\text{bits}}{\\text{s}} \\times 4\\times10^{-12}\\ \\tfrac{\\text{J}}{\\text{bit}} \\approx 107\\ \\text{W}"}</Tex>
       <p>
-        That is about one seventh of an H100&apos;s 700 W budget spent just moving bytes in and out of memory, and it would double with longer wires. Recall from
-        <em> The cost of arithmetic</em> that fetching a value from DRAM costs hundreds of times more than multiplying it. HBM is the industry&apos;s best effort
-        to shrink that cost, and it still dominates.
+        That is about one seventh of an H100&apos;s 700 W budget spent on moving bytes in and out of memory, and it would double with longer wires. HBM is
+        the industry&apos;s best effort to shrink the cost of a fetch, and a fetch still costs far more than the multiply it feeds.
       </p>
 
-      <h2>Anatomy of a stack</h2>
+      <h2>How a stack is built</h2>
       <p>
-        An HBM stack is built from ordinary DRAM technology arranged in a new way. Each <strong>DRAM die</strong> is a slab of silicon full of one-bit cells, each a
-        tiny capacitor that holds charge (a 1) or no charge (a 0) and a transistor that connects it to a wire when the row is read. The new part is how
-        the dies connect to each other and to the outside world.
+        An HBM stack is made of ordinary DRAM (the same capacitor-and-transistor cells you know) arranged in a new way. A <strong>die</strong> is one
+        cut piece of silicon. The new part is how the DRAM dies connect to each other and to the outside world.
       </p>
       <Figure caption="Step through the build. Watch the die get thin, the orange vias appear, the stack grow, and finally the whole tower sit on the interposer beside the GPU. Notice in the last step that memory traffic never leaves the interposer.">
         <BuildStack />
@@ -436,7 +435,7 @@ export default function Chapter() {
       <p>
         Why not stack 30 dies? Because the whole tower has to fit under the same lid as the GPU, so the standard caps its height at roughly 0.7 to 0.8 mm. Twelve
         dies plus a base die in 0.72 mm leaves each die about 50 micrometres, including the bonding layer between dies. Sixteen dies squeeze that further, which is
-        one reason the industry is moving to <strong>hybrid bonding</strong>, where copper pads are fused directly with no solder bump in between (more on it below).
+        one reason the industry is moving to <strong>hybrid bonding</strong>, where copper pads are fused directly with no solder bump in between (more on it near the end of this chapter).
       </p>
       <Analogy title="Think of it like an apartment tower next to an office">
         <p>
@@ -473,7 +472,7 @@ export default function Chapter() {
         layer that wires them as if they were on one chip. The HBM stack itself is true 3D, so an accelerator package is a 2.5D arrangement of 3D towers.
       </p>
 
-      <h2>Generations: faster pins, then wider buses</h2>
+      <h2>Each generation: faster pins, then more wires</h2>
       <p>
         Every few years a new HBM generation raises the pin speed, and every so often it doubles the width. The bandwidth of one stack is always width × pin rate / 8:
       </p>
@@ -508,9 +507,9 @@ export default function Chapter() {
         user comes from fewer bytes (quantization, MoE) or more GPUs sharing the read (tensor parallelism), not from a newer HBM alone.
       </p>
 
-      <h2>Heat, yield and the price of a tower</h2>
+      <h2>What it costs: yield, heat and price</h2>
       <p>
-        HBM is the most expensive part of an accelerator after the compute die itself, and for several years it, together with the interposer packaging, was the
+        HBM is one of the most expensive parts of an accelerator, and for several years it, together with the interposer packaging, was the
         bottleneck on how many accelerators could be built at all. Three physical facts explain why.
       </p>
       <h3>One bad floor scraps the tower</h3>
@@ -545,7 +544,7 @@ export default function Chapter() {
         not compute, have often limited accelerator supply.
       </Callout>
 
-      <h2>Other ways to stack</h2>
+      <h2>Stacking other things: cache and logic</h2>
       <p>
         HBM is the best-known use of stacking, but the same idea, joining dies face to face with very short vertical wires, is spreading. What changes is the bonding
         method, and the number that matters is the pitch: one connection fits in each pitch × pitch square, so halving the pitch gives four times the wires per mm².
@@ -564,7 +563,7 @@ export default function Chapter() {
         </li>
         <li>
           <strong>Smarter base dies.</strong> In HBM4 the base die can be made on a logic process by a foundry, and vendors are starting to put custom logic there: memory controllers,
-          or even simple compute, right under the memory. This is a first step towards the near-memory computing of Part H.
+          or even simple compute, right under the memory. This is a first step towards putting the math next to the memory, which Part H is about.
         </li>
       </ul>
       <Picture>
@@ -615,7 +614,9 @@ export default function Chapter() {
         <>Stacking is expensive: yields multiply across layers, heat is trapped, interposer area is limited, and supply has been tight.</>,
         <>Finer bonding (microbumps → hybrid bonding) multiplies the connections per mm², enabling SRAM-on-logic and logic-on-logic stacks.</>,
       ]} />
-      <p>Next: when the compute die itself grows too large to make in one piece, you split it into chiplets and wire them back together.</p>
+      <p>
+        Next: <em>Chiplets and networks-on-chip</em>, because the compute die in the middle of all those towers has also grown too large to make in one piece.
+      </p>
     </>
   );
 }

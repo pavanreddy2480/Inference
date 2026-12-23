@@ -346,13 +346,14 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Almost every FLOP of a transformer is a matrix multiply: the Q, K, V and output projections, the two or three MLP matrices, the
-        final vocabulary projection. In the BLAS vocabulary from <em>Matrix multiplication, the core operation</em>, these are <strong>GEMMs</strong>
+        You can now write a kernel. The first one worth writing well is the matrix multiply, because almost every FLOP of a transformer is one:
+        the Q, K, V and output projections, the two or three MLP matrices, the
+        final vocabulary projection. In the words of <em>Matrix times vector, or matrix times matrix?</em>, these are <strong>GEMMs</strong>{" "}
         (GEneral Matrix Multiplies). If GEMM is slow, everything is slow.
       </p>
       <p>
         Here is the surprise that drives this chapter. The textbook triple loop, turned into a CUDA kernel in the most obvious way, reaches
-        about <strong>1%</strong> of what NVIDIA&apos;s own library achieves on the same GPU. The arithmetic is identical. The whole gap comes from
+        about <strong>1%</strong> of what NVIDIA&apos;s own library, called <strong>cuBLAS</strong>, achieves on the same GPU. The arithmetic is identical. The whole gap comes from
         <em> where the numbers are</em> when the arithmetic needs them. We will close that gap one rung at a time, using a published worklog
         as our scoreboard, and you will see that each rung is the same idea, <strong>reuse</strong>, applied one level closer to the math units.
       </p>
@@ -379,7 +380,7 @@ __global__ void sgemm_naive(int M, int N, int K,
         <NaiveCell />
       </Figure>
       <p>
-        One multiply-add is 2 FLOPs and needs two 4-byte floats: an arithmetic intensity of <Tex>{"2/8 = 0.25"}</Tex> FLOP per byte. Recall from
+        One multiply-add is 2 FLOPs and needs two 4-byte floats: an arithmetic intensity of <Tex>{"2/8 = 0.25"}</Tex> FLOP per byte. Remember from
         <em> The roofline model</em> that an H100 needs about 20 FLOP per byte just to keep its FP32 units busy. If every load really went to HBM, the
         kernel would spend about 160 ms moving data for 2 ms of math. Caches rescue part of that, but the kernel is still starving.
       </p>
@@ -405,9 +406,8 @@ __global__ void sgemm_naive(int M, int N, int K,
 
       <h2>Rung 2: tiles in shared memory</h2>
       <p>
-        Reuse needs a place to keep numbers that is closer than HBM. That place is <strong>shared memory</strong>: on-chip, private to a block,
-        and big enough (up to 227 KB per block on an H100) to hold a few tiles. The plan, which you first met in <em>Matrix multiplication, the core operation</em>
-        as cache blocking, is to make each block responsible for a <Tex>{"T \\times T"}</Tex> tile of C and walk along K in steps, staging one tile
+        Reuse needs a place to keep numbers that is closer than HBM. That place is <strong>shared memory</strong>. You saw the plan
+        in <em>GPU memory hierarchy</em>; now we measure what it buys. We make each block responsible for a <Tex>{"T \\times T"}</Tex> tile of C and walk along K in steps, staging one tile
         of A and one tile of B at a time.
       </p>
       <Figure caption="Step through one block's life. Blue and purple are the tiles sitting in shared memory at that moment; red is the C tile accumulating in registers; green means written to global memory.">
@@ -501,27 +501,48 @@ for (int k = 0; k < BK; ++k) {
 
       <h2>Rung 5: Tensor Cores</h2>
       <p>
-        Everything so far used the ordinary FP32 units, the CUDA cores, one multiply-add per thread per instruction. An H100 SXM peaks at
-        67 TFLOP/s that way. Its <strong>Tensor Cores</strong> do 989 TFLOP/s in dense BF16, about 15× more, because one instruction performs
-        a whole small matrix multiply. On Ampere and Hopper a warp can issue <code>mma.sync.m16n8k16</code>: a 16 × 16 tile of A times a 16 × 8
-        tile of B, 2,048 multiply-adds in one go. Hopper adds <code>wgmma</code>, issued by a <strong>warpgroup</strong> of four warps,
-        with tiles up to 64 × 256 × 16.
+        Everything so far used the ordinary FP32 lanes, one multiply-add per thread per instruction. An H100 SXM peaks at
+        67 TFLOP/s that way. Now we bring in the <strong>tensor cores</strong> from the last lesson: 989 TFLOP/s in dense BF16, about 15× more, because one instruction performs
+        a whole small matrix multiply. Remember the two instructions: <code>mma</code>, issued by one warp (2,048 multiply-adds), and Hopper&apos;s <code>wgmma</code>,
+        issued by a warpgroup of four warps, with tiles up to 64 × 256 × 16.
       </p>
       <Figure caption="Pick an instruction and count the squares needed for the same 64 × 64 × 16 piece of work. From 2,048 instructions to 32 to one. The math is the same; the issue rate is not.">
         <TensorCoreCount />
       </Figure>
       <p>
+        You rarely write <code>mma</code> by hand. CUDA&apos;s <code>wmma</code> functions hide which thread holds which numbers. Here is the smallest complete
+        use: one warp computing one 16 × 16 tile of C by walking along K, 16 steps at a time.
+      </p>
+      <Code title="one warp, one 16×16×16 tile on the tensor cores (CUDA wmma API)">{`
+#include <mma.h>
+using namespace nvcuda;
+
+__global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
+  wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a;
+  wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b;
+  wmma::fragment<wmma::accumulator, 16, 16, 16, float> c; // FP32 regs
+  wmma::fill_fragment(c, 0.0f);
+
+  for (int k = 0; k < K; k += 16) {                // walk along K
+    wmma::load_matrix_sync(a, A + k, K);           // 32 lanes load their pieces
+    wmma::load_matrix_sync(b, B + k, K);
+    wmma::mma_sync(c, a, b, c);                    // c += a*b (tensor cores)
+  }
+  wmma::store_matrix_sync(C, c, 16, wmma::mem_row_major);
+}`}</Code>
+      <p>
         Tensor Cores change the balance of the whole pyramid. The math now runs 15× faster, so every level below must deliver 15× more data. The
         ridge in BF16 is about 295 FLOP/byte instead of 20, which is why tensor-core kernels use large block tiles (128 × 128 or 128 × 256),
-        swizzled shared-memory layouts that avoid bank conflicts, the TMA for loads, and deep pipelines. Those details get their own chapters in
-        <em> Advanced GPU microarchitecture</em>. Hand-writing all of that is hard, which is why the next chapters lean on libraries.
+        swizzled shared-memory layouts that avoid bank conflicts, the TMA for loads, and deep pipelines. Loading tiles in the background gets
+        its own chapter later in this lesson, <em>HBM controllers and async copy</em>. Hand-writing all of this is hard, which is why most people use ready-made libraries,
+        the subject of the next lesson.
       </p>
       <Callout>
         A fast GEMM is not a better loop, it is a better <em>data path</em>: global → shared → registers → math units, with a tile at every level
         sized so that each number is reused many times, and copies overlapped with math so the fastest units never wait.
       </Callout>
 
-      <h2>Inference shapes: when the tile is mostly empty</h2>
+      <h2>What changes in decode: tiles that are mostly empty</h2>
       <p>
         Benchmarks love square 4096 × 4096 matrices. Inference does not always provide them. During prefill, M (the number of tokens) is in the
         thousands and the tiles are full. During decode, M is the batch size: often 1 to 64 tokens. A 128-row tile then holds a handful of real rows,
@@ -561,7 +582,7 @@ for (int k = 0; k < BK; ++k) {
         <>Tensor Cores (<code>mma</code>, <code>wgmma</code>) do whole tile products per instruction, about 15× the FP32 rate on an H100, which forces bigger tiles and deeper pipelines.</>,
         <>Decode GEMMs with few tokens stay memory-bound however good the kernel; split-K and small tiles aim at full bandwidth instead.</>,
       ]} />
-      <p>Next: <em>Softmax and fused attention</em>, where the hard kernel is not a GEMM at all but the cheap-looking step between two of them.</p>
+      <p>Next: <em>Softmax and fused attention</em>, because once the matrix multiplies are fast, the cheap-looking step between two of them becomes the slow part.</p>
     </>
   );
 }

@@ -437,7 +437,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>Post-training methods: GPTQ, AWQ, SmoothQuant</em> you saw how far careful rounding can go without touching the training loop: 8-bit is nearly free, and
+        In <em>Rounding cleverly: GPTQ, AWQ, SmoothQuant</em> you saw how far careful rounding can go without touching the training loop: 8-bit is nearly free, and
         4-bit weights work well with a calibration set and some cleverness. Below 4 bits that approach runs out of road. With only a handful of levels, the
         rounding errors are too large to repair after the fact.
       </p>
@@ -529,7 +529,7 @@ class QATLinear(nn.Linear):
       <h3>What QAT achieves on real models</h3>
       <p>
         Nobody trains a large model from scratch with QAT just to quantize it. The usual recipe is a short <strong>QAT fine-tune</strong> of an already trained model,
-        often with the original model as a teacher (the student is trained to match the teacher&apos;s output distribution, so no labelled data is needed;
+        often with the original model as a teacher (the student is trained to match the teacher&apos;s output distribution, so no labelled data is needed; this is called distillation, and <em>Knowledge distillation</em> explains it later in this part;
         LLM-QAT from Meta, 2023, did this with text the model generated itself). Published results:
       </p>
       <DataTable
@@ -599,7 +599,7 @@ class QATLinear(nn.Linear):
       <h3>Matrix multiplication without multiplication</h3>
       <p>
         Here is the hardware payoff. A dot product with ternary weights is a sum where each input is added, subtracted or skipped. No multiplier is needed per weight;
-        the one scale multiplication happens once per output. Recall from <em>The hardware cost of arithmetic</em> that an 8-bit add costs about 0.03 pJ versus 0.2 pJ for an 8-bit multiply.
+        the one scale multiplication happens once per output. Recall from <em>Hardware cost of multipliers and MACs</em> that an 8-bit add costs about 0.03 pJ versus 0.2 pJ for an 8-bit multiply.
       </p>
       <Figure caption="Click the weights to change them. Notice the sum only ever adds or subtracts inputs, and zeros are skipped entirely: a real dot product with 0 multiplications.">
         <TernaryDot />
@@ -661,7 +661,7 @@ class QATLinear(nn.Linear):
         <>Fewer bits only means faster decode if the kernel reads the small format directly; tensor cores have no 2-bit or ternary mode.</>,
       ]} />
 
-      <p>Next, <em>Running quantized models fast</em>: what a GPU kernel must do so that 4-bit weights actually turn into 4× fewer bytes and a faster model.</p>
+      <p>Next: <em>Running quantized models fast</em>, because small weights on disk do not make a model fast by themselves: the GPU kernel has to use them well.</p>
     </>
   );
 }

@@ -312,7 +312,7 @@ export default function Chapter() {
     <>
       <p>
         The last two chapters left two promises. From <em>SIMT, warps and SMs</em>: the GPU hides memory latency by switching between resident warps, so it needs
-        enough of them. From <em>GPU memory hierarchy</em>: to stream HBM at full speed, each SM needs about 6 KB of loads in flight. Both depend on a number you have
+        enough of them. From <em>GPU memory hierarchy</em>: to stream HBM at full speed, each SM needs about 6 KB of data on its way at any moment. Both depend on a number you have
         not met yet: how many warps actually fit on an SM. That number is <strong>occupancy</strong>.
       </p>
       <p>
@@ -392,11 +392,11 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
       </Figure>
       <p>
         The fastest matrix-multiply and attention kernels exploit this on purpose. They give each thread many registers to hold a large tile of results, use most of
-        shared memory for multi-stage input buffers, and fetch the next tile while computing on the current one. A Hopper GEMM or FlashAttention-3 kernel often runs a single
-        block of 8 to 12 warps per SM, roughly 12–19% occupancy, and still runs near peak.
+        shared memory for multi-stage input buffers, and fetch the next tile while computing on the current one. On a Hopper GPU, such a kernel often runs a single
+        block of 8 to 12 warps per SM, roughly 12–19% occupancy, and still runs near peak. You will see how in the next lesson, <em>Writing fast GPU code</em>.
       </p>
       <Callout kind="warn" title="Occupancy is a diagnostic, not a score">
-        Low occupancy is only a problem if the kernel is stalled waiting for latency and has no other source of independent work. If a profiler shows the warps are
+        Low occupancy is only a problem if the kernel is stalled waiting for latency and has no other source of independent work. If a profiler (a tool that measures what a kernel is waiting for) shows the warps are
         mostly stalled on memory and occupancy is low, raising occupancy (fewer registers, smaller tiles) is a good first try. If the kernel is already near the
         roofline, more occupancy will not help and may hurt, by forcing smaller tiles and less reuse.
       </Callout>
@@ -438,8 +438,9 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
 
       <h2>Where it shows up in inference</h2>
       <p>
-        The best kernels push divergence up from lanes to whole blocks, where it is free. Causal attention is the textbook case. Recall from <em>FlashAttention</em> that
-        the score matrix is processed in tiles, and that a causal model may not look at future tokens. A naive kernel would compute every element and mask out the future
+        The best kernels push divergence up from lanes to whole blocks, where it is free. Causal attention is the textbook case. Remember from <em>Self-attention step by step</em> that
+        every token scores every other token, which makes a big square table, and that a causal model may not look at future tokens, so about half of that table is not needed.
+        Fast kernels cut the table into square tiles and give the tiles to different blocks. A naive kernel would compute every element and mask out the future
         ones lane by lane. Instead, whole tiles above the diagonal are skipped by the block that would have computed them, tiles below are computed with no mask at all, and
         only the tiles on the diagonal need a per-element mask.
       </p>
@@ -487,7 +488,7 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         <>Higher occupancy is only one way to hide latency; wide loads and independent work per thread do the same, which is why top GEMM and attention kernels run at under 20%.</>,
         <><strong>Divergence</strong> serialises the paths of a branch inside a warp; loops run as long as their slowest lane. Make neighbouring threads agree, and push branching up to whole warps or blocks.</>,
       ]} />
-      <p>Next: <em>Threads, blocks and grids</em>, where you start writing CUDA kernels that put all of this to work.</p>
+      <p>Next: <em>Tensor cores and mixed precision</em>, because the lanes you have been filling do only a small part of the math; the matrix engines beside them do most of it.</p>
     </>
   );
 }

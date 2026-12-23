@@ -194,6 +194,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The chips in the last lesson were built on new ideas. Most people, though, choose from chips they can rent or buy today, and the first one to look at
+        is a GPU, only not from NVIDIA. What stays the same, and what changes, when you leave NVIDIA for AMD?
+      </p>
+      <p>
         In December 2023 AMD launched the <strong>Instinct MI300X</strong>. On paper it beat NVIDIA&apos;s H100 on almost every line of the spec sheet:
         192 GB of HBM against 80 GB, 5.3 TB/s of bandwidth against 3.35 TB/s, about 1,307 dense BF16 TFLOP/s against about 989. Llama 3 70B in BF16
         (about 141 GB) fits on one MI300X; on H100s it needs two. And yet, for the next year, most people serving models kept buying NVIDIA.
@@ -241,7 +245,7 @@ export default function Chapter() {
         An H100 is one large die. An MI300X is a stack of smaller dies, called <strong>chiplets</strong>, packaged together. AMD&apos;s documentation describes it this way:
       </p>
       <ul>
-        <li><strong>8 XCDs</strong> (accelerator complex dies), each with 40 compute units of which 38 are enabled, so <strong>304 CUs</strong> in total. Each XCD has its own 4 MB L2 cache.</li>
+        <li><strong>8 XCDs</strong> (accelerator complex dies), each with 40 compute units (CUs, AMD&apos;s name for what NVIDIA calls an SM) of which 38 are enabled, so <strong>304 CUs</strong> in total. Each XCD has its own 4 MB L2 cache.</li>
         <li>The XCDs sit on top of <strong>4 IODs</strong> (I/O dies) that hold the memory controllers, the links between dies and a 256 MB <strong>Infinity Cache</strong>, a last-level cache shared by everything.</li>
         <li><strong>8 stacks of HBM3</strong> around the edge, 24 GB each, for 192 GB and 5.3 TB/s.</li>
       </ul>
@@ -271,7 +275,7 @@ export default function Chapter() {
         programmer-managed scratchpad, and matrix units. Mostly only the names change:
       </p>
       <DataTable
-        head={["Idea (Part C chapter)", "NVIDIA / CUDA", "AMD / ROCm"]}
+        head={["Idea (and the chapter)", "NVIDIA / CUDA", "AMD / ROCm"]}
         rows={[
           ["Core that runs thread blocks (SIMT and warps)", "SM (streaming multiprocessor)", "CU (compute unit)"],
           ["Threads that execute in lockstep", "warp = 32 threads", "wavefront = 64 threads on Instinct"],
@@ -292,7 +296,7 @@ export default function Chapter() {
         32-wide, which adds to the confusion.) Everything you learned about divergence, coalescing and occupancy still applies, but the unit is twice as big.
       </p>
 
-      <h2>HIP: CUDA with the serial numbers filed off</h2>
+      <h2>HIP: almost CUDA, with new names</h2>
       <p>
         AMD&apos;s answer to CUDA C++ is <strong>HIP</strong> (Heterogeneous-computing Interface for Portability). It was designed so that CUDA code can be
         translated almost line by line. Compare a vector-add kernel, the &ldquo;hello world&rdquo; from <em>Threads, blocks and grids</em>:
@@ -339,7 +343,7 @@ float warp_sum(float v) {
         Translated mechanically and run on a 64-wide wavefront, the loop still does only 5 steps. Work it out for lanes 0–63 each holding the value 1:
         after the steps with offsets 16, 8, 4, 2 and 1, each lane has combined only with lanes inside its own group of 32, so lane 0 ends up with
         <strong> 32</strong>, not 64. The answer is silently half of the right one. Nothing crashes. The fix is to start at
-        <code> warpSize / 2</code> (HIP exposes <code>warpSize</code>, which is 64 on Instinct) and to use 64-bit masks for ballots:
+        <code> warpSize / 2</code> (HIP exposes <code>warpSize</code>, which is 64 on Instinct) and to use 64-bit masks (one bit per thread) wherever the code asks which threads agree:
       </p>
       <Code title="Portable version">{`float wave_sum(float v) {
     for (int offset = warpSize / 2; offset > 0; offset /= 2)
@@ -348,7 +352,7 @@ float warp_sum(float v) {
 }`}</Code>
       <p>
         The same kind of assumption hides in tile sizes chosen for 32-wide warps, in shared-memory budgets sized for 228 KB instead of 64 KB, and above all
-        in inline PTX and Tensor Core <code>mma</code> instructions, which have no direct translation: they must be rewritten with AMD&apos;s MFMA
+        in inline PTX (NVIDIA&apos;s own assembly language) and Tensor Core <code>mma</code> instructions, which have no direct translation: they must be rewritten with AMD&apos;s MFMA
         instructions or replaced by a library call. This is why porting <em>FlashAttention</em> or a fast FP8 GEMM to AMD took real engineering, not a
         search-and-replace.
       </p>
@@ -376,7 +380,7 @@ float warp_sum(float v) {
           <code> &quot;cuda&quot;</code>, so most Python model code runs unchanged.
         </li>
         <li>
-          <strong>Kernel languages.</strong> Triton compiles to AMD GPUs as well as NVIDIA ones. A kernel written in Triton (as in <em>Optimized GEMM</em>
+          <strong>Kernel languages.</strong> Remember Triton, the language for writing GPU kernels in Python, one tile at a time. It compiles to AMD GPUs as well as NVIDIA ones, so a kernel written in it (as in <em>Making a matrix multiply fast</em>{" "}
           and <em>Softmax and fused attention</em>) is often the fastest route to a portable custom kernel.
         </li>
         <li>
@@ -455,9 +459,9 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
       <h2>What the picture leaves out</h2>
       <p>
         We compared single GPUs. At scale, the network matters as much: NVIDIA&apos;s NVL72 rack links 72 GPUs in one NVLink domain, and AMD&apos;s answer is the
-        72-GPU Helios rack built around the MI400 series and open standards such as UALink and Ultra Ethernet, which you will meet in the <em>Systems at scale</em> part.
+        72-GPU Helios rack built around the MI400 series and open network standards such as UALink and Ultra Ethernet. Part G, on datacenters, covers racks and networks.
         We also skipped the MI300A (the CPU-GPU chip) and AMD&apos;s client NPUs. Finally, &ldquo;CUDA compatibility&rdquo; is a moving target: every new CUDA
-        feature (like the TMA and warp specialization from <em>HBM and async copy</em> and <em>Warp specialization</em>) needs its own AMD equivalent, and the fastest kernels use them.
+        feature (like the TMA and warp specialization from <em>HBM controllers and async copy</em> and <em>Warp specialization</em>) needs its own AMD equivalent, and the fastest kernels use them.
       </p>
 
       <Recap items={[
@@ -468,7 +472,7 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
         <>Higher in the stack (PyTorch, Triton, vLLM, SGLang) the same code runs on both; the extra memory pays off as fewer GPUs and more KV cache per model.</>,
       ]} />
       <p>
-        Next, <em>TPUs, Inferentia, Trainium and Gaudi</em> leaves GPUs behind for the custom chips that cloud companies build for themselves.
+        Next: <em>TPUs, Inferentia, Trainium and Gaudi</em>, the chips that cloud companies build for themselves instead of buying GPUs.
       </p>
     </>
   );

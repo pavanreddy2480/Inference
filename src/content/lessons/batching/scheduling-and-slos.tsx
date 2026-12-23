@@ -207,7 +207,7 @@ export default function Chapter() {
       </p>
       <p>
         That is the job of the <strong>scheduler</strong>. Its decisions don&apos;t change how fast the GPU computes, but they decide who waits, whose reply
-        stutters, and whose request is thrown out of memory. This chapter gives you the vocabulary operators use to judge those decisions (TTFT, TPOT, percentiles,
+        stutters, and whose request is thrown out of memory. This chapter gives you the vocabulary operators use to judge those decisions (percentiles,
         SLOs, goodput), explains why latency explodes as a server fills up, and walks through the policies real engines use.
       </p>
 
@@ -215,7 +215,7 @@ export default function Chapter() {
       <p>
         Imagine two support tickets about the same chatbot. One says: &ldquo;I press Enter and nothing happens for ages.&rdquo; The other says: &ldquo;It starts
         fast, but then the text comes out in jerks.&rdquo; Both users are unhappy, about different things, and they map onto the two phases you know from
-        <em> Prefill vs decode</em>:
+        <em> Prefill vs decode</em>. You met TTFT, TPOT and throughput in <em>Latency, throughput and cost</em>. Here they are again, with two more:
       </p>
       <DataTable
         head={["Metric", "What it measures", "Made of", "Who notices"]}
@@ -251,9 +251,9 @@ export default function Chapter() {
         that at least one of them is slower than the p99 is <Tex>{"1 - 0.99^{10} \\approx 10\\%"}</Tex>.
       </p>
       <p>
-        A <Term tip="Service-level objective: an internal target on a latency percentile or availability, such as p99 TTFT below 1 s.">service-level objective</Term>
-        (SLO) is a target on a percentile, for example &ldquo;p99 TTFT under 2 s and p99 TPOT under 200 ms&rdquo;. Those happen to be the limits of the MLPerf
-        Inference server scenario for Llama 2 70B. Its stricter &ldquo;interactive&rdquo; version asks for 450 ms TTFT and 40 ms TPOT (25 tokens per second per user),
+        A <Term tip="Service-level objective: an internal target on a latency percentile or availability, such as p99 TTFT below 1 s.">service-level objective</Term>{" "}
+        (SLO) is a target on a percentile, for example &ldquo;p99 TTFT under 2 s and p99 TPOT under 200 ms&rdquo;. Those happen to be the limits of MLPerf
+        Inference, the industry&apos;s shared speed test, in its server scenario for Llama 2 70B. Its stricter &ldquo;interactive&rdquo; version asks for 450 ms TTFT and 40 ms TPOT (25 tokens per second per user),
         and the Llama 3.1 405B server scenario allows 6 s and 175 ms.
       </p>
       <p>
@@ -277,7 +277,7 @@ export default function Chapter() {
       </p>
       <Tex block>{"\\text{mean wait in queue} = \\frac{\\rho}{1-\\rho}\\,S, \\qquad \\text{mean total latency} = \\frac{S}{1-\\rho}"}</Tex>
       <p>
-        In this model the total latency is exponentially distributed, so its p99 is <Tex>{"\\ln 100 \\approx 4.6"}</Tex> times the mean. Plug in
+        In this model the total latency is exponentially distributed, so its p99 is <Tex>{"\\ln 100 \\approx 4.6"}</Tex> times the mean. Plug in{" "}
         <Tex>{"S = 2"}</Tex> s: at 50% load the mean total is 4 s; at 90% it is 20 s; at 95% it is 40 s, with a p99 near three minutes.
       </p>
       <Figure caption="Drag the utilization. From 10% to 70% the wait barely moves; from 80% to 98% it explodes, and the p99 explodes 4.6 times faster than the mean. This is the simplest textbook model, used for its shape; real LLM traffic is burstier, which makes the tail worse.">
@@ -397,7 +397,7 @@ client.chat.completions.create(
         nobody meets the SLO. A better policy is to <strong>refuse</strong> some work early. Servers cap the waiting queue, reject requests whose prompt plus
         <code> max_tokens</code> could never fit, and return an HTTP 429 (&ldquo;too many requests&rdquo;) or 503 so the client or the load balancer can retry
         elsewhere. Rejecting 5% of requests quickly often serves the other 95% far better than accepting them all slowly. Sending each request to the right
-        replica in the first place is the job of <em>Request routing and load balancing</em>.
+        replica (one of several copies of the model, each on its own GPUs) in the first place is the job of <em>Request routing and load balancing</em>.
       </p>
 
       <h2>Measuring it yourself</h2>
@@ -410,7 +410,7 @@ client.chat.completions.create(
     --request-rate 8 --num-prompts 1000 \\
     --percentile-metrics ttft,tpot,itl --metric-percentiles 50,90,99`}</Code>
       <p>
-        Run it at a few request rates and plot p99 TTFT and p99 TPOT against the rate. You will see the hockey stick from the queueing section in your own
+        Run it at a few request rates and plot p99 TTFT and p99 TPOT against the rate. You will see the same sudden bend as in the queueing section in your own
         numbers, and the highest rate that still meets your SLO is the server&apos;s real capacity.
       </p>
 
@@ -467,7 +467,7 @@ client.chat.completions.create(
         <>Every iteration the scheduler decides admission (FCFS, priority, shortest-first, per-user fairness), the prefill/decode budget split, and preemption when memory runs out.</>,
         <>Preempted sequences are recomputed or swapped, and admission control deliberately rejects work so the rest can meet its SLO.</>,
       ]} />
-      <p>Next: the <em>KV memory management</em> lesson, starting with <em>Fragmentation and PagedAttention</em>, on how engines carve HBM into pieces so many more sequences fit.</p>
+      <p>Next: <em>Why the same prompt gives different answers</em>, because sharing a batch that changes at every step has one strange side effect.</p>
     </>
   );
 }

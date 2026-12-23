@@ -250,7 +250,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        "Is it fast?" sounds like one question, but the person typing, the engineer running the servers, and the company paying for the GPUs
+        We followed one request from start to finish. Now a whole crowd arrives, and somebody asks: "Is it fast?" That sounds like one question, but the person typing, the engineer running the servers, and the company paying for the GPUs
         each mean something different. The user wants <em>their</em> answer soon. The engineer wants the machine to produce as much as possible.
         The business wants each answer to cost little. This chapter gives each of those wishes a precise number, shows why they pull
         against each other, and shows how serving teams pick a sensible balance.
@@ -258,8 +258,7 @@ export default function Chapter() {
 
       <h2>A kitchen with one long walk</h2>
       <p>
-        Recall from the last chapter that every decode step reads <em>all</em> of the model&apos;s weights from memory, whether it is producing a
-        token for one user or for fifty. That single fact drives this entire chapter, so let&apos;s give it a picture.
+        Recall from the last chapter that every decode step (one new token) reads <em>all</em> of the model&apos;s weights from memory, whether it is producing a token for one user or for fifty. That single fact drives this entire chapter, so let&apos;s give it a picture.
       </p>
       <Analogy>
         <p>
@@ -277,7 +276,7 @@ export default function Chapter() {
         we are about to measure.
       </p>
 
-      <h2>The four numbers</h2>
+      <h2>Four numbers that answer &ldquo;is it fast?&rdquo;</h2>
       <h3>What a single user feels: latency</h3>
       <p><strong>Latency</strong> is waiting time. For a streamed chatbot answer it has two parts that feel very different:</p>
       <ul>
@@ -292,12 +291,12 @@ export default function Chapter() {
 
       <h3>What the operator wants: throughput</h3>
       <p>
-        <strong>Throughput</strong> is how much work the whole system finishes per second, across all users: usually <strong>tokens per second</strong>
+        <strong>Throughput</strong> is how much work the whole system finishes per second, across all users: usually <strong>tokens per second</strong>{" "}
         (output tokens, sometimes input too) or <strong>requests per second</strong> (often called QPS, queries per second). Latency is about one diner; throughput is about the whole restaurant.
       </p>
       <h3>What the business pays: cost per token</h3>
       <p>
-        A GPU costs the same per hour whether it is busy or idle. So the <strong>cost per token</strong> is simply what the hardware costs per hour
+        A GPU costs the same per hour whether it is busy or idle. So the <strong>cost per token</strong> is what the hardware costs per hour
         divided by how many tokens it produces per hour. Higher throughput on the same machine means cheaper tokens.
       </p>
       <Tex block>{"\\text{cost per token} = \\frac{\\text{hardware cost per hour}}{\\text{tokens produced per hour}}"}</Tex>
@@ -314,10 +313,10 @@ export default function Chapter() {
       <h2>Why they pull against each other</h2>
       <p>
         Now put real numbers on the kitchen. Take an 8-billion-parameter model on one H100. Each decode step must read 16 GB of weights at 3.35 TB/s:
-        about 5 ms, no matter the batch. Each request in the batch also reads its own KV cache, about 128 KB per token of context for this model,
-        which adds a little time per request. The model below is built from just those facts.
+        about 5 ms, no matter the batch. Each request in the batch also reads its own KV cache (the model&apos;s notes on that conversation), about 128 KB per token of context for this model.
+          The <strong>context</strong> is all the text so far. With 2,000 tokens of context that is 256 MB, or about 0.08 ms more per request. The chart below is built from those facts alone.
       </p>
-      <Figure caption="A simple model of an 8B model in BF16 on one H100 (weights read + KV-cache reads, or compute time if that is larger). Drag the batch size and the context length.">
+      <Figure caption="A simple estimate for an 8B model (2 bytes per weight) on one H100 (weights read + KV-cache reads, or compute time if that is larger). Drag the batch size and the context length.">
         <Tradeoff />
       </Figure>
       <p>Three regions are worth noticing:</p>
@@ -333,9 +332,18 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <h2>Averages lie: measure the tail</h2>
+      <h2>What a token costs</h2>
       <p>
-        If you average the latency of a thousand requests, a few awful ones disappear into the mean. But users remember the awful ones. Serving teams
+        Cost follows directly from throughput. The same GPU at the same hourly price produces tokens many times cheaper at batch 32 than at batch 1,
+        and an idle GPU (no requests to serve at 3 a.m.) still costs money, which is why the busy fraction matters too.
+      </p>
+      <Figure caption="Same model and assumptions as above, 2K tokens of context per request. Change the price, batch and how busy the GPU is.">
+        <CostCalc />
+      </Figure>
+
+      <h2>Averages hide the slowest requests</h2>
+      <p>
+        So far we have treated every request as the same. Real ones differ, and before a team can promise a speed it must decide whose speed to measure. If you average the latency of a thousand requests, a few awful ones disappear into the mean. But users remember the awful ones. Serving teams
         therefore report <strong>percentiles</strong>: <Term tip="The 50th percentile, or median: half the requests were faster than this.">p50</Term> is the typical request,
         and <Term tip="99% of requests were faster than this; 1 in 100 was slower.">p99</Term> is the slow tail that 1 in 100 users hit.
       </p>
@@ -347,18 +355,9 @@ export default function Chapter() {
         long prompt&apos;s prefill blocks everyone else&apos;s next decode step.
       </Callout>
 
-      <h2>What a token costs</h2>
+      <h2>Making a promise, then picking the batch size</h2>
       <p>
-        Cost follows directly from throughput. The same GPU at the same hourly price produces tokens many times cheaper at batch 32 than at batch 1,
-        and an idle GPU (no requests to serve at 3 a.m.) still costs money, which is why the busy fraction matters too.
-      </p>
-      <Figure caption="Same model and assumptions as above, 2K tokens of context per request. Change the price, batch and how busy the GPU is.">
-        <CostCalc />
-      </Figure>
-
-      <h2>Picking a point: SLOs and goodput</h2>
-      <p>
-        In practice, a team writes down a promise, called a <strong>service-level objective (SLO)</strong>: for example "TTFT under 500 ms and at least
+        Now we have everything we need to choose. A team writes down a promise, called a <strong>service-level objective (SLO)</strong>: for example "TTFT under 500 ms and at least
         40 tokens per second for 99% of requests". Then it runs the largest batch that still keeps that promise, because that gives the cheapest tokens.
         Throughput that meets the SLO is sometimes called <strong>goodput</strong>: tokens that arrived fast enough to count.
       </p>
@@ -391,7 +390,11 @@ export default function Chapter() {
         <>KV-cache memory limits how big a batch can get, especially with long contexts.</>,
         <>Report latency as percentiles (p50, p99), and run the cheapest configuration that meets your SLO.</>,
       ]} />
-      <p>Next, we zoom into the machine itself: how a computer stores these numbers, starting with bits and bytes.</p>
+      <p>
+          That ends the first lesson. You now know what a model is, how one request travels through it, and how to say whether the trip was fast and cheap. In all of it
+          we kept talking about reading gigabytes of weights without asking what one stored number looks like.
+        </p>
+        <p>Next: <em>Bits, bytes and binary</em>, because every weight is a small row of on/off switches, and how many switches it needs decides how much there is to read.</p>
     </>
   );
 }

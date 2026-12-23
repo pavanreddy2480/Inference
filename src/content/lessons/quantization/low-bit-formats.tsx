@@ -482,7 +482,7 @@ export default function Chapter() {
       <h2>A grid that bunches up near zero</h2>
       <p>
         Recall from <em>Floating point: FP32, FP16, BF16, FP8</em> that a float is a sign, an exponent (which power of two) and a few mantissa bits (where inside that power of two).
-        Every power-of-two interval holds the same number of values, so the gaps grow with the size of the number. The 4-bit float <strong>E2M1</strong>
+        Every power-of-two interval holds the same number of values, so the gaps grow with the size of the number. The 4-bit float <strong>E2M1</strong>{" "}
         (2 exponent bits, 1 mantissa bit) has exactly these magnitudes: 0, 0.5, 1, 1.5, 2, 3, 4, 6. With the sign that is 15 distinct values, the same count as INT4&apos;s
         −7 … +7. Same bits, same number of levels; only the <em>placement</em> differs.
       </p>
@@ -495,8 +495,7 @@ export default function Chapter() {
       <p>
         At 4 bits the float grid wins by about 4 dB on these weights (every 3 dB is half the error), and it keeps its lead once an outlier stretches the range, because a float&apos;s
         fine steps near zero survive the stretch. The integer grid makes the error the same size everywhere; the float grid makes it roughly the same <em>fraction</em> of each value.
-        At 8 bits the picture is more even: on tame weights INT8&apos;s 255 evenly spaced steps actually beat FP8 by a few dB, but a single outlier flips the result. That is the
-        situation of activations, whose range is wide and unpredictable, as you will see in a moment.
+        At 8 bits the picture is more even: on tame weights INT8&apos;s 255 evenly spaced steps actually beat FP8 by a few dB, but a single outlier flips the result. That is the situation of activations: remember from the last chapter that a few of their channels are far larger than the rest.
       </p>
 
       <h3>The same eight weights, in FP4</h3>
@@ -550,7 +549,7 @@ export default function Chapter() {
         <BlockSize />
       </Figure>
       <p>
-        This is the same idea as the 32-weight blocks of GGUF&apos;s Q4_0 that you met in <em>llama.cpp and GGUF</em>. What is new is that two block formats are now
+        This is the same idea as the small groups that share a scale in 4-bit integer weights. What is new is that two block formats are now
         <strong> standardised and executed by tensor cores</strong>, so activations can use them too, not only weights stored in memory.
       </p>
 
@@ -705,7 +704,7 @@ def quantize_nvfp4(x):
         <>Block scales run along the summed dimension, so the hardware must apply them inside the matmul; Blackwell and MI355X do, Hopper and MI300X do not.</>,
         <>Native support doubles throughput per halving of bits: H100 adds FP8 at 2× BF16, B200 adds FP4 at 4× BF16. Without native support a small format still saves bytes, but not math.</>,
       ]} />
-      <p>Next: <em>Post-training methods: GPTQ, AWQ, SmoothQuant</em>, which choose <em>how</em> to round onto these grids, using a little data from the model to keep its outputs unchanged.</p>
+      <p>Next: <em>Rounding cleverly: GPTQ, AWQ, SmoothQuant</em>, because once the grid is chosen, there is still a better way to round onto it than taking the nearest mark each time.</p>
     </>
   );
 }

@@ -246,14 +246,14 @@ export default function Chapter() {
         A language model has no hidden scratchpad. Each token it writes costs one forward pass, a fixed amount of work (about
         2 × parameters FLOPs, from <em>Parameter and FLOP budget</em>), and the only way it can &quot;think more&quot; about a problem is to write more tokens.
         Every intermediate result it writes goes into the context, where later tokens can read it through attention. A reasoning model has been trained, usually with
-        reinforcement learning, to use this: to write out its working before committing to an answer.
+        reinforcement learning (try many answers, reward the ones that turn out right), to use this: to write out its working before committing to an answer.
       </p>
       <p>Take one question, a 200-token prompt and a 250-token answer, and compare the two models:</p>
       <Figure caption="Switch between the two models, then change the time per decode step. The prompt barely changes; the decode work grows about 25-fold. Token counts are illustrative.">
         <TwoAnswers />
       </Figure>
       <p>
-        Recall from <em>Prefill and decode</em> that the prompt is read in one parallel pass, while every output token is a separate step. A reasoning
+        Recall from <em>Prefill vs decode</em> that the prompt is read in one parallel pass, while every output token is a separate step. A reasoning
         model moves almost all of its work into the slow, one-at-a-time phase. At 20 ms per step, the 6,250 tokens above take about two minutes
         to write. This is the mirror image of the agent in the last chapter: agents are <em>read</em>-heavy, reasoning models are <em>write</em>-heavy.
       </p>
@@ -304,7 +304,8 @@ export default function Chapter() {
       </Figure>
       <p>
         How much does a vote help? If each chain is right with probability <Tex>p</Tex> and you need a strict majority of <Tex>N</Tex> chains to be
-        right, the binomial distribution gives the answer. A verifier that could recognise a correct chain perfectly would do even better:
+        right, you can count the ways. Take three chains, each right 60% of the time. All three are right with probability 0.6³ = 0.216.
+        Exactly two are right with probability 3 × 0.6² × 0.4 = 0.432. Together the vote is right 64.8% of the time, a little better than one chain. A verifier that could recognise a correct chain perfectly would do even better:
         it fails only when <em>every</em> chain is wrong, with probability <Tex>{"(1-p)^N"}</Tex>.
       </p>
       <Figure caption="Set how often one chain is right and how many you sample. Notice that voting helps a lot when p is above 50% and hurts when it is below, while a perfect verifier helps either way.">
@@ -342,7 +343,7 @@ export default function Chapter() {
         or KV caches belonging to 13. What collapses is how many tokens each step produces. In roofline terms, the KV reads have arithmetic intensity
         of about 1 FLOP per byte no matter the batch: they cannot be amortised, because each cache belongs to one sequence.
         This is why a reasoning token tends to cost more than a chat token on the same hardware, and why reasoning traffic pushes engines towards
-        the KV-saving tools of Parts B and D: grouped-query and latent attention, FP8 or 4-bit KV caches, and offloading.
+        the KV-saving tools of Parts D and E: grouped-query and latent attention, FP8 or 4-bit KV caches, and offloading.
       </p>
       <Figure caption="Change the GPU-milliseconds each token costs (a whole GPU's time divided by tokens per second). The log axis hides how big the gaps are: the last bar is 1,000 times the first.">
         <CostLadder />
@@ -360,8 +361,8 @@ export default function Chapter() {
           point at the same KV blocks (copy-on-write in <em>Fragmentation and PagedAttention</em>). vLLM does this for the <code>n</code> parameter.
         </li>
         <li>
-          <strong>Separating the thinking from the answer.</strong> Models mark their reasoning with special tokens (DeepSeek-R1 uses
-          <code> &lt;think&gt;…&lt;/think&gt;</code>). The engine can parse it out, stream it separately, hide it, or stop it at a budget.
+          <strong>Separating the thinking from the answer.</strong> Models mark their reasoning with special tokens (DeepSeek-R1 uses{" "}
+          <code>&lt;think&gt;…&lt;/think&gt;</code>). The engine can parse it out, stream it separately, hide it, or stop it at a budget.
         </li>
         <li>
           <strong>Budgets and early stopping.</strong> The cheapest thinking token is the one not written. APIs let the caller cap it, and
@@ -432,7 +433,7 @@ answers = [c.message.content for c in resp.choices]   # then vote
         <>Thinking is decode: sequential and memory-bound, and each trace&apos;s growing KV cache crowds other sequences out of the batch.</>,
         <>Speculative decoding, prefix sharing for parallel samples, KV compression, budgets and length-aware scheduling all pay off more for reasoning traffic.</>,
       ]} />
-      <p>Next: diffusion models, which generate images by repeating one big, compute-bound step tens of times instead of a small, memory-bound step thousands of times.</p>
+      <p>Next: <em>Making images: diffusion models</em>, which turn the picture round again: a few dozen big steps limited by arithmetic, instead of thousands of small ones limited by memory.</p>
     </>
   );
 }

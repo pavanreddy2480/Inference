@@ -324,8 +324,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Meta trained Llama 3 405B on 16,384 H100 GPUs. During one 54-day stretch of that run, the job was interrupted 466 times: 47 planned stops and 419
-        unexpected failures, about one every three hours. A GPU died, a memory stack threw errors, a cable flapped, a switch rebooted. And yet the team
+        A rack joins 72 GPUs. But Meta trained Llama 3 405B on 16,384 H100s, and a job that size has to run across thousands of servers. How do you wire
+        them together, and what happens when something breaks? Something always does. During one 54-day stretch of that run, the job was interrupted
+        466 times: 47 planned stops and 419 unexpected failures, about one every three hours. A GPU died, a memory stack threw errors, a cable flapped, a switch rebooted. And yet the team
         kept the GPUs doing useful training more than 90% of the time.
       </p>
       <p>
@@ -337,8 +338,8 @@ export default function Chapter() {
 
       <h2>Three networks, not one</h2>
       <p>
-        In <em>Rack-scale systems: NVL72 and pods</em> you saw the scale-up domain, where GPUs are one hop apart over NVLink. Beyond it, a large AI
-        cluster has two more networks, kept apart on purpose.
+        You know the first network already: the scale-up domain, where GPUs are one hop apart over NVLink. Beyond it, a large AI cluster has two
+        more, kept apart on purpose.
       </p>
       <Figure caption="Notice that each GPU has its own network card into the backend fabric. Storage and control traffic go over a separate frontend network so they never get in the way of a collective.">
         <ThreeNetworks />
@@ -386,9 +387,9 @@ export default function Chapter() {
         components that fails most often. A 64K-GPU network has hundreds of thousands of them.
       </p>
 
-      <h2>Bisection bandwidth and oversubscription</h2>
+      <h2>How much traffic can cross the network at once?</h2>
       <p>
-        One number summarises a fabric: its <strong>bisection bandwidth</strong>. Cut the cluster into two halves in the worst possible place, and add up
+        One number summarises a fabric, the same one you used for networks inside a chip: its <strong>bisection bandwidth</strong>. Cut the cluster into two halves in the worst possible place, and add up
         the bandwidth of all the links crossing the cut. That is the most traffic half the machines can send to the other half at once. A
         <strong> full-bisection</strong> (non-blocking) fat tree gives every GPU its full NIC speed even when all of them talk across the cut.
       </p>
@@ -405,8 +406,8 @@ export default function Chapter() {
         Each rack holds two 8-GPU servers (16 GPUs) under one top-of-rack (ToR) switch. 192 racks join through cluster switches into a pod of 3,072
         GPUs with full bisection bandwidth. Eight pods join through aggregation switches, and that top layer is oversubscribed 1:7. So the job placement
         followed the bandwidth: the chattiest parallelism (tensor) stays inside a server on NVLink, pipeline and data-parallel groups that talk more
-        stay inside a pod, and only the least frequent traffic crosses between pods. You learned these splits in <em>Data, tensor, pipeline and expert
-        parallelism</em>; here they meet the wiring.
+        stay inside a pod, and only the least frequent traffic crosses between pods. These are the splits from <em>How big models are trained</em>;
+        here they meet the wiring.
       </p>
       <Callout>
         A cluster&rsquo;s network is a hierarchy of bandwidth: NVLink inside, full bisection inside a pod, thinner links above. Good training and
@@ -427,7 +428,7 @@ export default function Chapter() {
         inside each server can shuffle data between GPU numbers almost for free. The fast inner network and the outer network are designed together.
       </p>
 
-      <h2>Congestion: when two elephants share a lane</h2>
+      <h2>Traffic jams: when two big flows share a link</h2>
       <p>
         A fat tree has many equal paths. Who chooses which path a stream of packets takes? The classic method is <strong>ECMP</strong> (equal-cost
         multi-path): the switch hashes each flow&rsquo;s addresses and ports into a number and uses it to pick an uplink. For web traffic, with
@@ -468,7 +469,7 @@ export default function Chapter() {
         explain="A collective completes when its last piece arrives, and in a ring or tree every step waits for the slowest link. One link at half speed makes every GPU wait, so the step takes about twice as long. That is why AI fabrics care so much about the worst link, not the average one."
       />
 
-      <h2>Failure is routine</h2>
+      <h2>With this many parts, failure is routine</h2>
       <p>
         Now the second problem. Suppose one GPU, with its memory, board and share of the network, fails on average once every 50,000 hours, about every
         5.7 years. That sounds reliable. But a job on <Tex>{"N"}</Tex> such GPUs fails whenever <em>any</em> of them fails, so it is interrupted about every
@@ -497,7 +498,7 @@ export default function Chapter() {
       <p>
         Two more lessons hide in that paper. Temperature mattered: throughput varied by 1–2% over the day as the midday heat changed GPU clock speeds.
         And power mattered: when tens of thousands of GPUs pause together for a checkpoint or a collective, the datacenter&rsquo;s draw swings by tens
-        of megawatts in an instant, a problem for the power grid that you will meet again in <em>Energy, power and total cost</em>.
+        of megawatts in an instant, a problem for the power grid that comes back in the next chapter.
       </p>
 
       <h2>Checkpoints: saving your game</h2>
@@ -510,13 +511,12 @@ export default function Chapter() {
         <Timeline />
       </Figure>
       <p>
-        How big is a checkpoint? With mixed-precision Adam training, each parameter carries about 16 bytes of state (BF16 weights and gradients, plus FP32
-        master weights and two FP32 Adam moments). For 405 billion parameters that is about 6.5 TB. Meta reported storage that sustained about 2 TB/s
+        How big is a checkpoint? Remember that training keeps about 16 bytes of state per parameter. For 405 billion parameters that is about 6.5 TB. Meta reported storage that sustained about 2 TB/s
         (peaking at 7 TB/s), so the raw write is a few seconds at best, and in practice saving takes longer because thousands of GPUs must pause in step
         and coordinate.
       </p>
       <p>
-        So how often should you save? Too often, and you waste time writing. Too rarely, and each failure throws away a lot of work. With save time
+        So how often should you save? Too often, and you waste time writing. Too rarely, and each failure throws away a lot of work. With save time{" "}
         <Tex>{" C"}</Tex>, interval <Tex>{"\\tau"}</Tex> and time between failures <Tex>{"M"}</Tex>, the fraction of time lost is about
       </p>
       <Tex block>{"\\text{lost} \\approx \\frac{C}{\\tau} + \\frac{\\tau}{2M}, \\qquad \\tau_{\\text{best}} = \\sqrt{2CM}."}</Tex>
@@ -544,7 +544,7 @@ if step % ckpt_every == 0:
     # the upload to storage continues while training goes on.
     future = dcp.async_save(state, checkpoint_id=f"ckpt/{step}")`}</Code>
 
-      <h2>Detect, evict, restart</h2>
+      <h2>After a failure: detect, evict, restart</h2>
       <p>
         Saving is half the story. The other half is how quickly the system notices a failure and gets going again, because restart time also counts as
         lost time. Of Meta&rsquo;s 419 interruptions, only three needed significant manual work; automation handled the rest. A typical loop:
@@ -614,8 +614,7 @@ if step % ckpt_every == 0:
         <>Job MTBF ≈ GPU MTBF ÷ N: about 3 hours for 16K GPUs. Checkpoint every √(2CM) and make saving, detection and restart fast.</>,
       ]} />
       <p>
-        Next, <em>Energy, power and total cost</em> follows the electricity: from joules per token on one chip to the cooling, power and money behind a
-        whole AI datacenter.
+        Next: <em>Energy, power and total cost</em>, because a machine of this size has to be fed with electricity, cooled and paid for.
       </p>
     </>
   );

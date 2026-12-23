@@ -291,7 +291,7 @@ export default function Chapter() {
       <p>
         During training, a diffusion model is shown real images with different amounts of random noise added, and learns one thing: given a noisy
         image (and a caption), predict the noise. At inference time we run that skill in reverse. Start from pure noise, ask the network what noise it
-        sees, subtract some of it, and repeat. The piece of code that decides how much to subtract at each step is called the <strong>sampler</strong>
+        sees, subtract some of it, and repeat. The piece of code that decides how much to subtract at each step is called the <strong>sampler</strong>{" "}
         (or scheduler).
       </p>
       <Figure caption="Step through a toy denoising run on a 12 × 12 canvas. Notice that every step sends the whole canvas through the network, so every step costs the same. The picture and noise are illustrative.">
@@ -341,7 +341,7 @@ export default function Chapter() {
       </Picture>
       <p>
         That makes the cost easy to estimate. Per step, the linear layers cost about <Tex>{"2 \\times \\text{params} \\times \\text{tokens}"}</Tex> FLOPs,
-        and attention adds about <Tex>{"4 \\times \\text{layers} \\times n^2 \\times d"}</Tex>, where <Tex>n</Tex> is the number of tokens and <Tex>d</Tex>
+        and attention adds about <Tex>{"4 \\times \\text{layers} \\times n^2 \\times d"}</Tex>, where <Tex>n</Tex> is the number of tokens and <Tex>d</Tex>{" "}
         the hidden size. For FLUX.1 at 1024 × 1024 (12B parameters, 57 transformer blocks, hidden size 3072, 4,608 tokens) that is about 110 TFLOP for the
         linear layers plus about 15 TFLOP of attention: roughly 125 TFLOP per step. At half of an H100&apos;s peak, a step takes about a quarter of a second, and 28 steps take about 7 seconds.
       </p>
@@ -377,7 +377,7 @@ export default function Chapter() {
       </Figure>
       <h3>Cheaper steps</h3>
       <ul>
-        <li><strong>Lower precision.</strong> Because steps are compute-bound, FP8 and FP4 help through faster tensor-core math, not only through smaller weights (the opposite of W4A16 for LLM decode, from <em>Quantized kernels</em>).</li>
+        <li><strong>Lower precision.</strong> Because steps are compute-bound, FP8 and FP4 help through faster tensor-core math, not only through smaller weights (the opposite of W4A16 for LLM decode, from <em>Running quantized models fast</em>).</li>
         <li><strong>Reusing work between steps.</strong> Neighbouring steps see nearly the same canvas, so some layers&apos; outputs barely change. Caching methods (DeepCache, TeaCache, first-block caching) skip recomputing them on some steps; the Wan 2.1 report credits diffusion caching with a 1.62× speed-up.</li>
         <li><strong>Fast attention kernels.</strong> At high resolution and for video, attention is most of the work, so FlashAttention and its FP8 variants matter more than anywhere in LLM decode.</li>
         <li><strong>Compiling the graph.</strong> The same shapes repeat every step, ideal for <code>torch.compile</code>, CUDA graphs or TensorRT.</li>
@@ -407,7 +407,7 @@ image = pipe(
       </Figure>
       <p>
         That is why video serving splits <em>one</em> request across several GPUs with <strong>sequence parallelism</strong>: each GPU holds a slice of the
-        tokens, and the attention layers exchange keys and values over NVLink (the Ulysses and ring-attention schemes from <em>Long context</em>). The Wan 2.1
+        tokens, and the attention layers exchange keys and values over NVLink. One way is the ring attention from <em>Long context techniques</em>; another, called Ulysses, uses all-to-alls to regroup the data by attention head. The Wan 2.1
         team reports nearly linear speed-up this way on the 14B model.
       </p>
 
@@ -449,7 +449,7 @@ image = pipe(
         <>Cost ≈ steps × passes per step × FLOPs per pass; guidance doubles passes, and samplers and distillation cut steps from 1,000 to 1–50.</>,
         <>Video multiplies tokens into the tens of thousands, attention dominates, and one request is split across GPUs with sequence parallelism.</>,
       ]} />
-      <p>Next: vision, speech and embedding models, where encoders, audio and retrieval give inference yet another set of shapes.</p>
+      <p>Next: <em>Vision, speech and search</em>, because models also have to read pictures, hear sound and find documents, and each of those mixes the big steps and the small steps in its own way.</p>
     </>
   );
 }

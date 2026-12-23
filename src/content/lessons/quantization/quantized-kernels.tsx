@@ -112,11 +112,11 @@ function DequantWhere() {
  * ------------------------------------------------------------------------- */
 function FusedStepper() {
   const steps = [
-    { title: "Copy a tile of packed weights into shared memory", text: <>A thread block asks the copy engine (cp.async or TMA, from <em>HBM and async copy</em>) to fetch the next tile: for example 64 × 256 weights packed eight per 32-bit word, plus their group scales. Only 4.25 bits per weight cross the HBM bus.</> },
+    { title: "Copy a tile of packed weights into shared memory", text: <>A thread block asks the copy engine (cp.async or TMA, from <em>HBM controllers and async copy</em>) to fetch the next tile: for example 64 × 256 weights packed eight per 32-bit word, plus their group scales. Only 4.25 bits per weight cross the HBM bus.</> },
     { title: "Load packed words into registers", text: <>Each thread pulls a few 32-bit words into its registers. Because the weights were shuffled offline into the exact order the tensor-core fragments need, one wide load gives each thread precisely the weights it will multiply, with no shuffling at run time.</> },
     { title: "Unpack: 4-bit codes to FP16", text: <>A few integer instructions per word split out the eight 4-bit codes and turn each into an FP16 number (the bit trick in the next figure). This happens in registers, right next to the tensor cores; the BF16 version of the weights never exists in memory.</> },
     { title: "Apply zero point and group scale", text: <>w = (code − zero) × scale, one fused multiply-add per pair of weights. The scale is shared by a group of 128 weights, so it is loaded once and reused.</> },
-    { title: "Tensor-core multiply in FP16", text: <>The now-FP16 weight fragment and the FP16 activation fragment go into an ordinary mma instruction (from <em>Tensor cores</em>), accumulating in FP32. From here on it is a normal GEMM.</> },
+    { title: "Tensor-core multiply in FP16", text: <>The now-FP16 weight fragment and the FP16 activation fragment go into an ordinary mma instruction (from <em>Tensor cores and mixed precision</em>), accumulating in FP32. From here on it is a normal GEMM.</> },
     { title: "Overlap: the next tile is already on its way", text: <>While the tensor cores work on tile k, tile k+1 (and k+2, k+3) are being copied in. When this pipeline is deep enough, HBM never idles, and the unpacking cost hides behind the memory time.</> },
   ];
   const stages: { x: number; label: string; sub: string; tone: Tone; on: number[] }[] = [
@@ -337,7 +337,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You have quantized Llama 3 8B to 4 bits with GPTQ. The checkpoint shrank from 16 GB to about 4.3 GB. You load it into a server, send one request, and
+        You now know how to make good 4-bit weights. Suppose you have quantized Llama 3 8B to 4 bits with GPTQ. The checkpoint shrank from 16 GB to about 4.3 GB. You load it into a server, send one request, and
         the tokens stream out nearly four times faster. Then you send 64 requests at once, with long prompts, and the speedup is gone. Sometimes the 4-bit model is
         even a little <em>slower</em> than the original.
       </p>
@@ -364,7 +364,7 @@ export default function Chapter() {
 
       <h2>Tensor cores only multiply matching types</h2>
       <p>
-        The obvious problem: what does a GPU do with a 4-bit integer weight? Recall from <em>Tensor cores</em> that an <code>mma</code> instruction takes two
+        The obvious problem: what does a GPU do with a 4-bit integer weight? Recall from <em>Tensor cores and mixed precision</em> that an <code>mma</code> instruction takes two
         operand fragments of the same kind: FP16 × FP16, BF16 × BF16, INT8 × INT8, FP8 × FP8, and on Blackwell FP4 × FP4. There is no &quot;INT4 weight × FP16 activation&quot; instruction
         (A100 had an INT4 × INT4 mode; Hopper dropped it). A <strong>W4A16</strong> model (4-bit weights, 16-bit activations) must therefore turn each weight back into an FP16 number
         before the tensor core sees it. The whole question is <em>where</em> that conversion happens.
@@ -386,7 +386,7 @@ export default function Chapter() {
 
       <h2>Dequantizing inside the GEMM</h2>
       <p>
-        A <strong>fused dequantizing GEMM</strong> is an ordinary tiled matrix multiply (from <em>Tiled GEMM</em>) with two extra steps inserted between &quot;load the
+        A <strong>fused dequantizing GEMM</strong> is an ordinary tiled matrix multiply (from <em>Making a matrix multiply fast</em>) with two extra steps inserted between &quot;load the
         weight tile&quot; and &quot;feed the tensor core&quot;: unpack the 4-bit codes and apply the scale. Step through one tile.
       </p>
       <Figure caption="Press Next to follow one weight tile. Notice that the weights travel at 4.25 bits all the way into the registers, and that the last step overlaps loading with computing, which is how the unpack work gets hidden.">
@@ -456,7 +456,7 @@ store(C, acc * 1.0)                                  # epilogue (bias, activatio
       <p>
         If both operands are 8-bit, the tensor core can multiply them natively, and it does so at twice the BF16 rate: an H100 delivers about 1,979 dense TFLOP/s in FP8
         (and about 1,979 TOPS in INT8) versus 989 in BF16. Weights are quantized offline as before. Activations are quantized on the fly, usually with one scale
-        per token computed from that token&apos;s largest value, and outlier channels are tamed with tricks like SmoothQuant from <em>Post-training methods: GPTQ, AWQ, SmoothQuant</em>.
+        per token computed from that token&apos;s largest value, and outlier channels are tamed with tricks like SmoothQuant from <em>Rounding cleverly: GPTQ, AWQ, SmoothQuant</em>.
       </p>
       <p>
         The scales come back in the <strong>epilogue</strong>, the last stage of the GEMM. The tensor core accumulates the product of the raw codes in a wide
@@ -501,11 +501,11 @@ y = acc * s_x[:, None] * s_w[None, :]  # epilogue: rescale, then add bias, etc.
       <DataTable
         head={["Situation", "Usually the right choice", "Why"]}
         rows={[
-          ["One user, laptop or single GPU, chat latency", "W4A16 (GPTQ/AWQ + Marlin), or GGUF Q4_K on CPU/Apple", "Purely memory-bound; bytes are everything"],
+          ["One user, laptop or single GPU, chat latency", "W4A16 (GPTQ/AWQ + Marlin), or 4-bit GGUF files on CPU/Apple (see llama.cpp and GGUF, later in this part)", "Purely memory-bound; bytes are everything"],
           ["High-throughput serving on H100/H200/MI300X", "W8A8 FP8, often with FP8 KV cache", "Large batches are compute-bound; FP8 doubles the math rate with little accuracy loss"],
           ["Serving on Blackwell", "NVFP4 or MXFP4 weights and activations", "4× BF16 math rate plus 4-bit bytes, with block scales handled in hardware"],
           ["Huge model that barely fits", "W4A16 or W4A8 to fit fewer GPUs", "Capacity: fewer GPUs and more KV room"],
-          ["Long prompts (RAG, documents) dominate cost", "Anything that speeds up the math: FP8/FP4", "Prefill is compute-bound; weight-only does nothing"],
+          ["Long prompts (whole documents) dominate cost", "Anything that speeds up the math: FP8/FP4", "Prefill is compute-bound; weight-only does nothing"],
         ]}
       />
       <Callout kind="warn" title="Benchmark at your batch size">
@@ -554,7 +554,7 @@ y = acc * s_x[:, None] * s_w[None, :]  # epilogue: rescale, then add bias, etc.
         <>Smaller weights also free memory for the KV cache, raising the batch you can serve.</>,
       ]} />
 
-      <p>Next, <em>KV cache quantization</em>: shrinking the other big tenant of GPU memory, which every decode step reads in full.</p>
+      <p>Next: <em>KV cache quantization</em>, because the weights are now small, and the KV cache is the other big thing that every decode step reads.</p>
     </>
   );
 }

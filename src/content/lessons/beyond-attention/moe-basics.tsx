@@ -144,7 +144,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Bigger models know more. But in the models you have seen so far, every weight takes part in every token. Ask a 671-billion-weight model to write the word &quot;the&quot;, and all 671 billion get multiplied. That seems wasteful: surely
+        The last chapters changed how a model remembers. This one leaves the memory alone and changes the other half of the layer, the MLP. Bigger models know more. But in an ordinary model, every weight takes part in every token. Ask an ordinary model with 671 billion weights to write the word &quot;the&quot;, and all 671 billion get multiplied. That seems wasteful: surely
         the part that knows about chemistry is not needed for a cake recipe. A <strong>mixture of experts</strong> (MoE) acts on that thought. It keeps the big model and uses a small part of it for each token. Most of the largest open models now work this way.
       </p>
       <p>
@@ -220,7 +220,7 @@ export default function Chapter() {
         </li>
       </ul>
       <p>
-        Balance matters at inference too, and for a second reason. When experts live on different GPUs, a popular expert means one GPU that everyone waits for. You will meet this again, with the fixes, in <em>Serving MoE</em>.
+        Balance matters at inference too, and for a second reason. When experts live on different GPUs, a popular expert means one GPU that everyone waits for. You will meet this again, with the fixes, in <em>Serving a mixture of experts</em>.
       </p>
 
       <h2>Many small experts, and one for everybody</h2>
@@ -246,7 +246,7 @@ export default function Chapter() {
       ]} />
       <p>
         The fourth row deserves a number. With a batch of 64 tokens, 256 experts and 8 per token, there are 64 × 8 = 512 visits to share among 256 experts: <strong>2 tokens each</strong>. A dense model would push all 64 through one big multiply. Recall from
-        <em> BLAS levels</em> how much a matrix unit loves large batches, and you can see why MoE serving wants hundreds of users at once.
+        <em> Matrix times vector, or matrix times matrix?</em> how much a matrix unit loves large batches, and you can see why MoE serving wants hundreds of users at once.
       </p>
       <Callout>
         An MoE separates two things that a dense model ties together: <strong>how much the model knows</strong> (weights stored) and <strong>how much each token costs</strong> (weights used). You pay for the first in memory and for the second in time.
@@ -286,7 +286,11 @@ export default function Chapter() {
         <>Without balancing, a few experts take over. A loss penalty or a routing handicap keeps all of them in use.</>,
         <>Many small experts plus a shared one give far more combinations for the same work, but they need large batches to run efficiently.</>,
       ]} />
-      <p>Next part: the chips. You now know what a language model computes. Part C looks at the processors that have to do it, starting with how a CPU handles many numbers with one instruction.</p>
+      <p>
+        That ends the lesson on different model designs. You now know how a model can swap a growing memory for a fixed one, mix the two kinds,
+        and use only a few of its weights for each token. All of these are decided before the model is trained.
+      </p>
+      <p>Next: <em>Quantization basics</em>, because there is also a way to shrink a model that already exists: store every number with fewer bits.</p>
     </>
   );
 }

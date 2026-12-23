@@ -480,13 +480,13 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Everything so far in this part has happened inside one serving engine: one copy of the model, its scheduler, its KV cache. A real service runs
-        many copies of the model at once, because one copy cannot keep up with thousands of users. That raises a question that sounds trivial and is not:
-        <strong> when a request arrives, which copy should get it?</strong>
+        You have chosen an engine and measured how much traffic one copy of it can take. A real service runs
+        many copies at once, because one copy cannot keep up with thousands of users. That raises a question that sounds trivial and is not:{" "}
+        <strong>when a request arrives, which copy should get it?</strong>
       </p>
       <p>
         This chapter builds the answer from a tiny example up to the routers that production fleets use (the SGLang router, the Kubernetes Gateway API
-        Inference Extension, llm-d). You will see why the classic web answer, round robin, works badly for LLMs, why &ldquo;send it to the least busy
+        Inference Extension, llm-d). You will see why the classic web answer, <strong>round robin</strong> (take turns: copy 1, copy 2, copy 3, then copy 1 again), works badly for LLMs, why &ldquo;send it to the least busy
         replica&rdquo; is better but still not enough, and why the best routers also remember <em>where each conversation&apos;s KV cache lives</em>.
       </p>
 
@@ -494,11 +494,11 @@ export default function Chapter() {
       <p>
         A <strong>replica</strong> is one complete, independent copy of the model, ready to serve: weights loaded, engine running, its own KV cache. A small
         model fits on one GPU, so one GPU is one replica. A 70B model in BF16 needs about 141 GB of weights, so one replica might be four GPUs working
-        together with tensor parallelism (see <em>Tensor parallelism</em>). Either way, from the outside each replica looks the same: an HTTP endpoint that
+        together, each holding a slice of every layer. Either way, from the outside each replica looks the same: an HTTP endpoint that
         accepts a prompt and streams tokens back.
       </p>
       <p>
-        Running many replicas side by side is called <strong>data parallelism</strong>: every replica holds all the weights and handles different requests.
+        Running many replicas side by side is the data parallelism you met in <em>Tensor parallelism</em>: every replica holds all the weights and handles different requests.
         In front of them sits a <strong>router</strong> (also called a load balancer): a small, fast program whose only job is to choose a replica for each
         incoming request. Let&apos;s watch the simplest possible router at work.
       </p>
@@ -533,8 +533,8 @@ export default function Chapter() {
       <p>
         Two things stand out. First, all four policies look fine at low load; the differences explode as the fleet gets busy, because that is when a bad
         choice leaves a request stuck behind a long one. Second, the median barely moves while the <strong>tail</strong> (the p99, the wait that 1 in 100
-        users suffers) changes several-fold. Routing is mostly a tail-latency tool, which is why it matters so much for the <em>SLOs</em> you met in
-        <em> Scheduling, queues and SLOs</em>.
+        users suffers) changes several-fold. Routing is mostly a tail-latency tool, which is why it matters so much for the <em>SLOs</em> you met in{" "}
+        <em>Scheduling, queues and SLOs</em>.
       </p>
       <Analogy title="Supermarket checkouts">
         <p>
@@ -632,8 +632,8 @@ python -m sglang_router.launch_router \\
       </Callout>
       <p>
         Production routers expose exactly this knob. SGLang&apos;s router has an affinity mode that stays with the prefix owner unless its load exceeds the
-        alternative&apos;s by both an absolute gap and a ratio. The Gateway API Inference Extension&apos;s endpoint picker (used by llm-d) runs several
-        <strong> scorers</strong> and adds their weighted scores. A configuration in its plugin style looks like this:
+        alternative&apos;s by both an absolute gap and a ratio. The Gateway API Inference Extension&apos;s endpoint picker (used by llm-d) runs several{" "}
+        <strong>scorers</strong> and adds their weighted scores. A configuration in its plugin style looks like this:
       </p>
       <Code title="endpoint-picker config (sketch, Gateway API Inference Extension plugin names)">{`apiVersion: inference.networking.x-k8s.io/v1alpha1
 kind: EndpointPickerConfig
@@ -680,7 +680,7 @@ schedulingProfiles:
       <h2>The full routing stack</h2>
       <p>
         In production, &ldquo;the router&rdquo; is several layers, each making a different decision. Requests also need different treatment: an interactive
-        chat should jump ahead of a nightly batch job, a request for a fine-tuned variant must go where that LoRA adapter is loaded (see <em>Multi-LoRA serving</em>),
+        chat should jump ahead of a nightly batch job, a request for a fine-tuned variant must go where that LoRA adapter is loaded (remember <em>Multi-LoRA serving</em>),
         and with disaggregated serving each request needs <em>two</em> workers, one for prefill and one for decode.
       </p>
       <Figure caption="Step through the layers a request passes before it reaches a GPU.">
@@ -688,7 +688,7 @@ schedulingProfiles:
       </Figure>
       <p>A few more jobs land on the router because it is the one place that sees every request:</p>
       <ul>
-        <li><strong>Health checks.</strong> Stop sending to a replica that has crashed, hung, or is still loading weights (see the next chapters).</li>
+        <li><strong>Health checks.</strong> Stop sending to a replica that has crashed, hung, or is still loading weights (see <em>Cold starts, weight loading and autoscaling</em>).</li>
         <li><strong>Admission control.</strong> When every replica is full, rejecting or queueing at the router (with an honest &ldquo;try again&rdquo;) beats
           overloading engines until their KV caches thrash and everyone slows down.</li>
         <li><strong>Retries with care.</strong> Retrying a failed request on another replica helps; blindly retrying timeouts doubles the load exactly when
@@ -731,7 +731,7 @@ schedulingProfiles:
         <>Each conversation&apos;s KV cache lives on one replica. Cache-aware routing sends follow-ups there and saves most of the prefill.</>,
         <>Affinity and balance pull in opposite directions; real routers use thresholds or weighted scorers, and consistent hashing keeps caches useful when the fleet resizes.</>,
       ]} />
-      <p>Next: how many replicas do you need in the first place? <em>Capacity planning and cost</em> turns traffic into a GPU count and a bill.</p>
+      <p>Next: <em>Capacity planning and cost</em>, because we have shared requests between replicas without asking how many replicas you need, and what they cost.</p>
     </>
   );
 }

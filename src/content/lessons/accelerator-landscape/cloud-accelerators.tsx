@@ -226,6 +226,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        AMD sells its chips to anyone, much as NVIDIA does. There is a second group of chips that are mostly not for sale: the ones cloud companies design for
+        their own buildings.
+      </p>
+      <p>
         Google, Amazon, Microsoft and Meta are among NVIDIA&apos;s biggest customers. They are also all designing their own AI chips. Google has been doing it
         since 2015, and today some of the world&apos;s largest models are trained and served on Google&apos;s TPUs rather than on GPUs. Why would a company that can buy
         any GPU it wants spend billions of dollars building a different chip, and why can only a handful of companies pull it off?
@@ -264,14 +268,14 @@ export default function Chapter() {
       <ol>
         <li><strong>A few large matrix engines</strong>, usually systolic arrays like the one in <em>How a systolic array computes</em>. A GPU has hundreds of small Tensor Cores spread across SMs; these chips tend to have a handful of big ones.</li>
         <li><strong>Vector and scalar units</strong> beside them, for softmax, normalization, activations and everything that is not a matrix multiply.</li>
-        <li><strong>A large software-managed SRAM</strong> instead of (or in addition to) caches. The compiler decides what lives there and when it moves, like the shared memory you managed by hand in <em>Tiled GEMM</em>, but chip-wide.</li>
+        <li><strong>A large software-managed SRAM</strong> instead of (or in addition to) caches. The compiler decides what lives there and when it moves, like the shared memory you managed by hand in <em>Making a matrix multiply fast</em>, but chip-wide.</li>
         <li><strong>HBM</strong>, just like a GPU, for weights and the KV cache.</li>
         <li><strong>A custom chip-to-chip network</strong>, so that thousands of chips can act as one machine for training and for serving big models.</li>
       </ol>
       <p>
         And one more ingredient that is not silicon: <strong>a compiler</strong> that takes a whole model graph and maps it onto all of the above. With
         fewer, bigger units and no hardware scheduler juggling thousands of threads, much more of the performance depends on the compiler getting the
-        tiling and data movement right ahead of time. This is the topic of the <em>ML compilers</em> lesson later in this part.
+        tiling and data movement right ahead of time. This is the topic of the lesson <em>From model to fast code</em>, later in this part.
       </p>
       <Figure caption={<>Notice that the compiler (plum, dashed) sits above every block: it decides each tile and each copy ahead of time, where a GPU leaves that to hardware schedulers. Big matrix engines (clay) and the vector units (sage) all feed from one software-managed SRAM (blue).</>}>
         <Blueprint />
@@ -300,9 +304,9 @@ export default function Chapter() {
       <p>
         The &ldquo;e&rdquo; chips (v5e, v6e) are the cost-efficient line, with less memory per chip, used in slices of up to 256 chips; the &ldquo;p&rdquo; chips and Ironwood
         are the big-pod line. Google introduced Ironwood as &ldquo;the first TPU for the age of inference&rdquo;: it was the first TPU to add a native FP8 rate twice its
-        BF16 rate (the earlier chips list the same number for both), and it jumped to 192 GiB of HBM per chip, the same direction AMD took. Each chip also has four
+        BF16 rate (the earlier chips list the same number for both), and it jumped to 192 GiB of HBM per chip, the same direction AMD took. Each chip also has four{" "}
         <Term tip="SparseCore: a TPU unit specialised for irregular memory access, such as large embedding-table lookups in recommendation models.">SparseCores</Term>, and chips connect through
-        Google&apos;s <strong>ICI</strong> (inter-chip interconnect) in a 3D torus: each chip links directly to its neighbours, 1.2 TB/s per chip, with cubes of 4×4×4 chips joined by
+        the <strong>ICI</strong> links and 3D torus you saw in <em>TPU architecture</em>: 1.2 TB/s per chip, with cubes of 4×4×4 chips joined by
         optical switches into pods of up to 9,216.
       </p>
       <Figure caption={<>Notice that each chip talks straight to its neighbours, with the dashed edges wrapping round to the far side, so a cube needs no central switch. Only between cubes do optical switches join up to 144 cubes into one 9,216-chip pod.</>}>
@@ -310,7 +314,7 @@ export default function Chapter() {
       </Figure>
       <p>
         You rarely write TPU code directly. You write JAX (or PyTorch through PyTorch/XLA), and XLA compiles the whole function into one program for the chips.
-        To spread a model over several chips you describe a <em>mesh</em> and how each array is split, and XLA inserts the collectives from <em>Collectives</em> for you:
+        To spread a model over several chips you describe a <em>mesh</em> and how each array is split, and XLA inserts the collectives from <em>Collectives and NCCL</em> for you:
       </p>
       <Code title="JAX: shard a weight matrix over 8 TPU chips and let XLA do the rest">{`import jax, jax.numpy as jnp
 from jax.sharding import Mesh, NamedSharding, PartitionSpec as P
@@ -346,7 +350,7 @@ y = mlp_up(x, W)             # y stays sharded by columns across the 8 chips`}</
       <p>
         Notice the number 128 everywhere. Data in SBUF is laid out as 128 rows (partitions), one per lane of the vector engines and one per row of the systolic array.
         Every tile you compute on must have at most 128 rows. This is the hardware shape showing through to the programmer, much like the 16×16 fragments
-        of <em>Tensor cores</em>, and it is the first thing a kernel author for these chips learns.
+        of <em>Tensor cores and mixed precision</em>, and it is the first thing a kernel author for these chips learns.
       </p>
       <Figure caption={<>Notice the number 128 lining up: one SBUF partition for each row of the Tensor Engine and for each lane of the Vector and Scalar engines (plum brackets). Every engine reads from and writes back to the same SBUF.</>}>
         <NeuronCore />
@@ -464,7 +468,7 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         choices={[<>TPUs, because they have the highest peak FLOP/s</>, <>Trainium, because it is cheaper per chip</>, <>GPUs, because new architectures usually run there first and they are available in every cloud</>]}
         answer={2}
         explain={<>The deciding factors are day-one model support and portability, not peak numbers. Custom chips can be excellent once the compiler and kernels support a
-          model, but an unusual new layer may not run well on them for weeks, and moving away later means re-porting. That is the lock-in question of the next chapter.</>}
+          model, but an unusual new layer may not run well on them for weeks, and moving away later means re-porting. A later chapter, <em>Software stacks and lock-in</em>, looks at that question.</>}
       />
 
       <Recap items={[
@@ -475,7 +479,11 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         <>The trade-off is availability and software: custom chips can be cheaper at scale, but model support arrives later and code ties you to one cloud.</>,
       ]} />
       <p>
-        Next, <em>Software stacks and lock-in</em> looks at why the software around a chip often matters more than the chip itself.
+        You now know the main chips on offer, and that nearly all of them are a few big matrix engines, a chip-wide SRAM and HBM. But a big layer does not fit in
+        that SRAM, so someone has to decide which piece goes where, and when.
+      </p>
+      <p>
+        Next: <em>Loop nests and tiling</em>, the way to write down those decisions so that you can count what each one costs.
       </p>
     </>
   );

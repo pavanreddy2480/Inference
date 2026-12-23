@@ -284,7 +284,7 @@ export default function Chapter() {
       <p>
         In the last chapter we met the kitchen: a lightning-fast chef, a tiny counter, a huge pantry and a single door between them. This
         chapter is about that door. For AI inference, it is the single most important fact about computers: <strong>moving a number costs far
-        more time and energy than doing arithmetic on it</strong>. Once you see why, half of this course will feel obvious.
+        more time and energy than doing arithmetic on it</strong>. Once you see why, half of this course falls into place.
       </p>
 
       <h2>One road between processor and memory</h2>
@@ -304,7 +304,7 @@ export default function Chapter() {
 
       <h2>How wide is the gap today?</h2>
       <p>
-        Take an NVIDIA H100, a typical AI chip. It can do roughly <strong>990 trillion</strong> 16-bit floating-point operations per second (with its
+        Take an NVIDIA H100, our example GPU. It can do roughly <strong>990 trillion</strong> 16-bit floating-point operations per second (with its
         matrix units). Its memory can deliver about <strong>3.35 trillion bytes</strong> per second. Divide one by the other:
       </p>
       <Tex block>{"\\frac{990 \\times 10^{12}\\ \\text{FLOP/s}}{3.35 \\times 10^{12}\\ \\text{byte/s}} \\approx 295\\ \\text{FLOPs per byte}"}</Tex>
@@ -322,7 +322,28 @@ export default function Chapter() {
         </p>
       </Analogy>
 
+      <h2>Energy: moving is what burns the power</h2>
+      <p>
+        Time is one cost. Energy is the other, and for datacenters and phones it may matter even more. You saw these measurements in <em>Hardware cost of multipliers and MACs</em>. Look at them again, now with the door in mind:
+      </p>
+      <Figure caption="Energy per operation, log scale (Horowitz, ISSCC 2014, 45 nm process). Modern chips are more efficient across the board, but the ratios are similar.">
+        <Bars log format={(v) => `${v} pJ`} items={OPS.map((o) => ({ label: o.n, value: o.pj, tone: o.tone }))} />
+      </Figure>
+      <p>
+        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× an 8-bit add.{" "}
+        <strong>DRAM</strong> is the main memory, on separate chips. The energy goes into driving long wires: off-chip wires are millimetres to centimetres long, on-chip wires are micrometres. Moving charge
+        across distance is what costs.
+      </p>
+      <p>
+        The escape is <strong>reuse</strong>. If each number fetched from DRAM is used many times while it sits on-chip, the cost of the trip is shared, in time as well as in energy.
+      </p>
+      <Figure caption="A rough 16-bit multiply-add whose operand comes from DRAM. A language model writing for a single user sits at the far left (each weight used once per token).">
+        <ReuseEnergy />
+      </Figure>
+
       <h2>The memory hierarchy: keep things close</h2>
+      <p>
+        To reuse a number, the chip has to keep it somewhere close by. So why not make all memory close and fast?</p>
       <p>
         Physics forces a trade-off. Memory that is <strong>fast</strong> must be small and close to the ALU, built from <Term tip="Static RAM: each bit is a little loop of about 6 transistors. Fast and needs no refreshing, but takes lots of area, so it is used for small on-chip memories.">SRAM</Term> on
         the chip itself. Memory that is <strong>big</strong> must be cheap per bit, built from <Term tip="Dynamic RAM: each bit is one transistor and a tiny capacitor. Very dense and cheap, but slower, and it must be refreshed constantly. Lives on separate chips.">DRAM</Term> on
@@ -342,30 +363,10 @@ export default function Chapter() {
       </Figure>
       <Picture>
         <p>
-          The counter (registers) is within reach. The drawers (caches) are a few steps away. The pantry (DRAM or HBM) is down the hall. The SSD is in
+          The counter (registers) is within reach. The drawers (caches) are a few steps away. The pantry (DRAM, or <strong>HBM</strong>, high-bandwidth memory, which is DRAM stacked right beside an AI chip) is down the hall. The SSD is in
           another city. Good programs, and good AI chips, are organised so that the chef almost never has to walk down the hall.
         </p>
       </Picture>
-
-      <h2>Energy: moving is what burns the power</h2>
-      <p>
-        Time is one cost. Energy is the other, and for datacenters and phones it may matter even more. Measured in picojoules (pJ, a trillionth of a joule),
-        the gap is dramatic:
-      </p>
-      <Figure caption="Energy per operation, log scale (Horowitz, ISSCC 2014, 45 nm process). Modern chips are more efficient across the board, but the ratios are similar.">
-        <Bars log format={(v) => `${v} pJ`} items={OPS.map((o) => ({ label: o.n, value: o.pj, tone: o.tone }))} />
-      </Figure>
-      <p>
-        Reading one 32-bit number from DRAM costs about <strong>170× the energy</strong> of multiplying two 32-bit floats, and about 6,000× an 8-bit add.
-        The energy goes into driving long wires: off-chip wires are millimetres to centimetres long, on-chip wires are micrometres. Moving charge
-        across distance is what costs.
-      </p>
-      <p>
-        The escape is <strong>reuse</strong>. If each number fetched from DRAM is used many times while it sits on-chip, the cost of the trip is shared.
-      </p>
-      <Figure caption="A rough 16-bit multiply-add whose operand comes from DRAM. Batch-1 LLM decoding sits at the far left (each weight used once per token).">
-        <ReuseEnergy />
-      </Figure>
 
       <h2>Caches and locality</h2>
       <p>
@@ -383,13 +384,12 @@ export default function Chapter() {
       </Figure>
       <p>
         Walking an array in order gets 3 hits for every miss (spatial locality). Reusing a few values gets nearly all hits (temporal locality). Jumping
-        around randomly misses almost every time: the cache cannot help. Much of the work in writing fast AI code, &quot;tiling&quot; a matrix multiply for
-        example, is rearranging computation so the access pattern looks like the middle option.
+        around randomly misses almost every time: the cache cannot help. Much of the work in writing fast AI code is rearranging computation so that values are reused while they are still in the cache. Cutting a big matrix multiply into small blocks for this reason is called <strong>tiling</strong>.
       </p>
 
       <h2>Why AI weights do not fit in cache</h2>
       <p>
-        Here is the punchline for inference. A cache only helps if the data you reuse fits in it. Compare sizes:
+        Now put the pieces together for inference. A cache only helps if the data you reuse fits in it. Compare sizes:
       </p>
       <Figure caption="Bytes, log scale. On-chip memory is measured in megabytes; model weights in gigabytes. On-chip total is a rough estimate.">
         <WeightsVsCache />
@@ -397,18 +397,17 @@ export default function Chapter() {
       <p>
         An 8-billion-parameter model is about 140 times larger than all the fast memory on an H100. So to generate each token, the GPU must
         <strong> stream every weight in from HBM</strong>, use it, and throw it away to make room for the next. For one user, each weight is used for a
-        single multiply-add per token. That is exactly the far-left, mostly-waiting regime from the timeline above. This is why LLM decoding is called
-        <strong> memory-bound</strong>, and why so many techniques in this course exist:
+        single multiply-add per token. That is the mostly-waiting case from the start of this chapter. This is why decoding, the word-by-word writing phase, is called <strong>memory-bound</strong>. (LLM is short for large language model.) Many techniques in this course exist to fight it. You do not need to know them yet; the table shows where each one is explained:
       </p>
       <DataTable
-        head={["Technique", "How it fights the bottleneck", "Covered in"]}
+        head={["Technique", "How it fights the bottleneck", "Explained in"]}
         rows={[
-          ["Batching", "Each weight fetched once serves many users' tokens", "Serving"],
-          ["Quantization", "Fewer bytes per weight, so more weights per second through the door", "Model optimization"],
-          ["Tiling and operator fusion", "Keep intermediates in on-chip SRAM instead of round-tripping to HBM", "GPU kernels, compilers"],
-          ["High-bandwidth memory (HBM)", "Widen the door itself: thousands of wires, memory stacked beside the chip", "Hardware"],
-          ["Caching (KV cache, prefix cache)", "Store results instead of recomputing them", "Transformer inference"],
-          ["In-memory and near-memory compute", "Move the chef into the pantry", "Emerging paradigms"],
+          ["Batching", "Each weight fetched once serves many users' tokens", "Part E"],
+          ["Quantization", "Fewer bytes per weight, so more weights per second through the door", "Part D"],
+          ["Tiling and fusion", "Keep in-between results in on-chip SRAM instead of sending them to HBM and back", "Parts C and F"],
+          ["High-bandwidth memory (HBM)", "Widen the door itself: thousands of wires, memory stacked beside the chip", "Parts C and G"],
+          ["Caching (KV cache, prefix cache)", "Store results instead of recomputing them", "Parts B and E"],
+          ["In-memory and near-memory compute", "Move the chef into the pantry", "Part H"],
         ]}
       />
       <Callout>

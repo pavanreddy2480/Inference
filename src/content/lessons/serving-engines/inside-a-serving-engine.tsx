@@ -435,8 +435,9 @@ export default function Chapter() {
         of them sees their own words arriving smoothly.
       </p>
       <p>
-        The earlier lessons of this part gave you the ideas that make that possible: continuous batching, chunked prefill, paged KV memory,
-        prefix caching. This chapter shows how they fit together inside one real program, a <strong>serving engine</strong> such as vLLM or SGLang.
+        The last two lessons gave you the ideas that make that possible: continuous batching, chunked prefill, paged KV memory,
+        prefix caching. This chapter adds nothing new to that list. It shows how the pieces fit together inside one real program, a <strong>serving engine</strong> such as vLLM or SGLang,
+        running one model on one GPU.
         We follow one request from the moment it reaches the server until its last word leaves, and stop at every station on the way.
         By the end you should be able to sketch the whole engine from memory and say what each part is for, and which part to blame
         when something is slow.
@@ -463,8 +464,8 @@ export default function Chapter() {
 
       <h2>The front door: API server and tokenizer</h2>
       <p>
-        Almost every engine speaks the same language at the door: an HTTP API copied from OpenAI&apos;s, with endpoints like <code>/v1/completions</code> and
-        <code> /v1/chat/completions</code>. That is why you can point the same client code at vLLM, SGLang, TensorRT-LLM or llama.cpp. A request is a small JSON document:
+        Almost every engine speaks the same language at the door: an HTTP API copied from OpenAI&apos;s, with endpoints like <code>/v1/completions</code> and{" "}
+        <code>/v1/chat/completions</code>. That is why you can point the same client code at vLLM, SGLang, TensorRT-LLM or llama.cpp. A request is a small JSON document:
       </p>
       <Code title="a streaming chat request">{`curl http://localhost:8000/v1/chat/completions \\
   -H "Content-Type: application/json" \\
@@ -487,7 +488,7 @@ export default function Chapter() {
       <h2>The heartbeat: one scheduler step</h2>
       <p>
         The engine core is a loop. Each time round is one <strong>step</strong>, and each step produces at most one new token for each running request.
-        At the start of a step the <strong>scheduler</strong> answers one question: <em>which requests run now, and how many of their tokens?</em>
+        At the start of a step the <strong>scheduler</strong> answers one question: <em>which requests run now, and how many of their tokens?</em>{" "}
         Its main limit is a <strong>token budget</strong>, the most tokens one forward pass may process (vLLM calls it <code>max_num_batched_tokens</code>).
       </p>
       <p>
@@ -575,7 +576,7 @@ export default function Chapter() {
       <h2>The sampler and the way back out</h2>
       <p>
         The forward pass ends with one row of logits per request: for Llama 3, 128,256 numbers each. The <strong>sampler</strong> turns each row into one token ID, and each row has its
-        own settings: one user asked for temperature 0.7, another for greedy decoding, a third for top-p 0.9, a fourth for a JSON schema (that is the chapter <em>Structured output and constrained decoding</em>).
+        own settings: one user asked for temperature 0.7, another for greedy decoding, a third for top-p 0.9, a fourth for an answer that must be valid JSON (the next chapter shows how).
         The sampler applies them all in batched GPU operations (recall <em>From scores to the next word</em>), then checks stop conditions: end-of-sequence token, <code>max_tokens</code>, stop strings.
         A finished request hands its blocks back to the free list.
       </p>
@@ -623,8 +624,8 @@ data: [DONE]`}</Code>
         because every microsecond the loop spends on the CPU is paid by every request in the batch.
       </Callout>
       <Callout kind="warn" title="What this chapter left out">
-        Real engines add more machinery around the same loop: multiple GPUs (the engine core drives one worker process per GPU and broadcasts each step to them),
-        speculative decoding (the sampler verifies several draft tokens at once), image inputs (an encoder runs before prefill), and data-parallel replicas with a small load balancer in front.
+        Real engines add more machinery around the same loop: a model spread over several GPUs (one worker process per GPU, all told to run the same step; the next two lessons explain how the model is cut up),
+        speculative decoding (the sampler verifies several draft tokens at once), image inputs (an encoder runs before prefill), and several full copies of the model with a small load balancer in front, which shares out the requests.
         The step-by-step skeleton stays the same.
       </Callout>
 
@@ -635,7 +636,7 @@ data: [DONE]`}</Code>
         <>The model runner packs all scheduled tokens into one row and runs one forward pass; decode steps replay CUDA graphs, padding the batch to a captured size almost for free because decode is memory-bound.</>,
         <>The sampler applies per-request settings, the detokenizer releases only text that is safe to show, and overlapping CPU planning with GPU work is a major source of engine speed.</>,
       ]} />
-      <p>Next: <em>The engine landscape</em>, where we compare vLLM, SGLang, TensorRT-LLM, llama.cpp and the cluster-level systems built on top of them.</p>
+      <p>Next: <em>Structured output and constrained decoding</em>, a closer look at the sampler stop, where the engine can force every answer into a shape a program can read.</p>
     </>
   );
 }

@@ -366,8 +366,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>NVLink, NVSwitch and MIG</em> you met two kinds of wiring. Inside a server, GPUs talk over NVLink at hundreds of gigabytes per second.
-        Between servers, they talk over a network card at about 50. For years the fast zone ended at the edge of one 8-GPU box. This chapter is about what
+        The last chapter ended with a rule: keep the chatty splits on the fastest wires. But how far do the fastest wires reach? Inside a server,
+        GPUs talk over NVLink at hundreds of gigabytes per second. Between servers, they talk over a network card at about 50. For years the fast zone ended at the edge of one 8-GPU box. This chapter is about what
         happens when you stretch the fast zone to a whole rack of 72 GPUs, or to a pod of thousands of TPUs, and why the biggest AI companies now buy
         computers by the rack instead of by the server.
       </p>
@@ -388,9 +388,8 @@ export default function Chapter() {
       </Figure>
       <p>
         The group of GPUs on one NVLink fabric is called the <strong>scale-up domain</strong>. Anything outside it is reached by <strong>scale-out</strong>,
-        through the datacenter network. Recall from <em>Data, tensor, pipeline and expert parallelism</em> that some ways of splitting a model are
-        chatty. Tensor parallelism exchanges activations inside every layer, and expert parallelism sends every token to the GPUs holding its chosen experts,
-        an <strong>all-to-all</strong> where every GPU sends a slice to every other GPU. Those splits only run fast inside the scale-up domain.
+        through the datacenter network. Remember which splits are chatty: tensor parallelism, which talks inside every layer, and expert parallelism,
+        with its <strong>all-to-all</strong> where every GPU sends a slice to every other GPU. Those splits only run fast inside the scale-up domain.
       </p>
       <p>
         With 8-GPU servers, an expert-parallel group of 16 GPUs straddles two boxes. Here is a small example you can do by hand. GPU 0 must send 1 GB
@@ -406,7 +405,7 @@ export default function Chapter() {
         hundreds of experts, need more than 8 GPUs to talk at NVLink speed. That is the whole reason rack-scale systems exist.
       </Callout>
 
-      <h2>Inside a GB200 NVL72</h2>
+      <h2>The answer: a rack of 72 GPUs</h2>
       <p>
         NVIDIA&rsquo;s answer is the <strong>GB200 NVL72</strong>: one rack, 72 Blackwell GPUs and 36 Grace CPUs, all on one NVLink fabric. Look at it from
         the front and you see a stack of flat drawers called <strong>trays</strong>, each one rack unit (1.75 inches) tall.
@@ -470,7 +469,7 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <h2>Copper, liquid and 120 kilowatts</h2>
+      <h2>Why it stops at one rack: copper and heat</h2>
       <p>
         Those 1,296 links are physical wires. NVIDIA runs them as more than 5,000 copper cables bundled into four cartridges at the back of the rack,
         called the <strong>NVLink spine</strong>. Why copper and not fibre optics? Each optical link needs a transceiver at both ends that turns
@@ -509,13 +508,13 @@ export default function Chapter() {
         layer. In FP8 its weights alone are about 671 GB, so it needs several GPUs just to hold them, and every token&rsquo;s trip to its eight chosen
         experts is an all-to-all. On 8-GPU servers you either squeeze the experts into one box, leaving little room for KV cache, or spread them across
         boxes and pay network speed on every layer. In one NVL72, you can put a few experts on each of 64 or 72 GPUs, keep the all-to-all on NVLink, and
-        still have most of 13 TB of HBM free for KV cache and big batches. Large batches, as you saw in the roofline chapter, are what turn
+        still have most of 13 TB of HBM free for KV cache and big batches. Large batches, as you saw in <em>Why decode is memory-bound</em>, are what turn
         memory-bound decode into efficient work.
       </p>
       <p>
         For <strong>training</strong>, the rack becomes the natural home for tensor and expert parallelism, while data and pipeline parallelism, which
         talk less often, cross the network between racks. The rack is the new building block: a 100,000-GPU cluster is about 1,400 NVL72 racks joined
-        by the kind of network you will meet in <em>Network fabrics and reliability</em>.
+        by the kind of network you will meet in the next chapter.
       </p>
       <Picture>
         <p>
@@ -527,11 +526,9 @@ export default function Chapter() {
 
       <h2>TPU pods: a different shape</h2>
       <p>
-        Google reached large domains years earlier, by a different route. TPUs do not use a central switch. Each chip has its own inter-chip
-        interconnect (<strong>ICI</strong>) links to a few neighbours, and the chips are wired into a <strong>3D torus</strong>: a 3D grid where each
-        chip connects to six neighbours (left, right, front, back, up, down) and the edges wrap around, so the chip at the end of a row links back to
-        the first. No switch chips are needed, and the design scales to thousands of chips. The price is distance: a message to a far chip hops
-        through several others.
+        Google reached large domains years earlier, by a different route. Remember the <strong>3D torus</strong> from <em>TPU architecture</em>: each
+        chip links straight to six neighbours, and the edges wrap around. No switch chips are needed inside it, and the design scales to thousands of
+        chips. The price is distance: a message to a far chip hops through several others.
       </p>
       <Figure caption="Switch between the two. The torus needs no switch chips and grows huge, but A reaches B in 4 hops; the switch makes every pair one hop apart but needs switch chips and stays rack-sized.">
         <TorusVsSwitch />
@@ -544,8 +541,8 @@ export default function Chapter() {
       </p>
       <p>
         The second trick is optical. A TPU v4 pod is built from cubes of 4 × 4 × 4 = 64 chips, wired inside with copper. The faces of each cube connect
-        through <strong>optical circuit switches</strong> (OCS): boxes of tiny mirrors that tilt to steer a beam of light from any input fibre to any
-        output fibre. The OCS does not read packets; it sets up a fixed light path, a bit like an old telephone operator plugging in a cord. Re-pointing
+        through the <strong>optical circuit switches</strong> (OCS) you met there: boxes of tiny mirrors that steer light from any input fibre to any
+        output fibre. An OCS does not read packets; it sets up a fixed light path, a bit like an old telephone operator plugging in a cord. Re-pointing
         the mirrors lets Google carve a pod into slices of different shapes for different jobs, and route around a broken cube by plugging in a spare.
       </p>
       <Figure caption="Notice the broken cube: the mirrors simply stop pointing at it, and a spare cube takes its place in the torus, without anyone touching a cable.">
@@ -601,8 +598,8 @@ export default function Chapter() {
         <><strong>TPU pods</strong> use a 3D torus (six neighbours, no switch chips) stitched by optical circuit switches, reaching 9,216 chips but with multi-hop paths.</>,
       ]} />
       <p>
-        Next, in <em>Network fabrics and reliability</em>, we leave the rack and build the network that joins thousands of them, then face the fact
-        that at that size something is always broken.
+        Next: <em>Network fabrics and reliability</em>, because a big training job needs hundreds of these racks, and something has to join them and cope
+        when one breaks.
       </p>
     </>
   );

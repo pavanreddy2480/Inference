@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, type Tone,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
+  Analogy, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
 
 const PEAK = 989e12, BW = 3.35e12; // H100 SXM dense BF16, HBM3
@@ -203,85 +203,50 @@ function MergePartials() {
 }
 
 /* ----------------------------------------------------------------------------
- * 5. Inside a fused attention kernel: one thread block's loop.
+ * 5. Naive attention: the round trips through HBM.
  * ------------------------------------------------------------------------- */
-function FlashKernel() {
+function NaiveTrips() {
+  const n = 4096, d = 128;
+  const qkvo = n * d * 2, S = n * n * 2;
   const steps = [
-    { title: "Launch: one block per query tile", text: <>The grid has one block per (query tile, head, sequence). With 128-query tiles, 4,096 tokens and 32 heads, that is 32 × 32 = 1,024 blocks per sequence, plenty to fill 132 SMs.</> },
-    { title: "Load the Q tile once", text: <>The block copies its 128 queries × 128 dims of Q (32 KB in BF16) into shared memory. It stays there for the whole loop.</> },
-    { title: "Stream in the next K and V tiles", text: <>An asynchronous copy (<code>cp.async</code> or TMA) brings tile j of K and V into shared memory, while the previous tile is still being used. This is the double buffering from <em>Optimizing GEMM</em>.</> },
-    { title: "S = Q Kⱼᵀ on Tensor Cores, into registers", text: <>Each warp multiplies its slice of Q rows by the K tile. The 128 × 64 tile of scores lands in the warps&apos; <em>registers</em>, spread across their threads. It never touches shared memory, let alone HBM.</> },
-    { title: "Online softmax, in registers", text: <>For each of its rows, a warp finds the new max with a few shuffles, rescales its running sum ℓ and its output accumulator O by e^(m_old − m_new), and turns scores into weights P. Because a row belongs to one warp, no other warp needs to be consulted.</> },
-    { title: "O += P Vⱼ on Tensor Cores", text: <>P is converted to BF16 in registers and multiplied by the V tile. O, 128 × 128 FP32 accumulators, also lives in registers. Then back to step 3 with the next K/V tile.</> },
-    { title: "Finish: divide and write once", text: <>After the last tile, each row is divided by its ℓ and the block writes its 128 × 128 slice of O to HBM: the only large write of the whole kernel. A per-row log-sum-exp is saved for the backward pass in training.</> },
+    { title: "Read Q and K", text: <>Load the queries and keys from HBM. For one head with 4,096 tokens and head size 128, each is 4,096 × 128 × 2 bytes = 1 MB.</>, rd: 2 * qkvo, wr: 0, hbm: ["Q", "K"], chip: "S = Q Kᵀ" },
+    { title: "Write the score matrix S", text: <>Every query is scored against every key: a 4,096 × 4,096 grid, 33.5 MB. It is far too big for on-chip memory, so it is written out to HBM.</>, rd: 0, wr: S, hbm: ["S"], chip: "" },
+    { title: "Read S back, softmax, write P", text: <>Softmax needs each full row, so S is read back, turned into probabilities P, and P (another 33.5 MB) is written out.</>, rd: S, wr: S, hbm: ["S", "P"], chip: "P = softmax(S)" },
+    { title: "Read P and V, write O", text: <>Finally P is read again together with V to form the output O = P·V, which is written back (1 MB).</>, rd: S + qkvo, wr: qkvo, hbm: ["P", "V", "O"], chip: "O = P V" },
+    { title: "Tally", text: <>About 4 MB of real inputs and outputs, but about 134 MB of traffic for S and P. The n × n matrix dominates, and it grows with the <em>square</em> of the length.</>, rd: 0, wr: 0, hbm: [], chip: "" },
   ];
+  const cum = steps.map((_, i) => steps.slice(0, i + 1).reduce((a, s) => a + s.rd + s.wr, 0));
   return (
-    <Stepper steps={steps} render={(s) => {
-      const hot = (on: boolean): number => (on ? 1 : s === 0 ? 0.6 : 0.3);
-      const kvTile = s >= 2 ? Math.min(s - 2, 1) : -1;
+    <Stepper steps={steps.map(({ title, text }) => ({ title, text }))} render={(s) => {
+      const st = steps[s];
+      const big = (k: string) => k === "S" || k === "P";
       return (
-        <Svg w={640} h={290} label="A fused attention kernel: HBM on the left, one SM on the right with shared memory and four warps with registers">
-          <rect x={14} y={20} width={170} height={252} rx={12} fill={palette.sunken} stroke={palette.line} />
-          <Label x={99} y={40} size={12} tone="ink" bold>HBM</Label>
-          <motion.g initial={false} animate={{ opacity: hot(s === 1) }}>
-            <rect x={28} y={52} width={40} height={60} rx={6} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} />
-            <Label x={48} y={86} size={12} tone="ink" bold>Q</Label>
-          </motion.g>
-          {[0, 1, 2, 3].map((j) => (
-            <motion.g key={j} initial={false} animate={{ opacity: hot(s === 2 && j === kvTile + 1) || (s >= 3 && s <= 5 && j === 1 ? 0.7 : 0.3) }}>
-              <rect x={80 + j * 0} y={52 + j * 28} width={42} height={24} rx={5} fill={palette.plum} fillOpacity={0.35} stroke={palette.plum} />
-              <Label x={101} y={69 + j * 28} size={11} tone="ink">K{j}</Label>
-              <rect x={130} y={52 + j * 28} width={42} height={24} rx={5} fill={palette.teal} fillOpacity={0.35} stroke={palette.teal} />
-              <Label x={151} y={69 + j * 28} size={11} tone="ink">V{j}</Label>
-            </motion.g>
-          ))}
-          <motion.g initial={false} animate={{ opacity: hot(s === 6) }}>
-            <rect x={28} y={200} width={60} height={56} rx={6} fill={s === 6 ? palette.sage : palette.card} fillOpacity={0.45} stroke={palette.sage} />
-            <Label x={58} y={232} size={12} tone="ink" bold>O</Label>
-          </motion.g>
-          <Label x={136} y={232} size={11}>S, P: never</Label>
-
-          <rect x={230} y={20} width={396} height={252} rx={12} fill={palette.card} stroke={palette.clay} strokeWidth={1.5} />
-          <Label x={428} y={40} size={12} tone="ink" bold>one SM, one thread block</Label>
-          <rect x={244} y={50} width={368} height={64} rx={8} fill={palette.sunken} stroke={palette.line} />
-          <Label x={256} y={66} anchor="start" size={11}>shared memory</Label>
-          <motion.g initial={false} animate={{ opacity: s >= 1 ? hot(s === 1 || s === 3) : (s === 0 ? 0.45 : 0.1) }}>
-            <rect x={256} y={74} width={90} height={32} rx={5} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} />
-            <Label x={301} y={95} size={11} tone="ink" bold>Q tile</Label>
-          </motion.g>
-          <motion.g initial={false} animate={{ opacity: s >= 2 ? hot(s === 2 || s === 3) : (s === 0 ? 0.45 : 0.1) }}>
-            <rect x={356} y={74} width={74} height={32} rx={5} fill={palette.plum} fillOpacity={0.35} stroke={palette.plum} />
-            <Label x={393} y={95} size={11} tone="ink" bold>K tile</Label>
-          </motion.g>
-          <motion.g initial={false} animate={{ opacity: s >= 2 ? hot(s === 2 || s === 5) : (s === 0 ? 0.45 : 0.1) }}>
-            <rect x={440} y={74} width={74} height={32} rx={5} fill={palette.teal} fillOpacity={0.35} stroke={palette.teal} />
-            <Label x={477} y={95} size={11} tone="ink" bold>V tile</Label>
-          </motion.g>
-          <motion.g initial={false} animate={{ opacity: s >= 2 ? hot(s === 2) : (s === 0 ? 0.45 : 0.1) }}>
-            <rect x={524} y={74} width={78} height={32} rx={5} fill={palette.card} stroke={palette.line} strokeDasharray="4 3" />
-            <Label x={563} y={95} size={11}>next K, V</Label>
-          </motion.g>
-          {[0, 1, 2, 3].map((w) => (
-            <g key={w}>
-              <rect x={244} y={126 + w * 36} width={368} height={30} rx={6} fill={palette.sunken} stroke={palette.line} />
-              <Label x={254} y={145 + w * 36} anchor="start" size={11} tone="ink" bold>warp {w}</Label>
-              <motion.g initial={false} animate={{ opacity: s >= 3 ? hot(s === 3 || s === 4) : (s === 0 ? 0.45 : 0.1) }}>
-                <rect x={314} y={130 + w * 36} width={84} height={22} rx={4} fill={palette.clay} fillOpacity={0.35} stroke={palette.clay} />
-                <Label x={356} y={145 + w * 36} size={11} tone="ink">{s >= 5 ? "P (bf16)" : "S slice"}</Label>
+        <Svg w={660} h={230} label="Naive attention moving the score matrix to and from HBM">
+          <rect x={20} y={30} width={300} height={150} rx={12} fill={palette.plum} fillOpacity={0.08} stroke={palette.plum} />
+          <Label x={170} y={50} size={12} tone="ink" bold>HBM (80 GB, 3.35 TB/s)</Label>
+          {["Q", "K", "V", "O", "S", "P"].map((k, i) => {
+            const x = i < 4 ? 40 + i * 44 : 216 + (i - 4) * 52;
+            const w = big(k) ? 46 : 34, h = big(k) ? 90 : 34;
+            const active = st.hbm.includes(k);
+            const exists = k === "S" ? s >= 1 : k === "P" ? s >= 2 : k === "O" ? s >= 3 : true;
+            return (
+              <motion.g key={k} initial={false} animate={{ opacity: exists ? 1 : 0.15 }}>
+                <motion.rect x={x} y={big(k) ? 70 : 100} width={w} height={h} rx={6} initial={false}
+                  animate={{ fill: active ? palette.clay : palette.card, fillOpacity: active ? 0.45 : 1 }} stroke={palette.line} />
+                <text x={x + w / 2} y={big(k) ? 120 : 122} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{k}</text>
               </motion.g>
-              <motion.g initial={false} animate={{ opacity: s >= 1 ? hot(s === 4) : (s === 0 ? 0.45 : 0.1) }}>
-                <rect x={406} y={130 + w * 36} width={70} height={22} rx={4} fill={palette.plum} fillOpacity={0.25} stroke={palette.plum} />
-                <Label x={441} y={145 + w * 36} size={11} tone="ink">m, ℓ</Label>
-              </motion.g>
-              <motion.g initial={false} animate={{ opacity: s >= 1 ? hot(s === 4 || s === 5 || s === 6) : (s === 0 ? 0.45 : 0.1) }}>
-                <rect x={484} y={130 + w * 36} width={120} height={22} rx={4} fill={palette.sage} fillOpacity={0.3} stroke={palette.sage} />
-                <Label x={544} y={145 + w * 36} size={11} tone="ink">O rows (fp32)</Label>
-              </motion.g>
-            </g>
-          ))}
-          {(s === 1 || s === 2) && <motion.circle key={"in" + s} r={7} cy={s === 1 ? 82 : 90} fill={s === 1 ? palette.blue : palette.plum}
-            initial={{ cx: 184, opacity: 0 }} animate={{ cx: s === 1 ? 256 : 360, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.8 }} />}
-          {s === 6 && <motion.circle key="out" r={7} cy={228} fill={palette.sage} initial={{ cx: 484, opacity: 0 }} animate={{ cx: 90, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.9 }} />}
+            );
+          })}
+          <Label x={130} y={166} size={11}>inputs/outputs: 1 MB each</Label>
+          <Label x={265} y={174} size={11}>33.5 MB each</Label>
+          <rect x={430} y={60} width={210} height={90} rx={12} fill={palette.sunken} stroke={palette.line} />
+          <Label x={535} y={80} size={12} tone="ink" bold>GPU chip (fast, small)</Label>
+          <Label x={535} y={112} size={13} tone="clay">{st.chip}</Label>
+          {st.rd > 0 && <motion.circle key={"r" + s} r={7} fill={palette.blue} initial={{ cx: 320, cy: 90, opacity: 0 }} animate={{ cx: 428, cy: 90, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.9 }} />}
+          {st.wr > 0 && <motion.circle key={"w" + s} r={7} fill={palette.clay} initial={{ cx: 428, cy: 130, opacity: 0 }} animate={{ cx: 320, cy: 130, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.9, delay: 0.4 }} />}
+          <Label x={374} y={84} size={11} tone="blue">read</Label>
+          <Label x={374} y={148} size={11} tone="clay">write</Label>
+          <Label x={20} y={214} anchor="start" size={12} tone="ink">HBM traffic so far: <tspan fontWeight={700}>{fmt(cum[Math.min(s, 3)], "B")}</tspan> (one head, n = 4,096)</Label>
         </Svg>
       );
     }} />
@@ -289,42 +254,25 @@ function FlashKernel() {
 }
 
 /* ----------------------------------------------------------------------------
- * 6. The on-chip budget of one block.
+ * 6. The score matrix grows with n².
  * ------------------------------------------------------------------------- */
-function Budget() {
-  const [br, setBr] = useState(128);
-  const [bc, setBc] = useState(64);
-  const [d, setD] = useState(128);
-  const [stages, setStages] = useState(2);
-  const smem = (br * d + stages * 2 * bc * d) * 2; // BF16
-  const threads = 128; // 4 warps
-  const regO = (br * d) / threads, regS = (br * bc) / threads;
-  const regs = regO + regS + 30; // + addresses, m, l, fragments (rough)
-  const smemOk = smem <= 227 * 1024, regOk = regs <= 255;
-  const bar = (y: number, label: string, v: number, max: number, ok: boolean, txt: string) => (
-    <g>
-      <Label x={20} y={y - 8} anchor="start" size={12} tone="ink" bold>{label}</Label>
-      <rect x={20} y={y} width={600} height={22} rx={6} fill={palette.sunken} />
-      <motion.rect x={20} y={y} height={22} rx={6} fill={ok ? palette.sage : palette.clay} fillOpacity={0.55} initial={false} animate={{ width: Math.min(600, (v / max) * 600) }} />
-      <line x1={20 + 600 * (max === 300 ? 255 / 300 : (227 * 1024) / max)} x2={20 + 600 * (max === 300 ? 255 / 300 : (227 * 1024) / max)} y1={y - 4} y2={y + 26} stroke={palette.ink} strokeDasharray="3 3" />
-      <Label x={20} y={y + 40} anchor="start" size={11}>{txt}</Label>
-    </g>
-  );
+function ScoreSize() {
+  const [lg, setLg] = useState(12);
+  const n = 2 ** lg;
+  const perHead = n * n * 2;
   return (
     <div>
-      <Svg w={640} h={150} label="Two bars: shared memory and registers per thread used by a fused attention block, against their limits">
-        {bar(28, "Shared memory per block", smem, 300 * 1024, smemOk, `${(smem / 1024).toFixed(0)} KB of 227 KB (dashed line) · Q tile + ${stages} × (K + V) tiles, BF16`)}
-        {bar(98, "Registers per thread (4 warps)", regs, 300, regOk, `≈ ${regs.toFixed(0)} of 255 · O: ${regO} + S: ${regS} + ~30 for addresses and stats (rough)`)}
-      </Svg>
-      <div className="mt-2 space-y-2">
-        <Slider label="Query tile Br" value={br} min={64} max={256} step={64} onChange={setBr} />
-        <Slider label="Key tile Bc" value={bc} min={32} max={256} step={32} onChange={setBc} />
-        <Slider label="Head dim d" value={d} min={64} max={256} step={64} onChange={setD} />
-        <Slider label="K/V buffers" value={stages} min={1} max={3} onChange={setStages} />
+      <Slider label="Sequence length n" value={lg} min={10} max={17} onChange={setLg} format={() => `${n >= 1024 ? n / 1024 + "K" : n}`} />
+      <div className="mt-4">
+        <Bars log max={80e9 * 1.2} format={(v) => fmt(v, "B")} items={[
+          { label: "On-chip shared memory of ONE streaming multiprocessor (H100)", value: 228e3, tone: "sage" },
+          { label: "Q, K, V and O for one head (4 × n × 128 × 2 bytes)", value: 4 * n * 128 * 2, tone: "blue" },
+          { label: "Score matrix S for one head (n × n × 2 bytes)", value: perHead, tone: "clay" },
+          { label: "S for all 32 heads of one layer (Llama 3 8B)", value: perHead * 32, tone: "clay" },
+          { label: "Total HBM on an H100", value: 80e9, tone: "plum" },
+        ]} />
       </div>
-      <p className="mt-2 text-center text-sm" style={{ color: smemOk && regOk ? palette.sage : palette.clay }}>
-        {!regOk ? "Too many registers: the compiler spills to slow local memory, or you must use more warps per block." : !smemOk ? "Does not fit in shared memory: the block cannot launch." : "Fits. Bigger tiles mean more reuse, until one of these two budgets runs out."}
-      </p>
+      <p className="mt-2 text-center text-sm text-soft">Doubling n doubles Q, K, V and O but <strong>quadruples</strong> S.</p>
     </div>
   );
 }
@@ -357,7 +305,7 @@ function DecodeAttention() {
         <Label x={600} y={108} anchor="end" size={11}>FLOP/byte (log)</Label>
       </Svg>
       <div className="mt-2 space-y-2">
-        <Slider label="Query heads per KV head" value={Math.log2(g)} min={0} max={5} onChange={(v) => setG(2 ** v)} format={() => `${g}${g === 1 ? " (MHA)" : g === 4 ? " (Llama 3 8B)" : g === 32 ? " (MQA)" : ""}`} />
+        <Slider label="Query heads per KV head" value={Math.log2(g)} min={0} max={5} onChange={(v) => setG(2 ** v)} format={() => `${g}${g === 1 ? " (each its own)" : g === 4 ? " (Llama 3 8B)" : g === 32 ? " (one for all)" : ""}`} />
         <Slider label="Context length" value={lg} min={10} max={17} onChange={setLg} format={() => `${ctx / 1024}K tokens`} />
       </div>
       <Stats items={[["KV read per decode step", fmt(bytes, "B")], ["Memory time", `${((bytes / BW) * 1e3).toFixed(2)} ms`], ["Math time", `${((flops / PEAK) * 1e3).toFixed(3)} ms`], ["Bound by", ai < ridge ? "memory" : "compute"]]} />
@@ -370,20 +318,20 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>Optimizing GEMM</em> the hard part was feeding arithmetic. This chapter is about the opposite kind of kernel: operations that do
+        In <em>Making a matrix multiply fast</em> the hard part was feeding arithmetic. This chapter is about the opposite kind of kernel: operations that do
         almost no arithmetic at all, like softmax, normalization and activation functions, and that are slow purely because of the bytes they
-        move. Then we put the two kinds together and look inside the most important fused kernel in inference, attention.
+        move. Then we put the two kinds together, because attention is a softmax caught between two matrix multiplies.
       </p>
       <p>
-        You already know the <em>algorithm</em> from <em>FlashAttention</em>: tile the computation and fix up the softmax as you go. Here we go
-        one level down, to the CUDA: how a row gets split among threads, how threads agree on a maximum without talking through memory, and
-        what one thread block holds in its registers and shared memory while it sweeps over the keys.
+        You will see how a row gets split among threads, how threads agree on a maximum without going through memory, how two half-finished
+        softmaxes can be merged, and why the softmax inside attention causes so much traffic.
       </p>
 
-      <h2>Cheap math, expensive bytes</h2>
+      <h2>Softmax: cheap math, expensive bytes</h2>
       <p>
-        Softmax turns a row of scores into probabilities. One reminder of its numerically safe form: subtract the row maximum
-        <Tex>{"m"}</Tex> before exponentiating, then divide by the sum <Tex>{"\\ell"}</Tex>:
+        Softmax turns a row of scores into probabilities. First subtract the row maximum
+        <Tex>{"m"}</Tex>, then exponentiate, then divide by the sum <Tex>{"\\ell"}</Tex>. Subtracting the maximum does not change the answer, but it keeps the
+        numbers from overflowing: in FP16, <Tex>{"e^{12}"}</Tex> is already too big to store.
       </p>
       <Tex block>{"p_i = \\frac{e^{x_i - m}}{\\ell}, \\qquad m = \\max_j x_j, \\qquad \\ell = \\sum_j e^{x_j - m}"}</Tex>
       <p>
@@ -404,12 +352,11 @@ export default function Chapter() {
         pass saves another. Holding the whole row on chip saves the last re-read, when the row fits.
       </p>
 
-      <h2>One row, many threads</h2>
+      <h2>Sharing one row among many threads</h2>
       <p>
         A softmax kernel must split each row among threads, and the threads must then <em>agree</em> on two numbers: the row max and the row sum.
         Agreement is a reduction, like the block sum in <em>Threads, blocks and grids</em>. But a warp has a faster tool than shared memory:
-        <strong> warp shuffles</strong>. The 32 threads of a warp execute in lockstep and sit next to the same register file, so the hardware lets
-        a thread read another lane&apos;s register directly.
+        the <strong>warp shuffles</strong> from <em>SIMT, warps and SMs</em>. There the total ended up in lane 0 only. Here every lane needs the answer, so the lanes swap values in pairs.
       </p>
       <Figure caption="Step through a butterfly reduction. Each round, lanes swap values with a partner and keep the larger one. After three rounds all eight lanes hold the max; a 32-lane warp needs five.">
         <WarpShuffle />
@@ -436,8 +383,7 @@ __device__ float warp_sum(float v) {
         <RowOwner />
       </Figure>
       <p>
-        Splitting a row across blocks raises a question: how do two blocks that each saw half a row combine their answers? The same way online
-        softmax fixes itself up. Each block reports only its own max and its own sum; the merge rescales each sum to the common max:
+        Splitting a row across blocks raises a question: how do two blocks that each saw half a row combine their answers? Each block reports only its own max and its own sum; the merge rescales each sum to the common max:
       </p>
       <Tex block>{"m = \\max(m_1, m_2), \\qquad \\ell = \\ell_1\\, e^{m_1 - m} + \\ell_2\\, e^{m_2 - m}"}</Tex>
       <Figure caption="Drag block 2's values up and down. Whichever block holds the larger max, the merged sum matches the direct sum over all eight values exactly.">
@@ -451,101 +397,67 @@ __device__ float warp_sum(float v) {
         </p>
       </Analogy>
 
-      <h2>Fused attention: the kernel itself</h2>
+      <h2>Attention: a softmax between two matrix multiplies</h2>
       <p>
-        Now combine the two worlds. Attention for one head is <Tex>{"O = \\text{softmax}(QK^\\top / \\sqrt{d})\\,V"}</Tex>: a GEMM, a softmax, a
-        GEMM. You saw in <em>FlashAttention</em> why running them as three kernels drowns in traffic for the score matrix. A fused attention
-        kernel does all three in one launch, and the interesting question for this chapter is <em>where every piece lives</em> while it runs.
+        Now the most important softmax of all. Remember the recipe from <em>Self-attention step by step</em>, for one head: scores <Tex>{"S = QK^\\top"}</Tex>, probabilities
+        <Tex>{"P = \\text{softmax}(S)"}</Tex> row by row, output <Tex>{"O = PV"}</Tex>. Written as three separate operations, each one reads its
+        inputs from HBM and writes its result back, because the score matrix is far too big to stay on the chip.
       </p>
-      <Figure caption="Step through the life of one thread block. Bright items are in use at that step. Notice that S and P exist only in the warps' registers, and that only Q, K and V are read from HBM and only O is written.">
-        <FlashKernel />
-      </Figure>
-      <Code title="fused attention, one thread block (simplified; scale and causal mask omitted)">{`
-// grid: (num_query_tiles, heads, batch)   block: 4 warps = 128 threads
-load_tile(sQ, Q + q_tile * Br * d);            // Q -> shared memory, once
-float m[ROWS] = -inf, l[ROWS] = 0, O[ROWS][D] = 0;   // registers
-
-for (int j = 0; j < num_kv_tiles; ++j) {
-    async_load_tile(sK[(j+1) % 2], K + (j+1) * Bc * d);   // prefetch
-    async_load_tile(sV[(j+1) % 2], V + (j+1) * Bc * d);   // next K, V
-
-    S = mma(sQ, sK[j % 2]^T);              // Tensor Cores -> registers
-    m_new = max(m, warp_row_max(S));                    // a few shuffles per row
-    P     = exp(S - m_new);
-    alpha = exp(m - m_new);                             // rescale factor
-    l = alpha * l + warp_row_sum(P);
-    O = alpha * O + mma(to_bf16(P), sV[j % 2]);         // Tensor Cores again
-    m = m_new;
-    wait_for_prefetch();  __syncthreads();
-}
-store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM write
-`}</Code>
-      <p>
-        Three design choices make this fast, and each one connects to something you have already seen:
-      </p>
-      <ul>
-        <li>
-          <strong>A row belongs to one warp.</strong> FlashAttention-2 splits the <em>query</em> rows of a tile among the warps instead of
-          splitting the keys. A row&apos;s max and sum are then reduced with shuffles inside one warp, with no shared-memory exchange between warps on every tile.
-        </li>
-        <li>
-          <strong>The intermediates are register-resident.</strong> On Tensor Cores, the result of one <code>mma</code> is already spread across the
-          warp&apos;s registers in a known layout, and that same layout can be fed into the next <code>mma</code> as an input. So P goes from
-          the first GEMM to the second without ever being stored.
-        </li>
-        <li>
-          <strong>Loads overlap math.</strong> While the block computes on tile <Tex>{"j"}</Tex>, the copy engine fetches tile <Tex>{"j+1"}</Tex>:
-          the double buffering of the GEMM chapter. FlashAttention-3 goes further on Hopper, with TMA copies, separate producer and consumer
-          warps, and overlapping the softmax of one tile with the GEMMs of another.
-        </li>
-      </ul>
-      <Picture>
-        <p>
-          A workbench and a conveyor belt. The Q tile sits clamped to the bench (shared memory). K and V tiles ride in on the belt, two at a time,
-          so the next is always arriving while the current one is used. In each worker&apos;s hands (registers) are three things that never leave
-          the bench: a strip of scores, a running max and sum, and the half-finished output rows. Only the finished output goes out the door.
-        </p>
-      </Picture>
-
-      <h3>The budget: how big can the tiles be?</h3>
-      <p>
-        Bigger tiles mean more reuse (each K tile serves more queries), but everything in the picture above must fit on one SM: the Q tile and the
-        K and V buffers in shared memory, and the S and O accumulators in registers, at most 255 per thread.
-      </p>
-      <Figure caption="Drag the tile sizes and the head dimension. With 4 warps, a 128 × 128 output accumulator alone is 128 registers per thread. Head dim 256 or a 256-row query tile breaks the register budget: real kernels then use more warps or smaller tiles.">
-        <Budget />
+      <Figure caption="Step through one head of naive attention on a 4,096-token prompt. Watch the traffic counter: the inputs and output are about 4 MB, but S and P cause over 130 MB of reads and writes.">
+        <NaiveTrips />
       </Figure>
       <p>
-        This is why fused attention kernels ship many variants, one per head dimension and GPU generation, and why a new head size in a new model
-        can arrive months before an optimized kernel for it does. The register counts here are rough (the exact number depends on the compiler),
-        but the shape of the trade-off is real.
+        The score matrix has one entry for every (query, key) pair, so it has <Tex>{"n^2"}</Tex> entries. Q, K, V and O only have
+        <Tex>{"n \\times d"}</Tex>. With <Tex>{"d = 128"}</Tex>, as soon as <Tex>{"n"}</Tex> is more than a few hundred tokens, S is the biggest thing
+        in the room, and it keeps getting bigger faster.
       </p>
-      <Callout>
-        A fused kernel is not faster because it computes less. It is faster because the intermediate results live in registers and shared memory
-        instead of HBM. Fusion is a decision about <em>where data lives</em>, and the limits on fusion are the sizes of those on-chip memories.
-      </Callout>
-
-      <h2>Decode attention is a different kernel</h2>
+      <Figure caption="Drag the length. Each step doubles n: Q, K, V and O grow 2×, the score matrix grows 4×. At 128K tokens one layer's scores (all 32 heads) would take over 1 TB, more than ten H100s hold.">
+        <ScoreSize />
+      </Figure>
       <p>
-        During decode, each sequence has one new query per head, and the work is to read that sequence&apos;s entire KV cache. There is no big
-        score matrix to avoid; the kernel is a long, memory-bound scan. Its arithmetic intensity is easy to count. Each cached key and value
+        Here is the cruel part. Producing and consuming S takes only a few FLOPs per entry, so naive attention spends most of its time
+        moving S to and from HBM, not computing. On the roofline, naive attention does about <Tex>{"d/2 \\approx 64"}</Tex> FLOPs per
+        byte moved, well below the H100&apos;s ridge of about 295. It is memory-bound because of a matrix nobody needs to keep.
+      </p>
+
+      <h2>With one query, joining the steps is easy</h2>
+      <p>
+        The cure is fusion again: one <strong>fused attention</strong> kernel that does all three steps and never writes S or P to HBM. How hard that is
+        depends on how many queries there are.
+      </p>
+      <p>
+        Start with decode. Each sequence has one new query per head, so its scores are a single row, not a table. The kernel walks along the KV cache. It loads
+        a few cached keys and values, scores them in registers, turns the scores into weights, adds up the weighted values, and moves on. Different warps and blocks can each take a
+        piece of the cache, because their partial results merge with the rule you dragged above: the partial output is rescaled by the same exchange rate as the partial sum.
+      </p>
+      <p>
+        So the work left is one long read of the cache. Its arithmetic intensity is easy to count. Each cached key and value
         (2 × <Tex>{"d"}</Tex> numbers, 4<Tex>{"d"}</Tex> bytes in BF16) is used by every query head that shares it, each doing about 4<Tex>{"d"}</Tex> FLOPs.
-        So with <Tex>{"g"}</Tex> query heads per KV head (grouped-query attention, from <em>MHA, MQA and GQA</em>):
+        Remember from <em>The KV cache</em> that some models let a few query heads share one key/value head (grouped-query attention, GQA). With <Tex>{"g"}</Tex> query heads per KV head:
       </p>
       <Tex block>{"I_{\\text{decode attention}} \\approx \\frac{4d \\cdot g}{4d} = g \\ \\text{FLOP per byte}"}</Tex>
       <Figure caption="Drag the group size. Plain multi-head attention sits at 1 FLOP per byte; Llama 3 8B's GQA at 4. Even sharing one KV head across all 32 query heads stays ten times below the ridge. Then drag the context: memory time grows linearly with it.">
         <DecodeAttention />
       </Figure>
       <p>
-        So a good decode-attention kernel is judged by bandwidth, like a decode GEMM. It must load each KV head once and apply it to all
-        <Tex>{"g"}</Tex> query heads in the group (otherwise it reads the cache <Tex>{"g"}</Tex> times and throws GQA&apos;s saving away), it must find
-        the cache in its pages (paged KV caches are the subject of a later lesson), and at small batch sizes it must split the context across
-        blocks, the Flash-Decoding trick, so that all 132 SMs pull bytes at once. The partial results are merged with exactly the rule you
-        dragged in the merge figure.
+        A good decode-attention kernel is therefore judged by bandwidth, like a decode GEMM. It must load each KV head once and apply it to all
+        <Tex>{"g"}</Tex> query heads in the group. Otherwise it reads the cache <Tex>{"g"}</Tex> times and throws the saving away.
       </p>
+
+      <h2>With a whole prompt, it is hard</h2>
+      <p>
+        In prefill there are thousands of queries at once, so the scores are the full <Tex>{"n \\times n"}</Tex> table. It does not fit on the chip, and softmax
+        wants to see a whole row before it can divide by the sum. To fuse this case, the kernel must work on small pieces of the table and still get every row exactly right.
+        You already hold the key to it: partial softmax results can be merged. Turning that rule into a kernel is the next chapter.
+      </p>
+      <Callout>
+        A fused kernel is not faster because it computes less. It is faster because the intermediate results live in registers and shared memory
+        instead of HBM. Fusion is a decision about <em>where data lives</em>, and the limits on fusion are the sizes of those on-chip memories.
+      </Callout>
+
       <Callout kind="warn" title="Simplifications">
         The figures count only the main tensors. Real kernels also pay for masking, the exponentials (on Hopper the special-function units that
-        compute <Tex>{"e^x"}</Tex> are far slower than the Tensor Cores, which is one reason FlashAttention-3 overlaps softmax with GEMM), and for
+        compute <Tex>{"e^x"}</Tex> are far slower than the tensor cores), and for
         repeated K/V reads that mostly hit the 50 MB L2 cache.
       </Callout>
 
@@ -554,12 +466,6 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         choices={["About the same: softmax is compute-bound", "About 2×: four trips per element become two", "About 100×", "Slower, because shuffles are expensive"]}
         answer={1}
         explain="Separate kernels: read (max), read (sum), read + write (normalize) = 4 trips per element. The fused one-warp-per-row kernel makes 2. Softmax is memory-bound, so time follows bytes: about 2× faster."
-      />
-      <Quiz
-        q="In a fused attention kernel, where does the score tile S = QKⱼᵀ live?"
-        choices={["In HBM, then read back", "In L2 cache", "In shared memory only", "In the registers of the warps that computed it"]}
-        answer={3}
-        explain="The Tensor Core mma leaves its result in the warp's registers, the softmax is applied there, and the same registers feed the P·V mma. S never leaves the warp."
       />
       <Quiz
         q="A model uses 8 query heads per KV head. What is the approximate intensity of its decode attention kernel, and is it memory- or compute-bound on an H100?"
@@ -572,11 +478,10 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         <>Softmax, normalization and activations do about 1 FLOP per byte; their speed is the number of HBM trips per element, so fusing them is the whole game.</>,
         <>A row is reduced by a warp with <code>__shfl_xor_sync</code> butterflies (5 rounds for 32 lanes), or by a block with shuffles plus shared memory.</>,
         <>Partial (max, sum) pairs merge exactly by rescaling with <Tex>{"e^{m_i - m}"}</Tex>, so long rows can be split across warps, blocks or SMs.</>,
-        <>A fused attention block keeps Q and streamed K/V tiles in shared memory and S, P, the row statistics and O in registers; only Q, K, V are read and O written.</>,
-        <>Tile sizes are limited by 227 KB of shared memory and 255 registers per thread, which is why kernels are specialised per head size and GPU.</>,
+        <>Attention run as three kernels writes the <Tex>{"n \\times n"}</Tex> scores and probabilities to HBM and reads them back, so its traffic grows with <Tex>{"n^2"}</Tex>. Joining the steps would remove that traffic.</>,
         <>Decode attention has intensity ≈ query heads per KV head; it is a bandwidth kernel that must read each KV head once and split long contexts across SMs.</>,
       ]} />
-      <p>Next: <em>cuBLAS, cuDNN and CUTLASS</em>, the libraries that package kernels like these, and how to decide when to write your own.</p>
+      <p>Next: <em>FlashAttention</em>, because it joins the three steps for a whole prompt, one small tile at a time.</p>
     </>
   );
 }

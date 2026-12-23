@@ -302,7 +302,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Open the spec sheet of a recent phone or laptop and you will find a number like &ldquo;38 TOPS&rdquo; or &ldquo;45 TOPS&rdquo; next to a part called a <strong>Neural Engine</strong> or
+        <em>Small chips and big chips</em> looked at small GPUs. The device in your pocket has something else as well. Open the spec sheet of a recent phone or laptop and you will find a number like &ldquo;38 TOPS&rdquo; or &ldquo;45 TOPS&rdquo; next to a part called a <strong>Neural Engine</strong> or
         <strong> NPU</strong>. These chips already have a CPU and a GPU. Why add a third kind of processor just for neural networks? And if that NPU is so fast, why do most people running
         language models on a Mac use the GPU instead?
       </p>
@@ -314,7 +314,7 @@ export default function Chapter() {
       <h2>What an NPU is</h2>
       <p>
         An <Term tip="Neural Processing Unit: a processor specialised for the tensor operations of neural networks, mainly matrix multiplication at low precision.">NPU</Term> is a
-        processor built for one job: multiplying matrices of small numbers (usually INT8 or FP16) with as little energy as possible. Its heart is a grid of
+        processor built for one job: multiplying matrices of small numbers (usually INT8 or FP16) with as little energy as possible. Its heart is a grid of{" "}
         <Term tip="Multiply-accumulate: compute a × b and add it to a running sum. A matrix multiply is nothing but MACs.">multiply-accumulate (MAC)</Term> cells, often arranged so data flows from cell to cell like
         the systolic arrays you will meet in Part F. Around it sit a few megabytes of local SRAM, a small vector unit for activation functions, and a DMA engine that fetches tiles from main memory.
       </p>
@@ -343,7 +343,7 @@ export default function Chapter() {
       <h2>One chip, one memory</h2>
       <p>
         Phone chips (Apple A-series, Qualcomm Snapdragon, Google Tensor) and Apple&apos;s M-series laptop chips are <strong>systems-on-chip</strong>: CPU cores, a GPU, an NPU, media engines
-        and the memory controllers all on one die, with LPDDR memory packaged right beside it. Like the Jetson in <em>Edge vs cloud GPUs</em>, every unit reads the same physical memory,
+        and the memory controllers all on one die, with LPDDR memory packaged right beside it. Like the Jetson in <em>Small chips and big chips</em>, every unit reads the same physical memory,
         which Apple calls <strong>unified memory</strong>. There is no separate &ldquo;video memory&rdquo; to copy into, so the model is loaded once and any unit can use it.
       </p>
       <Figure caption="Choose who reads the model. Each unit has its own path into the shared cache, but they all drink from the same 120 GB/s. Two units decoding at once each get only part of it.">
@@ -416,7 +416,7 @@ export default function Chapter() {
       <h2>A real example: Apple&apos;s on-device model</h2>
       <p>
         Apple has described its 2024 on-device foundation model in some detail. It has about 3 billion parameters and is compressed to an average of 3.7 bits per weight with a mix of 2-bit and
-        4-bit weights. On an iPhone 15 Pro Apple reports about 0.6 ms of time-to-first-token per prompt token and about 30 tokens/s of generation (before speculative decoding). Feature-specific
+        4-bit weights. On an iPhone 15 Pro Apple reports about 0.6 ms of time-to-first-token per prompt token and about 30 tokens/s of generation (before speculative decoding). Feature-specific{" "}
         <Term tip="Low-rank adapters: small extra matrices trained for one task and added to the frozen base model. They can be swapped in at runtime.">LoRA adapters</Term> of tens of megabytes
         are swapped in on top of one shared base model.
       </p>

@@ -305,9 +305,9 @@ export default function Chapter() {
   return (
     <>
       <p>
+        GQA and MLA make each cached token smaller. But they do not change <em>how many</em> tokens there are, and that number keeps going up.
         Models are now asked to read whole codebases, books and hours of conversation: hundreds of thousands of tokens, sometimes millions.
-        Everything you have learned so far points to trouble. The KV cache grows with every token, and attention compares every token with
-        every other. This chapter looks at what long context really costs, the tricks that limit <em>who attends to whom</em>, how a model
+        The KV cache grows with every one of them, and attention compares every token with every earlier one. This chapter looks at what long context really costs, the tricks that limit <em>who attends to whom</em>, how a model
         trained on short texts is stretched to read long ones, and how a sequence too big for one GPU is split across many.
       </p>
 
@@ -321,7 +321,7 @@ export default function Chapter() {
         For short prompts the quadratic part hides behind the ordinary weight multiplications, which are linear in <Tex>{"n"}</Tex>. But a
         square always overtakes a line eventually.
       </p>
-      <Figure caption="Prefill FLOPs for Llama 3 8B. Drag the length: below about 60K tokens the weight matmuls dominate; beyond it, attention takes over and keeps growing 4× per doubling. (FlashAttention, from the last chapter, fixes attention's memory traffic, not these FLOPs.)">
+      <Figure caption="Prefill FLOPs for Llama 3 8B. Drag the length: below about 60K tokens the weight matmuls dominate; beyond it, attention takes over and keeps growing 4× per doubling. (Remember FlashAttention from Part C: it fixes attention's memory traffic, not these FLOPs.)">
         <CostCurves />
       </Figure>
       <p>
@@ -408,7 +408,7 @@ export default function Chapter() {
       </p>
       <ul>
         <li><strong>Position interpolation</strong> (Chen et al., 2023): divide every position by the stretch factor <Tex>{"s"}</Tex>. Every dial slows down, so nothing leaves the familiar range. The cost: the fast dials slow too, so neighbouring tokens look more alike. A short fine-tune (within 1,000 steps in the paper) took LLaMA models to 32K tokens.</li>
-        <li><strong>NTK-aware scaling</strong> (2023, first shared online): raise the base instead. That barely changes the fast dials and slows the slow ones by about <Tex>{"s"}</Tex>, keeping local detail sharp.</li>
+        <li><strong>NTK-aware scaling</strong> (2023, first shared online; NTK, short for neural tangent kernel, is the theory that inspired it): raise the base instead. That barely changes the fast dials and slows the slow ones by about <Tex>{"s"}</Tex>, keeping local detail sharp.</li>
         <li><strong>YaRN</strong> (Peng et al., 2023): treat each dial by its speed. Dials that complete many turns in training are left alone; dials that never complete a turn are interpolated fully; those in between are blended. It also slightly sharpens the softmax at long lengths. The paper reports needing about 10× fewer tokens and 2.5× fewer training steps than earlier methods.</li>
       </ul>
       <Figure caption="Pick a method and a target length, then drag the position to the far end. Watch the slowest dial: with no scaling its needle turns red (an angle never seen); every method brings it back into the green arc. Then compare the fast dial's degrees per token: position interpolation blurs it, NTK and YaRN keep it. Notice NTK still leaves the middle dial out of range, one reason YaRN treats each band separately.">
@@ -424,21 +424,6 @@ export default function Chapter() {
         measured, not assumed.
       </Callout>
 
-      <h2>When one GPU is not enough: ring attention</h2>
-      <p>
-        At a million tokens, even the activations of one prompt may not fit on a single GPU. <strong>Ring attention</strong> (Liu et al., 2023),
-        one form of what frameworks call <strong>context parallelism</strong>, splits the sequence across GPUs. Each GPU keeps its own chunk of
-        queries and passes its chunk of keys and values around a ring, so every query chunk eventually meets every key chunk. The online
-        softmax from the FlashAttention chapter combines the pieces exactly.
-      </p>
-      <Figure caption="Step through the rounds. The coloured K,V block moves one GPU around the ring each round; after four rounds every query chunk has attended to the whole sequence.">
-        <Ring />
-      </Figure>
-      <p>
-        Sending K,V around overlaps with computing on the chunk just received, so with fast links the communication is mostly hidden. The
-        details of splitting models across GPUs come in the parallelism lesson.
-      </p>
-
       <h2>Where real models are</h2>
       <DataTable head={["Model (release)", "Context length", "How"]} rows={[
         ["Llama 2 (2023)", "4K", "RoPE, full attention"],
@@ -452,6 +437,19 @@ export default function Chapter() {
       <p>
         Each figure is the maximum the release states. How well a model actually uses the far end of that range varies, and is measured with
         long-context benchmarks.
+      </p>
+
+      <h2>One more tool, for when one GPU is not enough: ring attention</h2>
+      <p>
+        At a million tokens, even the activations of one prompt may not fit on a single GPU. <strong>Ring attention</strong> (Liu et al., 2023),
+        one form of what frameworks call <strong>context parallelism</strong>, splits the sequence across GPUs. Each GPU keeps its own chunk of
+        queries and passes its chunk of keys and values around a ring, so every query chunk eventually meets every key chunk. The online softmax you met in <em>FlashAttention</em> combines the pieces exactly.
+      </p>
+      <Figure caption="Step through the rounds. The coloured K,V block moves one GPU around the ring each round; after four rounds every query chunk has attended to the whole sequence.">
+        <Ring />
+      </Figure>
+      <p>
+        Sending K,V around overlaps with computing on the chunk just received, so with fast links the communication is mostly hidden. Part E explains how a model itself is split across GPUs.
       </p>
 
       <Quiz
@@ -480,7 +478,7 @@ export default function Chapter() {
         <><strong>Attention sinks</strong>: models park attention on the first tokens; keep them when evicting, or a windowed cache breaks.</>,
         <><strong>RoPE scaling</strong> (interpolation, NTK, YaRN) bends the rotation dials so long positions land on angles seen in training; it extends reach, not efficiency. <strong>Ring attention</strong> splits one huge sequence across GPUs.</>,
       ]} />
-      <p>Next: <em>Learned sparse attention</em>, where the model itself chooses which old tokens are worth reading.</p>
+      <p>Next: <em>Learned sparse attention</em>, because a fixed window can miss the one fact you need, so why not let the model choose which old tokens to read?</p>
     </>
   );
 }

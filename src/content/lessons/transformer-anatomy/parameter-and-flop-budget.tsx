@@ -394,7 +394,7 @@ export default function Chapter() {
       <h2>Counting Llama 3 8B by hand</h2>
       <p>
         A parameter is one learned number. Every weight matrix with shape <Tex>{"a \\times b"}</Tex> holds <Tex>{"a \\cdot b"}</Tex> of them. So we just
-        walk through the model from the previous two chapters and multiply.
+        walk through the model you built in this lesson and multiply.
       </p>
       <Figure caption="Step through the count. The top bar fills in one layer; the bottom bar shows the whole model. Notice how the 32 layers (mostly MLP) swamp everything else.">
         <CountSteps />
@@ -435,7 +435,7 @@ export default function Chapter() {
 
       <h2>FLOPs per token: about two per parameter</h2>
       <p>
-        Now the arithmetic. From the FLOP-counting chapter: when a token&apos;s vector goes through a weight matrix, each weight is used in exactly one
+        Now the arithmetic. From <em>Counting FLOPs and bytes</em>: when a token&apos;s vector goes through a weight matrix, each weight is used in exactly one
         multiply and one add. That is 2 FLOPs per weight. So for one token:
       </p>
       <Tex block>{"\\text{FLOPs per token} \\approx 2 \\times N_{\\text{matmul}} \\;+\\; \\underbrace{4 \\cdot L \\cdot d \\cdot S}_{\\text{attention over } S \\text{ past tokens}}"}</Tex>
@@ -462,7 +462,7 @@ export default function Chapter() {
       <h2>Memory: parameters × bytes per parameter</h2>
       <p>
         To run a model, every weight must sit in GPU memory. The size is simply parameters × bytes per number, using the formats from the
-        &quot;bits and number formats&quot; chapter. Llama 3 8B in BF16 is 8.03B × 2 bytes ≈ <strong>16 GB</strong>. Llama 3 70B in BF16 is about
+        <em> Numbers inside the machine</em> lesson. Llama 3 8B in BF16 is 8.03B × 2 bytes ≈ <strong>16 GB</strong>. Llama 3 70B in BF16 is about
         <strong> 141 GB</strong>: too big for one 80 GB H100.
       </p>
       <Figure caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part D).">
@@ -488,7 +488,7 @@ export default function Chapter() {
       <p>
         That is a <strong>mixture of experts</strong> (MoE). In each layer, the single MLP is replaced by <Tex>{"E"}</Tex> smaller or equal-sized MLPs called
         <strong> experts</strong>, plus a tiny <strong>router</strong>: a <Tex>{"d \\times E"}</Tex> matrix that scores each expert for the current token.
-        The token goes to the top <Tex>{"k"}</Tex> scorers only, and their outputs are blended using the router&apos;s scores. Attention is unchanged.
+        The token goes to the top <Tex>{"k"}</Tex> scorers only, and their outputs are blended using the router&apos;s scores. Attention is unchanged. (This is a first look, to see what it does to the count. Part D has a whole chapter on how it works inside.)
       </p>
       <Figure caption="Step through a short sentence. Each token lights up a different pair of experts. Watch the dots on the right: after only five tokens, most experts have been used by someone.">
         <MoERouter />
@@ -504,7 +504,7 @@ export default function Chapter() {
       <h3>Total vs active parameters</h3>
       <p>
         An MoE model has two sizes. <strong>Total</strong> parameters are everything that must be stored. <strong>Active</strong> parameters are what one
-        token actually computes with. Let us count Mixtral 8x7B, which uses the same layer shapes as our 8B model (d = 4,096, 32 layers, 8 KV heads,
+        token actually computes with. Let us count Mixtral 8x7B, which uses the same layer shapes as our 8B model (d = 4,096, 32 layers, 8 KV heads,{" "}
         <Tex>{"d_{ff}"}</Tex> = 14,336), a 32,000-token vocabulary, and <strong>8 experts per layer with top-2 routing</strong>.
       </p>
       <Figure caption="Toggle between the two models. Mixtral stores 46.7B parameters but uses about 12.9B per token, matching Mistral's published figures. DeepSeek-V3 goes much further: 671B stored, 37B used.">
@@ -547,7 +547,11 @@ export default function Chapter() {
         <><strong>Mixture of experts</strong>: a router sends each token to the top-k of E expert MLPs. Mixtral 8x7B: 46.7B total, 12.9B active. DeepSeek-V3: 671B total, 37B active.</>,
         <>MoE saves FLOPs, not memory: all experts must be stored, and a batch quickly touches nearly all of them.</>,
       ]} />
-      <p>The model ends in a score for every token in the vocabulary; the next lesson starts by turning those scores into an actual word.</p>
+      <p>
+        That completes the picture of what is inside a transformer: you can now follow a sentence from text to tokens, through every layer, to a
+        score for each possible next token, and count what the trip costs.
+      </p>
+      <p>Next: <em>From scores to the next word</em>, because a list of scores is not an answer until something picks a token from it.</p>
     </>
   );
 }

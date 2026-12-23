@@ -297,7 +297,7 @@ export default function Chapter() {
 
       <h2>Unsigned integers: just counting</h2>
       <p>
-        The obvious rule is the binary counting from the last chapter: pattern <code>0000</code> is 0, <code>0001</code> is 1, and so on up to
+        The first rule to try is the binary counting from the last chapter: pattern <code>0000</code> is 0, <code>0001</code> is 1, and so on up to
         <code> 1111</code> = 15. These are <strong>unsigned</strong> integers, because they have no minus sign. With <Tex>{"N"}</Tex> bits they cover
         <Tex>{"0 \\ldots 2^N - 1"}</Tex>.
       </p>
@@ -306,7 +306,7 @@ export default function Chapter() {
       </Figure>
       <p>
         Two properties of integers will matter all through this lesson. They are <strong>evenly spaced</strong> (the gap between neighbours is always 1),
-        and they have a <strong>hard edge</strong>: there is simply no pattern for 16, or for −1.
+        and they have a <strong>hard edge</strong>: there is no pattern for 16, or for −1.
       </p>
 
       <h2>Negative numbers: two&apos;s complement</h2>
@@ -349,7 +349,7 @@ export default function Chapter() {
         <Overflow />
       </Figure>
       <Callout kind="warn" title="Why AI hardware accumulates in 32 bits">
-        A single dot product in a large model adds up thousands of products. Each INT8 × INT8 product can be as large as 16,384 and needs
+        One neuron multiplies its weights and inputs pair by pair and adds up the results. That is called a <strong>dot product</strong>, and in a large model it adds up thousands of products. Each INT8 × INT8 product can be as large as 16,384 and needs
         16 bits on its own, and a sum of thousands needs more. So chips multiply in INT8 but keep the running total in a 32-bit <strong>accumulator</strong>.
         Overflow is avoided by giving the sum enough room, not by hoping.
       </Callout>
@@ -368,7 +368,9 @@ export default function Chapter() {
       <ul>
         <li><strong>Symmetric</strong> quantization uses <Tex>{"z = 0"}</Tex> and <Tex>{"s = \\max|x| / (2^{N-1}-1)"}</Tex>. The grid is centred on zero. Simple and fast.</li>
         <li><strong>Asymmetric</strong> quantization adds a <strong>zero-point</strong> <Tex>{"z"}</Tex>, an integer offset, so the grid can cover a lopsided range such as
-          0 to 6 (common after ReLU, which never outputs negatives). It uses every level but costs a little extra arithmetic.</li>
+          0 to 6 (common after ReLU, which never outputs negatives). It uses every level but costs a little extra arithmetic.
+          By hand, for INT4: 0 to 6 must cover 15 steps, so <Tex>{"s = 6/15 = 0.4"}</Tex>. We want 0 to land on the lowest integer, −8, so <Tex>{"z = -8"}</Tex>.
+          Then 6 becomes 6 ÷ 0.4 − 8 = 7, the highest integer. Nothing is wasted.</li>
       </ul>
       <Picture>
         <p>
@@ -403,13 +405,15 @@ export default function Chapter() {
       <Tex block>{"\\sum_i \\hat x_i \\, \\hat w_i \\;=\\; s_x\\, s_w \\sum_i q_{x,i}\\, q_{w,i}"}</Tex>
       <p>
         All the thousands of multiply-adds happen on small integers, and the real-number scale is applied <em>once</em> at the end. That is exactly how
-        INT8 matrix multiplication runs on a GPU or an NPU:
+        INT8 matrix multiplication runs on a GPU, or on the small AI chip in a phone:
       </p>
       <Figure caption="The expensive inner loop is entirely integer; floating point appears once per output.">
         <Int8Pipeline />
       </Figure>
 
-      <h2>What integers buy you</h2>
+      <h2>What integers buy you, and where they struggle</h2>
+      <p>
+        The 16-bit formats in this chart, FP16 and BF16, are what most model weights are stored in today. They are the next chapter&apos;s subject. Here, only their size matters.</p>
       <Figure caption="Bytes to store the weights of a 70-billion-parameter model (group scales add a few percent to INT4).">
         <Bars format={(v) => `${v} GB`} items={[
           { label: "FP16 / BF16 (16 bits)", value: 140, tone: "blue" },
@@ -421,12 +425,12 @@ export default function Chapter() {
         <li><strong>Less memory and bandwidth.</strong> Generating each token reads every weight, so 4-bit weights move a quarter of the bytes of 16-bit ones.
           <Term tip="Only the weights are stored as integers; activations stay in FP16/BF16 and the weights are expanded just before the math.">Weight-only quantization</Term> (for example INT4 weights with 16-bit activations) captures this.</li>
         <li><strong>Faster math.</strong> Datacenter GPUs such as the H100 run INT8 matrix math at about twice their FP16 rate, but only when <em>both</em> inputs are INT8.</li>
-        <li><strong>Cheaper silicon.</strong> Integer multipliers are much smaller and use less energy than floating-point ones (two chapters from now).</li>
+        <li><strong>Cheaper silicon.</strong> Integer multipliers are much smaller and use less energy than floating-point ones of the same width. The last chapter of this lesson shows why.</li>
       </ul>
       <Callout kind="warn" title="Where integers struggle">
         In large language models, the <em>activations</em> (values flowing between layers) contain a few channels with values far larger than the rest.
         A single INT8 scale for them wastes almost all the levels on the outliers. Per-channel scales, moving the outliers into the weights, and keeping
-        sensitive layers in higher precision all exist for this reason. You will meet them in the quantization lesson.
+        sensitive layers in higher precision all exist for this reason. You will meet them in Part D, in the lesson on quantization.
       </Callout>
 
       <Quiz
@@ -455,7 +459,7 @@ export default function Chapter() {
         <>Rounding error is at most half a step; outliers stretch the step for everyone, so scales are kept per small group.</>,
         <>Integer weights cut memory and bandwidth (INT4 = ¼ of FP16), and integer math is faster and cheaper in silicon.</>,
       ]} />
-      <p>Integers have one fixed spacing. Next: floating point, which gives every number roughly the same <em>relative</em> precision whether it is tiny or huge.</p>
+      <p>Next: <em>Floating point: FP32, FP16, BF16, FP8</em>, because integers have one fixed spacing, and we also need numbers that stay precise whether they are tiny or huge.</p>
     </>
   );
 }

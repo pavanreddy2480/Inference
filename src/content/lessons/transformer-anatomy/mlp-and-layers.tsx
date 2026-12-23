@@ -307,7 +307,7 @@ function DecoderLayer() {
   const steps = [
     { title: "In: the residual stream", text: <>A batch of <Tex>{"T"}</Tex> token vectors, shape <Tex>{"[T, 4096]"}</Tex> in Llama 3 8B, enters from the layer below.</> },
     { title: "RMSNorm (a copy)", text: <>A <em>copy</em> of the stream is normalised so the next step sees numbers of a steady size. The stream itself is untouched. 4,096 weights (the gain).</> },
-    { title: "Multi-head attention", text: <>The previous chapter: project to Q, K, V; 32 heads attend; <Tex>{"W_O"}</Tex> mixes. Output shape <Tex>{"[T, 4096]"}</Tex>. 41.9M weights. Tokens exchange information here, and only here.</> },
+    { title: "Multi-head attention", text: <>What you built earlier in this lesson: project to Q, K, V; rotate Q and K for position; 32 heads attend; <Tex>{"W_O"}</Tex> mixes. Output shape <Tex>{"[T, 4096]"}</Tex>. 41.9M weights. Tokens exchange information here, and only here.</> },
     { title: "Add #1", text: <>The attention output is <strong>added</strong> to the stream: <Tex>{"x \\leftarrow x + \\text{Attn}(\\text{Norm}(x))"}</Tex>.</> },
     { title: "RMSNorm again", text: <>A second normaliser (another 4,096 gains) prepares a fresh copy for the MLP.</> },
     { title: "SwiGLU MLP", text: <>Each token alone: widen to 14,336, gate, shrink back to 4,096. 176.2M weights, the biggest piece of the layer.</> },
@@ -418,7 +418,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        After multi-head attention, each word&apos;s vector has gathered information from the words before it. The word <em>it</em> now
+        Attention is now complete: many heads, and a sense of position. After it, each word&apos;s vector has gathered information from the words before it. The word <em>it</em> now
         &quot;knows&quot; that it refers to <em>the cat</em>. But gathering is not the same as thinking. Nothing has yet <em>used</em> that
         information: looked up what a cat is, or decided what usually comes next. That is the job of the other half of the layer. This chapter
         builds it piece by piece, then stacks the pieces into a whole model and counts where the weights live.
@@ -427,8 +427,7 @@ export default function Chapter() {
       <h2>Two halves: talk, then think</h2>
       <p>
         A transformer layer has a simple division of labour. <strong>Attention</strong> moves information <em>between</em> tokens. The
-        <strong> feed-forward block</strong>, usually called the <strong>MLP</strong> (multi-layer perceptron, the plain network from the
-        &quot;neural networks from zero&quot; chapter), then works on <em>each token by itself</em>, with the same weights for every token.
+        <strong> feed-forward block</strong>, usually called the <strong>MLP</strong> (multi-layer perceptron, the plain network from <em>A neural network from zero</em>), then works on <em>each token by itself</em>, with the same weights for every token.
       </p>
       <Figure caption="Toggle between the two halves. In attention, arrows connect words. In the MLP, each word goes through its own copy of the same little network, and no arrows cross.">
         <TalkVsThink />
@@ -453,7 +452,7 @@ export default function Chapter() {
         <p>
           Imagine a wall of thousands of sticky notes. Each note has a question on the front (&quot;is this a capital city?&quot;) and an answer on the back
           (&quot;add: government, big city&quot;). A token walks past; every note whose question matches flips over, and the answers on the backs are added
-          together. Researchers have found that MLP layers behave a lot like this kind of
+          together. Researchers have found that MLP layers behave a lot like this kind of{" "}
           <Term tip="Geva et al., 2021, 'Transformer Feed-Forward Layers Are Key-Value Memories'. The first matrix acts like keys, the second like values.">key–value memory</Term>,
           which is why much of a model&apos;s stored knowledge is thought to live in its MLPs. Where it breaks: real detectors overlap and
           fire partially, and one fact is usually spread over many of them.
@@ -470,7 +469,7 @@ export default function Chapter() {
         side by side on the same input:
       </p>
       <ul>
-        <li><Tex>{"W_{gate}"}</Tex> computes a score per hidden channel and passes it through <strong>SiLU</strong>, a smooth bend: <Tex>{"\\text{SiLU}(z) = z \\cdot \\sigma(z)"}</Tex>.</li>
+        <li><Tex>{"W_{gate}"}</Tex> computes a score per hidden channel and passes it through <strong>SiLU</strong>, a smooth bend: <Tex>{"\\text{SiLU}(z) = z \\cdot \\sigma(z)"}</Tex>, where <Tex>{"\\sigma"}</Tex> squeezes any number to between 0 and 1.</li>
         <li><Tex>{"W_{up}"}</Tex> computes a second value per hidden channel, with no bend.</li>
         <li>The two are multiplied channel by channel, and <Tex>{"W_{down}"}</Tex> shrinks the result back.</li>
       </ul>
@@ -493,35 +492,13 @@ export default function Chapter() {
         explain="Three matrices (gate, up, down), each connecting 4,096 to 14,336: 3 × 58.7M ≈ 176.2M."
       />
 
-      <h2>Keeping numbers in range: RMSNorm</h2>
-      <p>
-        There is a practical problem with stacking dozens of layers. Each layer adds to the token&apos;s vector (you will see exactly how in a moment), and
-        over many layers some vectors grow large while others stay small. A matrix tuned for inputs of size 1 behaves badly if the input is suddenly size 50.
-        So before each attention and each MLP, the model <strong>normalises</strong> a copy of the vector to a standard size.
-      </p>
-      <p>
-        Llama uses <strong>RMSNorm</strong>: divide the vector by its root-mean-square (the typical size of its entries), then multiply each entry by a learned
-        gain <Tex>{"g_i"}</Tex>:
-      </p>
-      <Tex block>{"\\text{RMSNorm}(x)_i = \\frac{x_i}{\\sqrt{\\tfrac{1}{d}\\sum_j x_j^2 + \\epsilon}} \\cdot g_i"}</Tex>
-      <Figure caption="Scale the whole vector up or down: the right side does not change at all, because only the shape of the vector matters after normalising. Spike one number and watch the others shrink to make room. Turn on the gain to see the learned per-dimension stretch.">
-        <RMSNormDemo />
-      </Figure>
-      <p>
-        The tiny <Tex>{"\\epsilon"}</Tex> (about <Tex>{"10^{-5}"}</Tex> in Llama 3) just avoids dividing by zero. RMSNorm is a cheaper cousin of the older
-        <em> LayerNorm</em>, which also subtracts the mean and adds a bias; dropping those turned out not to hurt. Its cost is tiny: one gain per dimension
-        (4,096 numbers) and a few operations per entry, so it is a rounding error in the parameter count. It does, however, need to read the whole vector
-        before it can output anything, which matters for kernel fusion later in the course.
-      </p>
-
       <h2>The residual stream: a running notebook</h2>
       <p>
-        Now the glue. Attention and the MLP do <em>not</em> replace the token&apos;s vector with their output. They <strong>add</strong> their output to it:
+        You now have both halves, attention and the MLP. What glues them together? They do <em>not</em> replace the token&apos;s vector with their output. They <strong>add</strong> their output to it:
       </p>
-      <Tex block>{"x \\leftarrow x + \\text{Attn}(\\text{Norm}(x)) \\qquad x \\leftarrow x + \\text{MLP}(\\text{Norm}(x))"}</Tex>
+      <Tex block>{"x \\leftarrow x + \\text{Attn}(x) \\qquad x \\leftarrow x + \\text{MLP}(x)"}</Tex>
       <p>
-        So the token&apos;s vector is a <strong>running total</strong> that flows from the bottom of the model to the top. Each sublayer reads the current total
-        (through a norm), and writes back a small correction. This flowing vector is called the <strong>residual stream</strong>.
+        So the token&apos;s vector is a <strong>running total</strong> that flows from the bottom of the model to the top. Each half (called a <strong>sublayer</strong>) reads the current total and writes back a small correction. This flowing vector is called the <strong>residual stream</strong>.
       </p>
       <Figure caption="Step through. Each sublayer adds one row of small changes; the stream (bottom row) is always the sum of everything above it. Nothing written earlier is ever erased.">
         <ResidualLedger />
@@ -538,6 +515,31 @@ export default function Chapter() {
         through unchanged. And during training, the error signal can flow straight down the stream through dozens of layers; that is what made very deep
         stacks trainable at all. For inference, the residual adds are cheap (one addition per number), but they mean the stream for each token must be kept
         around while each sublayer runs.
+      </p>
+
+      <h2>Keeping numbers in range: RMSNorm</h2>
+      <p>
+        All that adding causes a practical problem. Dozens of layers each add to the same vector, and over many layers some vectors grow large while others stay small. A matrix tuned for inputs of size 1 behaves badly if the input is suddenly size 50.
+        So before each attention and each MLP, the model <strong>normalises</strong> a copy of the vector to a standard size. The notebook itself stays as it was:
+      </p>
+      <Tex block>{"x \\leftarrow x + \\text{Attn}(\\text{Norm}(x)) \\qquad x \\leftarrow x + \\text{MLP}(\\text{Norm}(x))"}</Tex>
+      <p>
+        A small example. The vector (3, 4) has entries of typical size <Tex>{"\\sqrt{(9 + 16)/2} \\approx 3.54"}</Tex>, so it becomes (0.85, 1.13).
+        The vector (30, 40) is ten times bigger, and it becomes (0.85, 1.13) too.
+      </p>
+      <p>
+        Llama uses <strong>RMSNorm</strong>: divide the vector by its root-mean-square (the typical size of its entries), then multiply each entry by a learned
+        gain <Tex>{"g_i"}</Tex>:
+      </p>
+      <Tex block>{"\\text{RMSNorm}(x)_i = \\frac{x_i}{\\sqrt{\\tfrac{1}{d}\\sum_j x_j^2 + \\epsilon}} \\cdot g_i"}</Tex>
+      <Figure caption="Scale the whole vector up or down: the right side does not change at all, because only the shape of the vector matters after normalising. Spike one number and watch the others shrink to make room. Turn on the gain to see the learned per-dimension stretch.">
+        <RMSNormDemo />
+      </Figure>
+      <p>
+        The tiny <Tex>{"\\epsilon"}</Tex> (about <Tex>{"10^{-5}"}</Tex> in Llama 3) just avoids dividing by zero. RMSNorm is a cheaper cousin of the older
+        <em> LayerNorm</em>, which also subtracts the mean and adds a bias; dropping those turned out not to hurt. Its cost is tiny: one gain per dimension
+        (4,096 numbers) and a few operations per entry, so it is a rounding error in the parameter count. It does, however, need to read the whole vector
+        before it can output anything, which matters for kernel fusion later in the course.
       </p>
 
       <h2>One whole decoder layer</h2>
@@ -603,7 +605,7 @@ export default function Chapter() {
         <>One layer = norm → attention → add → norm → MLP → add; stack 32 (8B), 80 (70B) or 126 (405B) of them, in strict sequence.</>,
         <>The MLP holds about 2/3 of a classic layer&apos;s weights and about 4/5 of a Llama 3 layer&apos;s.</>,
       ]} />
-      <p>With every piece of the layer in hand, the next chapter counts a real model by hand: its parameters, its FLOPs per token, and its bytes in memory.</p>
+      <p>Next: <em>Parameter and FLOP budget</em>, because with every piece of the layer in hand you can now count a whole real model yourself.</p>
     </>
   );
 }

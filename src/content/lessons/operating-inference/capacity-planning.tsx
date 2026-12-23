@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone,
+  Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
@@ -293,33 +293,6 @@ function LittlesLaw() {
 }
 
 /* Figure: queueing hockey stick. */
-function HockeyStick() {
-  const X0 = 70, X1 = 600, Y0 = 240, Y1 = 30;
-  const sx = (u: number) => r1(X0 + (u / 100) * (X1 - X0));
-  const sy = (w: number) => r1(Y0 - (w / 20) * (Y0 - Y1));
-  const pts: string[] = [];
-  for (let u = 0; u <= 95.2; u += 0.4) pts.push(`${sx(u)},${sy(u / (100 - u))}`);
-  pts.push(`${sx(95.24)},${sy(20)}`);
-  const dots: [number, number, string, "start" | "end", number, number][] = [[50, 1, "50% → 1×", "end", -8, -10], [80, 4, "80% → 4×", "end", -8, -8], [95, 19, "95% → 19×", "end", -10, 4]];
-  return (
-    <Svg w={640} h={290} label="Average queue wait as a multiple of service time against utilization; flat until about 60%, then shooting up near 100%">
-      <rect x={sx(60)} y={Y1} width={r1(sx(75) - sx(60))} height={Y0 - Y1} fill={palette.sage} fillOpacity={0.15} />
-      <rect x={sx(90)} y={Y1} width={r1(sx(100) - sx(90))} height={Y0 - Y1} fill={palette.clay} fillOpacity={0.15} />
-      <Axes X0={X0} X1={X1} Y0={Y0} Y1={Y1} xt={[0, 20, 40, 60, 80, 100]} yt={[0, 5, 10, 15, 20]} sx={sx} sy={sy}
-        xl="utilization" yl="average wait ÷ service time" xf={(v) => `${v}%`} yf={(v) => `${v}×`} />
-      <Label x={(sx(60) + sx(75)) / 2} y={Y1 + 16} size={11} tone="sage" bold>typical target</Label>
-      <Label x={(sx(90) + sx(100)) / 2} y={Y0 - 10} size={11} tone="clay" bold>danger</Label>
-      <polyline points={pts.join(" ")} fill="none" stroke={palette.ochre} strokeWidth={2.2} />
-      {dots.map(([u, w, s, a, dx, dy]) => (
-        <g key={u}>
-          <circle cx={sx(u)} cy={sy(w)} r={5} fill={palette.ochre} stroke={palette.card} strokeWidth={1.2} />
-          <Label x={sx(u) + dx} y={sy(w) + dy} anchor={a} size={12} tone="ink" bold>{s}</Label>
-        </g>
-      ))}
-    </Svg>
-  );
-}
-
 /* Figure: one day of traffic vs a fixed and an autoscaled fleet (illustrative curve). */
 const PER_GPU = 7; // req/s one GPU serves at the 70% target (≈ 50 req/s ÷ 7.1 GPUs)
 function traffic(h: number) {
@@ -373,7 +346,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        A product manager walks over with a spreadsheet: &ldquo;We expect about 50 requests per second at launch, with prompts of about 1,000 tokens and
+        You can now measure what one replica delivers and share requests between several. The next question is how many. A product manager walks over with a spreadsheet: &ldquo;We expect about 50 requests per second at launch, with prompts of about 1,000 tokens and
         answers of about 300. How many GPUs do we need, and what will it cost?&rdquo; This chapter turns that question into arithmetic you can do on a
         napkin, and then shows where the napkin is wrong.
       </p>
@@ -429,15 +402,14 @@ export default function Chapter() {
       <h2>Pick the operating point from your SLO</h2>
       <p>
         So what is &ldquo;the&rdquo; throughput of one GPU? There isn&apos;t one. There is a curve, and you choose a point on it. The choice comes from your
-        service-level objective. Suppose the product promises text that streams at least as fast as a person reads comfortably, and you set the goal at
-        <strong> 15 ms per output token</strong> (about 67 tokens per second per user) at the 95th percentile. The table says that holds up to a batch of about
+        service-level objective. Suppose the product promises text that streams at least as fast as a person reads comfortably, and you set the goal at{" "}
+        <strong>15 ms per output token</strong> (about 67 tokens per second per user) at the 95th percentile. The table says that holds up to a batch of about
         128, where the GPU produces about 8,600 tokens per second. Ask for 10 ms per token instead and the batch must drop to about 64, giving about 6,500
         tokens per second: 25% less output from the same hardware, so about 33% more GPUs for the same traffic.
       </p>
       <p>
         This is why the most important number in a capacity plan is not the GPU&apos;s peak throughput but its throughput <em>at your latency target</em>.
-        Some papers call this <strong>goodput</strong>: the rate of requests that finish within their SLO. A server that pushes 10,000 tokens per second but
-        misses the target for a third of users has lower goodput than one that pushes 8,000 and meets it for everyone.
+        This is the goodput you met in <em>Scheduling, queues and SLOs</em>, and the load sweep from <em>Benchmarking and MLPerf</em> is how you measure it.
       </p>
       <Figure caption="Notice that the curve keeps rising past the 15 ms line, but the tokens to its right are too slow to use; the best usable point is about batch 128 and 8,600 tokens/s.">
         <ThroughputLatency />
@@ -470,12 +442,12 @@ export default function Chapter() {
 
       <h3>How many requests are in flight? Little&apos;s law</h3>
       <p>
-        There is a second check: does everyone fit in memory at the same time? A beautifully simple rule from queueing theory, <strong>Little&apos;s law</strong>,
-        answers it. For any stable system, the average number of things inside equals the rate they arrive times the average time each one stays:
+        There is a second check: does everyone fit in memory at the same time? Little&apos;s law, from <em>Scheduling, queues and SLOs</em>,
+        answers it: the number of requests inside equals the rate they arrive times how long each one stays:
       </p>
       <Tex block>{"L = \\lambda \\times W"}</Tex>
       <p>
-        A request here stays for its time to first token (say 0.3 s) plus 300 tokens at roughly 15 ms each, about 4.5 s in total, so it lives about 4.8 s. At
+        A request here stays for its time to first token (say 0.3 s) plus 300 tokens at roughly 15 ms each, about 4.5 s in total, so it lives about 4.8 s. At{" "}
         <Tex>{"\\lambda"}</Tex> = 50 requests per second, <Tex>{"L"}</Tex> = 50 × 4.8 = 240 requests are inside the system at any moment. Spread over 5 or more
         GPUs that is under 50 each, far below the 200-plus that fit even at 2,000 tokens of context. Memory is fine. Had the prompts been 30,000 tokens long, this
         check would have failed first, and you would have needed more GPUs for memory, not for speed.
@@ -493,20 +465,15 @@ export default function Chapter() {
 
       <h2>Headroom, peaks and spares</h2>
       <p>
-        Five GPUs running at 100% would be a disaster. Requests do not arrive on a neat schedule; they arrive at random, and random arrivals make queues. Queueing
-        theory gives a famous and sobering result: for a single server with random arrivals, the average wait is
+        Five GPUs running at 100% would be a disaster. Remember the steep climb near full load: requests arrive at random, so a busy server builds a queue. In the single-server model the average wait is
       </p>
       <Tex block>{"W_{\\text{queue}} = \\frac{\\rho}{1 - \\rho} \\times \\text{service time}"}</Tex>
       <p>
-        where <Tex>{"\\rho"}</Tex> (rho) is the utilization, the fraction of time the server is busy. At 50% utilization you wait one service time on average; at
-        80%, four; at 90%, nine; at 95%, nineteen. A batching LLM server is not a single-server queue, so the exact numbers differ, but the shape, a hockey
-        stick that shoots up near 100%, is the same everywhere.
+        where <Tex>{"\\rho"}</Tex> is the utilization. At 50% utilization you wait one service time on average; at
+        80%, four; at 90%, nine; at 95%, nineteen. A batching LLM server gives different exact numbers but the same shape.
       </p>
       <Figure caption="Drag utilization from 50% to 95%. Notice how slowly the wait grows at first and how violently it grows at the end. Then switch to long requests: the same utilization costs five times more waiting. (Single-server queue with random arrivals, a textbook model.)">
         <Hockey />
-      </Figure>
-      <Figure caption="Notice that going from 50% to 80% busy multiplies the wait by four, and the last stretch from 80% to 95% multiplies it by almost five again.">
-        <HockeyStick />
       </Figure>
       <p>So the plan adds three kinds of headroom on top of the 5 GPUs of work:</p>
       <ol>
@@ -547,13 +514,13 @@ export default function Chapter() {
           ["Speculative decoding", "More tokens per weight read at small batch; helps strict latency SLOs most", <em key="s">Draft and verify</em>],
           ["Smaller or MoE model", "Fewer bytes read per token", <em key="m">Mixture of experts</em>],
           ["Looser latency SLO", "Bigger batch, more tokens per GPU", "this chapter"],
-          ["Reserved or spot GPUs", "Lower price per hour, with commitments or interruptions", "—"],
+          ["Reserved or spot GPUs", "Lower price per hour, with commitments or interruptions", "a pricing choice, not a technique"],
         ]}
       />
 
       <h2>Check against real numbers</h2>
       <p>
-        Napkin numbers deserve a sanity check against published benchmarks. MLPerf Inference is the industry&apos;s audited benchmark. In round v4.1 (2024),
+        Napkin numbers deserve a sanity check against published benchmarks. In MLPerf Inference round v4.1 (2024),
         NVIDIA reported for Llama 2 70B:
       </p>
       <DataTable
@@ -568,16 +535,9 @@ export default function Chapter() {
         low-precision weights (FP8 on H200, FP4 on B200) and latency limits that are fairly loose (the server scenario allows a first token within about 2
         seconds). Treat them as a ceiling for your planning, not a promise. Your own model, prompt lengths, SLO and engine will land somewhere below.
       </p>
-      <p>The measuring itself is a short script. Most engines ship a benchmark client; with vLLM, for example:</p>
-      <Code title="Measure throughput at your lengths and your request rate (vLLM's benchmark client)">{`# start the server
-vllm serve meta-llama/Llama-3.1-8B-Instruct
-
-# in another shell: replay random prompts at a fixed rate and report TTFT / TPOT percentiles
-vllm bench serve \\
-  --model meta-llama/Llama-3.1-8B-Instruct \\
-  --dataset-name random --random-input-len 1000 --random-output-len 300 \\
-  --request-rate 10 --num-prompts 1000
-# raise --request-rate until p95 TPOT crosses your SLO: the rate just below that is your per-replica capacity`}</Code>
+      <p>
+        For your own number, run the load sweep from <em>Benchmarking and MLPerf</em> with 1,000-token prompts and 300-token answers. Raise the request rate until p95 TPOT crosses your SLO. The rate just below that is the capacity of one replica, and it replaces the 5,000 and 25,000 used above.
+      </p>
       <Picture>
         <p>
           Picture the plan as a stack of blocks. At the bottom, the pure work (traffic ÷ throughput at the SLO). On top, headroom so queues stay short. On top
@@ -628,7 +588,7 @@ vllm bench serve \\
         <>Waiting explodes near 100% utilization, so add headroom, then capacity for the daily peak, then a spare.</>,
         <>Cost per million tokens = price per hour ÷ (tokens per second × 3,600) × 10⁶; idle headroom often costs more than slow kernels.</>,
       ]} />
-      <p>Next: GPUs for the daily peak are expensive to keep idle at night. <em>Cold starts, weight loading and autoscaling</em> asks how fast you can add them when you need them.</p>
+      <p>Next: <em>Cold starts, weight loading and autoscaling</em>, because GPUs bought for the daily peak sit idle at night, so we want to know how fast they can be added only when needed.</p>
     </>
   );
 }

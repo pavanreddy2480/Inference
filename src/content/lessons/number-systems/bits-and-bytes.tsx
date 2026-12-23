@@ -263,7 +263,7 @@ export default function Chapter() {
       <h2>How many values fit in N bits?</h2>
       <p>
         Because each bit doubles the count, the number of values grows explosively. 4 bits hold 16 values, 8 bits hold 256, 16 bits hold
-        65,536, and 32 bits hold about 4.3 billion. Remember these four numbers: they are exactly the sizes of the formats you will meet in this lesson.
+        65,536, and 32 bits hold about 4.3 billion. Remember these four sizes. The number formats in the rest of this lesson all use one of them. In the table, a name that starts with INT is a whole-number format, and FP or BF means a format with a decimal point. The next two chapters explain both.
       </p>
       <Figure caption="Each dot is one value the bits can represent. Slide from 1 bit to 16 bits.">
         <HowManyValues />
@@ -285,7 +285,7 @@ export default function Chapter() {
       <h2>Bytes, and the units of memory</h2>
       <p>
         Bits are usually handled in groups of 8, called a <strong>byte</strong>. Memory is sized in bytes, and bandwidth (how fast memory
-        delivers data) is measured in bytes per second. The bigger units go up by about a thousand each time:
+        delivers data) is measured in bytes per second. The bigger units go up by a thousand each time:
       </p>
       <DataTable
         head={["Unit", "Bytes", "Something that size"]}
@@ -322,7 +322,7 @@ export default function Chapter() {
         That does not fit on a single 80 GB GPU. Store each weight in 4 bits instead and it is 35 GB, which fits comfortably.
       </p>
       <p>
-        Size is only half the story. Remember from lesson 1 that generating <em>each word</em> requires reading every weight from memory.
+        Size is only half the story. Remember from the first lesson that generating <em>each word</em> requires reading every weight from memory.
         If memory delivers about 3.35 TB per second (a top datacenter GPU, the NVIDIA H100 SXM), then just reading 140 GB once takes about
         42 milliseconds, so at most about 24 words per second for one user, however fast the arithmetic is. Halve the bits, and you halve that time.
       </p>
@@ -333,15 +333,15 @@ export default function Chapter() {
         <p>
           Picture the weights as boxes on a conveyor belt running from memory to the arithmetic units. The belt moves at a fixed speed
           (bytes per second). Making each box smaller (fewer bits per weight) gets more weights across per second, without touching the belt.
-          Much of AI inference engineering is the art of shrinking the boxes without losing what is inside them.
+          Much of the work in AI inference is shrinking the boxes without losing what is inside them.
         </p>
       </Picture>
       <p>
-        But fewer bits means fewer patterns, so each number becomes less exact. The next three chapters are about that trade: how integers
-        and floating-point numbers spend their bits, what accuracy you lose, and what it saves in silicon.
-      </p>
+          But nothing is free. Fewer bits means fewer patterns, so each number becomes less exact. How to spend a small number of bits well is the
+          question of this whole lesson.
+        </p>
 
-      <h2>A shorthand: hexadecimal</h2>
+      <h2>One last tool: a short way to write bits</h2>
       <p>
         Long strings of 0s and 1s are hard to read, so engineers often write bits in <strong>hexadecimal</strong> (base 16). Each hex digit
         stands for exactly 4 bits, using 0–9 and then A–F for 10–15. One byte is always two hex digits, written with a <code>0x</code> prefix:
@@ -371,7 +371,7 @@ export default function Chapter() {
         <>Model size = parameters × bits per weight ÷ 8. A 70B model is 140 GB at 16 bits, 35 GB at 4 bits.</>,
         <>Every generated word reads all the weights, so fewer bits per weight means faster inference, at the price of less exact numbers.</>,
       ]} />
-      <p>Next: the simplest way to turn bit patterns into numbers, integers, and how they can stand in for real-valued weights.</p>
+      <p>Next: <em>Integer formats: INT8 and INT4</em>, the simplest way to turn bit patterns into numbers, and a trick that lets whole numbers stand in for weights like 0.47.</p>
     </>
   );
 }

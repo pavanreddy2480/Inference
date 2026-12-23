@@ -335,10 +335,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In the last lessons you learned that a neural network is a mountain of multiply-adds, and that numbers are stored as
-        patterns of bits. Now we open the box. What is actually inside a computer, and how does it turn a list of instructions into
+        So far you have learned that a neural network is a mountain of multiply-adds, that numbers are stored as patterns of bits, and what one multiplier costs. Now we open the whole box. What is actually inside a computer, and how does it turn a list of instructions into
         arithmetic? This chapter builds the whole machine from the bottom: switches, then gates, then an adder, then a processor
-        following a program. Every AI chip you will meet later, CPUs, GPUs, TPUs, is a variation on this one picture.
+        following a program. Every AI chip you will meet later is a variation on this one picture.
       </p>
 
       <h2>The kitchen picture</h2>
@@ -360,8 +359,7 @@ export default function Chapter() {
       <h2>The smallest part: a switch</h2>
       <p>
         A computer chip is made of <strong>transistors</strong>. A transistor is an electrically controlled switch: put a voltage on its
-        control wire and current can flow through it; remove the voltage and it stops. On or off, 1 or 0. That is exactly a bit, from the
-        previous lesson.
+        control wire and current can flow through it; remove the voltage and it stops. On or off, 1 or 0. That is exactly a bit, from the last lesson.
       </p>
       <p>
         One switch cannot do much. But wire a few together and you get <strong>logic gates</strong>, tiny circuits that take bits in and
@@ -373,17 +371,15 @@ export default function Chapter() {
 
       <h2>From gates to arithmetic</h2>
       <p>
-        Here is the magic step. Look at adding two single bits: 0+0 = 0, 0+1 = 1, 1+1 = 10 in binary (0, carry the 1). The answer bit is
+        Now we can fill in the small box from the last chapter, the full adder. Look at adding two single bits: 0+0 = 0, 0+1 = 1, 1+1 = 10 in binary (0, carry the 1). The answer bit is
         exactly <strong>XOR</strong>, and the carry is exactly <strong>AND</strong>. So two gates can add two bits. Chain one such adder per
-        column, each passing its carry to the next column on the left, and you can add whole numbers, just like you did on paper at school.
+        column, each passing its carry to the next column on the left, and you can add whole numbers, as you did on paper at school.
       </p>
       <Figure caption="A 4-bit adder. Click bits to change A and B, then watch the carry ripple from right to left.">
         <RippleAdder />
       </Figure>
       <p>
-        A <strong>multiplier</strong> is built from many adders: multiplying is &quot;shift and add&quot;, the long multiplication you learned
-        by hand. An 8-bit multiplier needs roughly 64 one-bit adding cells; a 32-bit one needs about a thousand. That is why multiplying
-        costs more chip area and energy than adding, and why smaller number formats are so attractive for AI (a later chapter measures this).
+        And you already know the next step up: a <strong>multiplier</strong> is a grid of these adders, roughly 64 cells for 8-bit numbers and about a thousand for 32-bit ones.
       </p>
       <Picture>
         <p>
@@ -392,9 +388,31 @@ export default function Chapter() {
         </p>
       </Picture>
 
+      <h2>Billions of switches on one slab: the chip itself</h2>
+      <p>
+        How do so many switches fit together in one place? A processor is a thin slab of silicon, a <strong>die</strong>, a few centimetres across at most, cut from a polished disc called a
+        <strong> wafer</strong>. Billions of transistors are printed onto it in layers, with wires stacked above them in more than a dozen
+        layers of copper. The die is sealed in a <strong>package</strong> with pins or pads that connect it to the outside world, and, for AI
+        chips, often to memory stacks sitting right next to it.
+      </p>
+      <p>
+        The &quot;nm&quot; numbers you hear (5 nm, 4 nm, 3 nm) name a manufacturing generation. They once measured a transistor feature; today they
+        are mostly marketing labels, but each generation still packs more transistors into the same area.
+      </p>
+      <Figure caption="Transistors per chip, log scale (each tick is 10×). From a 1971 calculator chip to a 2024 AI accelerator: about 100 million times more.">
+        <Bars log format={(v) => fmt(v)} items={[
+          { label: "Intel 4004 (1971), first single-chip CPU", value: 2300, tone: "blue" },
+          { label: "Intel Pentium (1993)", value: 3.1e6, tone: "blue" },
+          { label: "Intel Core 2 Duo (2006)", value: 291e6, tone: "sage" },
+          { label: "Apple M1 (2020)", value: 16e9, tone: "ochre" },
+          { label: "NVIDIA H100 (2022), one 814 mm² die", value: 80e9, tone: "clay" },
+          { label: "NVIDIA B200 (2024), two dies in one package", value: 208e9, tone: "clay" },
+        ]} />
+      </Figure>
+
       <h2>The clock: the heartbeat</h2>
       <p>
-        Signals take time to ripple through gates, as you just saw with the carry. So a processor moves in lock-step to a <strong>clock</strong>:
+        Signals take time to ripple through gates, as you saw with the carry in the adder. So a processor moves in lock-step to a <strong>clock</strong>:
         a signal that flips between high and low billions of times per second. On each tick, every part of the chip takes one step and passes
         its results on. The tick rate is the <strong>clock frequency</strong>, measured in hertz. 1 GHz means one billion ticks per second, so
         one tick every nanosecond.
@@ -435,46 +453,23 @@ export default function Chapter() {
         once, and keep instructions in fast caches. But the shape of the problem stays: the ALU is only useful if the data arrives in time.
       </Callout>
 
-      <h2>What a chip physically is</h2>
-      <p>
-        A processor is a thin slab of silicon, a <strong>die</strong>, a few centimetres across at most, cut from a polished disc called a
-        <strong> wafer</strong>. Billions of transistors are printed onto it in layers, with wires stacked above them in more than a dozen
-        layers of copper. The die is sealed in a <strong>package</strong> with pins or pads that connect it to the outside world, and, for AI
-        chips, often to memory stacks sitting right next to it.
-      </p>
-      <p>
-        The &quot;nm&quot; numbers you hear (5 nm, 4 nm, 3 nm) name a manufacturing generation. They once measured a transistor feature; today they
-        are mostly marketing labels, but each generation still packs more transistors into the same area.
-      </p>
-      <Figure caption="Transistors per chip, log scale (each tick is 10×). From a 1971 calculator chip to a 2024 AI accelerator: about 100 million times more.">
-        <Bars log format={(v) => fmt(v)} items={[
-          { label: "Intel 4004 (1971), first single-chip CPU", value: 2300, tone: "blue" },
-          { label: "Intel Pentium (1993)", value: 3.1e6, tone: "blue" },
-          { label: "Intel Core 2 Duo (2006)", value: 291e6, tone: "sage" },
-          { label: "Apple M1 (2020)", value: 16e9, tone: "ochre" },
-          { label: "NVIDIA H100 (2022), one 814 mm² die", value: 80e9, tone: "clay" },
-          { label: "NVIDIA B200 (2024), two dies in one package", value: 208e9, tone: "clay" },
-        ]} />
-      </Figure>
-
       <h2>Measuring speed: FLOP/s</h2>
       <p>
         For AI we care about one kind of instruction above all: arithmetic on real numbers. A <strong>FLOP</strong> is one floating-point
         operation (one add or one multiply). A fused multiply-add counts as <strong>2 FLOPs</strong>. A chip&apos;s speed is measured in
         <strong> FLOP/s</strong>, FLOPs per second. Careful: &quot;FLOPs&quot; (a count of work) and &quot;FLOP/s&quot; (a rate) are easy to mix up.
       </p>
-      <p>The peak rate is just multiplication of four things:</p>
+      <p>The peak rate is a multiplication of a few things:</p>
       <Tex block>{"\\text{peak FLOP/s} = \\text{cores} \\times \\text{clock} \\times \\text{lanes per unit} \\times \\text{units per core} \\times 2"}</Tex>
       <p>
-        &quot;Lanes&quot; means how many numbers one instruction works on at once, which is the subject of the chapter after next. Try the presets.
+        &quot;Lanes&quot; means how many numbers one instruction works on at once, which is explained in <em>Doing many things at once</em>, three chapters from now. A <strong>core</strong> is one complete processor; a chip can hold many. The final 2 is there because each unit does a multiply and an add. Try the presets.
       </p>
       <Figure caption="Peak FP32 arithmetic. Desktop CPU = a 16-core chip with AVX-512 (e.g. Ryzen 9 9950X). Presets are approximate: real all-core clocks are lower than the boost clock, and the H100 reaches about 990 TFLOP/s in BF16 using its tensor cores, far above this FP32 figure.">
         <FlopsCalc />
       </Figure>
       <p>
         A single simple core: 2 billion FLOP/s. A modern desktop CPU: about 5 trillion. A datacenter GPU: about 67 trillion in plain FP32 and
-        nearly 1,000 trillion with its matrix units. Those are <em>peaks</em>, reached only if the data arrives fast enough. Whether it does is
-        the subject of the next chapter.
+        nearly 1,000 trillion with its matrix units. Those are <em>peaks</em>, reached only if the data arrives fast enough. Whether it does is the big question.
       </p>
 
       <Quiz
@@ -493,11 +488,11 @@ export default function Chapter() {
       <Recap items={[
         <>A computer is a kitchen: the <strong>ALU</strong> cooks, <strong>registers</strong> are the counter, <strong>memory</strong> is the pantry, the <strong>bus</strong> is the door.</>,
         <>Transistors are switches; switches make gates; gates make adders; adders make multipliers. AI arithmetic is billions of these flipping.</>,
-        <>A <strong>clock</strong> ticks billions of times per second; chips now get faster by doing more per tick, not ticking faster.</>,
+        <>A <strong>clock</strong> ticks billions of times per second; chips now get faster by doing more per tick, not by ticking faster.</>,
         <>A processor runs <strong>fetch → decode → execute</strong>. Most instructions in a simple multiply-add program just move data.</>,
         <>Speed is measured in <strong>FLOP/s</strong> = cores × clock × lanes × units × 2. Peaks only happen if data keeps up.</>,
       ]} />
-      <p>Next: the pantry problem. Why fetching a number costs far more than using it, and the layers of memory built to hide that.</p>
+      <p>Next: <em>Memory hierarchy and the von Neumann bottleneck</em>, about the pantry problem: why fetching a number costs far more than using it, and the layers of memory built to hide that.</p>
     </>
   );
 }

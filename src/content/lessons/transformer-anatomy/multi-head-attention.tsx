@@ -378,7 +378,7 @@ export default function Chapter() {
         to know several different things at the same time:
       </p>
       <ul>
-        <li>Which word came just before it? (<em>red</em>: useful for grammar.)</li>
+        <li>Which word came just before it? (<em>red</em>: useful for grammar. To answer this one the model must also know where each word sits, which the next chapter adds.)</li>
         <li>What is it describing or being described by? (<em>red</em> again, as a property of the ball.)</li>
         <li>Who is doing the action in this sentence? (<em>cat</em>: the ball is what the cat chased.)</li>
       </ul>
@@ -419,7 +419,7 @@ export default function Chapter() {
         <SplitHeads />
       </Figure>
       <p>
-        Real numbers: Llama 3 8B has <Tex>{"d = 4096"}</Tex> and <Tex>{"h = 32"}</Tex> query heads, so each head works with 128 numbers. Llama 3 70B has
+        Real numbers: Llama 3 8B has <Tex>{"d = 4096"}</Tex> and <Tex>{"h = 32"}</Tex> query heads, so each head works with 128 numbers. Llama 3 70B has{" "}
         <Tex>{"d = 8192"}</Tex> and 64 heads, again 128 per head. A head size of 128 is a very common choice.
       </p>
 
@@ -453,8 +453,7 @@ export default function Chapter() {
       <p>
         Llama 3 8B makes one change you should know about now: it has 32 query heads but only <strong>8 key/value heads</strong>. Each group of 4 query
         heads shares one key head and one value head. This is called <Term tip="Grouped-query attention: several query heads share one key/value head. Covered in the 'MHA, MQA and GQA' chapter.">grouped-query attention</Term> (GQA),
-        and it shrinks <Tex>{"W_K"}</Tex> and <Tex>{"W_V"}</Tex> to <Tex>{"4096 \\times 1024"}</Tex>. The reason it exists is the KV cache, which we will
-        preview at the end of this chapter; the details get their own chapter later.
+        and it shrinks <Tex>{"W_K"}</Tex> and <Tex>{"W_V"}</Tex> to <Tex>{"4096 \\times 1024"}</Tex>. The reason it exists is the KV cache, as the next section shows; the details get their own chapter in Part D.
       </p>
       <Figure caption="The four attention matrices of one Llama 3 8B layer, drawn to the same scale. Toggle to classic multi-head attention and watch W_K and W_V grow fourfold.">
         <WeightMatrices />
@@ -467,14 +466,27 @@ export default function Chapter() {
         ["Total per layer", "", "41.9M", "× 32 layers ≈ 1.34B"],
       ]} />
 
+      <h2>Why share K and V? Because they get remembered</h2>
+      <p>
+        Think of the model writing its answer one token at a time, the phase called <strong>decode</strong>. When a new token arrives, it needs the keys and values of <em>every earlier token</em>, for every key/value head, in every
+        layer. As you saw in the last chapter, those earlier keys and values never change, so the model <strong>stores</strong> them. A token&apos;s query, on the other hand, is only used once, for its own row of scores.
+      </p>
+      <Figure caption="Press “Generate next token” a few times. Each new token adds one row of keys and one row of values (8 heads each); its query is used and discarded. That growing store is the KV cache.">
+        <KVPreview />
+      </Figure>
+      <p>
+        For Llama 3 8B that is <Tex>{"2 \\times 8 \\times 128"}</Tex> numbers per token per layer: at 2 bytes each over 32 layers, 128 KiB for every token of
+        context. With classic 32 key/value heads it would be four times more, which is exactly why GQA exists. The KV cache gets a full chapter of its own.
+      </p>
+
       <h2>What the GPU actually sees</h2>
       <p>
         A GPU does not run &quot;heads&quot;. It runs matrix multiplications, and the cutting into heads is just a change of shape. Two kinds of matmul appear:
       </p>
       <ul>
         <li>
-          <strong>Projections</strong> (<Tex>{"W_Q, W_K, W_V, W_O"}</Tex>): every token in the batch is stacked into one tall matrix with
-          <Tex>{"M"}</Tex> rows, then multiplied by a weight matrix. These are big, ordinary GEMMs (from the matrix multiplication chapter).
+          <strong>Projections</strong> (<Tex>{"W_Q, W_K, W_V, W_O"}</Tex>): every token in the batch is stacked into one tall matrix with{" "}
+          <Tex>{"M"}</Tex> rows, then multiplied by a weight matrix. These are big, ordinary GEMMs (matrix times matrix, from <em>Matrix times vector, or matrix times matrix?</em>).
         </li>
         <li>
           <strong>Attention itself</strong> (<Tex>{"QK^\\top"}</Tex> and weights × <Tex>{"V"}</Tex>): a <em>batched</em> matmul. For every sequence
@@ -485,7 +497,7 @@ export default function Chapter() {
       <p>
         The phase matters a lot. In <strong>prefill</strong> the whole prompt arrives together, so <Tex>{"M = B \\times T"}</Tex> can be thousands of rows:
         fat matrices, lots of arithmetic per byte of weight. In <strong>decode</strong> each sequence adds just one token, so <Tex>{"M = B"}</Tex> and the
-        projections become thin. This shape difference is the seed of the &quot;decode is memory-bound&quot; story later in the course.
+        projections become thin. This shape difference is the seed of the &quot;decode is memory-bound&quot; story in the next lesson.
       </p>
       <Figure caption="Pick a phase and move the sliders. Watch the projection row count M collapse from B × T in prefill to just B in decode, while the attention matmuls keep growing with the context.">
         <GpuShapes />
@@ -515,8 +527,8 @@ export default function Chapter() {
         <FlopCrossover />
       </Figure>
       <p>
-        Keep this in proportion: the projections are only part of the layer. The next chapter adds the MLP, which is about four times bigger again, so
-        for the whole layer the crossover happens at a much longer context. We will do that full count in the parameter and FLOP budget chapter.
+        Keep this in proportion: the projections are only part of the layer. The other part, the MLP (two chapters from now), is about four times bigger again, so
+        for the whole layer the crossover happens at a much longer context. We will do that full count in <em>Parameter and FLOP budget</em>.
       </p>
 
       <Quiz
@@ -525,20 +537,6 @@ export default function Chapter() {
         answer={1}
         explain="Heads split d; they do not add to it. 64 heads × 64 numbers = 4096, the same multiplies per query–key pair. You get more, smaller patterns for the same arithmetic (though there are now twice as many n × n weight grids to store and softmax)."
       />
-
-      <h2>A preview: K and V are what gets remembered</h2>
-      <p>
-        Look again at decode. When a new token arrives, it needs the keys and values of <em>every earlier token</em>, for every key/value head, in every
-        layer. Those earlier keys and values never change: token 5&apos;s key is the same whether we are generating token 6 or token 600. So instead of
-        recomputing them, the model <strong>stores</strong> them. Its query, on the other hand, is only used once, for its own row of scores.
-      </p>
-      <Figure caption="Press “Generate next token” a few times. Each new token adds one row of keys and one row of values (8 heads each); its query is used and discarded. That growing store is the KV cache.">
-        <KVPreview />
-      </Figure>
-      <p>
-        For Llama 3 8B that is <Tex>{"2 \\times 8 \\times 128"}</Tex> numbers per token per layer: at 2 bytes each over 32 layers, 128 KiB for every token of
-        context. With classic 32 key/value heads it would be four times more, which is exactly why GQA exists. The KV cache gets a full chapter of its own.
-      </p>
 
       <Quiz
         q="During decode, which of these does the model keep from earlier tokens?"
@@ -556,7 +554,7 @@ export default function Chapter() {
         <>Per token per layer: projections cost a fixed ~84 MFLOP; scores cost <Tex>{"4dS"}</Tex>, growing with context (equal near 5K tokens for Llama 3 8B).</>,
         <>Keys and values of past tokens are stored and reused: the <strong>KV cache</strong>, 128 KiB per token for Llama 3 8B.</>,
       ]} />
-      <p>Attention is only half of a transformer layer; the next chapter covers the other half: the MLP, the norms and the residual stream that ties them together.</p>
+      <p>Next: <em>Position: telling the model where each word is</em>, because every head you just built compares words without knowing their order.</p>
     </>
   );
 }

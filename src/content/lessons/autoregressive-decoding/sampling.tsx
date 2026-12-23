@@ -476,13 +476,13 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In the last lesson you followed a sentence through a transformer: tokens became vectors, attention mixed them, the MLP
+        In <em>Inside a Transformer</em> you followed a sentence through a transformer: tokens became vectors, attention mixed them, the MLP
         refined them, and 32 layers later each position held a rich vector of 4,096 numbers. But a chatbot has to <em>write</em>.
         How does a pile of numbers turn into the next word? And how does one word become a whole answer?
       </p>
       <p>
-        This chapter follows that path from the very last matrix multiply to the word that appears on your screen. Along the way
-        you will meet every knob in an API call (temperature, top-k, top-p, penalties) and see what each one really does.
+        This chapter follows that path from the very last matrix multiply to the word that appears on your screen. First you will see the
+        loop that writes an answer, then how each single word is picked. Along the way you will meet every knob in an API call (temperature, top-k, top-p, penalties) and see what each one really does.
       </p>
 
       <h2>The model ends with a score for every word</h2>
@@ -494,7 +494,7 @@ export default function Chapter() {
       <p>
         One final matrix multiply, the <Term tip="Also called the unembedding or LM head: a weight matrix with one row per vocabulary entry. In Llama 3 8B it has 4,096 × 128,256 ≈ 525 million weights.">output head</Term>,
         turns that vector into <strong>one number per vocabulary entry</strong>. Llama 3 has 128,256 tokens in its vocabulary, so
-        out come 128,256 numbers. Each number is a <strong>logit</strong>: a raw score that says &ldquo;how much does the model like
+        out come 128,256 numbers. Each number is a <strong>logit</strong>, as you saw in <em>Tokens and embeddings</em>: a raw score that says &ldquo;how much does the model like
         this token as the next one?&rdquo; Higher is better. The scores are not percentages: they can be negative, and they do not add
         up to anything in particular.
       </p>
@@ -506,10 +506,45 @@ export default function Chapter() {
         for it, just like every other layer.
       </p>
 
+      <h2>The loop: one token at a time</h2>
+      <p>
+        Suppose for a moment that we have a way to pick one token from those scores. (The rest of this chapter is about how.) Then writing a whole
+        answer is a short loop:
+      </p>
+      <ol>
+        <li>Run the model on all the tokens so far.</li>
+        <li>Look at the last position&apos;s scores and pick one token.</li>
+        <li><strong>Append</strong> that token to the input.</li>
+        <li>Go back to step 1, until the model picks the special <strong>end-of-sequence</strong> token (or hits a length limit).</li>
+      </ol>
+      <p>
+        This is called <strong>autoregressive</strong> generation: &ldquo;auto&rdquo; (self) &ldquo;regressive&rdquo; (predicting from past
+        values). The model feeds on its own output.
+      </p>
+      <Figure caption="Step through the loop. Watch the counter: every new token needs its own forward pass, and they happen strictly one after another.">
+        <GenerationLoop />
+      </Figure>
+      <p>
+        Why can&apos;t the model write several tokens in one pass? Because token number 7 depends on which token number 6 was, and
+        token 6 does not exist until it has been picked. The next word&apos;s scores are computed from a vector that has
+        attended to every earlier word, including the one just picked. So there is no shortcut: <strong>one new token, one trip
+        through every layer</strong>.
+      </p>
+      <Picture>
+        <p>
+          A conveyor belt that delivers one word at a time. Each word that falls off the end is placed back on the start of the
+          belt, and the whole factory (all 32 layers, all 8 billion weights) runs once more to make the next one.
+        </p>
+      </Picture>
+      <p>
+        So everything hangs on step 2, the pick. Let us open it up.
+      </p>
+
       <h2>Softmax: turning scores into chances</h2>
       <p>
         Scores like 5.2 and 4.6 are hard to use. We want <strong>probabilities</strong>: positive numbers that add up to 1, so we can
-        say &ldquo;mat: 41%&rdquo;. The recipe that does this is called <strong>softmax</strong>, and it has two steps:
+        say &ldquo;mat: 41%&rdquo;. You already know the recipe: it is <strong>softmax</strong>, the same one that turned attention scores into shares. Its two steps again, now
+        on words:
       </p>
       <ol>
         <li><strong>Make everything positive</strong>: raise <Tex>{"e \\approx 2.718"}</Tex> to the power of each score. A score of 5.2 becomes <Tex>{"e^{5.2} \\approx 181"}</Tex>; a score of −1.5 becomes <Tex>{"e^{-1.5} \\approx 0.22"}</Tex>.</li>
@@ -637,7 +672,7 @@ export default function Chapter() {
       </p>
       <Callout kind="warn" title="Beam search is not free">
         Width <Tex>{"B"}</Tex> means <Tex>{"B"}</Tex> sentences to run through the model at every step, each needing its own memory
-        for past tokens (the KV cache, two chapters from now). Temperature, top-k, top-p and penalties, by contrast, are just a
+        for past tokens (the KV cache, three chapters from now). Temperature, top-k, top-p and penalties, by contrast, are just a
         bit of arithmetic and sorting on the 128,256 scores: tiny next to the model itself.
       </Callout>
 
@@ -659,50 +694,20 @@ export default function Chapter() {
         explain="The top token alone already covers 95% ≥ 90%, so the nucleus is just that one token. Top-p shrinks when the model is confident."
       />
 
-      <h2>The loop: one token at a time</h2>
-      <p>
-        We can now pick one token. To write a whole answer, a model repeats a simple loop:
-      </p>
-      <ol>
-        <li>Run the model on all the tokens so far.</li>
-        <li>Turn the last position&apos;s scores into probabilities, filter, and pick a token.</li>
-        <li><strong>Append</strong> that token to the input.</li>
-        <li>Go back to step 1, until the model picks the special <strong>end-of-sequence</strong> token (or hits a length limit).</li>
-      </ol>
-      <p>
-        This is called <strong>autoregressive</strong> generation: &ldquo;auto&rdquo; (self) &ldquo;regressive&rdquo; (predicting from past
-        values). The model feeds on its own output.
-      </p>
-      <Figure caption="Step through the loop. Watch the counter: every new token needs its own forward pass, and they happen strictly one after another.">
-        <GenerationLoop />
-      </Figure>
-      <p>
-        Why can&apos;t the model write several tokens in one pass? Because token number 7 depends on which token number 6 was, and
-        token 6 does not exist until the sampler has rolled its die. The next word&apos;s scores are computed from a vector that has
-        attended to every earlier word, including the one just picked. So there is no shortcut: <strong>one new token, one trip
-        through every layer</strong>.
-      </p>
-      <Picture>
-        <p>
-          A conveyor belt that delivers one word at a time. Each word that falls off the end is placed back on the start of the
-          belt, and the whole factory (all 32 layers, all 8 billion weights) runs once more to make the next one.
-        </p>
-      </Picture>
-      <p>
-        That last fact drives the rest of this lesson. A trip through Llama 3 8B touches about 16 GB of weights. Do that hundreds of
-        times per answer, for thousands of users, and the questions become: what work can be shared, what can be saved, and what is
-        the real speed limit?
-      </p>
-
       <Recap items={[
         <>The model ends with an <strong>output head</strong>: one matrix multiply that turns the last position&apos;s vector into a <strong>logit</strong> (score) for every vocabulary entry, 128,256 of them in Llama 3.</>,
+        <>Generation is a loop: pick, append, run again, until an end token. <strong>Every new token needs a full forward pass.</strong></>,
         <><strong>Softmax</strong> turns logits into probabilities: exponentiate, then divide by the total. Only differences between scores matter.</>,
         <><strong>Greedy</strong> takes the top token: predictable, but prone to loops. <strong>Sampling</strong> rolls a weighted die.</>,
         <><strong>Temperature</strong> divides logits: low = sharper (toward greedy), high = flatter. <strong>Top-k</strong> keeps a fixed number of tokens; <strong>top-p</strong> keeps enough to cover probability <Tex>{"p"}</Tex>, adapting to the model&apos;s confidence. <strong>Penalties</strong> push down already-used tokens.</>,
         <><strong>Beam search</strong> keeps several candidate sentences to find a more likely whole sequence; it costs <Tex>{"B"}</Tex>× the work and is rare in chat.</>,
-        <>Generation is a loop: pick, append, run again, until an end token. <strong>Every new token needs a full forward pass.</strong></>,
       ]} />
 
+      <p>
+        You can now turn scores into words and words into an answer. Remember the price: one trip through every layer for each token. A trip through Llama 3 8B touches about 16 GB of weights. Do that hundreds of
+        times per answer, for thousands of users, and the questions become: what work can be shared, what can be saved, and what is
+        the real speed limit?
+      </p>
       <p>Next: <em>From text predictor to assistant</em>. The loop only guesses what comes next, so why does it answer your questions?</p>
     </>
   );

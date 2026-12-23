@@ -350,7 +350,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Everything in the last three chapters squeezed more out of the same basic machine: wider vectors, more cores, smarter use of caches. Even so, a
+        Everything in the last three chapters squeezed more out of the same basic machine: wider vectors, smarter use of caches, more cores. Even so, a
         whole 128-core server socket reaches only about 16–26 TFLOP/s of FP32 on paper, while a single H100 offers about 989 TFLOP/s of dense BF16. GPUs got
         there with <em>tensor cores</em>, small units that multiply whole blocks of a matrix in one go. Since 2023, CPUs have been growing their own.
       </p>
@@ -406,7 +406,7 @@ export default function Chapter() {
             { title: "Load two tiles of activations", text: "TILELOADD copies a 16 × 32 BF16 block of A (16 rows of 64 bytes, with a given stride between rows) into tmm0, and another into tmm1." },
             { title: "Load two tiles of weights", text: "Two 32 × 16 blocks of B go into tmm2 and tmm3. They were pre-packed at load time into the VNNI pair layout shown in the next figure, so each is a plain 16-row load." },
             { title: "One tile multiply", text: <>TDPBF16PS tmm4, tmm0, tmm2 computes C00 += A0 · B0: 8,192 multiply-adds, accumulating in FP32 inside tmm4.</> },
-            { title: "Four multiplies, then the next K step", text: "C00 += A0·B0, C01 += A0·B1, C10 += A1·B0, C11 += A1·B1. Load the next K slice of A and B and repeat. This 2 × 2 blocking is the register-tile idea from the previous chapter, one level up." },
+            { title: "Four multiplies, then the next K step", text: "C00 += A0·B0, C01 += A0·B1, C10 += A1·B0, C11 += A1·B1. Load the next K slice of A and B and repeat. This 2 × 2 blocking is the register-tile idea from the chapter on caches and data layout, one level up." },
             { title: "Store the results", text: "When K is exhausted, TILESTORED writes the four C tiles (a 32 × 32 FP32 block) back to memory, where AVX-512 code can add a bias or apply an activation." },
           ]}
           render={(s) => <AmxDiagram step={s} />}
@@ -414,7 +414,7 @@ export default function Chapter() {
       </Figure>
       <p>
         One detail makes AMX different from a plain matrix multiply: the layout of B. The TMUL computes, for each output, dot products of <em>pairs</em> of
-        BF16 values (or quadruples of INT8), exactly like the VNNI instructions in <em>SIMD, vector and VLIW</em>. So each row of a B tile must hold the pair
+        BF16 values (or quadruples of INT8), exactly like the VNNI instructions in <em>SIMD: one instruction, many numbers</em>. So each row of a B tile must hold the pair{" "}
         <Tex>{"(B_{k,n}, B_{k+1,n})"}</Tex> side by side for every column <Tex>{"n"}</Tex>. A 32 × 16 BF16 block of B becomes 16 rows of 32 values.
       </p>
       <Figure caption="Switch to the packed layout and watch the cells move. Notice that the two values each column needs for one pair step end up adjacent, so every 32-bit slot of a tile row feeds one output column.">
@@ -447,11 +447,11 @@ _tile_release();`}</Code>
       <h2>Arm SME: outer products into a big accumulator</h2>
       <p>
         Arm took a different route. SME adds a <strong>streaming mode</strong> (entered with <code>SMSTART</code>) with its own vector length, and a large
-        two-dimensional register called <strong>ZA</strong>. ZA is square: if a streaming vector is <Tex>{"S"}</Tex> bytes, ZA is <Tex>{"S \\times S"}</Tex>
+        two-dimensional register called <strong>ZA</strong>. ZA is square: if a streaming vector is <Tex>{"S"}</Tex> bytes, ZA is <Tex>{"S \\times S"}</Tex>{" "}
         bytes. Apple&apos;s M4 uses 512-bit streaming vectors, so ZA is 64 × 64 bytes = 4 KB, viewed for FP32 as four 16 × 16 tiles, ZA0 to ZA3.
       </p>
       <p>
-        The key instruction is <code>FMOPA</code>, floating-point outer product and accumulate: take a vector <Tex>{"a"}</Tex> (a column of A) and a vector
+        The key instruction is <code>FMOPA</code>, floating-point outer product and accumulate: take a vector <Tex>{"a"}</Tex> (a column of A) and a vector{" "}
         <Tex>{"b"}</Tex> (a row of B) and add <Tex>{"a\\,b^{\\top}"}</Tex> into a tile. A matrix product is just a sum of such outer products, one per value
         of <Tex>{"k"}</Tex>:
       </p>
@@ -511,7 +511,7 @@ _tile_release();`}</Code>
       </p>
       <p>
         Worked example, one Xeon 6980P socket at its 2.0 GHz base clock: AVX-512 gives 128 × 64 × 2.0 × 10⁹ ≈ 16 TFLOP/s; AMX gives 128 × 1,024 × 2.0 × 10⁹ ≈
-        262 TFLOP/s on paper. With MRDIMM-8800 memory, bandwidth is about 845 GB/s. The ridge moves from about 19 FLOP/byte to about 310, which is in the same
+        262 TFLOP/s on paper. With MRDIMM-8800 (a faster kind of server memory), bandwidth is about 845 GB/s. The ridge moves from about 19 FLOP/byte to about 310, which is in the same
         place as an H100&apos;s (about 295). The CPU&apos;s roof now has a GPU-like shape, but a much lower memory slope.
       </p>
       <Figure caption="Drag the batch size from 1 upwards. Notice that at batch 1 all three dots are pinned to their memory slopes (the two Xeon dots coincide), and AMX only pulls away from AVX-512 once the batch reaches the tens.">
@@ -543,9 +543,9 @@ _tile_release();`}</Code>
       </Figure>
       <p>Putting it together, a CPU is a sensible home for inference when:</p>
       <ul>
-        <li><strong>The model is small</strong> (embeddings, rerankers, classifiers, small LLMs) and the traffic is modest: the CPU is already there, and latency is fine.</li>
+        <li><strong>The model is small</strong> (small language models, or models that label or search text) and the traffic is modest: the CPU is already there, and latency is fine.</li>
         <li><strong>The model is huge but sparse</strong>: MoE models such as DeepSeek-V3 read only their active experts per token. Engines like KTransformers keep attention and shared layers on a GPU and run the routed experts on the CPU with AMX, so a single workstation can serve a 671B-parameter model.</li>
-        <li><strong>It is one user on a laptop or phone</strong>: batch 1 is memory-bound anyway, so what matters is bandwidth per dollar and per watt, and the CPU (or SME unit) shares the memory you already have. The <em>On-device inference</em> lesson continues this story.</li>
+        <li><strong>It is one user on a laptop or phone</strong>: batch 1 is memory-bound anyway, so what matters is bandwidth per dollar and per watt, and the CPU (or SME unit) shares the memory you already have. The lesson <em>Running on your own device</em> in Part D continues this story.</li>
         <li><strong>GPUs are scarce or the load is spiky</strong>: idle CPU capacity is cheaper than a GPU waiting for requests.</li>
       </ul>
       <p>
@@ -576,7 +576,11 @@ _tile_release();`}</Code>
         <>Matrix units raise the compute roof, not the memory roof: they speed up prefill and batched work, not batch-1 decode.</>,
         <>CPUs make sense for small models, huge sparse MoE models that need capacity, single local users and spare capacity; GPUs win for many users on dense models.</>,
       ]} />
-      <p>Next: the <em>GPU architecture</em> lesson starts with <em>SIMT, warps and SMs</em>, the very different way a GPU organises thousands of threads.</p>
+      <p>
+        You now know how a CPU runs a model: wide lanes, data kept close, work shared between cores, a matrix unit for the heavy sums, and a memory
+        system that still sets the pace of decode.
+      </p>
+      <p>Next: <em>SIMT, warps and SMs</em>, because a GPU takes the same ideas and organises them in a very different way.</p>
     </>
   );
 }

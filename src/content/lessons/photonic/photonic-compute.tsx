@@ -358,7 +358,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Every multiply in a GPU costs energy because electrons must be pushed in and out of transistors. Light behaves differently.
+        Computing in memory moved the math, and spikes skipped it. The last idea in this course changes what the math is made of. Every multiply in a
+        GPU costs energy because electrons must be pushed in and out of transistors. Light behaves differently.
         When light passes through a piece of glass, the glass changes it, and nobody pays for that change. If we could arrange glass
         so that the change <em>is</em> a matrix multiplication, the multiply would happen as the light flies past, in picoseconds,
         with almost no energy spent inside the chip.
@@ -485,7 +486,7 @@ export default function Chapter() {
         accelerator at 11 TOPS. Both were laboratory systems with bench-top lasers and electronics around them.
       </p>
 
-      <h2>The energy budget: where the free multiply goes</h2>
+      <h2>What it costs: the free multiply is not free</h2>
       <p>
         The multiply inside the light is free. Everything around it is not. For one pass through an <Tex>{"N\\times N"}</Tex> engine you pay for:
       </p>
@@ -532,7 +533,7 @@ export default function Chapter() {
         explain="Converters sit at the edges (2N of them) while multiply-adds fill the area (N²), so edge cost per operation falls as 1/N. Heaters sit in the area, one per weight, so they scale exactly like the work and their cost per operation never falls. Only a different device (non-volatile shifters) removes it."
       />
 
-      <h2>The size wall and the reload problem</h2>
+      <h2>What blocks language models: size and reloading</h2>
       <p>
         Photonic devices are big. Light&apos;s wavelength in silicon is around half a micrometre, and devices must be several wavelengths long,
         so one weight takes thousands of times the area of a digital multiplier. Lightmatter&apos;s published tensor core holds a 128×128 matrix on
@@ -546,7 +547,7 @@ export default function Chapter() {
         Llama 3 8B has 8 billion weights, so a 128×128 core must be reprogrammed about half a million times per token. Heaters settle in
         microseconds, which would mean half a second per token. So practical designs set weights with fast modulators, just like inputs, and
         then a weight costs a conversion too. The engine is efficient only if each loaded weight tile is reused across many input vectors,
-        a batch. Recall from <em>The roofline model</em>: this is arithmetic intensity again, with photons instead of HBM bytes.
+        a batch. This is arithmetic intensity from <em>The roofline model</em> again, with photons instead of HBM bytes.
       </p>
       <Quiz
         q="A photonic layer's output is y = (0.3, −0.6). A plain photodetector on each output reads what?"
@@ -602,8 +603,7 @@ export default function Chapter() {
         <>Real systems (Lightmatter, Lightelligence, 2025) run real networks accurately, but at about 0.8 TOPS/W they do not beat GPUs; for LLMs the weight-reload problem dominates.</>,
       ]} />
       <p>
-        Next: the part of photonics that is already being deployed, using light not to compute but to move data between chips, in{" "}
-        <em>Photonic interconnects and co-packaged optics</em>.
+        Next: <em>Photonic interconnects and co-packaged optics</em>, because the same light that struggles to compute is already very good at carrying data.
       </p>
     </>
   );

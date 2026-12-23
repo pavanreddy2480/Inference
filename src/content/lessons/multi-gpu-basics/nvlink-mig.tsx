@@ -338,7 +338,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Llama 3 70B stored in BF16 needs about 141 GB just for its weights. The biggest H100 holds 80 GB. So the most popular open model of its size
+        Until now everything in this part ran on one GPU. That stops working when the model is too big. Llama 3 70B stored in BF16 needs about 141 GB just for its weights,
+        and an H100 holds 80 GB. So this model
         cannot even be loaded onto one GPU: it has to be cut into pieces and spread across several, and those pieces must then talk to each other on
         every single layer, for every token. How fast can GPUs talk? That one question decides how a model can be split, how many GPUs you can usefully
         throw at it, and how fast it answers.
@@ -371,7 +372,7 @@ export default function Chapter() {
         tens of GB/s. Much of what follows in this part is about keeping the chattiest traffic on the fastest road it can reach.
       </p>
 
-      <h2>PCIe: the shared road</h2>
+      <h2>PCIe, the shared road, and NVLink, the private one</h2>
       <p>
         Every GPU plugs into the server through <Term tip="Peripheral Component Interconnect Express: the standard link between a CPU and add-in devices such as GPUs, network cards and SSDs.">PCIe</Term>.
         PCIe was designed for a CPU to talk to its devices, so it is shaped like a tree with the CPU at the root. Two GPUs under different PCIe
@@ -392,14 +393,14 @@ export default function Chapter() {
         that splits a model finely across GPUs relies on this gap.
       </p>
 
-      <h2>NVSwitch: everyone at full speed</h2>
+      <h2>NVSwitch: any GPU to any other at full speed</h2>
       <p>
         With eight GPUs you could wire each one straight to the other seven. AMD’s MI300X platform does exactly that: seven Infinity Fabric links per
         GPU, a full <strong>mesh</strong>, with about 64 GB/s each way between any two GPUs. The catch is that every link belongs to one pair. If GPU 0 has a
         lot to say to GPU 1 and nothing to say to the others, six of its links sit idle.
       </p>
       <p>
-        An HGX H100 board takes the other route. It has four NVSwitch chips, and each GPU spreads its 18 links over all four. Now the links belong to the
+        An HGX H100 board, NVIDIA’s standard board with eight GPUs, takes the other route. It has four NVSwitch chips, and each GPU spreads its 18 links over all four. Now the links belong to the
         GPU, not to a pair: GPU 0 can aim its full 450 GB/s at GPU 1, or split it seven ways when everyone talks to everyone. The switch can even do
         arithmetic on the data passing through it (NVIDIA calls this NVLink SHARP), which you will use in <em>Collectives and NCCL</em>.
       </p>
@@ -439,8 +440,8 @@ GPU1    NV18   X    NV18  ...  NV18
         <p>
           The scale-up domain is one open-plan office: anyone can lean over and talk to anyone else, instantly. Scale-out is a second office across town:
           you can still work together, but every exchange is a phone call with a delay and a narrower line. Teams that need to talk every minute
-          (tensor parallelism, expert parallelism) belong in the same office. Teams that hand over work once in a while (pipeline stages, separate
-          replicas) can sit in different buildings.
+          (GPUs that share the work of every single layer) belong in the same office. Teams that hand over work once in a while (one GPU group doing the first half of the
+          layers, another the second half) can sit in different buildings.
         </p>
       </Analogy>
       <Callout>
@@ -530,9 +531,9 @@ $ CUDA_VISIBLE_DEVICES=MIG-<uuid> vllm serve <model>  # each server sees one ins
       </Callout>
       <Quiz
         q="You need to serve three different fine-tuned 7B models for three customers who demand strict isolation, each at low traffic. What fits best?"
-        choices={["Tensor parallelism across 3 GPUs", "One H100 split by MIG into three instances (e.g. 2g.20gb each)", "Time-slicing three processes on one GPU", "Three separate 8-GPU servers"]}
+        choices={["Every model cut into slices across 3 GPUs", "One H100 split by MIG into three instances (e.g. 2g.20gb each)", "Time-slicing three processes on one GPU", "Three separate 8-GPU servers"]}
         answer={1}
-        explain="Each model fits in about 14–20 GB, traffic is low, and isolation matters: MIG gives each customer its own memory, compute and bandwidth with hardware walls. Time-slicing lets one customer’s burst delay the others; TP and extra servers waste hardware."
+        explain="Each model fits in about 14–20 GB, traffic is low, and isolation matters: MIG gives each customer its own memory, compute and bandwidth with hardware walls. Time-slicing lets one customer’s burst delay the others; cutting small models across GPUs, or buying extra servers, wastes hardware."
       />
 
       <Recap items={[
@@ -542,7 +543,7 @@ $ CUDA_VISIBLE_DEVICES=MIG-<uuid> vllm serve <model>  # each server sees one ins
         <>The scale-up domain (8 GPUs per HGX server, 72 in an NVL72 rack) is where chatty splits belong; beyond it, traffic drops to about 50 GB/s network links.</>,
         <>MIG splits one GPU into up to 7 isolated instances with their own SMs, memory and bandwidth: great for isolation, not a throughput trick, because each instance reads its own copy of the weights.</>,
       ]} />
-      <p>Next: <em>Collectives and NCCL</em>, the group operations (all-reduce and friends) that GPUs run over these links, and how they are made fast.</p>
+      <p>Next: <em>Collectives and NCCL</em>, because having wires is only half of it: the GPUs also need fast, orderly ways to share and add up numbers over them.</p>
     </>
   );
 }

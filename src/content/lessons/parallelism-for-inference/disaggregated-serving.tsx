@@ -383,16 +383,19 @@ export default function Chapter() {
   return (
     <>
       <p>
+        So far you have split a model by slices, by layers and by experts. There is one more way to divide the work: by <em>phase</em>. This chapter asks whether reading the prompt and writing the answer should happen on the same GPUs at all.
+      </p>
+      <p>
         Two people use the same chatbot. Ana is in the middle of a conversation and her answer is streaming in smoothly, word after word. Ben pastes a
         30,000-token contract and asks for a summary. Both requests land on the same GPUs. For the next second or so, Ana’s answer freezes mid-sentence
-        while the GPUs read Ben’s contract. Nothing is broken; the server is doing exactly what it was built to do. The two requests simply want
+        while the GPUs read Ben’s contract. Nothing is broken; the server is doing exactly what it was built to do. The two requests want
         opposite things from the hardware.
       </p>
       <p>
         You have met both halves already. <strong>Prefill</strong> reads the whole prompt in one go and is limited by arithmetic. <strong>Decode</strong> writes
         one token at a time and is limited by memory bandwidth (recall <em>Prefill vs decode</em> and <em>Why decode is memory-bound</em>).{" "}
         <strong>Disaggregated serving</strong> stops making them share: one set of GPUs does only prefill, another does only decode, and the KV cache is passed
-        from the first to the second. Every large deployment you saw in <em>Serving MoE</em> works this way.
+        from the first to the second. Every large deployment you saw in <em>Serving a mixture of experts</em> works this way.
       </p>
       <p>
         By the end of this chapter you will be able to explain why mixing the two phases hurts, follow one request through a disaggregated system, work out
@@ -406,20 +409,17 @@ export default function Chapter() {
         A decode step with 32 requests does about 32 FLOPs per weight byte, far left: <strong>memory-bound</strong>. The same GPU is the wrong shape for one of them
         at any given moment.
       </p>
-      <p>Users also feel the two phases through two different clocks, and good services set a target for each:</p>
+      <p>Users feel the two phases through the two clocks you know from <em>Scheduling, queues and SLOs</em>:</p>
       <ul>
         <li>
-          <strong>TTFT</strong>, time to first token: how long until the answer starts. Set by queueing plus prefill. A typical target might be a few hundred
-          milliseconds for chat.
+          <strong>TTFT</strong>, time to first token: set by queueing plus prefill.
         </li>
         <li>
-          <strong>TPOT</strong>, time per output token (also called inter-token latency): the gap between streamed tokens. Set by the decode step. Reading speed
-          for a human is around 5–10 tokens per second, and many services aim for 20–50 ms per token.
+          <strong>TPOT</strong>, time per output token: set by the decode step.
         </li>
       </ul>
       <p>
-        The DistServe paper (OSDI 2024) gave the useful measure a name: <Term tip="The number of requests per second that finish within both their TTFT and TPOT targets. Requests that miss a target do not count.">goodput</Term>,
-        the rate of requests that meet <em>both</em> targets. Raw throughput can look great while half the users suffer; goodput only counts the ones who did not.
+        What we want is <strong>goodput</strong>: the rate of requests that meet <em>both</em> targets. So a trick that helps one clock by hurting the other gains nothing.
       </p>
       <Figure caption="Notice that decode (32 FLOP per byte) sits on the memory slope and prefill (2,000 FLOP per byte) sits on the flat compute roof, on opposite sides of the ridge at about 295. Prefill sets TTFT; decode sets TPOT.">
         <RooflineTwoDots />
@@ -511,8 +511,8 @@ export default function Chapter() {
       <p>
         Against a prefill of about 290 ms, even the single-card case adds under a fifth, and the eight-card case adds a couple of percent. Now notice something neat.
         Both the prefill time and the KV size grow in proportion to the prompt length (ignoring attention’s extra cost for long prompts). So their ratio is a
-        property of the model, not the prompt. Each H100 prefilling Llama 3 70B at half its peak processes about 3,500 tokens per second, and so produces only about
-        <strong> 1.1 GB/s of KV cache</strong>. A 50 GB/s network card per GPU has room to spare, more than forty times over.
+        property of the model, not the prompt. Each H100 prefilling Llama 3 70B at half its peak processes about 3,500 tokens per second, and so produces only about{" "}
+        <strong>1.1 GB/s of KV cache</strong>. A 50 GB/s network card per GPU has room to spare, more than forty times over.
       </p>
       <Figure caption="Start with Llama 3 70B on InfiniBand: the transfer is about 2% of the prefill time, at any prompt length. Switch to 25 Gb Ethernet and watch it grow. Then pick DeepSeek-V3: its compressed MLA cache makes the hand-over about five times lighter per token.">
         <TransferCalc />
@@ -561,7 +561,7 @@ export default function Chapter() {
       <p>
         Engines describe a layout by its counts, for example “2P1D” for two prefill instances feeding one decode instance. Because the right ratio drifts with
         the traffic mix during the day, production systems rebalance automatically: Dynamo has a planner that watches TTFT and TPOT and moves GPUs between the
-        pools, and the llm-d project builds similar scheduling on Kubernetes. The same logic produced the DeepSeek layout from <em>Serving MoE</em>: a prefill unit
+        pools, and the llm-d project builds similar scheduling on Kubernetes. The same logic produced the DeepSeek layout from <em>Serving a mixture of experts</em>: a prefill unit
         of 4 servers and a decode unit of 18, each with its own expert-parallel width.
       </p>
       <p>
@@ -607,7 +607,7 @@ python tests/v1/kv_connector/nixl_integration/toy_proxy_server.py --port 8192 \\
       <p>
         SGLang offers the same split with a prefill/decode mode flag on each server and Mooncake or NIXL as the transfer backend, and TensorRT-LLM supports it
         under Dynamo. The step after this, already in research and early production, splits even further: running attention and the MoE experts on different
-        GPUs, for the reasons you saw in <em>Serving MoE</em>.
+        GPUs, for the reasons you saw in <em>Serving a mixture of experts</em>.
       </p>
 
       <h2>When not to split</h2>
@@ -657,7 +657,10 @@ python tests/v1/kv_connector/nixl_integration/toy_proxy_server.py --port 8192 \\
         <>Separate pools are sized from the traffic mix (long prompts need more prefill, long answers more decode), can use different parallelism and even different hardware, and are rebalanced as traffic shifts.</>,
         <>It pays at scale with long prompts and strict latency targets; for small clusters, short prompts or modest traffic, colocated chunked prefill is simpler and often better.</>,
       ]} />
-      <p>Next: <em>Inside a serving engine</em>, where you follow one request through the API server, scheduler, model runner and detokenizer of a real engine.</p>
+      <p>
+        You can now take a model of any size and decide how to spread it: slices inside a server, layers between servers, experts across many GPUs, and prompts apart from answers.
+      </p>
+      <p>Next: <em>Choosing a serving engine</em>, because you will not write all this yourself: ready-made engines do it, and each is best at something different.</p>
     </>
   );
 }

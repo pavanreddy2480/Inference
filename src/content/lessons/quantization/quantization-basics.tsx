@@ -485,7 +485,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Llama 3 70B has 70.6 billion weights. Stored in BF16, two bytes each, that is about 141 GB: more than one 80 GB H100 can hold.
+        The last two lessons changed the design of a model before it was trained. Now take a model that already exists and ask: can it be made cheaper to read? Llama 3 70B has 70.6 billion weights. Stored in BF16, two bytes each, that is about 141 GB: more than one 80 GB H100 can hold.
         And recall from <em>Why decode is memory-bound</em> that every generated token reads <em>all</em> of those bytes. At 3.35 TB/s,
         that is about 42 ms per token on one H100, before any other work.
       </p>
@@ -548,6 +548,32 @@ export default function Chapter() {
         the more it pays, because rounding error grows with the step size while clipping error does not depend on bits at all.
       </p>
 
+      <h2>How many numbers share a scale</h2>
+      <p>
+        Clipping softens the harm done by an outlier. There is a second way: let fewer numbers share the outlier&apos;s scale, so that it spoils the steps of only
+        a few neighbours. How many numbers share one scale is called the <strong>granularity</strong>, and it is a ladder:
+      </p>
+      <ul>
+        <li><strong>Per tensor</strong>: one scale for the whole matrix. Almost free, but any outlier anywhere coarsens everything.</li>
+        <li><strong>Per channel</strong> (per output row): one scale per row. The standard for 8-bit weights.</li>
+        <li><strong>Per group</strong>: one scale per block of consecutive weights along the row, usually 32 to 128. The standard for 4-bit weights; the GGUF files that people run on laptops, which you will meet in
+          <em> llama.cpp and GGUF</em>, use groups of 32.</li>
+      </ul>
+      <Figure caption="Choose a granularity and watch the dark (coarse) region shrink around the purple outliers. Then read the cost: each step down halves the blast radius of an outlier but adds scale bytes.">
+        <Granularity />
+      </Figure>
+      <p>
+        The cost is easy to compute. A 16-bit scale shared by <Tex>{"g"}</Tex> weights adds <Tex>{"16/g"}</Tex> bits per weight: 0.125 bits at <Tex>{"g = 128"}</Tex>,
+        0.5 bits at <Tex>{"g = 32"}</Tex>. Groups of 128 are the most common default for 4-bit weights. If each group also stores a 16-bit zero-point, that is 0.25 bits, which is why the earlier calculator used 4.25 bits rather than 4.
+      </p>
+      <Picture>
+        <p>
+          Picture every tensor as a field of numbers tiled by small rulers. Each ruler has the same few tick marks (set by the bits) and is stretched just far enough to
+          reach the biggest number on its own tile. Quantization quality is about choosing how big the tiles are and how far to stretch each ruler; the bytes are the
+          ticks plus one label per ruler.
+        </p>
+      </Picture>
+
       <h2>Weights are easy, activations are not</h2>
       <p>
         So far we quantized <strong>weights</strong>: fixed numbers you can study offline for as long as you like. The other inputs to every matmul are the
@@ -565,36 +591,10 @@ export default function Chapter() {
         <ActHeat />
       </Figure>
       <Callout>
-        A scale is cheap to apply only if it is constant along the dimension the matmul sums over. Weight scales go per output row; activation scales go per token.
+        A scale is cheap to apply only if it is constant along the dimension the matmul sums over. Weight scales go per output row (a kernel can also use groups along the row, if it applies each scale to its own slice of the sum); activation scales go per token.
         Activation outliers live in <em>channels</em>, the one direction neither can follow. That single fact is why INT8 activations are hard, and it motivates SmoothQuant
-        and rotations in <em>Post-training methods</em>.
+        and rotations in <em>Rounding cleverly: GPTQ, AWQ, SmoothQuant</em>.
       </Callout>
-
-      <h2>How many numbers share a scale</h2>
-      <p>
-        For weights there is more freedom, because their scales factor out along output rows and can also be split along the summed dimension, as long as the kernel
-        applies each scale to its own slice of the sum. That gives a ladder of <strong>granularities</strong>:
-      </p>
-      <ul>
-        <li><strong>Per tensor</strong>: one scale for the whole matrix. Almost free, but any outlier anywhere coarsens everything.</li>
-        <li><strong>Per channel</strong> (per output row): one scale per row. The standard for 8-bit weights.</li>
-        <li><strong>Per group</strong>: one scale per block of consecutive weights along the row, usually 32 to 128. The standard for 4-bit weights; the GGUF blocks from
-          <em> llama.cpp and GGUF</em> are exactly this.</li>
-      </ul>
-      <Figure caption="Choose a granularity and watch the dark (coarse) region shrink around the purple outliers. Then read the cost: each step down halves the blast radius of an outlier but adds scale bytes.">
-        <Granularity />
-      </Figure>
-      <p>
-        The cost is easy to compute. A 16-bit scale shared by <Tex>{"g"}</Tex> weights adds <Tex>{"16/g"}</Tex> bits per weight: 0.125 bits at <Tex>{"g = 128"}</Tex>,
-        0.5 bits at <Tex>{"g = 32"}</Tex>. Groups of 128 are the most common default for 4-bit weights, which is why the earlier calculator used 4.25 bits rather than 4.
-      </p>
-      <Picture>
-        <p>
-          Picture every tensor as a field of numbers tiled by small rulers. Each ruler has the same few tick marks (set by the bits) and is stretched just far enough to
-          reach the biggest number on its own tile. Quantization quality is about choosing how big the tiles are and how far to stretch each ruler; the bytes are the
-          ticks plus one label per ruler.
-        </p>
-      </Picture>
 
       <h2>What to quantize, and when it pays</h2>
       <p>
@@ -654,7 +654,7 @@ export default function Chapter() {
         from the model, and training that expects the rounding.
       </p>
       <Callout kind="warn" title="What this picture leaves out">
-        Small weight error is not the goal; unchanged outputs are. Two quantizations with the same weight MSE can differ a lot in perplexity, because some weights are
+        Small weight error is not the goal; unchanged outputs are. Two quantizations with the same average weight error can differ a lot in perplexity, because some weights are
         multiplied by large activations and matter more. Also, some layers are much more sensitive than others: embeddings, the final output projection, and often the first and
         last transformer blocks are commonly left in higher precision.
       </Callout>
@@ -688,7 +688,7 @@ export default function Chapter() {
         <>Weights are tame; activations have outlier channels in every token. Scales must be constant along the summed dimension: per output row for weights, per token for activations.</>,
         <>Weight-only schemes (W4A16) speed up memory-bound decode; W8A8 also doubles tensor-core throughput for prefill and large batches. 8 bits is near free, 4 bits needs care, 3 bits needs better methods.</>,
       ]} />
-      <p>Next: <em>Low-bit number formats</em>, where the grid itself changes shape: small floats like FP8 and FP4, and block scales built into the hardware.</p>
+      <p>Next: <em>Low-bit number formats: FP8, MXFP4, NVFP4</em>, because the marks on our ruler do not have to be evenly spaced, and a better grid makes the same bits go further.</p>
     </>
   );
 }

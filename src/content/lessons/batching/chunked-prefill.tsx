@@ -310,7 +310,7 @@ export default function Chapter() {
         together with the 30 decode tokens. That iteration has 8,222 tokens and takes about 133 ms.
       </p>
       <p>
-        From the point of view of the 30 decoding users, the gap between two of their tokens, the <Term tip="Inter-token latency: the time between two consecutive output tokens of one request, as the user sees it in the stream.">inter-token latency</Term>
+        From the point of view of the 30 decoding users, the gap between two of their tokens, the <Term tip="Inter-token latency: the time between two consecutive output tokens of one request, as the user sees it in the stream.">inter-token latency</Term>{" "}
         (ITL), jumps from about 6 ms to about 133 ms: more than 20 times longer. If prompts like Dee&apos;s arrive every second, every stream on the server
         stutters every second. This is called a <strong>generation stall</strong>, and it is the main way prefill and decode <em>interfere</em> with each other.
       </p>
@@ -414,7 +414,7 @@ export default function Chapter() {
         This is why chunked prefill is not only a latency fix. Sarathi-Serve, which combined chunked prefills with what it called <strong>stall-free
         scheduling</strong> (decode tokens are always admitted first, and prefill chunks only use the leftover budget), reported <strong>2.6× higher serving
         capacity</strong> than vLLM for Mistral-7B on one A100, up to <strong>3.7×</strong> for Yi-34B on two A100s, and up to <strong>5.6×</strong> for Falcon-180B
-        with pipeline parallelism, all under tail-latency limits. DeepSpeed-FastGen published a closely related scheme called <em>Dynamic SplitFuse</em> in late 2023.
+        spread over several GPUs, all while keeping even the slowest few percent of requests within a time limit. DeepSpeed-FastGen published a closely related scheme called <em>Dynamic SplitFuse</em> in late 2023.
       </p>
 
       <h2>Chunked prefill in real engines</h2>

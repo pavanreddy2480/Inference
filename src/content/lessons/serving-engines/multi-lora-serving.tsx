@@ -348,8 +348,11 @@ export default function Chapter() {
   return (
     <>
       <p>
+        So far every request in the batch has used the same weights. This chapter asks what happens when they should not: can one engine serve many slightly different models at once?
+      </p>
+      <p>
         Imagine you run a company that sells a writing assistant to law firms, hospitals and online shops. Each customer wants the model to use their own vocabulary,
-        follow their own style guide and know their own products. So you fine-tune Llama 3.1 8B two hundred times, once per customer. Now you have two hundred models. How many GPUs do you need to serve them?
+        follow their own style guide and know their own products. So you fine-tune Llama 3.1 8B (train it a little more, on that customer&rsquo;s texts) two hundred times, once per customer. Now you have two hundred models. How many GPUs do you need to serve them?
       </p>
       <p>
         If each fine-tune is a full copy of the model, the answer is painful. If each is a <strong>LoRA adapter</strong>, the answer can be &ldquo;the same GPUs you would need for one model&rdquo;.
@@ -385,7 +388,11 @@ export default function Chapter() {
         The idea is that the change fine-tuning needs is simple enough to describe with a few directions, even though <Tex>{"W"}</Tex> itself is huge.
       </p>
       <p>
-        Let us count, with real Llama 3 8B shapes. Its query projection is a 4096 × 4096 matrix: 16.8 million numbers. A rank-16 LoRA for it has <Tex>{"A"}</Tex> of 4096 × 16 and
+        By hand, with rank 1: let <Tex>{"A"}</Tex> be the column (1, 2) and <Tex>{"B"}</Tex> the row (3, 4). Their product is a full 2 × 2 table, with rows (3, 4) and (6, 8). Two thin strips
+        fill a whole square. At this size nothing is saved, 4 numbers against 4, but for a 1,000 × 1,000 square the strips hold 2,000 numbers and the square a million.
+      </p>
+      <p>
+        Let us count, with real Llama 3 8B shapes. Its query projection is a 4096 × 4096 matrix: 16.8 million numbers. A rank-16 LoRA for it has <Tex>{"A"}</Tex> of 4096 × 16 and{" "}
         <Tex>{"B"}</Tex> of 16 × 4096, which is <Tex>{"16 \\times (4096 + 4096) = 131{,}072"}</Tex> numbers, under 1% of the original. Do the same for the key and value projections
         (4096 × 1024 each, because of grouped-query attention, recall <em>MHA, MQA and GQA</em>) and the output projection, in all 32 layers:
       </p>
@@ -433,7 +440,7 @@ export default function Chapter() {
         <li><strong>Add</strong> each row&rsquo;s correction to its row of the shared result.</li>
       </ol>
       <p>
-        The arithmetic of the extra part is tiny. Per token, the base multiply costs <Tex>{"2 \\times 4096 \\times 4096 \\approx 33.6"}</Tex> MFLOP and the rank-16 adapter costs
+        The arithmetic of the extra part is tiny. Per token, the base multiply costs <Tex>{"2 \\times 4096 \\times 4096 \\approx 33.6"}</Tex> MFLOP and the rank-16 adapter costs{" "}
         <Tex>{"2 \\times 16 \\times (4096 + 4096) \\approx 0.26"}</Tex> MFLOP, under 1% more.
       </p>
       <Figure caption={<>Notice that the expensive grey box is shared by all three rows; only the small A and B boxes differ per request, and the two paths meet at the + circles.</>}>
@@ -547,8 +554,8 @@ export default function Chapter() {
         Engines therefore include the adapter&rsquo;s ID in the hash of each cached block, and identical prompts under different adapters get separate cache entries.
       </p>
       <p>
-        The same idea reaches the cluster layer from <em>The engine landscape</em>. With many replicas, it pays to send requests for the same adapter to the same replicas, where the adapter is already in a GPU slot
-        and its prefixes are already cached. Kubernetes-based stacks such as llm-d and the Gateway API Inference Extension include this kind of <strong>adapter-affinity routing</strong>. You will see routing in detail in <em>Request routing and load balancing</em>.
+        The same idea applies when one server is not enough and you run several copies of it, called <strong>replicas</strong>. It pays to send requests for the same adapter to the same replicas, where the adapter is already in a GPU slot
+        and its prefixes are already cached. This is called <strong>adapter-affinity routing</strong>. You will see how requests are shared out between replicas in <em>Request routing and load balancing</em>.
       </p>
       <Figure caption={<>Notice that each request goes to a replica that already holds its colour, so no load is needed; only the new retail adapter pays a cold load, on the least-busy replica.</>}>
         <AdapterRouting />
@@ -609,7 +616,10 @@ curl http://localhost:8000/v1/completions -H "Content-Type: application/json" \\
         <>In memory-bound decode the cost grows with the number of distinct adapters in a batch; engines cap it (<code>max_loras</code>) and cache adapters in GPU slots, CPU memory and disk.</>,
         <>Cached KV is only valid for the adapter that produced it, so the adapter ID is part of the prefix-cache key, and routers send each adapter&rsquo;s traffic to replicas that already hold it.</>,
       ]} />
-      <p>Next: <em>Structured output and constrained decoding</em>, where the engine guarantees that every answer is valid JSON by changing which tokens the sampler may pick.</p>
+      <p>
+        That completes serving on one GPU: you can now follow a request through a whole engine, force its answer into a shape, and give each customer their own version of the model.
+      </p>
+      <p>Next: <em>NVLink, NVSwitch and MIG</em>, because many models do not fit on one GPU, so we first need wires that let several GPUs work together.</p>
     </>
   );
 }

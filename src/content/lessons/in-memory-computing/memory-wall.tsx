@@ -278,10 +278,10 @@ export default function Chapter() {
   return (
     <>
       <p>
-        To write one word, Llama 3 8B reads all 16 GB of its weights out of memory, and each weight does a single multiply and
+        The last chapter followed the electricity and found that, at batch 1, almost all of a token&apos;s energy goes into moving weights. Time tells the same
+        story. To write one word, Llama 3 8B reads all 16 GB of its weights out of memory, and each weight does a single multiply and
         a single add before it is forgotten. On an H100 the reading takes about 4.8 ms; the arithmetic, done at full speed, would
-        take about 0.016 ms. The multipliers spend more than 99% of the step waiting. Worse, most of the <em>energy</em> goes into the
-        trip, not the math. This gap between how fast and cheaply a chip can compute and how fast and cheaply it can be fed is called
+        take about 0.016 ms. The multipliers spend more than 99% of the step waiting. This gap between how fast and cheaply a chip can compute and how fast and cheaply it can be fed is called
         the <strong>memory wall</strong>.
       </p>
       <p>
@@ -291,12 +291,10 @@ export default function Chapter() {
         and when they cannot.
       </p>
 
-      <h2>Where the energy goes</h2>
+      <h2>The trip costs more than the math</h2>
       <p>
-        Recall from <em>Hardware cost of multipliers and MACs</em> the energy table measured by Mark Horowitz for a 45 nm chip. A 16-bit
-        floating-point multiply costs about 1.1 pJ and a 16-bit add about 0.4 pJ, so one <Term tip="Multiply-accumulate: one multiply and one add, the basic step of every dot product.">MAC</Term> costs
-        about 1.5 pJ. Reading 64 bits from off-chip DRAM costs 1.3 to 2.6 nJ, call it 2 nJ. Those 64 bits hold four FP16 weights, so
-        each weight costs about 500 pJ to fetch.
+        Remember the energy table from <em>Hardware cost of multipliers and MACs</em>. On that 45 nm chip a 16-bit multiply-add costs about 1.5 pJ. Reading
+        64 bits from off-chip DRAM costs about 2,000 pJ. Those 64 bits hold four FP16 weights, so each weight costs about 500 pJ to fetch.
       </p>
       <Tex block>{"\\frac{\\text{fetch}}{\\text{math}} \\approx \\frac{500\\ \\text{pJ}}{1.5\\ \\text{pJ}} \\approx 330"}</Tex>
       <p>
@@ -309,8 +307,7 @@ export default function Chapter() {
       </Figure>
       <p>
         At batch size 1, decode is the left end of this slider: every weight is used exactly once per token. That is why
-        <em> Why decode is memory-bound</em> found decode sitting far to the left of the roofline&apos;s ridge, and why
-        <em> Energy, power and total cost</em> found that most of the joules in a token go into moving weights.
+        <em> Why decode is memory-bound</em> found decode sitting far to the left of the roofline&apos;s ridge.
       </p>
 
       <h2>A wall that keeps getting taller</h2>
@@ -355,7 +352,7 @@ export default function Chapter() {
       <h2>The bandwidth hidden inside a DRAM chip</h2>
       <p>
         Why would computing inside memory be faster? Because a DRAM chip already moves far more data internally than it can send out.
-        Recall from <em>Memory hierarchy and the von Neumann bottleneck</em> that DRAM stores each bit as charge on a tiny capacitor, and the
+        Remember that DRAM stores each bit as charge on a tiny capacitor, and the
         cells are arranged in large grids called <strong>banks</strong>. To read anything, the chip <strong>opens a row</strong>: it connects a whole row of
         capacitors to the <strong>sense amplifiers</strong>, small circuits at the bottom of the bank that detect each cell&apos;s tiny charge and
         hold it as a clean 0 or 1.
@@ -374,7 +371,7 @@ export default function Chapter() {
         compute next to the banks in its HBM-PIM gives about 4× the processing bandwidth of reading the same data from outside.
       </p>
 
-      <h2>Processing next to the banks</h2>
+      <h2>The idea: put small calculators next to the banks</h2>
       <p>
         <strong>Processing-in-memory (PIM)</strong> means placing small arithmetic units inside the memory chip, at the edge of each bank (or pair
         of banks), right after the sense amplifiers. For a matrix–vector product the work then flips around: instead of the big matrix travelling
@@ -409,31 +406,6 @@ export default function Chapter() {
         ETH Zürich found they have no full 32-bit hardware multiplier: a multiply is done in several steps. Logic built in a DRAM process is slow,
         because that process is tuned for dense, leak-free capacitors, not fast transistors.
       </p>
-
-      <h2>Computing with the cells themselves</h2>
-      <p>
-        You can go one step closer still and let the memory cells do the work, with no added logic at all. The trick, from research papers
-        called <strong>RowClone</strong> (2013) and <strong>Ambit</strong> (2017) by Seshadri, Mutlu and colleagues, uses the way a DRAM read works.
-      </p>
-      <p>
-        Before a read, the bitline (the wire shared by a column of cells) is set halfway, to VDD/2. When a row opens, its cell shares its charge
-        with the bitline and nudges it up (if the cell holds 1) or down (if it holds 0); the sense amplifier then snaps it fully to 1 or 0. Ambit
-        opens <strong>three</strong> rows at once. The three cells pull together, and the bitline goes whichever way the majority pulls. Majority of three bits
-        is a logic function: if you fix the third row to 0 you get <strong>A AND B</strong>, and if you fix it to 1 you get <strong>A OR B</strong>. With the
-        8,192-bit rows from earlier, one triple activation does 8,192 ANDs at once.
-      </p>
-      <Figure caption="Click the bits. Notice the bitline always ends up on the side of the majority. Set the control row C to 0 and the result is A AND B; set it to 1 and it is A OR B.">
-        <TripleRow />
-      </Figure>
-      <p>
-        This is wonderful for bulk bitwise work (database bitmaps, set operations) and for copying whole rows without using the bus. It is much
-        less useful for neural networks, which need multiplies of 8- or 16-bit numbers; building those from row-wide ANDs takes hundreds of row
-        operations. No mainstream DRAM ships with it today.
-      </p>
-      <p>Putting the options side by side gives a ladder, from today&apos;s GPU down to the cells:</p>
-      <Figure caption="Read top to bottom. Each step down moves the compute closer to the data, so less data travels, but the compute gets weaker and harder to program.">
-        <Ladder />
-      </Figure>
 
       <h2>When does PIM actually help?</h2>
       <p>
@@ -494,6 +466,32 @@ export default function Chapter() {
         explain="The cells and the clock are the same (in fact PIM units are slower). The difference is where you tap the data: right after the 8,192-bit-wide sense amplifiers, across many banks in parallel, instead of after the narrow interface."
       />
 
+      <h2>One step closer: let the cells do the work</h2>
+      <p>
+        Everything so far put a calculator <em>beside</em> the cells. You can go one step closer still and let the memory cells do the work, with no added
+        logic at all. The trick, from research papers
+        called <strong>RowClone</strong> (2013) and <strong>Ambit</strong> (2017) by Seshadri, Mutlu and colleagues, uses the way a DRAM read works.
+      </p>
+      <p>
+        Before a read, the bitline (the wire shared by a column of cells) is set halfway, to VDD/2. When a row opens, its cell shares its charge
+        with the bitline and nudges it up (if the cell holds 1) or down (if it holds 0); the sense amplifier then snaps it fully to 1 or 0. Ambit
+        opens <strong>three</strong> rows at once. The three cells pull together, and the bitline goes whichever way the majority pulls. Majority of three bits
+        is a logic function: if you fix the third row to 0 you get <strong>A AND B</strong>, and if you fix it to 1 you get <strong>A OR B</strong>. With the
+        8,192-bit rows from earlier, one triple activation does 8,192 ANDs at once.
+      </p>
+      <Figure caption="Click the bits. Notice the bitline always ends up on the side of the majority. Set the control row C to 0 and the result is A AND B; set it to 1 and it is A OR B.">
+        <TripleRow />
+      </Figure>
+      <p>
+        This is wonderful for bulk bitwise work (database bitmaps, set operations) and for copying whole rows without using the bus. It is much
+        less useful for neural networks, which need multiplies of 8- or 16-bit numbers; building those from row-wide ANDs takes hundreds of row
+        operations. No mainstream DRAM ships with it today.
+      </p>
+      <p>Putting the options side by side gives a ladder, from today&apos;s GPU down to the cells:</p>
+      <Figure caption="Read top to bottom. Each step down moves the compute closer to the data, so less data travels, but the compute gets weaker and harder to program.">
+        <Ladder />
+      </Figure>
+
       <Recap items={[
         <>Fetching a weight from DRAM costs hundreds of times more energy than the multiply-add that uses it; with no reuse, almost all energy is data movement.</>,
         <>The memory wall keeps rising: compute grows faster than bandwidth (A100 → B200: about 7× compute, 4× bandwidth).</>,
@@ -502,7 +500,7 @@ export default function Chapter() {
         <>PIM helps only at very low arithmetic intensity (batch-1 GEMV, decode attention); once batching adds reuse, the GPU wins.</>,
       ]} />
       <p>
-        Next, in <em>Digital in-memory computing</em>, we move from DRAM to SRAM, where fast logic is easy, and build multiply-accumulate circuits right into the memory array.
+        Next: <em>Digital in-memory computing</em>, which tries the same trick in SRAM, a memory made of fast transistors, where good logic is easy to build.
       </p>
     </>
   );

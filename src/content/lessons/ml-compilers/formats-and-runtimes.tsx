@@ -250,6 +250,9 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The last chapter made a model fast inside one Python program. How does that model get to another machine, and what exactly do you send?
+      </p>
+      <p>
         Training ends with a model that lives inside a Python process: tensors in GPU memory and a class whose <code>forward</code> method says what to do
         with them. To run it anywhere else, on a server farm, a laptop or a phone, the model has to become <strong>files</strong>, and something on the
         other side has to turn those files back into computation. The files are the <strong>model format</strong>; the program that executes them is the
@@ -402,14 +405,13 @@ print([i.name for i in g.initializer])                 # the 4 weight/bias tenso
 sess = ort.InferenceSession("mlp.onnx", providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
 print(sess.run(None, {sess.get_inputs()[0].name: x.numpy()}))`}</Code>
       <p>
-        The graph has three nodes (depending on the exporter version, each <code>Linear</code> may appear as one <code>Gemm</code> or as a <code>MatMul</code>
+        The graph has three nodes (depending on the exporter version, each <code>Linear</code> may appear as one <code>Gemm</code> or as a <code>MatMul</code>{" "}
         followed by an <code>Add</code>) and four initializers holding <Tex>{"4\\cdot 8 + 8 + 8 \\cdot 2 + 2 = 58"}</Tex> numbers. Notice that Python is gone:
         any program that implements <code>Gemm</code> and <code>Relu</code> can run this file, in C++, C#, Java, JavaScript or on a phone.
       </p>
       <h3>ONNX Runtime and execution providers</h3>
       <p>
-        The main runtime is <strong>ONNX Runtime</strong>. On loading it runs graph-level optimizations, the same ideas as in <em>Graph, tensor and hardware
-        IR</em>: constant folding, removing redundant nodes, and fusing common patterns (for example a MatMul plus Add plus GELU into one node). It then
+        The main runtime is <strong>ONNX Runtime</strong>. On loading it runs graph-level optimizations, the same ideas as in <em>How a compiler steps down</em>: constant folding, removing redundant nodes, and fusing common patterns (for example a MatMul plus Add plus GELU into one node). It then
         splits the graph among <strong>execution providers</strong>, back ends that each claim the nodes they can run:
       </p>
       <DataTable
@@ -452,7 +454,7 @@ print(sess.run(None, {sess.get_inputs()[0].name: x.numpy()}))`}</Code>
         <li><strong>Fuse layers</strong>: a convolution or matmul with its bias, activation and sometimes the following elementwise ops become one kernel.</li>
         <li><strong>Choose precisions</strong> per layer from what you allow (FP32, FP16, BF16, INT8, FP8, FP4 on recent GPUs), using calibration data or the scales stored in the model.</li>
         <li><strong>Time tactics</strong>: for each layer, it runs the candidate kernels (“tactics”) on the actual GPU and keeps the fastest, autotuning as in
-          <em> Operator fusion, memory planning and autotuning</em>.</li>
+          <em> What compilers speed up</em>.</li>
         <li><strong>Plan memory</strong> so intermediate tensors share buffers.</li>
         <li><strong>Serialize</strong> the result as an <em>engine</em> (a <code>.plan</code> or <code>.engine</code> file).</li>
       </ol>
@@ -564,7 +566,7 @@ trtexec --loadEngine=model.plan`}</Code>
         <>LLMs ship weights-only because KV-cache state, decode loops, changing shapes and custom kernels fit badly in a static graph.</>,
       ]} />
       <p>
-        Next, the last chapter of this part steps back from compilers to the bigger picture: how models and chips are shaped for each other, in <em>Co-design principles</em>.
+        Next: <em>Software stacks and lock-in</em>, which puts the compilers, libraries and runtimes you have met into one picture and asks how hard it is to change chips.
       </p>
     </>
   );

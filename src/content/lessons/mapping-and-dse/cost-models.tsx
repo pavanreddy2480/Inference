@@ -263,7 +263,7 @@ export default function Chapter() {
       <h2>The key insight: count, do not simulate</h2>
       <p>
         A general program is hard to predict: branches depend on data, and you must run it to know what it does. A tensor loop nest is different. Its loop bounds are fixed numbers and it has no data-dependent branches,
-        so the exact number of times every value is read and written at every memory level follows from the loop bounds and tile sizes alone. You did this by hand in <em>Loop nests and tiling</em>
+        so the exact number of times every value is read and written at every memory level follows from the loop bounds and tile sizes alone. You did this by hand in <em>Loop nests and tiling</em>{" "}
         when you counted 80 DRAM moves for a 4 × 4 multiply with 2 × 2 tiles. Nothing was simulated; you multiplied.
       </p>
       <p>That gives a two-step recipe:</p>
@@ -313,7 +313,7 @@ export default function Chapter() {
 
       <h2>A worked example: the 4 × 4 multiply, priced</h2>
       <p>
-        Take the 2 × 2 tiled multiply from last chapter, on a toy chip with DRAM, a 32 KB buffer and a single PE with a register file. Count every action:
+        Take the 2 × 2 tiled multiply from the last chapter, on a toy chip with DRAM, a 32 KB buffer and a single PE with a register file. Count every action:
       </p>
       <DataTable
         head={["Component", "What happens", "Count", "× energy", "= pJ"]}
@@ -426,8 +426,8 @@ mapping:
           ["Timeloop + Accelergy", "Analytical counting + energy tables", "Sub-millisecond", "Mapping search and hardware sweeps for loop-nest accelerators"],
           ["MAESTRO (Kwon et al., MICRO 2019)", "Analytical, described by dataflow directives", "Sub-millisecond", "Comparing dataflows quickly"],
           ["SCALE-Sim (Samajdar et al.)", "Cycle-level simulator of systolic arrays", "Seconds to minutes", "Detailed timing of systolic designs"],
-          ["Learned cost models (TVM's AutoTVM/Ansor)", "A model trained on measured runs", "Microseconds, after training", "Ranking candidate kernels on real chips"],
-          ["RTL simulation / measurement", "The real design or chip", "Hours / real time", "Final validation"],
+          ["Learned cost models (such as those in the TVM compiler)", "A model trained on measured runs", "Microseconds, after training", "Ranking candidate kernels on real chips"],
+          ["RTL simulation / measurement", "The circuit description itself, or the finished chip", "Hours / real time", "Final validation"],
         ]}
       />
       <p>
@@ -472,7 +472,7 @@ mapping:
         <>Timeloop counts actions from separate problem, architecture and mapping descriptions and searches mappings; Accelergy supplies the energy per action from plug-ins such as CACTI.</>,
         <>Analytical models are best at ranking designs quickly; they miss control, congestion and data-dependent effects, so calibrate before trusting absolute numbers.</>,
       ]} />
-      <p>Next: <em>Latency-energy Pareto fronts</em>, where we run a cost model over thousands of designs and learn to read the trade-offs.</p>
+      <p>Next: <em>Picking the best design</em>, where we run a cost model over thousands of designs and learn to read the trade-offs.</p>
     </>
   );
 }

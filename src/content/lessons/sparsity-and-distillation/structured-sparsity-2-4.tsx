@@ -331,7 +331,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        <em>Unstructured and structured pruning</em> left us with a dilemma. Zeros scattered anywhere keep the most accuracy but give the hardware nothing regular to exploit.
+        <em>Pruning: removing weights</em> left us with a dilemma. Zeros scattered anywhere keep the most accuracy but give the hardware nothing regular to exploit.
         Deleting whole rows gives a smaller dense matrix that runs fast everywhere, but costs much more accuracy. In 2020 NVIDIA&apos;s Ampere GPUs added a pattern designed to sit in between:
         <strong> 2:4 sparsity</strong>, in which <em>every group of four consecutive weights contains at most two non-zeros</em>.
       </p>
@@ -342,7 +342,7 @@ export default function Chapter() {
 
       <h2>The rule: two out of every four</h2>
       <p>
-        2:4 is exactly 50% sparsity, the same as half-unstructured pruning. The difference is a guarantee about <em>where</em> the zeros fall: no group of four may hold more than two values.
+        2:4 is exactly 50% sparsity, the same number of zeros as removing half the weights wherever you like. The difference is a guarantee about <em>where</em> the zeros fall: no group of four may hold more than two values.
         Unstructured pruning is free to leave three or four large weights in one group and none in the next. 2:4 forbids that, so it sometimes has to drop a large weight.
       </p>
       <Figure caption="Same matrix, three patterns. Switch to '50% unstructured' and see which groups break the rule (orange). Then compare weight energy kept: 2:4 loses a little more than unstructured, but far less than deleting whole rows would.">
@@ -425,7 +425,7 @@ export default function Chapter() {
       <h2>What it costs in accuracy</h2>
       <p>
         Forcing exactly 50% sparsity in a rigid pattern is a big ask. NVIDIA&apos;s recipe for vision and BERT-sized models is: train dense, prune each group of four to its two largest weights,
-        then retrain with the mask fixed. With that, ResNet-50 kept its ImageNet accuracy (76.1% dense vs 76.2% sparse) and BERT-Large kept its SQuAD F1 (91.9 vs 91.9).
+        then retrain with the mask fixed. With that, ResNet-50 kept its ImageNet accuracy (76.1% dense vs 76.2% sparse) and BERT-Large kept its score on SQuAD, a question-answering test (91.9 vs 91.9).
       </p>
       <Code title="Making a 2:4 layer in PyTorch (simplified)">{`
 # groups of 4 along the input dimension
@@ -450,7 +450,7 @@ layer.weight = torch.nn.Parameter(
       <p>
         At 7B, one-shot 2:4 doubles the perplexity (5.68 → 11.5), which is too much to deploy. At 65B the damage is far smaller, and a looser <strong>4:8</strong> pattern (four non-zeros in every eight) would help,
         though current tensor cores only accelerate 2:4. The practical fix is to retrain after pruning: Sparse Llama 3.1 8B 2:4 was pruned with SparseGPT and then retrained on 13 billion tokens with
-        distillation from the dense model, recovering about 98% of the dense model&apos;s average score on the Open LLM Leaderboard tasks.
+        distillation from the dense model (it learned to copy the dense model&apos;s outputs, as the next chapter explains), recovering about 98% of the dense model&apos;s average score on the Open LLM Leaderboard tasks.
       </p>
       <Callout kind="warn">
         2:4 applies to <em>weights</em> in matmuls, in a fixed pattern and a specific compressed layout. Activations and the KV cache change every token and are not covered. Before investing in a 2:4 model,

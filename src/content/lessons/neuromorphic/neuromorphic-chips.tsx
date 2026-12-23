@@ -262,7 +262,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>Spiking neural networks</em> you saw that spikes save energy only if two things hold: activity is sparse, and each
+        In the last chapter you saw that spikes save energy only if two things hold: activity is sparse, and each
         spike&apos;s weight can be fetched cheaply. A GPU is built for the opposite world: dense blocks of numbers and a huge
         memory far from the arithmetic. So researchers have built chips around spikes instead. They are called
         <strong> neuromorphic</strong> chips (&ldquo;shaped like the brain&rdquo;), and three of them define the field: IBM&apos;s
@@ -274,10 +274,9 @@ export default function Chapter() {
         and cannot do for AI inference today.
       </p>
 
-      <h2>Four design ideas</h2>
+      <h2>Four ideas behind every spiking chip</h2>
       <p>
-        Recall the von Neumann bottleneck from <em>Memory hierarchy and the von Neumann bottleneck</em>: compute and memory sit apart, and moving
-        data between them costs more time and energy than computing on it. A GPU fights this with bandwidth (3.35 TB/s of HBM on
+        The enemy is the one you know well: compute and memory sit apart, and moving data between them costs more than computing on it. A GPU fights this with bandwidth (3.35 TB/s of HBM on
         an H100) and with batching, so each weight read is shared by many requests. Neuromorphic chips fight it differently,
         with four ideas:
       </p>
@@ -343,7 +342,7 @@ export default function Chapter() {
         multiply, done row by row and only for rows that are non-zero.
       </p>
       <Callout kind="note">
-        You will meet crossbars again in <em>Analog in-memory computing</em>, where the weights are stored as conductances and the
+        You met a crossbar in <em>Analog in-memory computing</em>, where the weights are stored as conductances and the
         sum happens as electric current. TrueNorth&apos;s crossbar is fully digital: the grid is a picture of the memory layout,
         and the additions are done by ordinary logic.
       </Callout>
@@ -351,7 +350,7 @@ export default function Chapter() {
       <h2>Three chips, three philosophies</h2>
       <p>
         All three chips use the ideas above. They differ in one big choice: how much of the neuron is fixed in silicon and how
-        much is software. This is the same trade-off you met in <em>TPUs, Inferentia, Trainium and Gaudi</em> and <em>SambaNova, Cerebras and Groq</em>: a fixed-function
+        much is software. This is the same trade-off you met in <em>TPUs, Inferentia, Trainium and Gaudi</em> and <em>Cerebras, Groq and SambaNova</em>: a fixed-function
         design versus a programmable processor.
       </p>
       <Figure caption="Notice the trade-off running along the bar: TrueNorth bakes one neuron into silicon for the lowest energy, Loihi 2 lets you program the neuron, and SpiNNaker 2 runs neurons as ordinary software on Arm cores.">
@@ -488,7 +487,7 @@ export default function Chapter() {
         memory, routing and idle power counted? Many headline ratios shrink sharply once these are equalised.
       </Callout>
 
-      <h2>The honest verdict</h2>
+      <h2>The honest verdict: too little memory for big models</h2>
       <p>
         So where do neuromorphic chips stand for AI inference? The single biggest obstacle is not the spikes. It is memory
         capacity. Weights live in small SRAMs next to the neurons, and that is exactly what makes each spike cheap. But SRAM is
@@ -523,8 +522,7 @@ export default function Chapter() {
       <p>
         The ideas outlast the chips, though. Doing work only when something changes, keeping weights next to compute, and
         sending small messages instead of dense tensors all reappear in mainstream designs: in activation sparsity, in the
-        on-chip SRAM of Groq and Cerebras (recall <em>SambaNova, Cerebras and Groq</em>), and in the in-memory computing of the
-        previous lesson.
+        on-chip SRAM of Groq and Cerebras, and in the in-memory computing of the previous lesson.
       </p>
 
       <Quiz
@@ -552,7 +550,11 @@ export default function Chapter() {
         <>Real wins are in small, sparse, always-on, batch-1 tasks; headline ratios often compare against old GPUs, small batches or dense baselines.</>,
         <>The main blocker for LLM inference is memory capacity: about 24 MiB per Loihi 2 chip means hundreds of chips for an 8B model.</>,
       ]} />
-      <p>Next lesson: <em>MZI meshes and microrings</em>, where the matrix multiplication moves into light.</p>
+      <p>
+        You now know what brain-like chips offer: very little energy when little happens, and no advantage when everything happens at once. Both lessons of
+        Part H so far kept using electrons. The last lesson swaps them for light.
+      </p>
+      <p>Next: <em>MZI meshes and microrings</em>, because light can multiply and add as it travels, with no charge to push through wires.</p>
     </>
   );
 }

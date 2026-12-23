@@ -50,7 +50,7 @@ export function Home() {
       ) : null}
 
       <section>
-        <SectionHeader title="The course" meta="Eight parts, from first principles to the datacenter" />
+        <SectionHeader title="The course" meta="Eight parts, each one building on the last" />
         <div className="grid gap-4 md:grid-cols-2">
           {parts.map((p) => {
             const d = partDone(p.id);

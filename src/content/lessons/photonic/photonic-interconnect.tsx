@@ -282,8 +282,8 @@ export default function Chapter() {
         <CopperReach />
       </Figure>
       <p>
-        This is why the GB200 NVL72 rack (from <em>Rack-scale systems: NVL72 and pods</em>) packs 72 GPUs so tightly. Its NVLink spine uses{" "}
-        <strong>5,184 passive copper cables</strong>, which works only because every GPU sits within a metre or two of the switches. Copper inside
+        You saw the result in <em>Rack-scale systems: NVL72 and pods</em>: 72 GPUs packed tightly around <strong>5,184 passive copper cables</strong>, so that
+        every GPU sits within a metre or two of the switches. Copper inside
         the rack is cheap, reliable and uses no extra power for conversions. Beyond the rack, every link is optical.
       </p>
 
@@ -304,11 +304,11 @@ export default function Chapter() {
         <li>Co-packaged: 9 W ÷ 1.6 Tb/s ≈ <strong>5.6 pJ per bit</strong>.</li>
       </ul>
       <p>
-        For scale: from <em>The cost of arithmetic</em>, an FP16 multiply costs about 1 pJ. Moving one bit out of a pluggable port costs as much as
+        For scale: an FP16 multiply costs about 1 pJ (the 45 nm figure you have used all along). Moving one bit out of a pluggable port costs as much as
         about twenty of those multiplies, and moving a 16-bit number costs several hundred.
       </p>
 
-      <h2>Moving the optics closer</h2>
+      <h2>The fix: move the optics closer to the chip</h2>
       <p>
         The fix is geometric: shorten the electrical part. There are four rungs on this ladder, and the industry is climbing it now.
       </p>
@@ -330,7 +330,7 @@ export default function Chapter() {
         are far fewer separate modules to fail. Both put the lasers themselves in separate, replaceable modules at the front panel; you will see why below.
       </p>
 
-      <h2>What it buys at cluster scale</h2>
+      <h2>What it saves in a whole cluster</h2>
       <p>
         Fifteen watts per transceiver sounds small. Clusters make it large. Take 100,000 GPUs, each needing about four 800G transceivers across a
         multi-tier network (the exact count depends on the network design from <em>Network fabrics and reliability</em>):
@@ -340,7 +340,7 @@ export default function Chapter() {
         <ClusterPower />
       </Figure>
       <p>
-        Recall from <em>Energy, power and total cost</em> that a datacenter&apos;s power budget is fixed by its grid connection. Every megawatt not spent on
+        Remember that a datacenter&apos;s power budget is fixed by its grid connection. Every megawatt not spent on
         optics is a megawatt that can feed GPUs. That, more than anything, is why the industry is accepting the hard engineering of CPO.
       </p>
       <Quiz
@@ -350,7 +350,7 @@ export default function Chapter() {
         explain="Each port saves about 21 W (30 − 9), and 64 × 21 W ≈ 1,344 W, about 1.3 kW per switch. Most of the saving comes from the shorter electrical path and the removed DSPs, not the lasers."
       />
 
-      <h2>Bandwidth density: the shoreline problem</h2>
+      <h2>More bandwidth from the same chip edge</h2>
       <p>
         Energy is half the story. The other half is room. A chip talks to the outside world through its edges, sometimes called its{" "}
         <strong>shoreline</strong>, and each electrical lane needs pins and space. As GPUs need more bandwidth to each other, they run out of edge.
@@ -364,13 +364,13 @@ export default function Chapter() {
         This is the promise of <strong>optical I/O chiplets</strong>: small photonic dies placed next to a GPU in the same package (see{" "}
         <em>Chiplets and networks-on-chip</em>), turning its scale-up links into fibre. If GPU-to-GPU links cost about the same energy at 1 m and at
         100 m, a scale-up domain need not stop at the edge of one rack. Hundreds or thousands of GPUs could share one fast NVLink-style fabric, which
-        is exactly what tensor and expert parallelism (from <em>Tensor, pipeline and expert parallelism</em>) want.
+        is exactly what tensor and expert parallelism want.
       </p>
       <Figure caption="Read the scale left to right, a millimetre to a kilometre. Copper owns everything up to about two metres; optics owns everything beyond. The frontier is the arrow: bringing light inside the rack and the package.">
         <ReachMap />
       </Figure>
 
-      <h2>The hard parts</h2>
+      <h2>Why it took so long: the hard parts</h2>
       <p>
         If co-packaged optics is so much better, why did it take so long? Because putting optics next to a hot chip creates new problems:
       </p>
@@ -412,15 +412,27 @@ export default function Chapter() {
         <>The hard parts are lasers, heat, serviceability and manufacturing; external laser modules and careful thermal design are the current answers.</>,
       ]} />
 
-      <h2 data-no-outline>A closing note</h2>
+      <h2 data-no-outline>Looking back: from one neuron to a datacenter</h2>
       <p>
-        This is the last chapter of the course. You started with a single neuron multiplying and adding, and you have followed that same
-        multiply-add through GPUs, kernels, quantization, serving systems, custom accelerators and whole datacenters, to the research labs trying to
-        do it with charge in memory, with spikes and with light. One lesson has come back again and again: arithmetic is cheap, and moving data is
-        what costs. Processing in memory, neuromorphic chips and photonics are three different answers to that same problem, and the parts that are
-        succeeding first are the ones that attack it most directly. When the next new chip or model arrives, you now have the tools to ask the
-        right questions about it: how many bytes per FLOP, how much energy per token, and where the data has to travel. Thank you for reading.
+        This is the last chapter of the course. Look how far you have come.
       </p>
+      <p>
+        You began with one neuron: multiply, add, pass it on. You stacked neurons into a Transformer and watched it write an answer, one token at a time.
+        You put that work on a CPU and a GPU, and learned to keep the next numbers close by. You made the model cheaper, with fewer bits, fewer weights and
+        fewer steps. You shared it among many people, first on one GPU and then on many. You looked at chips built for nothing else, joined thousands of
+        them into one machine, and followed the electricity out to the power plant. And in this last part you met people trying to do the same small
+        multiply-add with charge in a memory cell, with spikes and with light.
+      </p>
+      <p>
+        One lesson came back in every part: the arithmetic is cheap, and moving the data is what costs. The KV cache, batching, quantization, HBM, NVLink,
+        computing in memory and co-packaged optics are all answers to it.
+      </p>
+      <p>
+        New chips and new models will keep arriving, with new names. You do not need to have seen them before. Ask the questions you now know how to answer:
+        how many bytes does each token need, how much math is done on each byte, how far does the data travel, and how much energy does that take? If you can
+        work those out on the back of an envelope, and now you can, you can understand almost any of them.
+      </p>
+      <p>Thank you for reading all the way to the end. It started with one multiply and one add, and you followed it the whole way.</p>
     </>
   );
 }

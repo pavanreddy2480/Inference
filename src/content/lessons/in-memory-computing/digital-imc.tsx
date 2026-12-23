@@ -249,11 +249,11 @@ export default function Chapter() {
         this idea can go.
       </p>
 
-      <h2>An SRAM array, from the cell up</h2>
+      <h2>How an ordinary SRAM read works</h2>
       <p>
         An SRAM cell stores one bit in two tiny inverters wired in a loop: each one&apos;s output feeds the other&apos;s input, so the pair holds either
         0 or 1 for as long as power is on. Two more transistors connect the loop to the outside world, so the classic cell has six transistors and is called
-        <strong> 6T</strong>. (Recall from <em>Memory hierarchy and the von Neumann bottleneck</em> that a DRAM cell is one transistor and one capacitor, which is why DRAM is far denser.)
+        <strong> 6T</strong>. (A DRAM cell needs only one transistor and one capacitor, which is why DRAM is far denser.)
       </p>
       <p>
         Cells are arranged in a grid. Each <strong>row</strong> shares a wire called the <strong>wordline</strong> (WL); raising it connects every cell in that row. Each
@@ -267,7 +267,7 @@ export default function Chapter() {
 
       <h2>Two rows at once: logic on the bitline</h2>
       <p>
-        Here is the key trick. What happens if you raise <em>two</em> wordlines at the same time, so two cells in the same column share the bitlines?
+        Here is the key trick, a cousin of opening three DRAM rows at once. What happens if you raise <em>two</em> wordlines at the same time, so two cells in the same column share the bitlines?
       </p>
       <ul>
         <li>BL is pulled down if <em>either</em> cell holds 0. It stays high only if both hold 1. So BL reads out <strong>A AND B</strong>.</li>
@@ -303,7 +303,7 @@ export default function Chapter() {
       <p>
         The price is time. An <Tex>{"n"}</Tex>-bit add takes about <Tex>{"n"}</Tex> cycles, and a multiply, which is a series of shifted adds, about{" "}
         <Tex>{"n^2"}</Tex> cycles. The gift is flexibility: precision is a loop count. A 4-bit multiply takes roughly a quarter of the cycles of an 8-bit one, and any odd width is allowed,
-        which fits well with the low-bit formats from <em>QAT and sub-8-bit</em>.
+        which fits well with the low-bit formats from <em>Training with rounding: QAT and below 4 bits</em>.
       </p>
       <Figure caption="Drag the precision from 8 to 4 bits and notice the multiply time drop by more than half. Then drag the columns: parallelism, not speed per operation, is where the throughput comes from.">
         <Throughput />
@@ -343,8 +343,7 @@ export default function Chapter() {
       <p>
         In a conventional accelerator, a weight sits in a big SRAM buffer and is read out over a bus to a separate MAC array every time it is used. In digital IMC
         the &quot;read&quot; and the &quot;multiply&quot; happen in the same place, and the wires from the cells to the gates are micrometres long. The costly part that remains is
-        the adder tree. Recall from <em>The memory wall</em> that even an on-chip SRAM read is several times more expensive than a MAC;
-        digital IMC attacks exactly that.
+        the adder tree. Even a read from a big on-chip SRAM costs several times more than the multiply-add that uses it, and digital IMC attacks exactly that.
       </p>
 
       <h2>Real chips</h2>
@@ -369,7 +368,7 @@ export default function Chapter() {
       <p>
         Do the sum for a real model. Llama 3 70B at INT8 is about 70 GB of weights. A Corsair card holds 2 GB of SRAM, so just holding the weights needs 70 ÷ 2 = 35 cards,
         before any KV cache. That is how d-Matrix pitches it: a rack of cards with the model spread across all of them (the same strategy Groq uses with 230 MB per chip, as you saw in
-        <em> SambaNova, Cerebras and Groq</em>). Anything that does not fit is streamed in from LPDDR or HBM, and for those bytes the memory wall is back.
+        <em> Cerebras, Groq and SambaNova</em>). Anything that does not fit is streamed in from LPDDR or HBM, and for those bytes the memory wall is back.
       </p>
       <Figure caption="Log scale: each step to the right is ×10. Notice the gap between the blue bars (SRAM on one chip or card) and the clay bars (real model weights).">
         <Capacity />
@@ -425,7 +424,7 @@ export default function Chapter() {
         <>The binding limit is SRAM capacity: a 70B model needs tens of gigabytes, far more than any one chip holds.</>,
       ]} />
       <p>
-        Next, in <em>Analog in-memory computing</em>, we let the physics of the cells do the multiplying and adding, with Ohm&apos;s law and Kirchhoff&apos;s law, and see what that buys and what it costs.
+        Next: <em>Analog in-memory computing</em>, which drops the gates and adder trees too, and lets the physics of the cells do the multiplying and adding.
       </p>
     </>
   );

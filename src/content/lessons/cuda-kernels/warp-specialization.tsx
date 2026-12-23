@@ -270,12 +270,12 @@ export default function Chapter() {
       <p>
         In the last chapter every warp in a GEMM kernel had two jobs: issue copies for future tiles, and multiply the current one. Asynchronous copies
         made the first job cheap, but not free: someone still computes addresses, issues copies, waits at barriers, and all of that sits in the same
-        instruction stream as the tensor-core math. On Hopper, with tensor cores twice as fast again, those small gaps add up.
+        instruction stream as the tensor-core math. On Hopper, with tensor cores much faster than before, those small gaps add up. So what if copying and multiplying were not done by the same warps?
       </p>
       <p>
         <strong>Warp specialization</strong> is the fix: give different warps different jobs. A few <em>producer</em> warps only move data; the
         rest, the <em>consumers</em>, only do math. They talk through barriers in shared memory. This is how the fastest Hopper and Blackwell kernels
-        are built, including CUTLASS&apos;s GEMMs and FlashAttention-3. By the end of this chapter you will be able to read the structure of such a kernel
+        are built, including FlashAttention-3 and the matrix multiplies of CUTLASS, NVIDIA&apos;s open library of kernel building blocks (you will meet it in the next chapter). By the end of this chapter you will be able to read the structure of such a kernel
         and say why each piece is there.
       </p>
 
@@ -290,7 +290,7 @@ export default function Chapter() {
       </Figure>
       <Analogy title="Think of it like a restaurant kitchen">
         <p>
-          Recall the kitchen from Part A, with the chef as compute and the pantry as memory. In a small kitchen every cook fetches their own ingredients,
+          Remember the kitchen from Part A, with the chef as compute and the pantry as memory. In a small kitchen every cook fetches their own ingredients,
           so every cook regularly walks away from the stove. A busy kitchen has <em>runners</em> who only fetch, and cooks who never leave the stove.
           The pass between them, the shelf where runners put ingredients and cooks take them, is the shared-memory ring. The runners need no knives and the
           cooks need no trolleys, which is the register story below.
@@ -387,7 +387,7 @@ if (wg == 0) {                                // ---- producer ----
         explain="Bytes in flight is what matters, not the number of threads. One TMA copy of a 128×64 BF16 tile is 16 KB; with 3–4 stages of A and B tiles in flight, one thread has far more than the ~13 KB per SM that Little's law requires."
       />
 
-      <h2>Ping-pong: hiding the epilogue too</h2>
+      <h2>Ping-pong: two teams take turns</h2>
       <p>
         Specialization removes the copy bookkeeping from the consumers, but they still have one non-MMA job: the <strong>epilogue</strong>. When an output tile
         is finished they scale it, maybe add a bias or apply an activation, convert to BF16 and store it. During that time, if both consumer warpgroups
@@ -408,7 +408,7 @@ if (wg == 0) {                                // ---- producer ----
         FlashAttention-2, written in the older all-warps-alike style, managed about 35%.
       </p>
 
-      <h2>Blackwell makes it the default</h2>
+      <h2>Blackwell splits the jobs further</h2>
       <p>
         On Blackwell the trend continues. The MMA instruction (<code>tcgen05.mma</code>) is launched by a <em>single thread</em>, and its accumulator lives
         not in registers but in a new 256 KB per-SM <strong>tensor memory</strong>. So the &ldquo;consumer&rdquo; splits again: one warp only issues MMAs,
@@ -425,7 +425,7 @@ if (wg == 0) {                                // ---- producer ----
       </Callout>
       <Callout kind="warn" title="Hard to write, easy to use">
         Slot counts, tile shapes, register splits and barrier phases all interact, and a single wrong phase bit deadlocks the kernel. Almost nobody writes
-        these from scratch: they come from CUTLASS, cuBLAS, FlashAttention, or DSLs like Triton and ThunderKittens that generate them. It also helps mainly
+        these from scratch: they come from CUTLASS, cuBLAS, FlashAttention, or small special-purpose languages such as Triton that generate them (Part F). It also helps mainly
         compute-bound work (prefill, large-batch GEMMs, long-context attention); a batch-1 decode GEMV is limited by HBM bandwidth no matter how the warps are organised.
       </Callout>
       <Quiz
@@ -448,8 +448,9 @@ if (wg == 0) {                                // ---- producer ----
         <>Blackwell goes further: a single thread issues MMAs into tensor memory, and loading, multiplying and storing become three separate roles.</>,
       ]} />
       <p>
-        Next, in <em>Edge vs cloud GPUs</em>, we leave the data centre and see what changes when the same ideas have to fit in a few watts.
+        You now know how a fast kernel is made, from the first line of index arithmetic to a small assembly line inside each SM.
       </p>
+      <p>Next: <em>cuBLAS, cuDNN and CUTLASS</em>, because you should almost never have to write all of this yourself.</p>
     </>
   );
 }

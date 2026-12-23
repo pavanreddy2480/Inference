@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, Code, DataTable, palette, fmt, type Tone,
-  Picture, Recap, Quiz, Stats, Choice, Bars, Term,
+  Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
 
 /* Llama 3 8B (official config) on an H100 SXM (datasheet), BF16 weights and KV cache. */
@@ -401,7 +401,7 @@ export default function Chapter() {
     <>
       <p>
         You type a question and the answer streams back, one token every few milliseconds. Part B told you <em>what</em> the model computes for each of those
-        tokens, and this lesson has shown you <em>how</em> a GPU runs kernels. This chapter puts the two together. We follow one decode step of Llama 3 8B
+        tokens, and this part has shown you <em>how</em> a GPU runs kernels. So where do those few milliseconds go? This chapter, the last of Part C, puts everything together. We follow one decode step of Llama 3 8B
         on an H100, kernel by kernel, and account for every microsecond.
       </p>
       <p>
@@ -409,9 +409,9 @@ export default function Chapter() {
         where each part of the time goes, and know which of the techniques you met (fusion, CUDA graphs, batching, better kernels) attacks which part.
       </p>
 
-      <h2>The cast: about a dozen kernels per layer</h2>
+      <h2>The kernels of one layer: about a dozen</h2>
       <p>
-        Recall from <em>MLP blocks, norms and residuals</em> that each of the 32 layers does the same thing: normalize, attend, add back, normalize, run the MLP, add
+        Remember from <em>MLP blocks, norms and residuals</em> that each of the 32 layers does the same thing: normalize, attend, add back, normalize, run the MLP, add
         back. On a GPU each of those operations is one or more kernels. Here is the whole sequence for one token, with sizes from Llama 3 8B&apos;s published
         config (model width 4,096, 32 query heads and 8 KV heads of size 128, MLP width 14,336, vocabulary 128,256).
       </p>
@@ -481,7 +481,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
 
       <h2>Where the time goes, and what each fix removes</h2>
       <p>
-        Group the timeline by kind and stack it up against the bandwidth limit (all bytes ÷ 3.35 TB/s, about 4.6 ms). Each technique from this lesson
+        Group the timeline by kind and stack it up against the bandwidth limit (all bytes ÷ 3.35 TB/s, about 4.6 ms). Each technique from this part
         removes a different slice:
       </p>
       <Figure caption="Start from eager, unfused launches, then add a CUDA graph, then fusion. Notice which slice each step shrinks, and how close the final bar comes to the dashed bandwidth limit.">
@@ -491,7 +491,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         <li><strong>CUDA graphs</strong> remove the idle slice: the GPU never waits for the CPU within a step.</li>
         <li><strong>Fusion</strong> removes kernels, and with them their fixed costs: folding each residual add into the following RMSNorm and the KV write into RoPE cuts 12 kernels to 9 per layer. Production engines fuse more (for example the activation into the down GEMV&apos;s input).</li>
         <li><strong>Better GEMV kernels</strong> push the 85% bandwidth efficiency toward 90%, shrinking the big slices slightly (<em>Profiling with Nsight</em>).</li>
-        <li>What remains, the weight reads, can only shrink by reading fewer bytes: <strong>quantization</strong> (Part D) halves it with 8-bit weights.</li>
+        <li>What remains, the weight reads, can only shrink by reading fewer bytes: <strong>quantization</strong>, storing each weight in fewer bits (Part D), halves it with 8-bit weights.</li>
       </ul>
       <Picture>
         <p>
@@ -523,7 +523,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
       <p>
         This is the economics of LLM serving in one picture. Going from 1 to 16 users barely changes the step time, so total throughput rises about 15×
         while each user still gets roughly the same speed. Push further and the KV cache grows until it dominates the step and then overflows memory. Managing
-        that cache (Part E&apos;s <em>Continuous batching</em> and paged KV memory) is what serving engines spend most of their effort on.
+        that cache, and choosing who joins the batch (both in Part E), is what serving engines spend most of their effort on.
       </p>
 
       <h2>Between steps: the one round trip</h2>
@@ -543,7 +543,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
       <h2>What this picture leaves out</h2>
       <Callout kind="warn" title="Simplifications">
         The per-kernel times here come from a simple model (bytes at 85% of peak bandwidth plus a 2 µs fixed cost), not from a measured trace; real kernels vary
-        by tens of percent. Real engines fuse more than shown, use split-K and <Term tip="A decode attention kernel that splits one query's long KV cache across many thread blocks, then combines their partial softmax results, so a single sequence can use every SM.">split-KV attention</Term> to
+        by tens of percent. Real engines fuse more than shown, use split-K and Flash-Decoding (from <em>FlashAttention</em>) to
         keep all 132 SMs busy at batch 1, and often run with quantized weights or KV cache. A model too big for one GPU adds communication kernels to every
         layer (Part E). And prefill, which processes thousands of tokens at once, has a completely different, compute-bound timeline.
       </Callout>
@@ -568,7 +568,11 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         <>A well-run step at batch 1 lands near the bandwidth limit (about 4.6 ms on an H100); only fewer bytes, via quantization, go much further.</>,
         <>Batching moves the weight GEMVs right on the roofline but not attention, whose per-user KV reads come to dominate at long context and large batch.</>,
       ]} />
-      <p>Next: the hardware details we have treated as black boxes so far, starting with the tensor cores and the mixed-precision formats they run on.</p>
+      <p>
+        That is the end of Part C. You know how CPUs and GPUs are built, how fast kernels are written, and where every millisecond of a decode step goes: almost all of it is
+        spent reading weights and the KV cache. The hardware side is squeezed nearly dry, so Part D changes the model itself, to give the chip fewer bytes to read.
+      </p>
+      <p>Next: <em>MHA, MQA and GQA</em>, because the KV cache is the part that grows with every token and every user, so it is the first thing to shrink.</p>
     </>
   );
 }

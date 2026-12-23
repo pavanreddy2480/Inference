@@ -418,6 +418,9 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The last chapter showed three ways to build a compiler. What do they all do to make a model faster, and how much does it help?
+      </p>
+      <p>
         Open a profile of an unoptimized PyTorch model on a GPU and you will see two kinds of kernel. A few big ones, the matrix multiplies and attention, do almost all the arithmetic. Then many small ones:
         add a bias, apply an activation, add the residual, normalise, cast to a lower precision. Each small kernel does almost no math, yet together they can take a large share of the time.
         Look at memory too and you will find intermediates that live for a microsecond holding hundreds of megabytes. And look at the big GEMM kernels: their tile sizes were chosen for some
@@ -436,7 +439,7 @@ export default function Chapter() {
         entirely by bytes moved. Fewer bytes, less time.
       </p>
       <p>
-        Here is the arithmetic for a real case. During prefill of 4,096 tokens in a model with hidden size 4,096, one activation tensor in BF16 is
+        Here is the arithmetic for a real case. During prefill of 4,096 tokens in a model with hidden size 4,096, one activation tensor in BF16 is{" "}
         <Tex>{"4096 \\times 4096 \\times 2 = 32"}</Tex> MiB. Take a chain of four elementwise operations (say: add bias, apply an activation, multiply by a scale, add the residual). Unfused, that is four kernels,
         each reading one tensor and writing one: <Tex>{"8 \\times 32 = 256"}</Tex> MiB of traffic, about 80 µs at 3.35 TB/s. Fused, one kernel reads once, keeps each value in a register through all four
         operations, and writes once: 64 MiB, about 20 µs. Four times less traffic, four times faster.
@@ -467,7 +470,7 @@ export default function Chapter() {
       <p>
         Take <strong>RMSNorm</strong> as a worked reduction fusion. It computes <Tex>{"y = x \\,/\\, \\sqrt{\\operatorname{mean}(x^2) + \\epsilon} \\cdot g"}</Tex> for each row of 4,096 numbers. Written naively, that is five
         kernels: square, mean (a reduction), add ε and take the reciprocal square root, multiply, multiply by <Tex>{"g"}</Tex>. Counting full-tensor transfers: the square reads and writes (2), the mean reads (1, its output is tiny),
-        the multiply reads <Tex>{"x"}</Tex> and writes (2), the multiply by <Tex>{"g"}</Tex> reads and writes (2): seven. A fused kernel gives each row to one thread block; the row is
+        the multiply reads <Tex>{"x"}</Tex> and writes (2), the multiply by <Tex>{"g"}</Tex> reads and writes (2): seven. A fused kernel gives each row to one thread block; the row is{" "}
         <Tex>{"4096 \\times 2 = 8"}</Tex> KiB, which fits easily on chip, so the block reads it once, reduces, scales, and writes once: two transfers, 3.5× less traffic.
       </p>
       <p>
@@ -495,7 +498,7 @@ export default function Chapter() {
       </ul>
       <p>
         So a compiler&rsquo;s fusion pass is a <em>partitioning</em> problem: cut the graph into groups, each group becoming one kernel, to minimise total bytes moved subject to these constraints. XLA and
-        TorchInductor both use rule-based heuristics with a simple cost model (bytes saved versus risk) rather than an exact search.
+        TorchInductor (the compiler inside PyTorch, which the next chapter opens up) both use rule-based heuristics with a simple cost model (bytes saved versus risk) rather than an exact search.
       </p>
 
       <Figure caption="Notice that each dashed group becomes one kernel, and HBM is touched only where two groups meet. Attention stays a hand-written kernel that the compiler calls rather than generates.">
@@ -590,11 +593,11 @@ export default function Chapter() {
 
       <h3>Why bigger tiles are not always better</h3>
       <p>
-        From <em>Loop nests and tiling</em>: a bigger output tile reuses each loaded byte more. For a <Tex>{"B_M \\times B_N"}</Tex> tile in BF16, the work per byte loaded is about
+        From <em>Loop nests and tiling</em>: a bigger output tile reuses each loaded byte more. For a <Tex>{"B_M \\times B_N"}</Tex> tile in BF16, the work per byte loaded is about{" "}
         <Tex>{"B_M B_N / (B_M + B_N)"}</Tex> FLOP/byte: 32 for 64 × 64, 64 for 128 × 128, 85 for 128 × 256. So bigger tiles push a GEMM toward the compute roof.
       </p>
       <p>
-        But an H100 SXM has 132 SMs, and the output is split into tiles that are dealt out to them in <strong>waves</strong>. Take a 2,048 × 1,024 output. With 128 × 256 tiles there are
+        But an H100 SXM has 132 SMs, and the output is split into tiles that are dealt out to them in <strong>waves</strong>. Take a 2,048 × 1,024 output. With 128 × 256 tiles there are{" "}
         <Tex>{"16 \\times 4 = 64"}</Tex> tiles: one wave in which 68 of the 132 SMs sit idle, only 48% of the chip used. With 128 × 128 tiles there are 128 tiles, which keeps 97% busy. With 64 × 64 tiles, 512 tiles: 3.9 waves, 97% busy,
         but half the reuse of 128 × 128. Then shrink <Tex>{"M"}</Tex> to 16, a decode batch: a 128-row tile is now seven-eighths padding, which is why decode GEMMs use tiles with a small <code>BLOCK_M</code>, or split K to make more tiles.
         This last effect is called <Term tip="When the number of tiles is not a multiple of the number of SMs, the last wave runs partly empty, wasting a share of the chip.">wave quantization</Term>, and it is invisible until you count.

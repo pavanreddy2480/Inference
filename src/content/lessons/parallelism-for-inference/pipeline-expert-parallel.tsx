@@ -300,7 +300,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>Tensor parallelism</em> you split every layer across the GPUs of one server, and paid for it with two all-reduces per layer over NVLink.
+        In the last chapter you split every layer across the GPUs of one server, and paid for it with two all-reduces per layer over NVLink.
         That works beautifully while all the GPUs sit in one box. But some models do not fit in one box, and some models are built from hundreds of small
         experts rather than a few big matrices. This chapter covers the two other ways to divide a model: by <strong>depth</strong> (pipeline parallelism)
         and by <strong>expert</strong> (expert parallelism). By the end you will be able to look at a model and a cluster and say which split goes where, and why.
@@ -349,8 +349,7 @@ export default function Chapter() {
       <h2>Filling the pipeline</h2>
       <p>
         The fix is the one the assembly line already suggests: put several cars on the line. A serving engine splits its running requests into
-        several <strong>groups</strong> (often called microbatches) and starts group B in stage 0 while group A moves to stage 1. In training this is the
-        famous pipeline schedule; in decode it is simpler, because each group loops back to stage 0 after every token.
+        several <strong>groups</strong> (often called microbatches) and starts group B in stage 0 while group A moves to stage 1. In decode each group loops back to stage 0 after every token.
       </p>
       <Figure caption="Start with 1 group: each stage is busy 1/p of the time. Raise the groups to match the stages and the grid fills. Notice that the gap between one group's tokens stays p slots no matter what.">
         <PipelineSchedule />
@@ -358,15 +357,15 @@ export default function Chapter() {
       <p>
         Two rules fall out of this picture. First, you need at least as many request groups in flight as there are stages, or GPUs sit idle (the
         idle cells are called <strong>pipeline bubbles</strong>). Second, filling the bubbles raises <strong>throughput</strong>, never per-token latency:
-        each group still waits <Tex>{"p"}</Tex> slots for its next token. vLLM, for example, keeps this many batches in flight when you set
-        <code> --pipeline-parallel-size</code>.
+        each group still waits <Tex>{"p"}</Tex> slots for its next token. vLLM, for example, keeps this many batches in flight when you set{" "}
+        <code>--pipeline-parallel-size</code>.
       </p>
       <Callout kind="warn" title="Pipeline bubbles are worse when stages are uneven">
         The slowest stage sets the pace for the whole line. If one stage also holds the 128K-entry output head or gets requests with longer contexts, the
         others wait for it. Engines balance stages by moving layers, but the split is never perfectly even.
       </Callout>
 
-      <h2>Talk rarely across slow links</h2>
+      <h2>Which split goes on which link</h2>
       <p>
         Now the trade becomes clear. Tensor parallelism makes one token faster but talks on every layer. Pipeline parallelism talks once per stage
         boundary but does not make one token faster. So the standard recipe for a model that spans servers is: <strong>tensor parallelism inside
@@ -388,14 +387,14 @@ export default function Chapter() {
 
       <h2>Expert parallelism: give each GPU its own experts</h2>
       <p>
-        Recall from <em>Routing and experts</em>: a mixture-of-experts (MoE) layer replaces one big feed-forward block with many smaller
+        Recall from <em>Mixture of experts</em>: a mixture-of-experts (MoE) layer replaces one big feed-forward block with many smaller
         &ldquo;experts&rdquo;, and a small router sends each token to only a few of them (its top-<Tex>{"k"}</Tex>). DeepSeek-V3 has 256 routed experts per layer and
         picks 8 per token.
       </p>
       <p>
-        You could tensor-split every expert like a dense layer, but there is a more natural cut: <strong>expert parallelism (EP)</strong> places
-        <em> whole experts</em> on different GPUs. Weights stay put; tokens travel to wherever their chosen experts live, using an
-        <Term tip="A collective in which every GPU sends a different piece of data to every other GPU at the same time. Each piece is small, but there are many destinations."> all-to-all</Term>.
+        You could tensor-split every expert like a dense layer, but there is a more natural cut: <strong>expert parallelism (EP)</strong> places{" "}
+        <em>whole experts</em> on different GPUs. Weights stay put; tokens travel to wherever their chosen experts live, using an{" "}
+        <Term tip="A collective in which every GPU sends a different piece of data to every other GPU at the same time. Each piece is small, but there are many destinations.">all-to-all</Term>.
       </p>
       <Figure caption="Step through one MoE layer with 4 GPUs, 8 experts and 8 tokens (top-1 routing to keep it readable). Watch each token travel to its expert's GPU, and notice which GPU ends up with the most work.">
         <ExpertRouting />
@@ -456,7 +455,7 @@ export default function Chapter() {
         <>Expert parallelism places whole experts on different GPUs and moves tokens to them with two all-to-alls per MoE layer.</>,
         <>Every split trades memory for communication; the slowest stage or busiest expert GPU sets the pace.</>,
       ]} />
-      <p>Next: <em>Serving MoE</em>, where expert parallelism meets the roofline, and you will see why DeepSeek spreads one model over more than a hundred GPUs.</p>
+      <p>Next: <em>Serving a mixture of experts</em>, where expert parallelism meets the roofline, and you will see why DeepSeek spreads one model over more than a hundred GPUs.</p>
     </>
   );
 }

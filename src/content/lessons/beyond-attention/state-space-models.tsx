@@ -185,7 +185,7 @@ export default function Chapter() {
         <Leaky />
       </Figure>
       <p>
-        No single setting is right. Some things should be remembered for a sentence, others for a chapter. So use <em>many</em> buckets, each leaking at its own rate. Mamba uses 16 per channel. A few leak fast and catch
+        No single setting is right. Some things should be remembered for a sentence, others for a chapter. So use <em>many</em> buckets, each leaking at its own rate. Mamba uses 16 per <strong>channel</strong> (a channel is one of the numbers in the vector that describes a token). A few leak fast and catch
         local detail; a few leak slowly and hold the long story.
       </p>
       <p>Written for a whole set of buckets at once, this is the <strong>state-space model</strong> that gives the family its name:</p>
@@ -281,8 +281,8 @@ export default function Chapter() {
       <p>A fixed notepad has to throw things away, and it must decide <em>before</em> it knows what you will ask.</p>
       <ul>
         <li><strong>Exact lookup is hard.</strong> &quot;What was the phone number on page 12?&quot; is easy for attention, which still has page 12. A notepad may have dropped it.</li>
-        <li><strong>Copying the pattern of examples is weaker.</strong> When you show a model a few solved examples, it looks back at them closely. In the Jamba study, a pure Mamba model scored 48.8 on a movie review test where an attention model scored 84.1, often because it ignored the requested answer format.</li>
-        <li><strong>There is no going back.</strong> The KV cache is a list: to return to an earlier point, you cut off the end. The state is overwritten in place, so the earlier version is gone. That complicates prefix caching and speculative decoding.</li>
+        <li><strong>Copying the pattern of examples is weaker.</strong> When you show a model a few solved examples, it looks back at them closely. In a study by the makers of Jamba, a model you will meet in the next chapter, a pure Mamba model scored 48.8 on a movie review test where an attention model scored 84.1, often because it ignored the requested answer format.</li>
+        <li><strong>There is no going back.</strong> The KV cache is a list: to return to an earlier point, you cut off the end. The state is overwritten in place, so the earlier version is gone. That gets in the way of two tricks you will meet later: reusing the memory of a shared opening text (<em>Prefix and radix caching</em>), and guessing several words ahead, then taking back the wrong ones (<em>Draft and verify</em>).</li>
       </ul>
       <DataTable head={["", "Attention", "State-space model"]} rows={[
         ["Memory per request", "Grows with every token", "Fixed"],
@@ -315,7 +315,7 @@ export default function Chapter() {
         <>Because updates can be joined in any grouping, a parallel scan processes a whole prompt at once, which RNNs could not do.</>,
         <>Decode cost and memory no longer grow with length, but exact recall gets worse and the state cannot be rewound.</>,
       ]} />
-      <p>Next: <em>Hybrid and linear-attention models</em>, which keep a few attention layers for recall and use cheap memory for the rest.</p>
+      <p>Next: <em>Hybrid and linear-attention models</em>, because you do not have to choose: a few attention layers can do the exact recall while cheap memory does the rest.</p>
     </>
   );
 }

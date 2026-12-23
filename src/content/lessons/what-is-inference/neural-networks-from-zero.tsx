@@ -256,9 +256,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Every chatbot, image generator and voice assistant you have used is, underneath, a <strong>neural network</strong>.
-        Before we can talk about making them fast, we need a clear picture of what one actually is and what a computer
-        must do to run it. The good news: it is built from one tiny operation, repeated an enormous number of times.
+        You have seen the map of the course. Now we take the first step on it, and it is the most basic question of all: what <em>is</em> the
+          thing we want to run? Every chatbot, image generator and voice assistant you have used is, underneath, a <strong>neural network</strong>.
+          The good news: it is built from one tiny operation, repeated an enormous number of times.
         By the end of this chapter you will be able to draw a neural network, compute one by hand, and count how much
         work it takes.
       </p>
@@ -267,7 +267,7 @@ export default function Chapter() {
         Draw a digit in the first figure, and the rest of the chapter will follow your own drawing through the network.
       </p>
 
-      <h2>Step 0: everything becomes numbers</h2>
+      <h2>First, everything becomes numbers</h2>
       <p>
         A computer cannot look at a cat or read a sentence. It can only store and combine numbers. So the very first step of any
         AI system is to turn the input into a list of numbers:
@@ -280,11 +280,10 @@ export default function Chapter() {
       <DrawADigit />
       <p>
         Text works the same way: in one common dictionary "cat" might be number 8415, and a sentence becomes a short list of such numbers.
-        The output is numbers too: a score for "cat" versus "dog", or a score for every possible next word. A neural network is
-        simply a machine that turns <em>input numbers</em> into <em>output numbers</em>. Everything interesting is in how it does that.
+        The output is numbers too: a score for "cat" versus "dog", or a score for every possible next word. A neural network is a machine that turns <em>input numbers</em> into <em>output numbers</em>. Everything interesting is in how it does that.
       </p>
 
-      <h2>Step 1: one neuron is a weighted vote</h2>
+      <h2>One neuron is a weighted vote</h2>
       <p>
         Imagine deciding whether to go to the park. You consider a few things: is it sunny, are your friends free, do you have
         homework? Not all of them matter equally. Sunshine helps a bit, friends being free helps a lot, homework counts
@@ -325,7 +324,7 @@ export default function Chapter() {
       </p>
       <WhyBend />
 
-      <h2>Step 2: a layer is many neurons side by side</h2>
+      <h2>A layer is many neurons side by side</h2>
       <p>
         One neuron makes one small decision. To capture richer patterns we put many neurons next to each other, all reading the
         <em> same</em> inputs but each with its own weights. That group is a <strong>layer</strong>. If a layer has 4 neurons and
@@ -333,7 +332,10 @@ export default function Chapter() {
       </p>
       <p>
         Here is the key move for everything that follows. Write each neuron&apos;s weights as a row, stack the rows into a grid, and you have
-        a <strong>matrix</strong>. Computing the whole layer is then one operation: <strong>multiply the weight matrix by the input vector</strong>.
+        a <strong>matrix</strong>. The inputs are one plain list of numbers, which is
+          called a <strong>vector</strong>. Computing the whole layer is then one operation: <strong>multiply the weight matrix by the input vector</strong>.
+          Each row is multiplied, number by number, with the input list, and the results are added up. For a row (2, 1, 3) and an
+          input (1, 4, 2) that is 2×1 + 1×4 + 3×2 = 12.
       </p>
       <LayerAsMatrix />
       <p>
@@ -346,7 +348,7 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <h2>Step 3: stack layers to make a network</h2>
+      <h2>Stack layers to make a network</h2>
       <p>
         The outputs of one layer become the inputs of the next. Early layers find simple patterns (edges in an image, common word pairs);
         later layers combine them into complex ones (faces, meaning). Layers between the input and the output are called
@@ -397,8 +399,7 @@ export default function Chapter() {
       </ul>
       <p>
         A surprising lesson you will meet again and again: for large models, the second cost usually dominates. The arithmetic units sit
-        idle, waiting for numbers to arrive. Most of the clever engineering in AI inference, from batching to quantization to special
-        chips, is about feeding those units faster or needing fewer bytes.
+        idle, waiting for numbers to arrive. Most of the clever engineering in AI inference is about feeding those units faster or needing fewer bytes.
       </p>
 
       <Quiz
@@ -425,7 +426,7 @@ export default function Chapter() {
         The digit reader was trained on scans from the UCI <em>Optical Recognition of Handwritten Digits</em> dataset plus some generated pen
         drawings. It reads about 95 in 100 scans it has never seen, so it will sometimes misread yours.
       </p>
-      <p>Next: where those weights come from, and why learning them is such a different job from using them.</p>
+      <p>Next: <em>Training vs inference</em>, because we still have to see where those weights come from, and why learning them is such a different job from using them.</p>
     </>
   );
 }

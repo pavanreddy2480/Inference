@@ -326,8 +326,10 @@ export default function Chapter() {
       </p>
       <OneStep />
       <p>
-        The <strong>backward pass</strong> is the clever part (its formal name is <em>backpropagation</em>). Using the chain rule from calculus,
-        it computes the gradient of all weights in a single right-to-left sweep, reusing the activations saved during the forward pass.
+        The <strong>backward pass</strong> is the clever part (its formal name is <em>backpropagation</em>). It starts from the error at the output and
+          walks backwards, layer by layer, asking each weight &ldquo;how much of this was your fault?&rdquo;. (The tool for that is the chain rule from
+          calculus.) One right-to-left sweep gives the gradient of every weight. To do it, it needs the <strong>activations</strong>, the outputs of every layer,
+          which were saved during the forward pass.
         It costs about twice the forward pass, which gives a famous rule of thumb:
       </p>
       <Tex block>{"\\text{training FLOPs per token} \\approx 6N \\qquad \\text{inference FLOPs per token} \\approx 2N"}</Tex>
@@ -344,13 +346,15 @@ export default function Chapter() {
       </p>
       <MemoryRoom />
       <p>
-        That 8× gap is why a 70B model needs a large cluster to train but can be served from two 80 GB GPUs (and from one, once its weights are quantized to 8 bits).
+        For a model with 70 billion parameters (people write 70B), that is 1,120 GB for training and 140 GB for inference. A <strong>GPU</strong>, the
+          chip that runs most AI models, may have 80 GB of memory. So that 8× gap is why a 70B model needs a large cluster to train but can be
+          served from two such GPUs. It even fits on one, if each weight is rounded to 1 byte, a trick called <strong>quantization</strong>.
       </p>
 
       <h2>Compute: once versus forever</h2>
       <p>
         Training a frontier model is one of the largest computations people run. Meta reports that Llama 3.1 405B was trained on about
-        15.6 trillion tokens using roughly <Tex>{"3.8 \\times 10^{25}"}</Tex> FLOPs, on up to 16,000 H100 GPUs. That matches the rule of thumb:
+        15.6 trillion tokens (a token is a word or a piece of a word) using roughly <Tex>{"3.8 \\times 10^{25}"}</Tex> FLOPs, on up to 16,000 H100 GPUs (the H100 is an NVIDIA datacenter GPU, and the example chip in much of this course). That matches the rule of thumb:
         <Tex>{"6 \\times 405\\text{B} \\times 15.6\\text{T} \\approx 3.8 \\times 10^{25}"}</Tex>.
       </p>
       <p>
@@ -370,24 +374,24 @@ export default function Chapter() {
           ["What happens", "Forward + loss + backward + update", "Forward pass only"],
           ["Weights", "Change every step", "Frozen, read-only"],
           ["Compute per token", <>about <Tex>{"6N"}</Tex> FLOPs</>, <>about <Tex>{"2N"}</Tex> FLOPs</>],
-          ["Memory per parameter", "About 16 bytes, plus saved activations", "2 bytes or less, plus the KV cache for LLMs"],
+          ["Memory per parameter", "About 16 bytes, plus saved activations", "2 bytes or less, plus some working memory per user"],
           ["Batches", "Huge and fixed: you choose them", "Whatever users send, whenever they send it"],
           ["What matters", "Total time to finish (throughput)", "Latency per request and cost per request"],
           ["How long", "Weeks to months, once", "Months to years, continuously"],
-          ["Number formats", "BF16 with FP32 master weights; FP8 emerging", "BF16, FP8, INT8, INT4 and lower"],
+          ["Size of each number", "2 bytes, with 4-byte master weights; 1 byte emerging", "2 bytes, 1 byte, half a byte and lower"],
         ]}
       />
 
       <h3>Why the hardware can differ</h3>
       <ul>
         <li><strong>No backward pass</strong> means no stored activations and no gradients, so inference chips can carry less memory, or spend it on serving more users.</li>
-        <li><strong>Frozen weights</strong> can be compressed ahead of time (quantized to 8 or 4 bits), because nobody needs to nudge them anymore.</li>
-        <li><strong>Small, unpredictable batches</strong> mean inference often cannot keep the arithmetic units busy. Memory bandwidth, not raw compute, is usually the limit. You will see exactly why in the roofline chapter.</li>
+        <li><strong>Frozen weights</strong> can be compressed ahead of time (rounded to 1 byte or half a byte), because nobody needs to nudge them anymore.</li>
+        <li><strong>Small, unpredictable batches</strong> mean inference often cannot keep the arithmetic units busy. Memory bandwidth, not raw compute, is usually the limit. You will see exactly why in <em>The roofline model</em>, the last chapter of this part.</li>
         <li><strong>A waiting user</strong> makes latency a first-class goal, which training never has.</li>
       </ul>
 
       <Quiz
-        q="A model has 10 billion parameters. Roughly how much memory do its weights need for inference in BF16 (2 bytes each), and for mixed-precision Adam training?"
+        q="A model has 10 billion parameters. Roughly how much memory do its weights need for inference at 2 bytes each, and for training with Adam?"
         choices={["20 GB and 40 GB", "20 GB and 160 GB", "10 GB and 20 GB", "160 GB and 20 GB"]}
         answer={1}
         explain="2 bytes × 10B = 20 GB for inference. Training keeps about 16 bytes per parameter: 16 × 10B = 160 GB, before counting activations."
@@ -406,7 +410,7 @@ export default function Chapter() {
         <>Training keeps about 16 bytes per parameter (weights, gradients, master copy, optimizer state); inference needs 2 or fewer.</>,
         <>Training is paid once; inference is paid on every request, forever, so for popular models it becomes the larger cost.</>,
       ]} />
-      <p>Next, we follow one inference request, from the moment you press Enter to the last word on your screen.</p>
+      <p>Next: <em>Anatomy of a request</em>, where we leave training behind and follow one real question from the moment you press Enter to the last word on your screen.</p>
     </>
   );
 }

@@ -345,12 +345,12 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In March 2023, a few days after Meta&apos;s LLaMA weights became available to researchers, a developer named Georgi Gerganov posted a small program that ran the 7B model on a MacBook
+        You have seen the chips in phones and laptops. Now for the program that most people use to run a model on them. In March 2023, a few days after Meta&apos;s LLaMA weights became available to researchers, a developer named Georgi Gerganov posted a small program that ran the 7B model on a MacBook
         CPU, in plain C and C++, with no Python and no GPU required. That program, <strong>llama.cpp</strong>, grew into the most widely used engine for running language models on personal
         hardware, and its file format, <strong>GGUF</strong>, became the standard way to share quantized models for local use.
       </p>
       <p>
-        This chapter opens it up. You will see how the software is layered, what is inside a GGUF file, how the model gets into memory almost instantly, how 4-bit block quantization works down to
+        This chapter opens it up. You will see how the software is layered, what is inside a GGUF file, how the model gets into memory almost instantly, what its 4-bit blocks look like down to
         the byte, and how the kernels compute with those 4-bit numbers without ever unpacking the whole matrix. Everything rests on one fact from <em>Why decode is memory-bound</em>: on a laptop,
         speed is bytes, so every trick here is about moving fewer of them.
       </p>
@@ -388,7 +388,7 @@ llama-cli -m llama3-8b-Q4_K_M.gguf -c 8192 -ngl 99 -t 8 -cnv`}</Code>
 
       <h2>Loading without loading: mmap</h2>
       <p>
-        Reading a 5 GB file into memory the ordinary way means copying it: disk to the OS cache, then the OS cache to the program&apos;s own buffer. llama.cpp instead uses
+        Reading a 5 GB file into memory the ordinary way means copying it: disk to the OS cache, then the OS cache to the program&apos;s own buffer. llama.cpp instead uses{" "}
         <Term tip="A system call that makes a file appear as a range of memory addresses. The OS reads pages from disk only when they are first touched.">mmap</Term>: it asks the OS to make the
         file <em>appear</em> in memory, and points its tensors straight at those addresses.
       </p>
@@ -404,11 +404,11 @@ llama-cli -m llama3-8b-Q4_K_M.gguf -c 8192 -ngl 99 -t 8 -cnv`}</Code>
 
       <h2>Block quantization: Q8_0 and Q4_0</h2>
       <p>
-        You met integer formats with a scale in <em>Integer formats: INT8 and INT4</em>. One scale for a whole matrix is too coarse: a single large weight would stretch the grid and squash
-        everyone else into a few levels. GGUF types therefore use <strong>blocks</strong>: every 32 consecutive weights share their own FP16 scale.
+        Remember from <em>Quantization basics</em> that small groups of weights each get their own scale, so one large weight spoils only its own group. GGUF does this with
+        groups of 32, called <strong>blocks</strong>, each with an FP16 scale.
       </p>
       <p>
-        <strong>Q4_0</strong> stores each block as an FP16 scale <Tex>{"d"}</Tex> plus 32 four-bit codes <Tex>{"q \\in \\{0,\\dots,15\\}"}</Tex>, and reconstructs
+        <strong>Q4_0</strong> stores each block as an FP16 scale <Tex>{"d"}</Tex> plus 32 four-bit codes <Tex>{"q \\in \\{0,\\dots,15\\}"}</Tex>, and reconstructs{" "}
         <Tex>{"w \\approx d\\,(q - 8)"}</Tex>. The scale is chosen from the weight with the largest magnitude, so that weight lands exactly on the end of the grid. The cost: 2 bytes of scale + 16
         bytes of codes = 18 bytes per 32 weights, or <strong>4.5 bits per weight</strong>. <strong>Q8_0</strong> does the same with 8-bit codes: 34 bytes per 32 weights, 8.5 bits per weight.
       </p>
@@ -441,7 +441,7 @@ for (int j = 0; j < QK4_0/2; ++j) {
       <p>
         The names you see on download pages, such as <strong>Q4_K_M</strong>, are <em>mixes</em>. The quantizer does not use one type everywhere: tensors that hurt quality most when
         squeezed (for example the attention value projection and part of the MLP down projections) get a bigger type like Q6_K, and the rest get Q4_K. _S, _M and _L mean small, medium and
-        large amounts of that extra precision. The newer <strong>IQ</strong> types (such as IQ2_XXS at about 2.06 bits) go further with lattice codebooks and an <em>importance matrix</em>
+        large amounts of that extra precision. The newer <strong>IQ</strong> types (such as IQ2_XXS at about 2.06 bits) go further. They store numbers from a small shared table of patterns, and use an <em>importance matrix</em>{" "}
         measured on sample text, which tells the quantizer which weights matter most.
       </p>
       <Figure caption="Choose a model and compare the file sizes. Notice that 70B only drops below 24 GB (one gaming GPU) at around 2–2.5 bits, and that an 8B model at Q4_K_M is smaller than a 3B model in 16 bits.">
@@ -449,13 +449,13 @@ for (int j = 0; j < QK4_0/2; ++j) {
       </Figure>
       <Callout>
         Quality falls off gently down to about 4–5 bits per weight and then faster. A common rule of thumb from the llama.cpp community: a larger model at around 4 bits usually beats a smaller model
-        at 8 or 16 bits of the same file size, but below about 3 bits even large models degrade noticeably. Part D measures this properly.
+        at 8 or 16 bits of the same file size, but below about 3 bits even large models degrade noticeably. The checks in <em>Is the faster model still good?</em> tell you where your own model stands.
       </Callout>
 
       <h2>Computing on 4-bit numbers</h2>
       <p>
-        Here is the most important trick for speed. The naive way to multiply a 4-bit matrix by a vector would be to dequantize the weights to FP16 or FP32 in memory first. That would write and
-        re-read the matrix at 4–8 times its size and throw away the whole point. Instead, ggml&apos;s CPU kernels do this, block by block:
+        You know the main rule from <em>Running quantized models fast</em>: never write the unpacked weights back to memory. The GPU kernels there expanded each small tile to 16-bit floats
+        just before the multiply. ggml&apos;s CPU kernels go one step further and stay in integers, block by block:
       </p>
       <ol>
         <li>Quantize the <em>activation</em> vector once to Q8_0 (it is small: 4,096 numbers).</li>
@@ -478,7 +478,7 @@ for (int i = 0; i < nblocks; i++) {          // one block = 32 weights
 }`}</Code>
       <p>
         On a CPU with AVX2, one 256-bit register holds 32 bytes, so the unpacking and multiply-adds for a whole block take a handful of instructions. On Arm, NEON and the newer dot-product
-        instructions play the same role (you met them in <em>SIMD, vector and VLIW</em>). The GPU backends (Metal, CUDA, Vulkan) follow the same pattern with their own kernels; for prefill, where
+        instructions play the same role (you met them in <em>SIMD: one instruction, many numbers</em>). The GPU backends (Metal, CUDA, Vulkan) follow the same pattern with their own kernels; for prefill, where
         each weight is reused across many tokens, they dequantize tiles into fast on-chip memory and run ordinary matrix multiplies.
       </p>
 

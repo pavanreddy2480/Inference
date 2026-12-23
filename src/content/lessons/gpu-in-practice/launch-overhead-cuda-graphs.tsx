@@ -313,7 +313,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In <em>The roofline model</em> you learned to predict the best possible speed of an operation from its bytes and its FLOPs. For decoding one token
+        Say you now use the best library kernel for every operation. Is the model as fast as the hardware allows? For decoding one token
         of Llama 3 8B on an H100 the roofline says about 5 ms, because the GPU must read 16 GB of weights at 3.35 TB/s. Yet a plain PyTorch loop can be several
         times slower than that, while the GPU&apos;s memory sits idle most of the time. Nothing is wrong with the kernels. The time is lost <em>between</em> them.
       </p>
@@ -325,7 +325,7 @@ export default function Chapter() {
 
       <h2>A kernel does not start by itself</h2>
       <p>
-        Recall from <em>Threads, blocks and grids</em> that a kernel is a function the CPU asks the GPU to run over a grid of thread blocks. The asking is not
+        Remember that a kernel is a function the CPU asks the GPU to run. The asking is not
         free. Before any SM does any arithmetic, the request travels through several layers of software on the CPU and some hardware on the GPU.
       </p>
       <Figure caption="Step through one launch. Notice that five of the six stages are pure overhead, and for a small decode kernel they take about as long as the real work.">
@@ -345,11 +345,10 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <h2>Launches are asynchronous, until they are not</h2>
+      <h2>When the launch cost hides, and when it shows</h2>
       <p>
-        There is one saving grace. A launch only <em>enqueues</em> work and returns; the CPU does not wait for the kernel to finish. So while the GPU runs kernel
-        1, the CPU can already be preparing kernel 2, 3 and 4, and they pile up in the stream&apos;s queue. As long as the CPU produces launches faster than the
-        GPU finishes kernels, the queue never empties and the launch cost is completely hidden.
+        There is one saving grace, which you met in <em>Threads, blocks and grids</em>: launches are asynchronous. The CPU puts kernels in the stream&apos;s queue
+        and does not wait for them. So as long as the CPU adds launches faster than the GPU finishes kernels, the queue never empties and the launch cost is completely hidden.
       </p>
       <Figure caption="Set the kernel time to 8 µs and the CPU cost to 5 µs: the CPU stays ahead and the GPU is busy. Now raise the CPU cost above the kernel time and watch gaps open. Finally switch to 'wait after every kernel'.">
         <Race />
@@ -376,7 +375,7 @@ export default function Chapter() {
 
       <h2>Why decode is the worst case</h2>
       <p>
-        Recall from <em>Prefill vs decode</em> that decode processes one new token per sequence per step. Every layer still runs all its operations: two
+        Remember from <em>Prefill vs decode</em> that decode processes one new token per sequence per step. Every layer still runs all its operations: two
         normalizations, the Q/K/V projection, rotary position embedding, writing the new key and value into the KV cache, attention, the output projection, the
         MLP&apos;s up, activation and down steps, and two residual additions. That is around a dozen kernels per layer, so roughly 400 kernels for a 32-layer model,{" "}
         <em>for every single token</em>.
@@ -389,10 +388,10 @@ export default function Chapter() {
       <Figure caption="A per-token budget. Start with 8B on an H100 at 10 µs per launch, then switch to B200: the GPU gets faster but the CPU does not, so the step becomes CPU-bound. Then try 70B split over 8 GPUs. Kernel counts and costs are illustrative.">
         <DecodeBudget />
       </Figure>
-      <p>Three lessons hide in that calculator, and all three point the same way:</p>
+      <p>Three things to learn from that calculator, and all three point the same way:</p>
       <ul>
         <li><strong>Faster GPUs make it worse.</strong> A B200 reads the weights more than twice as fast as an H100, but the CPU writes launch commands at the same speed. Every hardware generation shrinks the GPU bar and leaves the CPU bar alone.</li>
-        <li><strong>Splitting a model across GPUs makes it worse.</strong> With 8-way tensor parallelism (you will meet it in <em>Tensor parallelism</em>) each GPU reads only an eighth of the weights, but it still runs every layer, plus extra communication kernels. Less work per kernel, same number of kernels.</li>
+        <li><strong>Splitting a model across GPUs makes it worse.</strong> Big models can be sliced over 8 GPUs (Part E shows how). Each GPU reads only an eighth of the weights, but it still runs every layer, plus extra communication kernels. Less work per kernel, same number of kernels.</li>
         <li><strong>Small batches make it worse.</strong> At batch size 1 every kernel does the least possible work. Batching more users makes each kernel longer while the launch count stays the same.</li>
       </ul>
       <p>
@@ -401,7 +400,7 @@ export default function Chapter() {
         107 tokens per second, a 4× gain without changing a single matmul.
       </p>
 
-      <h2>CUDA graphs: record once, replay many times</h2>
+      <h2>The fix: record once, replay many times</h2>
       <p>
         The idea of a CUDA graph is to stop describing the same work every step. A decode step for a given batch size launches the same kernels, with the same
         grid sizes, reading and writing the same buffers, every time. So you describe it <strong>once</strong>, let the driver turn the description into
@@ -457,7 +456,7 @@ for t in range(max_tokens):
     g.replay()                   # one launch for ~400 kernels
     next_tok = sample(static_logits)`}</Code>
       <p>
-        In practice you rarely write either by hand. <code>torch.compile(mode=&quot;reduce-overhead&quot;)</code> captures graphs for you, and serving engines
+        In practice you rarely write either by hand. PyTorch&apos;s compiler, <code>torch.compile(mode=&quot;reduce-overhead&quot;)</code>, captures graphs for you, and serving engines
         such as vLLM, SGLang and TensorRT-LLM capture their decode step as graphs at startup.
       </p>
       <Figure caption="Press Play to watch the same short step run both ways. Then push the CPU cost up: the eager timeline stretches, the graph timeline does not move.">
@@ -503,11 +502,11 @@ for t in range(max_tokens):
         <PadToGraph />
       </Figure>
       <p>
-        Padding looks wasteful, but recall from <em>Why decode is memory-bound</em> that decode time is set by reading the weights, which happens once no matter
+        Padding looks wasteful, but remember from <em>Why decode is memory-bound</em> that decode time is set by reading the weights, which happens once no matter
         how many rows the batch has. Running 40 rows instead of 37 adds almost no time. The real costs of graphs are elsewhere: each captured graph holds its
         own copies of the intermediate buffers, so dozens of sizes cost GPU memory, and capturing them all adds seconds to startup.
       </p>
-      <h3>The other fix: fewer kernels</h3>
+      <h2>The other fix: fewer kernels</h2>
       <p>
         Graphs shrink the cost per kernel. <em>Fusion</em>, which you met in <em>Models as computational graphs</em>, shrinks the number of kernels: an
         RMSNorm folded into the residual add before it, or the activation folded into the matmul that produces its input, removes a launch and a round trip
@@ -522,9 +521,9 @@ for t in range(max_tokens):
 
       <Quiz
         q="A decode step launches 400 kernels. On GPU A each step's work takes 6 ms; on GPU B, which has twice the memory bandwidth, it takes 3 ms. The CPU needs 10 µs per launch. Without graphs, how much faster is B than A?"
-        choices={["2× faster", "About 1.3× faster", "No faster at all", "Slower"]}
+        choices={["2× faster", "About 1.5× faster", "No faster at all", "Slower"]}
         answer={1}
-        explain="Launching takes 400 × 10 µs = 4 ms per step. On A the GPU work (6 ms) is longer, so a step takes about 6 ms. On B the CPU's 4 ms is now the bottleneck, so a step takes about 4 ms, not 3. That is 1.5× at best, and in practice slightly less. A CUDA graph would let B reach its full 2×."
+        explain="Launching takes 400 × 10 µs = 4 ms per step. On A the GPU work (6 ms) is longer, so a step takes about 6 ms. On B the CPU's 4 ms is now the bottleneck, so a step takes about 4 ms, not 3. 6 ÷ 4 = 1.5×. A CUDA graph would let B reach its full 2×."
       />
       <Quiz
         q="You capture a decode step as a CUDA graph. On the next token you allocate a fresh input tensor, fill it with the new token ids and replay the graph. What happens?"
@@ -536,11 +535,11 @@ for t in range(max_tokens):
       <Recap items={[
         <>Every kernel launch costs a few microseconds of CPU and GPU overhead before any arithmetic happens; in eager PyTorch the framework adds more.</>,
         <>Launches are asynchronous, so overhead hides as long as the CPU stays ahead of the GPU; a synchronization empties the queue and exposes it.</>,
-        <>Decode runs hundreds of short kernels per token, so it is easily launch-bound, and faster GPUs, tensor parallelism and small batches make this worse.</>,
+        <>Decode runs hundreds of short kernels per token, so it is easily launch-bound, and faster GPUs, splitting a model over several GPUs and small batches make this worse.</>,
         <>A CUDA graph records a step's launches once and replays them with one call, removing nearly all per-kernel CPU cost.</>,
         <>Graphs freeze shapes and addresses: engines capture one graph per batch size, pad up to it, and copy inputs into static buffers.</>,
       ]} />
-      <p>Next: how to see all of this for yourself, by profiling a real run with Nsight and tying what you see back to the roofline.</p>
+      <p>Next: <em>Profiling with Nsight</em>, because before you fix a slow run you must see whether the time goes into the gaps or into the kernels.</p>
     </>
   );
 }

@@ -320,7 +320,7 @@ export default function Chapter() {
 
       <h2>Static batching: the bus that waits for its slowest passenger</h2>
       <p>
-        Start with the simplest scheme, called <Term tip="Form a batch of requests, run it until every request in it has finished, then form the next batch.">static batching</Term>
+        Start with the simplest scheme, called <Term tip="Form a batch of requests, run it until every request in it has finished, then form the next batch.">static batching</Term>{" "}
         (or request-level batching). The server takes a group of requests, runs decode steps until <em>every</em> one of them is done, returns the results, and only
         then looks at the queue again.
       </p>
@@ -406,7 +406,7 @@ export default function Chapter() {
         with Hugging Face Transformers, though that figure also includes vLLM&apos;s memory management, which you will meet in the next lesson.
       </p>
       <Callout title="The one idea">
-        Static batching asks <em>which requests should travel together?</em> once per batch. Continuous batching asks <em>which sequences run in the next step?</em>
+        Static batching asks <em>which requests should travel together?</em> once per batch. Continuous batching asks <em>which sequences run in the next step?</em>{" "}
         and answers it again every step, every few milliseconds.
       </Callout>
 
@@ -463,13 +463,13 @@ out = flash_attn_varlen_func(
     causal=True,
 )`}</Code>
       <p>
-        Production engines go one step further and read K and V straight out of the paged KV cache through a block table, so nothing is copied. That is the subject of
+        Production engines go one step further and keep each request&apos;s K and V in small blocks spread over memory, with a table that says where each block is, and read them from there, so nothing is copied. That is the subject of
         <em> Fragmentation and PagedAttention</em>.
       </p>
       <p>
         Notice what flattening does for the hardware. Padding a static batch of 4 to the longest prompt would multiply hundreds of rows of zeros, burning real
         tensor-core time and memory. The flattened batch does only useful work, and it turns many small requests into one GEMM with enough rows to use the tensor
-        cores well (<em>Optimizing GEMM</em>).
+        cores well (<em>Making a matrix multiply fast</em>).
       </p>
       <Quiz
         q="In one iteration, the engine runs 50 decoding sequences and one 2,000-token prefill. How many times is each weight matrix read from HBM in that iteration?"
@@ -527,10 +527,10 @@ out = flash_attn_varlen_func(
 
       <h3>1. The CPU must keep up</h3>
       <p>
-        Every iteration, the CPU retires, admits, builds the flattened input and block tables, launches the forward pass and detokenizes outputs. For Llama 3 8B on
+        Every iteration, the CPU retires, admits, builds the flattened input and the memory tables, launches the forward pass and turns the new token ids back into text. For Llama 3 8B on
         an H100 a decode step can be well under 10 ms, so even 2 ms of Python bookkeeping would idle the GPU for a fifth of the time. Recall from <em>Launch
         overhead and CUDA graphs</em> that launching hundreds of small kernels one by one is itself slow. Engines therefore capture CUDA graphs for a fixed set of
-        batch sizes (for example 1, 2, 4, 8, 16, … up to a limit) and pad each iteration up to the nearest captured size. Newer engines also prepare iteration
+        batch sizes (for example 1, 2, 4, 8, 16, … up to a limit) and pad each iteration up to the nearest captured size. Newer engines also prepare iteration{" "}
         <Tex>{"n+1"}</Tex> on the CPU while the GPU runs iteration <Tex>{"n"}</Tex>, so the two overlap.
       </p>
       <Figure caption="Notice the dashed gaps in the serial GPU lane: preparing step n+1 while step n runs closes them."><OverlapFig /></Figure>
@@ -541,7 +541,7 @@ out = flash_attn_varlen_func(
         maximum (say 8,192 tokens × 128 KiB = 1 GB per sequence for Llama 3 8B), only about 56 sequences would fit, most of them reserving space they never use. So
         engines allocate KV memory in small pieces as sequences grow. The risk is that the running sequences together grow past the memory available. Then the
         scheduler must <strong>preempt</strong>: pause a sequence, free its KV cache, and later recompute it (vLLM&apos;s default) or bring it back from CPU memory.
-        How memory is carved into pieces is the next lesson, <em>KV memory management</em>; how the scheduler picks the victim is part of <em>Scheduling, queues and SLOs</em>.
+        How memory is carved into pieces is the next lesson, <em>Managing the KV cache</em>; how the scheduler picks the victim is part of <em>Scheduling, queues and SLOs</em>, two chapters from here.
       </p>
 
       <h3>3. A big prefill freezes the decoders</h3>
@@ -581,7 +581,7 @@ out = flash_attn_varlen_func(
         <>Selective batching makes ragged batches cheap: token-wise layers run as one flattened GEMM with no padding, and only attention splits tokens by request.</>,
         <>The loop is bounded by a sequence limit, a per-pass token budget and free KV memory, and must run fast enough on the CPU to keep the GPU busy.</>,
       ]} />
-      <p>Next: <em>Why the same prompt gives different answers</em>, a surprising side effect of sharing a batch with strangers.</p>
+      <p>Next: <em>Chunked prefill and mixed batches</em>, because one long prompt can still freeze everybody in the batch.</p>
     </>
   );
 }

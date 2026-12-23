@@ -329,8 +329,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        So far in this course you have followed one request at a time through one model. A real service is not like that. Thousands of people type into the
-        same chatbot at once, and the company pays for every GPU-second. This lesson, <em>Batching and scheduling</em>, is about the trick that makes serving
+        <em>Fitting a model in 8 GB</em> planned one model for one person. A real service is not like that. Thousands of people type into the
+        same chatbot at once, and the company pays for every GPU-second. This lesson, <em>Sharing one GPU</em>, is about the trick that makes serving
         affordable at all: doing many people&apos;s work in the same pass through the model. This first chapter explains <strong>why</strong> that works,
         using only facts you already have, and where it stops working.
       </p>
@@ -339,7 +339,7 @@ export default function Chapter() {
         and why the simplest way of forming batches is a bad fit for chatbots.
       </p>
 
-      <h2>One user leaves the GPU idle</h2>
+      <h2>A quick reminder: one user leaves the GPU idle</h2>
       <p>
         Recall from <em>Why decode is memory-bound</em>: to write one token, the model must multiply that token&apos;s activations by every weight matrix in every
         layer. For Llama 3 8B in BF16 that means streaming about 16 GB of weights from HBM into the chip. An H100 SXM moves about 3.35 TB/s, so the reading alone
@@ -360,7 +360,7 @@ export default function Chapter() {
       <p>
         Here is the escape. The weights are the same for every user. If ten people are each waiting for their next token, nothing stops us from reading each weight
         matrix <em>once</em> and multiplying it by all ten activation vectors while it is on the chip. Stack the ten vectors into a matrix with one row per user,
-        and the matrix-vector product (GEMV, from <em>BLAS levels</em>) becomes a matrix-matrix product (GEMM). This is a <strong>batch</strong>: a group of
+        and the matrix-vector product (GEMV, from <em>Matrix times vector, or matrix times matrix?</em>) becomes a matrix-matrix product (GEMM). This is a <strong>batch</strong>: a group of
         requests processed together in the same forward pass.
       </p>
       <Figure caption="Drag the batch size. The weight matrix (blue) does not change and is read once; each extra row of inputs adds a full row of outputs and B times the multiply-adds for the same weight traffic.">
@@ -405,8 +405,8 @@ export default function Chapter() {
       </p>
       <Tex block>{"t_{\\text{step}} \\approx \\max\\!\\left(\\frac{W + B\\cdot C\\cdot k}{\\text{BW}},\\ \\frac{2PB}{\\text{peak}}\\right)"}</Tex>
       <p>
-        Here <Tex>{"W"}</Tex> is the weight bytes (16 GB), <Tex>{"B"}</Tex> the batch size, <Tex>{"C"}</Tex> the context length per sequence,
-        <Tex>{"k"}</Tex> the KV bytes per token (128 KiB for Llama 3 8B, from <em>The KV cache</em>) and <Tex>{"P"}</Tex> the parameter count. The new term is
+        Here <Tex>{"W"}</Tex> is the weight bytes (16 GB), <Tex>{"B"}</Tex> the batch size, <Tex>{"C"}</Tex> the context length per sequence,{" "}
+        <Tex>{"k"}</Tex> the KV bytes per token (128 KiB for Llama 3 8B, from <em>The KV cache</em>) and <Tex>{"P"}</Tex> the parameter count. The new term is{" "}
         <Tex>{"B \\cdot C \\cdot k"}</Tex>: every sequence must also read its <em>own</em> KV cache every step, and those bytes are not shared, so they do not amortize.
       </p>
       <p>
@@ -431,7 +431,7 @@ export default function Chapter() {
         <MemoryMap />
       </Figure>
       <p>
-        This is why the KV cache gets a whole lesson of its own (<em>KV memory management</em>), and why the KV-shrinking tricks you already met, such as GQA, MLA and
+        This is why the KV cache gets a whole lesson of its own (<em>Managing the KV cache</em>, the next one), and why the KV-shrinking tricks you already met, such as GQA, MLA and
         KV cache quantization, matter so much for serving: every byte saved per token is more sequences in the batch.
       </p>
       <Quiz

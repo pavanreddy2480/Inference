@@ -360,7 +360,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Picture a customer-support chatbot. Every request starts with the same 2,000-token system prompt: who the bot is, the company&rsquo;s policies, a few example answers.
+        <em>Fragmentation and PagedAttention</em> ended with two samples of one prompt sharing the same blocks. Can complete strangers share too? Picture a customer-support chatbot. Every request starts with the same 2,000-token system prompt: who the bot is, the company&rsquo;s policies, a few example answers.
         Then comes the customer&rsquo;s actual question, maybe 50 tokens. The server prefills all 2,050 tokens, computes their keys and values, writes the answer, and throws the KV cache away.
         A second later the next customer arrives, and the server computes the keys and values of the <em>same</em> 2,000 tokens all over again.
       </p>
@@ -393,8 +393,8 @@ export default function Chapter() {
       </p>
       <p>
         The rule also shows the limit. Suppose two prompts differ only in token 3: <em>&ldquo;Today is Monday. You are a helpful assistant&hellip;&rdquo;</em> versus <em>&ldquo;Today is Tuesday. You are a helpful assistant&hellip;&rdquo;</em>.
-        The words &ldquo;You are a helpful assistant&rdquo; are the same, but in the first layer already their keys and values mixed in &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo;, and from layer 2 on everything depends on everything before it.
-        So from token 3 onwards nothing matches, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
+        The words &ldquo;You are a helpful assistant&rdquo; are the same, but the attention in layer 1 mixes &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo; into them, so from layer 2 on their keys and values are different.
+        So from token 3 onwards nothing can be reused, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
       </p>
       <Figure caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
         <CausalBoundary />
@@ -422,7 +422,7 @@ export default function Chapter() {
       <Tex block>{"h_i = \\text{hash}\\big(h_{i-1},\\ \\text{tokens of block } i,\\ \\text{extras}\\big)"}</Tex>
       <p>
         Because <Tex>{"h_{i-1}"}</Tex> already summarises every block before it, two blocks get the same hash only if they hold the same tokens <em>and</em> sit behind the same prefix. That is exactly the condition under which their KV is identical.
-        The <em>extras</em> cover anything else that changes the KV: which LoRA adapter is active, the hashes of any images in the block, and an optional per-tenant <strong>cache salt</strong>.
+        The <em>extras</em> cover anything else that changes the KV: which LoRA adapter is active (a small add-on that changes the model for one task), the hashes of any images in the block, and an optional <strong>cache salt</strong> (a secret word per customer, explained below).
         A global table maps each hash to the physical block holding its KV.
       </p>
       <p>Here is a worked example with a toy block size of 4 tokens. Request 1 has been served; request 2 arrives.</p>
@@ -548,7 +548,7 @@ export default function Chapter() {
         <li>A <strong>timestamp, request ID or user name</strong> at the top of the system prompt. Put it after the stable part, or leave it out.</li>
         <li><strong>Tool definitions or JSON</strong> serialised in a random order (for example, keys taken from an unordered map). Sort them.</li>
         <li><strong>Editing history</strong>: summarising or trimming the start of a long conversation changes the prefix, so the next turn misses completely.</li>
-        <li><strong>Retrieved documents</strong> (RAG) inserted before the instructions, in a different order each time.</li>
+        <li><strong>Retrieved documents</strong> (looked up and pasted into the prompt, known as RAG) inserted before the instructions, in a different order each time.</li>
       </ul>
       <p>
         Commercial APIs expose the same mechanism and price it. Anthropic&rsquo;s API lets you mark the end of the cacheable part with <code>cache_control</code>; the prefix is built in the order tools, then system prompt, then messages, so changing a tool definition invalidates everything after it.
@@ -582,7 +582,7 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   #
         explain="The first block contains the timestamp, so its hash differs every second, and every later block's hash includes the first one. Matching stops at block 0. Moving the timestamp to the end of the prompt (or rounding it to the day) restores nearly full reuse."
       />
 
-      <h2>Across many GPUs, and across tenants</h2>
+      <h2>Across many GPUs, and between customers</h2>
       <p>
         A prefix cache lives in one engine&rsquo;s GPU memory. If a deployment runs ten copies of the model behind a load balancer that sends requests at random, a follow-up message lands on the replica holding its conversation only one time in ten.
         So large deployments route by cache: they send each request to the replica most likely to hold its prefix. That is <strong>cache-aware routing</strong>, covered in <em>Request routing and load balancing</em>; NVIDIA Dynamo, llm-d and the SGLang router all do a version of it.
@@ -597,7 +597,7 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   #
       </Callout>
       <Callout kind="note" title="Simplifications">
         The figure ignores attention FLOPs, which make long prefills cost more than the linear estimate, and so makes long-prompt savings look slightly smaller than they are.
-        &ldquo;Bit-for-bit equal&rdquo; is true mathematically. In practice, GPU kernels may add numbers in a different order depending on batch shape, so a prefix computed fresh can differ from the cached copy in the last bits. Both are valid results of the model; it only means cached and uncached runs are not always bit-identical.
+        &ldquo;Bit-for-bit equal&rdquo; is true mathematically. In practice the last digits can differ between a fresh prefix and a cached one, for the reason you saw in <em>Why the same prompt gives different answers</em>. Both are valid results of the model.
       </Callout>
 
       <Quiz

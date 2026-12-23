@@ -287,6 +287,9 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The TPU keeps its weights still and lets everything else move. Is that the best choice? This chapter compares it with the others.
+      </p>
+      <p>
         Every multiply-accumulate in a neural network touches three numbers: a <strong>weight</strong>, an <strong>input</strong> activation, and a
         <strong> partial sum</strong> that it reads, adds to, and writes back. In <em>How a systolic array computes</em> you saw two ways to arrange this on
         a grid: keep the outputs still and stream the rest (output stationary), or keep the weights still and stream the rest (weight stationary). Those are
@@ -336,7 +339,7 @@ export default function Chapter() {
           Llama 3 8B in a 2,048-token prefill, that is 2,048 uses per weight. In a decode step with one sequence, it is one use.</li>
         <li><strong>Input reuse.</strong> Input <Tex>{"I_{mk}"}</Tex> is used once for every output feature: <Tex>{"N"}</Tex> times, 4,096 times for the
           Q projection, regardless of batch size.</li>
-        <li><strong>Partial-sum reuse.</strong> Output <Tex>{"O_{mn}"}</Tex> is built up from <Tex>{"K"}</Tex> products. Its running sum is read and written
+        <li><strong>Partial-sum reuse.</strong> Output <Tex>{"O_{mn}"}</Tex> is built up from <Tex>{"K"}</Tex> products. Its running sum is read and written{" "}
           <Tex>{"K"}</Tex> times, 4,096 times, before it is final.</li>
       </ul>
       <p>
@@ -367,7 +370,7 @@ export default function Chapter() {
       <h3>Output stationary (OS)</h3>
       <p>
         Each PE owns one output and keeps its running sum in a register from the first product to the last. Inputs and weights both stream past. The 3×3
-        example of the previous chapter was output stationary, as was the ShiDianNao vision accelerator. Partial sums never travel, which saves the accesses
+        example in <em>How a systolic array computes</em> was output stationary, as was the ShiDianNao vision accelerator. Partial sums never travel, which saves the accesses
         that happen most often (<Tex>{"K"}</Tex> per output), at the cost of streaming two tensors instead of one.
       </p>
       <h3>Input stationary (IS)</h3>
@@ -523,7 +526,7 @@ export default function Chapter() {
 
       <h2>Dataflows you have already met</h2>
       <p>
-        The vocabulary of dataflows is not only for exotic chips. It describes the GPU kernels from Part C and Part B just as well, once you think of a
+        The vocabulary of dataflows is not only for exotic chips. It describes the GPU kernels from Part C just as well, once you think of a
         streaming multiprocessor&rsquo;s registers and shared memory as the &ldquo;PE&rdquo; and HBM as the far memory.
       </p>
       <DataTable
@@ -542,7 +545,7 @@ export default function Chapter() {
         streams every block of keys and values past it. That is a dataflow choice: the output is stationary, exactly to avoid writing the huge attention matrix
         (a gigantic set of partial results) back to HBM.
       </p>
-      <p>Here is the GEMM loop nest from the previous chapters, written two ways. The arithmetic is identical; only the order of the loops, and so what stays put, changes:</p>
+      <p>Here is the matrix multiply from the last two chapters as nested loops, written two ways. The arithmetic is identical; only the order of the loops, and so what stays put, changes:</p>
       <Code title="The same GEMM, two dataflows (P = array side)">{`# Weight stationary: the W tile is the outer thing; tokens stream through it
 for n0 in range(0, N, P):
     for k0 in range(0, K, P):
@@ -558,7 +561,7 @@ for m0 in range(0, M, P):
             o_tile += outer(X[m0:m0+P, k], W[k, n0:n0+P])
         O[m0:m0+P, n0:n0+P] = o_tile           # written once`}</Code>
       <p>
-        Seeing a dataflow as a loop order is the key to the <em>Mapping, tiling and design-space exploration</em> lesson: tools such as Timeloop describe a dataflow
+        Seeing a dataflow as a loop order is the key to a later lesson of this part, <em>Laying a layer out on a chip</em>: tools there describe a dataflow
         precisely as a loop nest, and search over loop orders and tile sizes for the cheapest one.
       </p>
       <Picture>
@@ -589,7 +592,7 @@ for m0 in range(0, M, P):
         <>Weight stationary with output-stationary accumulators (the TPU recipe) suits LLM prefill; at single-token decode, every dataflow is bound by reading the weights once.</>,
         <>Row stationary (Eyeriss) balances weight, input and partial-sum reuse for convolutions; GPU GEMMs and FlashAttention are output-stationary designs in disguise.</>,
       ]} />
-      <p>Next, in <em>SambaNova, Cerebras and Groq</em>, you will meet chips that take spatial dataflow to the extreme, laying a whole model out across the silicon.</p>
+      <p>Next: <em>Cerebras, Groq and SambaNova</em>, three companies that escape that last limit by keeping all the weights on the chip, so that nothing has to be loaded.</p>
     </>
   );
 }

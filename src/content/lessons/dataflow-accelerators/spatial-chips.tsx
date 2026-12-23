@@ -357,6 +357,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The last chapter ended with a limit: when only a few tokens share each weight, no choice of what stays still can save you from reading
+        every weight from memory. So here is a bolder question. What if the weights never left the chip at all?
+      </p>
+      <p>
         Take Llama 3 8B in BF16 on one H100, the running example from Part B. Every new token at batch size 1 has to read all 16 GB of weights from HBM.
         At 3.35 TB/s that takes about 4.8 ms, so no matter how clever the software, one user can get at most about 210 tokens per second. In 2024
         Cerebras announced that its system served the same model at about <strong>1,800 tokens per second</strong> for a single user, in full 16-bit
@@ -372,9 +376,9 @@ export default function Chapter() {
 
       <h2>Programs in time, programs in space</h2>
       <p>
-        Recall from <em>How a computer works</em> and <em>The von Neumann bottleneck</em> how a normal processor runs a program: it fetches an
+        Recall from <em>How a computer works</em> and <em>Memory hierarchy and the von Neumann bottleneck</em> how a normal processor runs a program: it fetches an
         instruction, fetches the data, computes, writes the result back, and moves on. A GPU does the same thing on a grand scale. As you saw in
-        <em> One decode step on a GPU</em>, a transformer layer becomes a sequence of kernels (a matrix multiply, then a norm, then attention, then another
+        <em> One decode step on a GPU, kernel by kernel</em>, a transformer layer becomes a sequence of kernels (a matrix multiply, then a norm, then attention, then another
         matrix multiply), and between kernels the intermediate tensors usually go out to HBM and come back. The same silicon is reused over and over,
         one operation after another. We can call this a program <strong>in time</strong>.
       </p>
@@ -419,7 +423,7 @@ export default function Chapter() {
       />
       <p>
         All four are done after <strong>6 units</strong>, and none of them touched off-chip memory. Once the line is full (time 3 and 4), every station is busy
-        every step. This is the <em>pipelining</em> you met in <em>Parallel computing</em>, done with whole operations instead of instruction stages.
+        every step. This is the <em>pipelining</em> you met in <em>Doing many things at once</em>, done with whole operations instead of instruction stages.
         Two things made it work: each station had its weights and its input right beside it, and results moved directly to the next station.
       </p>
       <Figure caption="Notice that the ochre memory trips, which make up most of the GPU's 11 units, simply disappear on the right: each station has its weights beside it and hands its result straight to the next.">
@@ -546,7 +550,7 @@ export default function Chapter() {
       </p>
       <p>
         The compiler takes a whole chunk of the graph (for example an entire decoder layer: projections, attention, MLP) and maps it onto the grid
-        as one pipeline, exactly like stations A, B and C in the worked example. This is the operator fusion you met in <em>Computational graphs</em>,
+        as one pipeline, exactly like stations A, B and C in the worked example. This is the operator fusion you met in <em>Models as computational graphs</em>,
         taken to the extreme: one &ldquo;kernel&rdquo; can span hundreds of operations. The paper reports 2× to 13× speedups from this fusion
         over running the same operations unfused.
       </p>
@@ -646,7 +650,7 @@ export default function Chapter() {
       <p>
         The architectures here are simplified. Real Cerebras cores also have compute for sparse data, Groq&apos;s chips also have a host interface and
         chip-to-chip links that need their own schedule, and SambaNova&apos;s compiler decides how much of a layer to fuse based on how many tiles it has.
-        All three depend on the same thing you will study in the <em>Mapping, tiling and design-space exploration</em> lesson: choosing how to lay a
+        All three depend on the same thing you will study in the lesson <em>Laying a layer out on a chip</em>: choosing how to lay a
         computation out over hardware. A short taste of what that looks like from the user&apos;s side, for a hosted spatial-chip API (they generally
         offer the same OpenAI-style interface as GPU services):
       </p>
@@ -672,7 +676,10 @@ print(reply.choices[0].message.content)`}</Code>
         <>The price of all of them is capacity: weights plus KV cache decide the chip count, and GPUs still win on throughput per dollar at large batch.</>,
       ]} />
       <p>
-        Next, back to GPUs, but not NVIDIA&apos;s: <em>AMD Instinct and ROCm</em> looks at the main GPU alternative and the software that has to come with it.
+        You now know the main ways to arrange numbers on a chip: hold one kind still in a grid, or spread the whole model over the silicon.
+      </p>
+      <p>
+        Next: <em>AMD Instinct and ROCm</em>, because the next lesson looks at the chips you can rent or buy today, starting with the one closest to what you know.
       </p>
     </>
   );

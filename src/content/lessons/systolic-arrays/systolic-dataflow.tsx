@@ -343,6 +343,11 @@ export default function Chapter() {
   return (
     <>
       <p>
+        So far you have met two kinds of chip, the CPU and the GPU, and seen how to serve many people with them. Both can run any program. This
+        part is about chips built for one job: running neural networks. It starts with the idea that most of them share, and with one question:
+        if a chip only had to multiply matrices, what would it look like?
+      </p>
+      <p>
         Multiplying two numbers is cheap. Fetching them is not. Recall from <em>Hardware cost of multipliers and MACs</em> that an 8-bit multiply
         costs about 0.2 pJ on a 45 nm chip, while reading 64 bits from even a small 8 KB SRAM costs about 10 pJ, fifty times more, and DRAM costs
         a thousand times more again. A chip that fetched both operands from memory for every multiply would spend almost all its energy and
@@ -355,7 +360,7 @@ export default function Chapter() {
         pulses. Forty years later the same idea sits at the heart of Google&rsquo;s TPU, Amazon&rsquo;s Trainium, Tesla&rsquo;s FSD chip and many phone NPUs.
       </p>
       <p>
-        In this chapter you will multiply two 3×3 matrices on a systolic array by hand, one clock tick at a time, until the trick feels obvious.
+        In this chapter you will multiply two 3×3 matrices on a systolic array by hand, one clock tick at a time.
         Then you will see why it scales so well, what it costs, and how a real array handles matrices with thousands of rows.
       </p>
 
@@ -418,9 +423,9 @@ export default function Chapter() {
       <p>
         Row <Tex>{"i"}</Tex> of <Tex>{"A"}</Tex> is fed into the left end of grid row <Tex>{"i"}</Tex>, one element per tick, and drifts right.
         Column <Tex>{"j"}</Tex> of <Tex>{"B"}</Tex> is fed into the top of grid column <Tex>{"j"}</Tex> and drifts down. If we pushed everything
-        in at once, the wrong numbers would meet. Take PE (0,1). Element <Tex>{"B_{01}"}</Tex> enters column 1 right at that PE, on tick 1, but
-        <Tex>{"A_{00}"}</Tex> must first hop through PE (0,0) and arrives a tick later, by which time <Tex>{"B_{01}"}</Tex> has moved on and
-        <Tex>{"B_{11}"}</Tex> is waiting. The PE would compute <Tex>{"A_{00}B_{11}"}</Tex>, a product that belongs to no output. So we <strong>skew</strong> the inputs: row <Tex>{"i"}</Tex> of <Tex>{"A"}</Tex> starts
+        in at once, the wrong numbers would meet. Take PE (0,1). Element <Tex>{"B_{01}"}</Tex> enters column 1 right at that PE, on tick 1, but{" "}
+        <Tex>{"A_{00}"}</Tex> must first hop through PE (0,0) and arrives a tick later, by which time <Tex>{"B_{01}"}</Tex> has moved on and{" "}
+        <Tex>{"B_{11}"}</Tex> is waiting. The PE would compute <Tex>{"A_{00}B_{11}"}</Tex>, a product that belongs to no output. So we <strong>skew</strong> the inputs: row <Tex>{"i"}</Tex> of <Tex>{"A"}</Tex> starts{" "}
         <Tex>{"i"}</Tex> ticks late, and column <Tex>{"j"}</Tex> of <Tex>{"B"}</Tex> starts <Tex>{"j"}</Tex> ticks late.
       </p>
       <p>Here is exactly what enters each edge on each tick. A dot means nothing enters (a zero, or an idle slot):</p>
@@ -434,8 +439,8 @@ export default function Chapter() {
         <SkewedInputs />
       </Figure>
       <p>
-        Now follow the arithmetic. With this skew, element <Tex>{"A_{ik}"}</Tex> reaches PE <Tex>{"(i,j)"}</Tex> after entering at tick <Tex>{"i + k"}</Tex>
-        and hopping <Tex>{"j"}</Tex> cells to the right, so it arrives on tick <Tex>{"i + j + k"}</Tex>. Element <Tex>{"B_{kj}"}</Tex> enters at tick
+        Why do the right pairs always meet? Follow the arithmetic, counting ticks from 0 this time (so the table&rsquo;s tick 1 is tick 0 here). With this skew, element <Tex>{"A_{ik}"}</Tex> reaches PE <Tex>{"(i,j)"}</Tex> after entering at tick <Tex>{"i + k"}</Tex>{" "}
+        and hopping <Tex>{"j"}</Tex> cells to the right, so it arrives on tick <Tex>{"i + j + k"}</Tex>. Element <Tex>{"B_{kj}"}</Tex> enters at tick{" "}
         <Tex>{"j + k"}</Tex> and hops <Tex>{"i"}</Tex> cells down, so it also arrives on tick <Tex>{"i + j + k"}</Tex>. They always meet. That one line
         of algebra is the entire correctness proof of the array.
       </p>
@@ -524,7 +529,7 @@ export default function Chapter() {
 
       <h2>Keeping the weights still instead</h2>
       <p>
-        Output stationary is one choice of what stays put. For neural networks there is a more popular one. In a layer <Tex>{"Y = XW"}</Tex>, the weights
+        Output stationary is one choice of what stays put. For neural networks there is a more popular one. In a layer <Tex>{"Y = XW"}</Tex>, the weights{" "}
         <Tex>{"W"}</Tex> are the same for every token, while the activations <Tex>{"X"}</Tex> change with every request. So the TPU and many other chips load a
         block of weights into the PEs once, one weight per PE, and keep it there while many rows of activations stream through. This is called
         <strong> weight stationary</strong>.
@@ -532,11 +537,11 @@ export default function Chapter() {
       <p>
         In a weight-stationary array, PE <Tex>{"(k,j)"}</Tex> holds <Tex>{"W_{kj}"}</Tex>. An activation <Tex>{"x_k"}</Tex> enters row <Tex>{"k"}</Tex> from the left
         and moves right, visiting every column. Partial sums move <em>down</em> each column: a PE takes the partial sum from above, adds its own
-        product <Tex>{"x_k W_{kj}"}</Tex>, and passes it on. When a partial sum falls out of the bottom of column <Tex>{"j"}</Tex>, it has collected
+        product <Tex>{"x_k W_{kj}"}</Tex>, and passes it on. When a partial sum falls out of the bottom of column <Tex>{"j"}</Tex>, it has collected{" "}
         <Tex>{"\\sum_k x_k W_{kj} = y_j"}</Tex>, one finished output.
       </p>
       <p>
-        Try it with one token, <Tex>{"x = [1, 2, 3]"}</Tex>, and the same <Tex>{"B"}</Tex> as before as the weights. Row <Tex>{"k"}</Tex> gets its value
+        Try it with one token, <Tex>{"x = [1, 2, 3]"}</Tex>, and the same <Tex>{"B"}</Tex> as before as the weights. Row <Tex>{"k"}</Tex> gets its value{" "}
         <Tex>{"k"}</Tex> ticks late (the skew again), so the partial sum for column 0 picks up <Tex>{"1 \\times 1"}</Tex> in row 0, then <Tex>{"2 \\times 0"}</Tex> in row 1
         one tick later, then <Tex>{"3 \\times 2"}</Tex> in row 2:
       </p>
@@ -550,7 +555,7 @@ export default function Chapter() {
       />
       <p>
         The answer <Tex>{"[7, 5, 4]"}</Tex> is the first row of the <Tex>{"C"}</Tex> we computed before, as it should be. Now stream a second token right behind
-        the first, then a third, one per tick. The weights never move. With <Tex>{"M"}</Tex> tokens streaming through, every weight that was loaded once is used
+        the first, then a third, one per tick. The weights never move. With <Tex>{"M"}</Tex> tokens streaming through, every weight that was loaded once is used{" "}
         <Tex>{"M"}</Tex> times.
       </p>
       <Figure caption="Notice that only activations (right) and partial sums (down) move. The weights are loaded once and reused by every token that streams through.">
@@ -559,7 +564,7 @@ export default function Chapter() {
       <p>
         That one sentence explains a lot about inference. During prefill, a prompt of thousands of tokens streams through each loaded weight block, and the
         array is busy. During decode, each sequence contributes one token per step, so a weight block is loaded, used for one row, and replaced. The
-        array spends its time waiting for weights. This is the same <em>decode is memory-bound</em> story from Part B, now seen at the level of wires,
+        array spends its time waiting for weights. This is the same story as in <em>Why decode is memory-bound</em> in Part B, now seen at the level of wires,
         and it is why batching many sequences together matters so much on systolic hardware.
       </p>
       <Callout kind="note" title="The next lesson goes deeper">
@@ -572,7 +577,7 @@ export default function Chapter() {
       <h2>Big matrices on a fixed-size array</h2>
       <p>
         A real array is fixed in silicon, say 128×128. A real layer is not: the query projection of Llama 3 8B has a 4096×4096 weight matrix. The
-        solution is the same tiling you met in <em>Matrix multiplication, the core operation</em>. Cut the weight matrix into 128×128 tiles, <Tex>{"32 \\times 32 = 1024"}</Tex>
+        solution is the same tiling you met in <em>Matrix multiplication, the core operation</em>. Cut the weight matrix into 128×128 tiles, <Tex>{"32 \\times 32 = 1024"}</Tex>{" "}
         tiles in all. For each tile:
       </p>
       <ol>
@@ -583,7 +588,7 @@ export default function Chapter() {
           because the full dot product needs the 32 tiles stacked along <Tex>{"K"}</Tex>.</li>
       </ol>
       <p>
-        Here is the same schedule as a loop nest. It is plain Python, but it is close to what a compiler like XLA generates for a weight-stationary
+        Here is the same schedule as a loop nest. It is plain Python, but it is close to what a compiler (a program that turns your model into chip instructions) generates for a weight-stationary
         array:
       </p>
       <Code title="Tiling Y = X @ W onto a P×P weight-stationary array (sketch)">{`P = 128                       # array side, fixed in silicon
@@ -597,7 +602,7 @@ for n0 in range(0, N, P):                 # which 128 output columns
             acc[m] += array.push(X[m, k0:k0+P])   # one row in per tick
     Y[:, n0:n0+P] = acc`}</Code>
       <p>
-        Count the weight loads: each of the 16.8 million weights is loaded into the array exactly once per pass over <Tex>{"X"}</Tex>, and then used
+        Count the weight loads: each of the 16.8 million weights is loaded into the array exactly once per pass over <Tex>{"X"}</Tex>, and then used{" "}
         <Tex>{"M"}</Tex> times. With a 2,048-token prompt, each weight load pays for 2,048 MACs. With one decode token, it pays for one.
       </p>
       <Figure caption="Notice that the tile is the unit that gets loaded, and the token rows are what streams through it.">
@@ -645,7 +650,7 @@ for n0 in range(0, N, P):                 # which 128 output columns
         <>Fill and drain cost about 2(N − 1) ticks, so arrays need long streams (large K or many tokens) to stay busy.</>,
         <>Weight-stationary arrays keep a tile of weights in place and stream token rows through it: wonderful for prefill and large batches, starved during small-batch decode.</>,
       ]} />
-      <p>Next, in <em>TPU architecture</em>, you will see how Google built a whole chip, and then a whole datacentre, around a weight-stationary systolic array.</p>
+      <p>Next: <em>TPU architecture</em>, where Google puts this grid at the centre of a real chip and has to find a way to keep it fed.</p>
     </>
   );
 }

@@ -228,7 +228,7 @@ const LEVELS = [
   { label: "Thread-block tile", sub: "128 × 256 × 64 · staged in shared memory", tone: "blue" as Tone, w: 600,
     text: "Which part of C one block (one SM) owns, and how deep along K each pipeline stage reaches. Set by TileShape. Bigger tiles mean more reuse but fewer blocks, so more wave quantization on small problems." },
   { label: "Warp (or warpgroup) tile", sub: "e.g. 64 × 64 per warp · accumulators in registers", tone: "sage" as Tone, w: 440,
-    text: "How the block tile is divided among warps. Each warp keeps its slice of C in registers for the whole K loop: the register tiling of Optimizing GEMM, one level up." },
+    text: "How the block tile is divided among warps. Each warp keeps its slice of C in registers for the whole K loop: the register tiling of 'Making a matrix multiply fast', one level up." },
   { label: "Instruction tile", sub: "mma 16 × 8 × 16 (Ampere) · wgmma 64 × N × 16 (Hopper)", tone: "plum" as Tone, w: 300,
     text: "The shape of one Tensor Core instruction. Fixed by the hardware; CUTLASS's job (via CuTe layouts) is to get the right data into the right registers for it, without shared-memory bank conflicts." },
   { label: "Epilogue", sub: "scale, bias, activation, convert, store", tone: "clay" as Tone, w: 300,
@@ -329,17 +329,17 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The last two chapters built a GEMM and a fused attention kernel by hand. It took a dozen rungs to get a matrix multiply within a few percent
-        of cuBLAS, and that was for one shape, one data type and one GPU. Real serving stacks run dozens of shapes, three or four number formats,
+        The last lesson built a matrix multiply and an attention kernel by hand. It took a whole ladder of fixes to get the matrix multiply close to
+        cuBLAS, and that was for one shape, one data type and one GPU. Real serving stacks run dozens of shapes, three or four number formats,
         and must be fast on each new GPU generation the day it ships. Nobody rewrites all of that per model.
       </p>
       <p>
         So in practice the question is not <em>how</em> to write a kernel, but <em>whether</em> to. This chapter maps the libraries that already
         contain the kernels you studied, explains the two or three things they do that you would not think of (a heuristic that picks a kernel per
-        shape, fused epilogues, grouped launches), and gives you a rule for when it is worth stepping off the library and writing your own.
+        shape, extra steps joined onto the end of a matrix multiply, many small problems in one launch), and gives you a rule for when it is worth stepping off the library and writing your own.
       </p>
 
-      <h2>The stack, from one line of Python to one instruction</h2>
+      <h2>From one line of Python down to one instruction</h2>
       <p>
         When you write <code>A @ B</code> in PyTorch on a GPU, nothing in PyTorch multiplies matrices. The call passes through several layers, each
         built from the one below it.
@@ -352,9 +352,9 @@ export default function Chapter() {
         <FourLevels />
       </Figure>
 
-      <h2>cuBLAS: the reference GEMM, with a quirk</h2>
+      <h2>cuBLAS: the ready-made matrix multiply, with a quirk</h2>
       <p>
-        <strong>cuBLAS</strong> is NVIDIA&apos;s implementation of the BLAS interface you met in <em>BLAS levels: GEMV vs GEMM</em>. Its routines
+        <strong>cuBLAS</strong> is NVIDIA&apos;s implementation of the BLAS interface you met in <em>Matrix times vector, or matrix times matrix?</em>. Its routines
         compute <Tex>{"C = \\alpha\\,\\text{op}(A)\\,\\text{op}(B) + \\beta C"}</Tex>, where op is &ldquo;as is&rdquo; or &ldquo;transposed&rdquo;.
         It inherits one quirk from BLAS&apos;s Fortran origins: matrices are <strong>column-major</strong>, stored one column after another,
         while C, C++ and PyTorch store them row by row.
@@ -373,7 +373,7 @@ export default function Chapter() {
       <p>
         A single <code>cublasGemmEx</code> call hides a menu of precompiled kernels: different block tiles, pipeline depths, split-K factors and
         instruction types for each GPU generation. A <strong>heuristic</strong> picks one based on M, N, K, data types and layout. Why not one best
-        kernel? Because of the waves you met in <em>Threads, blocks and grids</em>: the number of tiles must suit the number of SMs, and that depends on the shape.
+        kernel? Because of the waves you met in <em>Occupancy and divergence</em>: the number of tiles must suit the number of SMs, and that depends on the shape.
       </p>
       <Figure caption="Drag the token count M for a GEMM with N = 4,096 on an H100's 132 SMs, and switch tile shapes. The saw-tooth is wave quantization: one tile too many starts a nearly empty wave. Notice that the best tile shape changes as M changes.">
         <WaveQuant />
@@ -386,9 +386,9 @@ export default function Chapter() {
 
       <h3>Fused epilogues</h3>
       <p>
-        cuBLASLt also lets you attach an <strong>epilogue</strong>: work applied to the accumulators while they are still in registers, before the
+        cuBLASLt also lets you attach an <strong>epilogue</strong>, the closing step you saw in <em>Warp specialization</em>: work applied to the accumulators while they are still in registers, before the
         result is written. Bias add, GELU or ReLU, scaling for FP8, and conversion to the output type all fit there. Without it, each of those is a
-        separate memory-bound kernel that reads and writes the whole output again, the same arithmetic as the softmax passes of the last chapter.
+        separate memory-bound kernel that reads and writes the whole output again, the same waste as the separate passes in <em>Softmax and fused attention</em>.
       </p>
       <Figure caption="Toggle fusion, then drag the token count for one MLP up-projection of Llama 3 8B (4,096 → 14,336). At small M the GEMM is dominated by reading weights, so the extra passes are a small cost; at large M the output itself is big and the separate passes add about a fifth.">
         <Epilogue />
@@ -411,7 +411,7 @@ export default function Chapter() {
       <p>
         Libraries are closed: you get the kernels and fusions NVIDIA chose to build. <strong>CUTLASS</strong> is the open alternative, a C++ template
         library that exposes the same building blocks as parameters. Its lower layer, <Term tip="CuTe ('CUDA Tensors') is CUTLASS 3's layout algebra: a way to describe how a tile of data maps onto threads, registers and memory addresses, so that copies and Tensor Core instructions line up without hand-written index arithmetic.">CuTe</Term>,
-        describes how tiles map onto threads and memory. You choose the shapes; the compiler builds the kernel. The hierarchy is the one you built by hand in <em>Optimizing GEMM</em>.
+        describes how tiles map onto threads and memory. You choose the shapes; the compiler builds the kernel. The hierarchy is the one you built by hand in <em>Making a matrix multiply fast</em>.
       </p>
       <Figure caption="Click each level. Choosing these tile shapes, the number of pipeline stages and the epilogue is most of the work of tuning a CUTLASS kernel.">
         <CutlassLevels />
@@ -423,8 +423,8 @@ export default function Chapter() {
 
       <h3>Grouped GEMM: many small problems, one launch</h3>
       <p>
-        Mixture-of-experts layers (from <em>Routing and experts</em>) break one big GEMM into many small ones, one per expert, each with a
-        different, data-dependent number of tokens. DeepSeek-V3 has 256 routed experts per layer, each with an intermediate width of 2,048.
+        Remember the mixture-of-experts model from <em>Parameter and FLOP budget</em>: the MLP is split into many small experts, and each token visits only a few of them.
+        So one big GEMM breaks into many small ones, one per expert, each with a different number of tokens. DeepSeek-V3 has 256 routed experts per layer, each with an intermediate width of 2,048.
         Launched one at a time, a small expert GEMM produces too few tiles to fill the GPU, and the launches add gaps.
       </p>
       <Figure caption="Toggle between a loop of launches and one grouped launch. Each expert's GEMM is only 16 tiles wide, so on its own it leaves 116 SMs idle. A grouped GEMM puts every expert's tiles in one grid, and the scheduler packs them into full waves.">
@@ -432,7 +432,7 @@ export default function Chapter() {
       </Figure>
       <p>
         A <strong>grouped GEMM</strong> takes a list of problems (pointers, shapes) and treats all their tiles as one grid. CUTLASS ships grouped
-        GEMM templates, cuBLAS has grouped batched GEMM calls, and MoE serving engines carry their own tuned versions, often in Triton.
+        GEMM templates, cuBLAS has grouped batched GEMM calls, and the programs that serve such models (<strong>serving engines</strong>, the subject of Part E) carry their own tuned versions, often in Triton, which is next.
       </p>
 
       <h2>Triton: kernels at the level of tiles</h2>
@@ -459,7 +459,7 @@ export default function Chapter() {
         The libraries cover the common case superbly. You write or assemble your own kernel for one of four reasons, all of which you have now seen:
       </p>
       <ul>
-        <li><strong>A fusion the library lacks</strong>: a custom epilogue, dequantization inside the GEMM, norm + quantize, a new attention variant. Every unfused pass is a full round trip of the data.</li>
+        <li><strong>A fusion the library lacks</strong>: a custom epilogue, unpacking 4-bit weights inside the matrix multiply (Part D), a new attention variant. Every unfused pass is a full round trip of the data.</li>
         <li><strong>A shape the heuristic handles badly</strong>: skinny decode GEMMs, many small expert GEMMs, odd head sizes.</li>
         <li><strong>A new data type or layout</strong>: 4-bit weights with per-group scales, paged KV caches, block-scaled FP4.</li>
         <li><strong>A new hardware feature</strong> that general libraries do not exploit yet.</li>
@@ -479,8 +479,8 @@ export default function Chapter() {
       />
       <Picture>
         <p>
-          A ladder leaning against the GPU. You start on the top rung (a framework call), measure, and climb down one rung only where the profiler
-          shows a real gap between what you get and what the roofline says is possible. Most of a fast inference engine stands on the top two rungs;
+          A ladder leaning against the GPU. You start on the top rung (a framework call), measure, and climb down one rung only where a measurement
+        shows a real gap between what you get and what the roofline says is possible. Most of a fast inference engine stands on the top two rungs;
           a handful of hot kernels (attention, MoE, quantized GEMM) are where the engineers climbed all the way down.
         </p>
       </Picture>
@@ -509,17 +509,17 @@ export default function Chapter() {
         q="Why does a mixture-of-experts layer benefit from a grouped GEMM?"
         choices={["Experts need higher precision", "Each expert's GEMM is small and alone cannot fill the GPU; one grouped launch runs all experts' tiles together", "It reduces the number of FLOPs", "cuBLAS cannot multiply small matrices"]}
         answer={1}
-        explain="The FLOPs are the same. The win is occupancy and launches: many small, differently sized problems become one grid that fills every SM, instead of a series of launches that each leave most SMs idle."
+        explain="The FLOPs are the same. The win is full waves and fewer launches: many small, differently sized problems become one grid that fills every SM, instead of a series of launches that each leave most SMs idle."
       />
 
       <Recap items={[
-        <>A framework call passes through vendor libraries (cuBLAS, cuBLASLt, cuDNN), template libraries (CUTLASS/CuTe) or DSLs (Triton) down to Tensor Core instructions.</>,
+        <>A framework call passes through vendor libraries (cuBLAS, cuBLASLt, cuDNN), template libraries (CUTLASS/CuTe) or small kernel languages (Triton) down to Tensor Core instructions.</>,
         <>cuBLAS is column-major; frameworks get row-major results for free by swapping operands and computing <Tex>{"C^\\top = B^\\top A^\\top"}</Tex>.</>,
         <>One cuBLAS call chooses among many kernels with a heuristic, because the best tile shape depends on the problem shape (wave quantization, split-K).</>,
         <>Fused epilogues (bias, activation, scaling) and grouped GEMMs remove round trips and empty SMs; cuDNN fuses graphs such as attention.</>,
         <>CUTLASS exposes the tile hierarchy as parameters; Triton lets you write tile-level kernels in Python. Climb down the stack only where measurement shows a gap.</>,
       ]} />
-      <p>Next: <em>Launch overhead and CUDA graphs</em>, where the problem is not any one kernel but the time between them.</p>
+      <p>Next: <em>Launch overhead and CUDA graphs</em>, because even with the best kernels, time can leak away in the gaps between them.</p>
     </>
   );
 }

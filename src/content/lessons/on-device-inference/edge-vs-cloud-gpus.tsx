@@ -265,12 +265,16 @@ export default function Chapter() {
   return (
     <>
       <p>
+        You now have a whole box of ways to make a model cheaper, and a way to check that it is still good. This last lesson of the part uses that box in the place that
+        needs it most: a small device of your own.
+      </p>
+      <p>
         A <Term tip="NVIDIA's family of small computer modules for robots, drones and cameras. Each puts Arm CPU cores, an NVIDIA GPU and memory on one board.">Jetson</Term> module
         is about the size of a credit card and runs on the power of a phone charger. An H100 is a 700-watt slab that needs a server, fans and a datacenter. Yet both run the same
         CUDA code, and both GPUs are built from the same blocks you met in <em>SIMT, warps and SMs</em>: streaming multiprocessors (SMs), Tensor Cores, an L2 cache and a memory system.
       </p>
       <p>
-        This chapter starts the lesson on running models <em>outside</em> the datacenter. We compare edge GPUs with cloud GPUs part by part, and ask one practical question:
+        In this chapter we compare edge GPUs with cloud GPUs part by part, and ask one practical question:
         which models can run where, and how fast? By the end you will be able to look at a spec sheet and predict both answers in your head.
       </p>
 
@@ -279,7 +283,7 @@ export default function Chapter() {
         The simplest difference is count. An H100 has 132 SMs. The Jetson Orin chips use the same Ampere-generation SM design as the A100 but have only 8 or 16 of them, and they
         clock lower to save power. Everything else scales down with them: fewer Tensor Cores, a smaller L2, a narrower memory bus.
       </p>
-      <Figure caption="Pick a chip. Each square is one SM, the unit you met in the GPU architecture lesson. Notice how the memory bandwidth tile shrinks even faster than the SM count.">
+      <Figure caption="Pick a chip. Each square is one SM, the unit you met in How a GPU is built. Notice how the memory bandwidth tile shrinks even faster than the SM count.">
         <SmCount />
       </Figure>
       <p>
@@ -299,7 +303,7 @@ export default function Chapter() {
       </p>
       <ul>
         <li><strong>LPDDR</strong> (&ldquo;low-power DDR&rdquo;, used in phones, laptops and Jetsons): few wires, modest speed, very low power, cheap per gigabyte, and soldered right next to the chip.</li>
-        <li><strong>GDDR</strong> (gaming cards and the L4): runs each wire very fast (12–28 Gbit/s) on a medium bus. Fast, but power-hungry per bit.</li>
+        <li><strong>GDDR</strong> (gaming cards and the L4, a small datacenter card): runs each wire very fast (12–28 Gbit/s) on a medium bus. Fast, but power-hungry per bit.</li>
         <li><strong>HBM</strong> (datacenter GPUs): stacks of DRAM dies placed beside the GPU on a silicon interposer, with thousands of short wires. Huge bandwidth, but expensive and limited in capacity per stack.</li>
       </ul>
       <Figure caption="Click a preset or drag the sliders. Notice that HBM wins by having forty times more wires, not by running them faster: its rate per wire is lower than GDDR6.">
@@ -314,7 +318,7 @@ export default function Chapter() {
 
       <h2>One pool of memory, shared by everyone</h2>
       <p>
-        The second difference is where the memory lives. A server GPU is a separate card with its own memory. A Jetson is a <Term tip="System-on-chip: CPU, GPU and other units built on one piece of silicon, sharing one memory controller.">system-on-chip</Term>:
+        The second difference is where the memory lives. A server GPU is a separate card with its own memory, joined to the CPU by a PCIe link. A Jetson is a <Term tip="System-on-chip: CPU, GPU and other units built on one piece of silicon, sharing one memory controller.">system-on-chip</Term>:
         CPU, GPU, video encoders and camera processors share one chip and one pool of LPDDR. This is called <strong>unified memory</strong>, and you will see it again in phones and Macs in the next chapter.
       </p>
       <Figure caption="Step through. Notice what disappears on the Jetson (the PCIe copy) and what appears (contention: every unit shares the same pool and the same bandwidth).">
@@ -383,8 +387,8 @@ export default function Chapter() {
         rows={[
           ["Typical users per GPU", "one (a robot, a camera, a person)", "tens to hundreds, batched"],
           ["Weights", "INT8 / INT4, often 4-bit", "BF16, FP8, increasingly FP4"],
-          ["Shapes", "fixed, compiled ahead of time", "dynamic, continuous batching"],
-          ["Scale-out", "one module, alone", "NVLink to 8 GPUs and beyond"],
+          ["Shapes", "fixed, compiled ahead of time", "change all the time, as users come and go"],
+          ["Scale-out", "one module, alone", "fast links to 8 GPUs and beyond"],
           ["Limited by", "capacity, bandwidth, heat", "cost per token, KV cache space"],
         ]}
       />

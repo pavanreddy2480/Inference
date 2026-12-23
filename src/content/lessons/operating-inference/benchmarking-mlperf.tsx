@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, palette, type Tone, Analogy, Picture, Recap, Quiz, Stats, Choice } from "@/components/kit";
+import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Code, palette, type Tone, Analogy, Picture, Recap, Quiz, Stats, Choice } from "@/components/kit";
 
 /** Why GPU timing needs synchronisation and warm-up. */
 function TimingDemo() {
@@ -199,13 +199,95 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The previous chapters gave you a way to <em>predict</em> performance: count FLOPs and bytes, place the work on the roofline. A prediction
-        is only useful if you can check it against a measurement you trust. Measuring inference honestly is harder than it looks: clocks lie,
-        averages hide the slow requests users actually notice, and one headline number can describe a workload nobody runs. This chapter is
-        about measuring well, and about reading other people&apos;s benchmarks with the right amount of suspicion.
+        The last chapter left you with two or three candidate engines and one piece of advice: measure them yourself. This chapter shows how. Measuring inference honestly is harder than it looks:
+        a careless test client hides the queue, averages hide the slow requests, clocks lie, and one headline number can describe a workload nobody runs.
+      </p>
+      <p>
+        By the end you will be able to run a load test that you can trust, read off the one number that matters for your service, and read other people&apos;s benchmarks, including the industry one, MLPerf, with the right amount of suspicion.
       </p>
 
+      <h2>Write down the question first</h2>
+      <p>
+        &ldquo;Which engine is faster?&rdquo; has no answer. &ldquo;How many requests per second can this engine serve on one H100, with our prompts, while 99% of users wait less than 500 ms for the first token?&rdquo; does.
+        Before you run anything, fix four things and keep them the same for every candidate:
+      </p>
+      <ul>
+        <li><strong>The traffic.</strong> Prompt and answer lengths, and how much of each prompt is shared. The best source is a sample of your own logs.</li>
+        <li><strong>The settings.</strong> Same model, same number format, same GPUs.</li>
+        <li><strong>The latency limits.</strong> Your SLO from <em>Scheduling, queues and SLOs</em>: one limit for time to first token (TTFT) and one for time per output token (TPOT).</li>
+        <li><strong>What the clock includes.</strong> Measure from the client, so that queueing, tokenizing and the network all count. That is what the user feels.</li>
+      </ul>
+
+      <h2>Send traffic the way real users do</h2>
+      <p>
+        vLLM and SGLang both ship a load generator, and NVIDIA&apos;s AIPerf (formerly GenAI-Perf) works with any server that speaks the OpenAI API. Here is one run:
+      </p>
+      <Code title="a load test with random 1,024-token prompts at 8 requests per second">{`vllm bench serve \\
+  --model meta-llama/Llama-3.1-8B-Instruct \\
+  --dataset-name random --random-input-len 1024 --random-output-len 256 \\
+  --request-rate 8 --num-prompts 500
+# reports TTFT, time per output token (TPOT), inter-token latency and throughput,
+# with mean, median and p99 for each`}</Code>
+      <p>
+        The important flag is <code>--request-rate</code>. Real users do not wait for each other: they arrive when they like, whether or not the server is keeping up. A test that sends requests at a fixed rate, no matter what, is called{" "}
+        <strong>open-loop</strong>. The other kind, <strong>closed-loop</strong>, keeps a fixed number of clients, say 10, and each one sends its next request only after its last answer is complete.
+      </p>
+      <p>
+        See what that does when the server slows down. If each answer takes 2 s, 10 closed-loop clients send 5 requests per second. If the server gets into trouble and answers take 10 s, the same clients send only 1 per second.
+        The test eases off exactly when it should push, so the queue never grows and the result looks fine. Use open-loop tests to learn what your users will feel.
+      </p>
+      <p>
+        Random prompts share no prefixes at all, so they are a worst case for prefix caching. Use them to check your set-up, then repeat the test with your real prompt mix.
+      </p>
+
+      <h2>Look at the tail, not the average</h2>
+      <p>
+        A run gives you hundreds of slightly different times. Remember the two numbers to read: the <strong>p50</strong> is the typical request, the <strong>p99</strong> is the time that 99 of every 100 requests beat.
+        The mean sits somewhere in between, pulled around by a few slow requests, and describes nobody.
+      </p>
+      <Figure caption="2,000 simulated request latencies. Add slow outliers and watch p99 run away while the median barely moves.">
+        <Distribution />
+      </Figure>
+      <Picture>
+        <p>
+          Picture a crowd crossing a finish line. p50 is when half have crossed; p99 is when all but the last one in a hundred have. A service
+          that one person uses a hundred times a day will hit its p99 every single day.
+        </p>
+      </Picture>
+
+      <p>
+        The tail also tells you how long to run. With 500 requests, only five are slower than the p99, so one unlucky moment changes the result. Run a few thousand, or repeat the test several times and see how much the p99 moves.
+        If two engines differ by less than that, you have not found a difference.
+      </p>
+
+      <h2>Sweep the load and find the knee</h2>
+      <p>
+        One request rate gives one point. Run the same test at several rates and you get the curve you know from the scheduling chapter: flat at first, then a steep climb as the queue grows. Here are five runs on a toy server that can handle at most 100 requests per second:
+      </p>
+      <DataTable
+        head={["Rate sent (requests/s)", "p99 latency", "Meets a 200 ms limit?"]}
+        rows={[
+          ["50", "92 ms", "yes"],
+          ["70", "154 ms", "yes"],
+          ["75", "184 ms", "yes"],
+          ["80", "230 ms", "no"],
+          ["90", "461 ms", "no"],
+        ]}
+      />
+      <p>
+        The server&apos;s real capacity, for you, is not 100. It is about 75, the highest rate that still meets the limit. Do this for each candidate engine and compare those numbers. For a language model, a rate only passes if TTFT and TPOT <em>both</em> meet their limits.
+      </p>
+      <Figure caption="Toy single-server queue (random arrivals and service times). Raise the load toward capacity, then tighten the target and watch usable throughput shrink.">
+        <LoadLatency />
+      </Figure>
+      <Callout>
+        Always quote throughput <em>at a stated latency limit</em>. Without the limit, &ldquo;throughput&rdquo; only means &ldquo;the system with its queue allowed to grow forever&rdquo;.
+      </Callout>
+
       <h2>Start the stopwatch at the right moment</h2>
+      <p>
+        A load test times the whole server. Sometimes you want to time one small piece instead, such as a single forward pass or a kernel, to see why one engine is slower. Then a new trap appears.
+      </p>
       <Analogy>
         <p>
           Timing a sprinter, you start the watch at the gun and stop it when they cross the line. If you stopped it the moment you finished
@@ -213,7 +295,7 @@ export default function Chapter() {
         </p>
       </Analogy>
       <p>
-        GPU timing invites exactly that mistake. When a program asks the GPU to run some work (a <strong>kernel</strong>), the CPU just drops the
+        GPU timing invites exactly that mistake. When a program launches a kernel, the CPU drops the
         request in a queue and carries on immediately. The work happens later. A timer read right after the request measures only the shout, not the race.
       </p>
       <Figure caption="Step through. The green line is where the timer stops.">
@@ -226,44 +308,6 @@ export default function Chapter() {
         <li><strong>Fix the conditions</strong>: input lengths, batch size, precision, clocks and temperature (chips slow down when hot), and say whether times include tokenization and network.</li>
         <li><strong>Sanity-check against the roofline</strong>: a result above the roof means the measurement is wrong; far below it means there is something to fix.</li>
       </ul>
-
-      <h2>Averages lie: percentiles</h2>
-      <p>
-        Run the same request a thousand times and you get a thousand slightly different times. Most cluster together, but a few are much slower:
-        a queue happened to be long, memory had to be cleaned up, another job shared the chip. Those slow ones are the ones users remember.
-      </p>
-      <p>
-        A <strong>percentile</strong> answers "how slow is it for the unluckiest X%?". The <strong>p50</strong> (median) is the time that half of requests
-        beat. The <strong>p99</strong> is the time that 99 of every 100 requests beat, so 1 in 100 is slower still. The <strong>mean</strong> (average) mixes everything together and is pulled around by outliers.
-      </p>
-      <Figure caption="2,000 simulated request latencies. Add slow outliers and watch p99 run away while the median barely moves.">
-        <Distribution />
-      </Figure>
-      <Picture>
-        <p>
-          Picture a crowd crossing a finish line. p50 is when half have crossed; p99 is when all but the last one in a hundred have. A service
-          that one person uses a hundred times a day will hit its p99 every single day.
-        </p>
-      </Picture>
-
-      <h2>Throughput, latency and the knee</h2>
-      <p>
-        Recall from <em>Latency, throughput and cost</em> that pushing more work through a system raises throughput but also lengthens queues.
-        Near full capacity, latency (especially p99) shoots up. The honest question is never "what is the maximum throughput?" but
-        <em> "what is the highest throughput at which latency still meets the target?"</em>
-      </p>
-      <Figure caption="Toy single-server queue (random arrivals and service times). Raise the load toward capacity, then tighten the target and watch usable throughput shrink.">
-        <LoadLatency />
-      </Figure>
-      <Callout>
-        Always quote throughput <em>at a stated latency limit</em> (often called <strong>goodput</strong>). Without the limit, "throughput" just means
-        "the system with its queue allowed to grow forever".
-      </Callout>
-      <p>
-        For LLM serving the latency limit has two halves: <strong>time to first token</strong> (TTFT: queueing plus prefill) and <strong>time per
-        output token</strong> (TPOT: the decode pace the user feels while text streams). A fair report gives both, alongside tokens per second and
-        the input and output lengths used.
-      </p>
 
       <h2>MLPerf: a shared rulebook</h2>
       <p>
@@ -316,16 +360,17 @@ export default function Chapter() {
       />
 
       <Recap items={[
-        <>GPU work is asynchronous: synchronise before stopping the clock, warm up, repeat, and fix the conditions.</>,
-        <>Report distributions. p50 is the typical case; p99 is what frequent users will regularly hit. The mean is pulled around by outliers.</>,
-        <>Throughput only means something at a stated latency limit (goodput). For LLMs, state both TTFT and TPOT.</>,
-        <>MLPerf fixes models, accuracy targets and four traffic scenarios (single-stream, multi-stream, server, offline) so results can be compared.</>,
-        <>Benchmarks are systems tuned for specific models; always re-measure on your own workload.</>,
+        <>Fix the traffic, the settings, the latency limits and what the clock includes before you compare anything.</>,
+        <>Send requests at a fixed rate (open-loop). Clients that wait for each answer slow down with the server and hide the queue.</>,
+        <>Read p99 as well as p50, and run enough requests for the p99 to settle.</>,
+        <>Sweep the rate: the number that counts is the highest rate that still meets both the TTFT and the TPOT limit.</>,
+        <>GPU work is asynchronous: when timing a kernel, synchronise before stopping the clock, warm up and repeat.</>,
+        <>MLPerf fixes models, accuracy targets and four traffic scenarios so results can be compared, but always re-measure on your own workload.</>,
       ]} />
       <p>
-        That completes Foundations. You now have the full toolkit: what a network computes, how numbers are stored, how a computer moves and processes them,
-        and how to predict and measure performance. Part B applies it to the engine behind every chatbot: the Transformer.
+        You now know how much traffic one server can take. A real service has several servers.
       </p>
+      <p>Next: <em>Request routing and load balancing</em>, because once there are several copies of the engine, something must decide which one gets each request.</p>
     </>
   );
 }

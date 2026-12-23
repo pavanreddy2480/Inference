@@ -393,9 +393,14 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The last four chapters shrank the <em>weights</em>. But look at what a busy server actually keeps in memory. Llama 3 8B holds 128 KiB of keys and values
+        The last five chapters were mostly about the <em>weights</em>. But look at what a busy server actually keeps in memory. Llama 3 8B holds 128 KiB of keys and values
         for every token it has seen (recall <em>The KV cache</em>). One conversation of 128,000 tokens therefore carries a 16 GiB cache, as large as the entire model,
         and a server running dozens of conversations carries dozens of those. Every decode step reads all of it.
+      </p>
+      <p>
+        GQA and MLA, from the start of this part, make the cache smaller by storing <em>fewer numbers</em> per token, but that choice is made when the
+        model is trained. Storing each number with <em>fewer bits</em> works on a model you already have, and the two savings multiply.
+
       </p>
       <p>
         This chapter applies quantization to that second tenant. You will see when the KV cache becomes the larger cost, quantize a tiny cache by hand to discover
@@ -468,7 +473,7 @@ export default function Chapter() {
         rounding error in one value is diluted by the attention weights, and an error in a loud token is best controlled by that token&apos;s own scale.
       </p>
       <p>
-        One more complication is <Term tip="Rotary position embedding: each pair of key channels is rotated by an angle that depends on the token's position (from the positional-encoding chapter).">RoPE</Term>.
+        One more complication is <Term tip="Rotary position embedding: each pair of key channels is rotated by an angle that depends on the token's position (from Part B).">RoPE</Term>.
         Keys are rotated by a position-dependent angle before they are cached, which smears an outlier channel into its rotation partner with a different mix at every
         position. KVQuant therefore quantizes keys <em>before</em> the rotation and applies RoPE again after reading them back, which keeps the stripes clean.
       </p>
@@ -514,15 +519,15 @@ def attend(q, cache):
     # BF16 window using the online softmax from FlashAttention
     return flash_decode(q, cache.k_q, cache.v_q, cache.k_win, cache.v_win)`}</Code>
       <p>
-        Two refinements show up in most systems. The first few tokens of a sequence attract a surprisingly large share of attention in nearly every head; StreamingLLM
-        (Xiao et al., 2023) called them <strong>attention sinks</strong>. Keeping those few tokens in full precision costs almost nothing and protects them. And some methods
+        Two refinements show up in most systems. Remember the <strong>attention sinks</strong> from <em>Long context techniques</em>: the first few tokens
+        attract a large share of attention, whatever they say. Keeping those few tokens in full precision costs almost nothing and protects them. And some methods
         store the rare individual outlier values separately in a sparse list (KVQuant&apos;s &quot;dense-and-sparse&quot; scheme), so they do not stretch any scale.
       </p>
 
       <h2>What it buys: capacity and speed</h2>
       <p>
         Now the payoff. The simplest and most widely deployed option is an <strong>FP8 KV cache</strong>: each key and value stored as an FP8 E4M3 number (from
-        <em> Low-bit number formats</em>) with one scale per tensor. vLLM and TensorRT-LLM both support it, and it is close to free in accuracy for most models.
+        <em> Low-bit number formats: FP8, MXFP4, NVFP4</em>) with one scale per tensor. vLLM and TensorRT-LLM both support it, and it is close to free in accuracy for most models.
         Going to 4 or 2 bits needs the per-channel and per-token groups above, and each group&apos;s scale and zero point add a fraction of a bit per value.
       </p>
       <Figure caption="Set 32K-token requests and step the format from BF16 down to INT2. Notice that the number of requests that fit grows almost in proportion to the bits saved, while the step time at full batch stays about the same: the GPU reads a full memory's worth either way, but serves many more users with it.">
@@ -599,7 +604,11 @@ def attend(q, cache):
         <>FP8 KV is the safe default (about 2× capacity); 4-bit and 2-bit work with fine groups and windows, reaching 2.6× less peak memory and up to 4× larger batches in KIVI.</>,
         <>Decode attention is about 4 FLOP/byte with GQA, far below the ridge, so fewer KV bytes mean faster steps, but only when the attention kernel unpacks the cache in registers.</>,
       ]} />
-      <p>Next, the lesson on <em>Pruning, sparsity and distillation</em> opens with <em>Unstructured and structured pruning</em>: instead of storing each weight with fewer bits, remove weights altogether.</p>
+      <p>
+        That ends the lesson on fewer bits. You now know how to round weights, activations and the cache onto a small grid, how to keep the answers good,
+        and when the smaller numbers really make a model faster.
+      </p>
+      <p>Next: <em>Pruning: removing weights</em>, because the cheapest weight of all is one you do not have to store.</p>
     </>
   );
 }

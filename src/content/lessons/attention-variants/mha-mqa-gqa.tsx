@@ -320,10 +320,19 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You finished the last lesson knowing one uncomfortable fact: during decode, the GPU spends most of its time <em>reading</em>,
-        not computing. Every new token means reading all the weights and the whole KV cache from memory. The weights are fixed, but the
-        cache grows with every token and every user. This chapter is about the simplest and most widely used way to make that cache
-        smaller: let attention heads <strong>share</strong> their keys and values.
+        Part C ended by following one decode step across a GPU, kernel by kernel. Remember what that step costs. To write one more
+        token, the GPU reads two things from memory: <strong>all the weights</strong>, once, and <strong>the whole KV cache</strong> of
+        every user in the batch. For Llama 3 8B on an H100, the 16 GB of weights take about 5 ms to read. The cache of one user with
+        8,000 tokens adds about 1 GB, and sixteen such users add about 17 GB, which doubles the step. The math units mostly wait.
+      </p>
+      <p>
+        So far we took the model as given and tried to run it well. In this part we change the model itself, so that there is less to read.
+        We will keep a smaller cache (this lesson), try different model designs, use fewer bits for each number, use fewer weights, and take
+        fewer steps. Then we check that the answers are still good, and fit a model on your own device.
+      </p>
+      <p>
+        We start with the cache, because it grows with every token and every user while the weights stay the same size. How can we make it
+        smaller? This chapter shows the most widely used way: let attention heads <strong>share</strong> their keys and values.
       </p>
 
       <h2>The problem: the cache outgrows the model</h2>
@@ -336,8 +345,8 @@ export default function Chapter() {
         The 2 is for K and V, <Tex>{"L"}</Tex> is the number of layers, <Tex>{"n_{kv}"}</Tex> the number of heads that keep keys and values,
         and <Tex>{"d_{head}"}</Tex> the length of each vector. Take a 70B-parameter model with 80 layers and 64 heads of size 128,
         stored in BF16 (2 bytes). If every head keeps its own K and V, one token costs
-        <Tex>{"2 \\times 80 \\times 64 \\times 128 \\times 2"}</Tex> ≈ 2.6 MB. A single 4,000-token conversation is then about 10.5 GB, and
-        a few dozen of them outweigh the model itself.
+        <Tex>{"2 \\times 80 \\times 64 \\times 128 \\times 2"}</Tex> ≈ 2.6 MB. A single 4,000-token conversation is then about 10.5 GB. The model&apos;s weights
+        are 140 GB, so 14 such conversations outweigh the model itself.
       </p>
       <Figure caption="Drag the slider: the red bar (every head with its own K,V) overtakes the weights after only about 54K cached tokens. The green bar is the same 70B model with 8 shared KV heads, which is how Llama 3 70B is actually built.">
         <TheProblem />
@@ -393,7 +402,7 @@ export default function Chapter() {
 
       <h2>Why sharing speeds up decode</h2>
       <p>
-        Smaller cache means fewer bytes per step, but there is a neater way to see it, using the roofline from Part A. In MHA, each
+        Smaller cache means fewer bytes per step, but there is a neater way to see it, using <em>The roofline model</em> from Part A. In MHA, each
         cached key or value number is read from memory and then used by exactly one head: about one multiply-add per two bytes.
         That is roughly <strong>1 FLOP per byte</strong>, hopelessly below the H100&apos;s ridge point of about 295 FLOP/byte. With GQA, a
         K,V head read once is used by every query head in its group while it sits on chip.
@@ -462,7 +471,7 @@ export default function Chapter() {
 
       <h2>One catch: splitting across GPUs</h2>
       <p>
-        Big models are often split across GPUs by giving each GPU a share of the heads (tensor parallelism, covered in a later lesson).
+        Big models are often split across GPUs by giving each GPU a share of the heads (this is called tensor parallelism, and Part E covers it).
         With 8 KV heads and 8 GPUs, each GPU holds exactly one KV head: perfect. With 16 GPUs there are not enough KV heads to go around,
         so each KV head must be <em>copied</em> onto two GPUs, and the savings partly disappear.
       </p>
@@ -502,7 +511,7 @@ export default function Chapter() {
         <>GQA with about 8 KV heads keeps nearly all of MHA&apos;s quality, which is why Llama 3, Mistral and most recent open models use it.</>,
         <>An MHA model can be converted by averaging the K,V heads in each group and training briefly (about 5% of the original compute in the GQA paper).</>,
       ]} />
-      <p>Next: DeepSeek&apos;s multi-head latent attention, which shrinks the cache even further while keeping a distinct key and value for every head.</p>
+      <p>Next: <em>Multi-head latent attention (MLA)</em>, because sharing makes heads give something up, and DeepSeek found a way to shrink the cache further while every head keeps its own keys and values.</p>
     </>
   );
 }

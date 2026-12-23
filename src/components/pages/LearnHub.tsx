@@ -22,7 +22,7 @@ export function LearnHub() {
 
   return (
     <div className="stagger mx-auto w-full max-w-[76rem]">
-      <PageHeader kicker="Learn" title="Curriculum" description="Eight parts, read in order or jump to what you need. Every chapter is one idea."
+      <PageHeader kicker="Learn" title="Curriculum" description="Eight parts, meant to be read in order. Every chapter is one idea and picks up where the last one stopped."
         actions={<div className="text-right"><p className="font-display tabular text-[2rem] leading-none text-ink">{completed}<span className="text-muted">/{total}</span></p><p className="mt-1 text-[12px] text-muted">chapters read</p></div>} />
 
       <section className="mb-12">

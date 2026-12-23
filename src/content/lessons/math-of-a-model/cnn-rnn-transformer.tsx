@@ -283,9 +283,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You now know that models are graphs dominated by matrix multiplies. But three families of models, <strong>CNNs</strong>,
-        <strong> RNNs</strong> and <strong>Transformers</strong>, arrange those multiplies in very different ways, and that changes
-        everything about how they run on hardware. The key question for each is the one from the matrix chapter:
+        You now know that models are graphs, and that matrix multiplies do most of the arithmetic in them. Three families of models, <strong>CNNs</strong>,
+        <strong> RNNs</strong> and <strong>Transformers</strong>, arrange those multiplies in very different ways, and that changes how well they run on hardware. The key question for each is the one from the matrix chapter:
         <strong> how many times is each number reused after it is fetched from memory?</strong> High reuse keeps arithmetic units busy. Low reuse
         leaves them waiting for memory.
       </p>
@@ -320,7 +319,7 @@ export default function Chapter() {
       <p>
         A real example: ResNet-50, a classic image classifier, has about 25.6 million weights but does roughly 4 billion multiply-adds per
         224×224 image. That is over 150 MACs for every weight fetched, even for a single image. Weights are small enough to keep on-chip, and the work
-        is huge and regular. That is why CNNs were the first target of AI accelerators, and why they usually run <strong>compute-bound</strong>.
+        is huge and regular. That is why CNNs were the first target of AI accelerators, and why they are usually <strong>compute-bound</strong>: the arithmetic sets the speed. It is the opposite of memory-bound, where the waiting sets the speed.
       </p>
 
       <h2>RNNs: reading one word at a time</h2>
@@ -345,8 +344,7 @@ export default function Chapter() {
       <p>
         The <strong>Transformer</strong> (2017) is the architecture behind today&apos;s language models. It drops the step-by-step chain. Every token
         of the input goes through the same layers <em>at the same time</em>, so the layers become big matrix-<em>matrix</em> multiplies with
-        excellent reuse, just like a CNN. Instead of a hidden state carried along, tokens share information through <strong>attention</strong>: each
-        token looks back at all earlier tokens and decides which ones matter for it.
+        excellent reuse, like a CNN. Instead of a hidden state carried along, tokens share information through <strong>attention</strong>: each token looks back at all earlier tokens and decides which ones matter for it. How it decides is the heart of Part B; here we only need the shape of the work.
       </p>
       <Figure caption='Click a word. Lines show how strongly it attends to each earlier word. "it" should look mostly at "cat".'>
         <AttentionDemo />
@@ -359,7 +357,7 @@ export default function Chapter() {
       </Analogy>
       <p>
         The price of &quot;everyone looks at everyone&quot; is that the number of pairs grows with the <em>square</em> of the length. Double the
-        context, and attention does four times the work. This is why long context is expensive, and it gets a whole chapter later in the course.
+        context, and attention does four times the work. For 1,000 tokens that is about a million pairs; for 2,000 it is four million. This is why long context is expensive. Part D has a whole chapter on cures.
       </p>
       <Figure caption="Tokens versus interacting pairs as the context grows (log scale).">
         <AttentionGrowth />
@@ -367,10 +365,8 @@ export default function Chapter() {
 
       <h3>The twist: generation turns a transformer back into an RNN</h3>
       <p>
-        When a transformer <em>reads</em> your prompt, all tokens go through together. That phase is called <strong>prefill</strong>, and it has
-        CNN-like reuse. But when it <em>writes</em> an answer, it must produce one token at a time, because each new token depends on the previous
-        one. That phase is called <strong>decode</strong>, and each step is again a matrix-vector multiply with almost no reuse, just like an RNN.
-        Part B of the course is largely about this phase.
+        When a transformer <em>reads</em> your prompt, all tokens go through together. That is the <strong>prefill</strong> phase you met in <em>Anatomy of a request</em>, and it has CNN-like reuse. But when it <em>writes</em> an answer, it must produce one token at a time, because each new token depends on the previous
+        one. That is <strong>decode</strong>, and each step is again a matrix-vector multiply with almost no reuse, like an RNN.
       </p>
       <Figure caption="Weight reuse for each pattern (log scale). Decode collapses to the batch size, exactly like an RNN.">
         <Reuse />
@@ -388,7 +384,7 @@ export default function Chapter() {
       <Picture>
         <p>
           Picture three machines. The CNN is a <strong>stamp</strong> pressed all over a page: one small tool, used thousands of times. The RNN is a
-          <strong> bucket brigade</strong>: one handoff after another, never faster than the line. The transformer is a <strong>round table</strong>
+          <strong> bucket brigade</strong>: one handoff after another, never faster than the line. The transformer is a <strong>round table</strong>{" "}
           where everyone talks to everyone at once, except when it is writing, when it becomes a bucket brigade again.
         </p>
       </Picture>
@@ -404,7 +400,7 @@ export default function Chapter() {
         explain="Each weight is used once at every output position: 112 × 112 = 12,544 times."
       />
       <Quiz
-        q="Why can't you speed up an RNN on a long sequence just by adding more arithmetic units?"
+        q="Why can't you speed up an RNN on a long sequence by adding more arithmetic units?"
         choices={["RNNs have too many weights", "Each step needs the previous step's hidden state, so steps must run one after another", "RNNs only use integers", "The attention matrix is too big"]}
         answer={1}
         explain="The dependency chain is the bottleneck. Extra units can only help within a step or across a batch, not across steps."
@@ -417,7 +413,11 @@ export default function Chapter() {
         <>Transformers process all tokens together and mix them with attention, whose cost grows with the square of the context length.</>,
         <>Prefill is CNN-like (compute-bound); decode is RNN-like (memory-bound). Batching is how decode gets its reuse back.</>,
       ]} />
-      <p>That completes the tour of how a computer runs a model. Next lesson: counting FLOPs and bytes precisely, so we can predict performance before running anything.</p>
+      <p>
+          That ends the lesson on the math. You now know that models are recipes made mostly of matrix multiplies, and that the shape of the recipe decides how
+          often each fetched number is reused.
+        </p>
+        <p>Next: <em>Counting FLOPs and bytes</em>, because &ldquo;high reuse&rdquo; and &ldquo;low reuse&rdquo; are only words until we can put numbers on them.</p>
     </>
   );
 }

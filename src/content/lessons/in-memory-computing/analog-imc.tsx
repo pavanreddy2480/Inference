@@ -352,7 +352,7 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <h2>A real tile: converters and signed weights</h2>
+      <h2>A real tile needs translators at both ends</h2>
       <p>
         The crossbar is the easy part. Everything around it is digital, so the tile needs translators at both ends:
       </p>
@@ -423,7 +423,7 @@ export default function Chapter() {
       </Callout>
       <p>
         To survive the noise, networks are usually trained or fine-tuned for it: <strong>hardware-aware training</strong> adds random noise to the weights during training (like the
-        <em> QAT and sub-8-bit</em> trick of training through rounding), so the network learns to be robust. Chips also calibrate each column and re-check weights periodically.
+        trick of training through rounding from <em>Training with rounding: QAT and below 4 bits</em>), so the network learns to cope with it. Chips also calibrate each column and re-check weights periodically.
       </p>
       <Quiz
         q="A designer doubles the tile from 256 to 512 rows to do more work per read, keeping the same 8-bit ADC. What happens to precision?"
@@ -482,8 +482,10 @@ export default function Chapter() {
         <>Real chips (IBM HERMES, NeuRRAM, Mythic, EnCharge) reach near-software accuracy on small models; large language models remain a research problem.</>,
       ]} />
       <p>
-        Next lesson, <em>Neuromorphic computing</em>, takes a different road away from dense matrix multiplication altogether: neurons that communicate with spikes, and chips that only work when something happens.
+        You now know three ways to bring the math to the memory: beside the DRAM banks, inside an SRAM array with exact logic, and in the cells themselves
+        with a little physics and a little noise. Each one moves less data and gives something up for it.
       </p>
+      <p>Next: <em>Spiking neural networks</em>, which ask a different question: instead of making every multiply cheaper, can we skip most of them?</p>
     </>
   );
 }

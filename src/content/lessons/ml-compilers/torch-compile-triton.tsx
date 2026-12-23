@@ -238,9 +238,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The last three chapters described what an ML compiler does in general: lower a graph through levels of IR (<em>Graph, tensor and hardware IR</em>),
-        the big compiler families (<em>XLA, TVM and MLIR</em>), and the optimizations that pay (<em>Operator fusion, memory planning and autotuning</em>).
-        This chapter is about the path most people actually use on GPUs today. You write ordinary PyTorch, add one line, <code>torch.compile(model)</code>,
+        The last three chapters described what an ML compiler does in general: lower a graph through levels of IR (<em>How a compiler steps down</em>),
+        the big compiler families (<em>XLA, TVM and MLIR</em>), and the optimizations that pay (<em>What compilers speed up</em>).
+        So which one do you use on a normal working day? This chapter is about the path most people take on GPUs. You write ordinary PyTorch, add one line, <code>torch.compile(model)</code>,
         and a compiler captures your model, fuses it, and writes GPU kernels for you. The language those kernels are written in is <strong>Triton</strong>,
         which you can also use directly when you need a kernel nobody has written yet.
       </p>
@@ -263,7 +263,7 @@ export default function Chapter() {
     return x * r * w                        # kernel 4: x*r, kernel 5: (x*r)*w`}</Code>
       <p>
         Count what each kernel moves. Say <code>x</code> holds 8,192 tokens of width 4,096 in BF16: <Tex>{"8192 \\times 4096 \\times 2"}</Tex> bytes,
-        about 67 MB. Squaring reads it and writes a new 67 MB tensor. The mean reads that tensor again. Multiplying by <code>r</code> reads <code>x</code>
+        about 67 MB. Squaring reads it and writes a new 67 MB tensor. The mean reads that tensor again. Multiplying by <code>r</code> reads <code>x</code>{" "}
         and writes another 67 MB tensor; multiplying by <code>w</code> reads that and writes the output. That is seven full trips of 67 MB, about 470 MB,
         for a layer whose real job is “read x once, write y once”: 134 MB. At 3.35 TB/s the eager version needs about 140 µs of pure memory time, the ideal
         version about 40 µs.
@@ -305,7 +305,7 @@ out = model(x)                          # later calls: run the compiled code (fa
         <li>
           <strong>TorchInductor fuses and schedules.</strong> Inductor, the default backend, groups the primitives into kernels: chains of pointwise ops and
           reductions over the same data become one fused kernel, and matrix multiplies either go to a vendor library (cuBLAS) or to a Triton template. It
-          also plans buffer reuse, the memory planning you met in <em>Operator fusion, memory planning and autotuning</em>.
+          also plans buffer reuse, the memory planning you met in <em>What compilers speed up</em>.
         </li>
         <li>
           <strong>Code generation.</strong> On NVIDIA and AMD GPUs Inductor writes <strong>Triton</strong> source code; on CPUs it writes C++ with OpenMP
@@ -520,8 +520,7 @@ def softmax_kernel(out_ptr, in_ptr, stride, n_cols, BLOCK: tl.constexpr):
       <p>
         For a matrix multiply, each program computes one tile of the output. It loops over K, loading a tile of A and a tile of B each time and calling
         <code> tl.dot</code>, which Triton turns into tensor-core instructions. The tile sizes and pipeline depth are left as parameters, and
-        <code> @triton.autotune</code> times a list of candidates on the real GPU for each new problem shape, exactly the autotuning idea from <em>Operator
-        fusion, memory planning and autotuning</em>:
+        <code> @triton.autotune</code> times a list of candidates on the real GPU for each new problem shape, exactly the autotuning idea from <em>What compilers speed up</em>:
       </p>
       <Code title="the shape of a Triton matmul (abridged)">{`@triton.autotune(
     configs=[
@@ -542,7 +541,7 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
         # advance the tile pointers along K
     tl.store(c_tile_ptrs, acc.to(tl.bfloat16), ...)`}</Code>
       <p>
-        This is the tiled GEMM from <em>Optimizing GEMM</em>, with the hardest parts (shared-memory staging, async copies, mma fragments) done by the compiler.
+        This is the tiled GEMM from <em>Making a matrix multiply fast</em>, with the hardest parts (shared-memory staging, async copies, mma fragments) done by the compiler.
         A well-tuned Triton matmul gets close to cuBLAS on common shapes, which is why Inductor can offer Triton templates as autotuning candidates.
         That closeness is also why custom kernels in many serving engines are written in Triton: a quantized matmul that dequantizes 4-bit weights in
         registers (recall <em>Running quantized models fast</em>), a MoE kernel that groups tokens by expert, or attention variants.
@@ -608,7 +607,7 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
         <>Triton programs operate on blocks (<code>program_id</code>, <code>arange</code>, masks, <code>tl.dot</code>); the compiler handles threads, shared memory and tensor cores.</>,
       ]} />
       <p>
-        Next: once a model is compiled and fast, how is it packaged and shipped to the machines that run it? <em>Model formats and runtimes: ONNX, TensorRT, GGUF</em>.
+        Next: <em>Model formats and runtimes: ONNX, TensorRT, GGUF</em>, because a fast model still has to be packed into files and sent to the machines that run it.
       </p>
     </>
   );

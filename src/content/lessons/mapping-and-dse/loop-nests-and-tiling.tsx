@@ -264,13 +264,17 @@ export default function Chapter() {
   return (
     <>
       <p>
+        Every chip in the last lesson had fast memory that is far too small for a big layer. Someone has to decide which piece goes in, and when. How much can
+        that choice matter?
+      </p>
+      <p>
         Here is a puzzle. Two engineers write a matrix multiply for the same chip. Both do exactly the same 137 billion floating-point operations, in the same precision,
         and get bit-for-bit similar answers. One runs ten times faster than the other. Nothing about the arithmetic differs. What differs is the <em>order</em> in which the
         work is done and <em>which pieces of data sit close to the multipliers</em> while it happens.
       </p>
       <p>
         This chapter is about that order. You will learn to read a computation as a <strong>loop nest</strong>, see why reordering and splitting the loops (<strong>tiling</strong>)
-        changes how much data moves, count the traffic of a schedule by hand, and see the same idea written in NumPy, Triton and TVM. The name for a choice of order, split and placement is a
+        changes how much data moves, count the traffic of a schedule by hand, and see the same idea written in plain Python, in Triton and in a compiler called TVM. The name for a choice of order, split and placement is a
         <strong> mapping</strong>, and the rest of this lesson is about finding good ones.
       </p>
 
@@ -383,10 +387,10 @@ for m0 in range(0, 4, T):                 # which C tile (row)
       <p>
         Now the real thing. An H100 SXM does about 989 TFLOP/s of dense BF16 and reads HBM at 3.35 TB/s, so its ridge is about 295 FLOP per byte.
         On a GPU, one thread block computes one C tile. Its A and B tiles sit in the SM&rsquo;s <strong>shared memory</strong> (up to about 228 KiB per SM on H100) and the C tile sits in
-        <strong> registers</strong> as FP32 accumulators (256 KiB of registers per SM). This is the tiled GEMM from <em>Optimizing GEMM</em>, seen through the traffic formula.
+        <strong> registers</strong> as FP32 accumulators (256 KiB of registers per SM). This is the tiled GEMM from <em>Making a matrix multiply fast</em>, seen through the traffic formula.
       </p>
       <p>
-        A common choice is a 128 × 128 C tile with <Tex>{"T_k = 64"}</Tex>. The A and B tiles take <Tex>{"2 \\times 128 \\times 64 \\times 2"}</Tex> bytes = 32 KiB, the accumulators
+        A common choice is a 128 × 128 C tile with <Tex>{"T_k = 64"}</Tex>. The A and B tiles take <Tex>{"2 \\times 128 \\times 64 \\times 2"}</Tex> bytes = 32 KiB, the accumulators{" "}
         <Tex>{"128\\times128\\times4"}</Tex> bytes = 64 KiB. Plug a 4096-cubed GEMM into the formula: A and B are each reloaded 32 times, about 1.07 GB each, so about 2.2 GB of traffic for
         137 GFLOP. That is about <strong>64 FLOP per byte</strong>, a long way below the ridge of 295.
       </p>
@@ -407,14 +411,40 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         <NestedTiles />
       </Figure>
 
-      <h2>Splitting a loop, in three languages</h2>
+      <h2>Spatial and temporal loops</h2>
+      <p>
+        So far every loop ran one step after another in time. These are <strong>temporal</strong> loops. But a chip has many multipliers, so some loops can instead be spread out in space:
+        every iteration runs at the same moment on a different processing element (PE). These are <strong>spatial</strong> loops. You have already used one: on the H100, the loops over C tiles are spread across the SMs.
+      </p>
+      <p>
+        On a 4 × 4 systolic array (recall <em>How a systolic array computes</em>), a mapping might make the inner <code>m</code> and <code>n</code> loops spatial, one PE per output, and keep{" "}
+        <code>k</code> temporal, with values flowing in over 4 cycles. Written as a loop nest, a spatial loop is often marked <code>parallel_for</code>:
+      </p>
+      <Code title="a mapping for a 4×4 PE array: two spatial loops, one temporal">{`
+for m0 in range(0, M, 4):              # temporal, DRAM -> buffer
+  for n0 in range(0, N, 4):            # temporal
+    for k in range(K):                 # temporal: one step per cycle
+      parallel_for m in range(4):      # spatial: PE row
+        parallel_for n in range(4):    # spatial: PE column
+          C[m0+m][n0+n] += A[m0+m][k] * B[k][n0+n]
+`}</Code>
+      <p>
+        Spatial loops have their own reuse: when 4 PEs in a row all need the same <code>A[m][k]</code>, the value can be read from the buffer once and broadcast, or passed from neighbour to neighbour.
+        The choice of which loops go spatial decides which operand is shared across the array, and what fraction of PEs have work. A 4 × 4 array running a problem with <Tex>{"N = 2"}</Tex> leaves half the PEs idle,
+        a waste called low <strong>utilisation</strong>.
+      </p>
+      <Figure caption={<>Notice that both versions run the same four iterations: one spends time, the other spends hardware, and the spatial version reads A[m][k] once and shares it with all four PEs.</>}>
+        <SpatialTemporal />
+      </Figure>
+
+      <h2>How you write a tiling: Triton and TVM</h2>
       <p>
         Tiling is a mechanical program transformation. A loop <code>for m in range(M)</code> is <strong>split</strong> into an outer loop over tiles and an inner loop within a tile,
         and then the loops are <strong>reordered</strong> so all the tile loops sit outside all the intra-tile loops. The arithmetic is untouched. Different tools let you say this in different ways.
       </p>
       <h3>Triton: you write one tile, the grid supplies the outer loops</h3>
       <p>
-        In Triton (introduced in <em>Software stacks and lock-in</em> and covered in depth in the <em>ML compilers</em> lesson), you write the body for one C tile. The outer <code>m0, n0</code> loops become the launch grid, one program per tile;
+        Remember Triton from <em>cuBLAS, cuDNN and CUTLASS</em>, the language for writing GPU kernels in Python (a later chapter covers it in depth). You write the body for one C tile. The outer <code>m0, n0</code> loops become the launch grid, one program per tile;
         the <code>k0</code> loop is written explicitly; the inner loops are hidden inside <code>tl.dot</code>, which the compiler lowers to tensor-core instructions.
       </p>
       <Code title="Triton: the body of one 128×128 tile (simplified)">{`
@@ -437,7 +467,7 @@ matmul[grid](A, B, C, M, N, K, BM=128, BN=128, BK=64)
 `}</Code>
       <h3>TVM: write the math once, then a schedule</h3>
       <p>
-        TVM separates the two ideas of this chapter cleanly: a <strong>compute</strong> definition says <em>what</em>, and a <strong>schedule</strong> says <em>in which order and pieces</em>.
+        TVM is an open-source compiler for models, and the next lesson has more on it. It separates the two ideas of this chapter cleanly: a <strong>compute</strong> definition says <em>what</em>, and a <strong>schedule</strong> says <em>in which order and pieces</em>.
         You can change the schedule as much as you like without touching the math, which is exactly what an auto-tuner needs.
       </p>
       <Code title="TVM tensor expression: the same tiling as a schedule (classic te API)">{`
@@ -455,34 +485,9 @@ s[C].bind(no, te.thread_axis("blockIdx.x"))
 `}</Code>
       <p>
         Newer TVM versions express the same schedule on its TensorIR with <code>sch.split</code>, <code>sch.reorder</code> and <code>sch.bind</code>; Halide, where this compute/schedule split
-        was popularised, uses the same verbs. The vocabulary is the point: <strong>split, reorder, bind, and cache into a buffer</strong>.
+        was popularised, uses the same verbs. Here <code>bind</code> is what makes a loop spatial: it spreads the tile loops over the GPU&rsquo;s SMs.
+        The vocabulary is the point: <strong>split, reorder, bind, and cache into a buffer</strong>.
       </p>
-
-      <h2>Spatial and temporal loops</h2>
-      <p>
-        So far every loop ran one step after another in time. These are <strong>temporal</strong> loops. But a chip has many multipliers, so some loops can instead be spread out in space:
-        every iteration runs at the same moment on a different processing element (PE). These are <strong>spatial</strong> loops. In the TVM code, <code>bind</code> turned the tile loops into spatial ones, spread across the GPU&rsquo;s SMs.
-      </p>
-      <p>
-        On a 4 × 4 systolic array (recall <em>How a systolic array computes</em>), a mapping might make the inner <code>m</code> and <code>n</code> loops spatial, one PE per output, and keep
-        <code>k</code> temporal, with values flowing in over 4 cycles. Written as a loop nest, a spatial loop is often marked <code>parallel_for</code>:
-      </p>
-      <Code title="a mapping for a 4×4 PE array: two spatial loops, one temporal">{`
-for m0 in range(0, M, 4):              # temporal, DRAM -> buffer
-  for n0 in range(0, N, 4):            # temporal
-    for k in range(K):                 # temporal: one step per cycle
-      parallel_for m in range(4):      # spatial: PE row
-        parallel_for n in range(4):    # spatial: PE column
-          C[m0+m][n0+n] += A[m0+m][k] * B[k][n0+n]
-`}</Code>
-      <p>
-        Spatial loops have their own reuse: when 4 PEs in a row all need the same <code>A[m][k]</code>, the value can be read from the buffer once and broadcast, or passed from neighbour to neighbour.
-        The choice of which loops go spatial decides which operand is shared across the array, and what fraction of PEs have work. A 4 × 4 array running a problem with <Tex>{"N = 2"}</Tex> leaves half the PEs idle,
-        a waste called low <strong>utilisation</strong>.
-      </p>
-      <Figure caption={<>Notice that both versions run the same four iterations: one spends time, the other spends hardware, and the spatial version reads A[m][k] once and shares it with all four PEs.</>}>
-        <SpatialTemporal />
-      </Figure>
 
       <h2>Convolutions and attention are loop nests too</h2>
       <p>
@@ -522,7 +527,7 @@ for n in range(N):              # batch
         ]}
       />
       <p>
-        Most of those 160 million are illegal (their tiles do not fit) or obviously bad. But many thousands are legal and differ by large factors. Nobody can build or run them all, which raises the
+        Most of those 160 million are illegal (their tiles do not fit) or plainly bad. But many thousands are legal and differ by large factors. Nobody can build or run them all, which raises the
         question of the next chapter: how do you predict, quickly and without hardware, how fast and how energy-hungry a mapping will be?
       </p>
       <Analogy title="Packing for a long trip with a small suitcase">

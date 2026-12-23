@@ -368,7 +368,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In the previous chapter you met the ladder every ML compiler climbs down: graph, loops, instructions. This chapter visits three famous projects that build that ladder in very different ways.
+        In the last chapter you met the ladder every ML compiler climbs down: graph, loops, instructions. Who has built one, and how do they differ? This chapter visits three famous projects that build that ladder in very different ways.
         <strong> XLA</strong> compiles a whole program at once and is the engine under JAX and Google&rsquo;s TPUs. <strong>TVM</strong> separates <em>what</em> to compute from <em>how</em>, then searches for the
         best <em>how</em> on each chip. <strong>MLIR</strong> is not a compiler at all but a kit for building compilers, and most new ones, including Triton&rsquo;s, are built with it.
       </p>
@@ -380,7 +380,7 @@ export default function Chapter() {
       <h2>The problem all three solve</h2>
       <p>
         Count the combinations. There are at least four popular ways to write a model (PyTorch, JAX, TensorFlow, an exported ONNX file) and at least six kinds of chip people want to run it on
-        (NVIDIA GPUs, AMD GPUs, TPUs, server CPUs, phone NPUs, browsers through WebGPU). If every framework talks to every chip directly, someone has to build and maintain
+        (NVIDIA GPUs, AMD GPUs, TPUs, server CPUs, phone NPUs, browsers through WebGPU). If every framework talks to every chip directly, someone has to build and maintain{" "}
         <Tex>{"4 \\times 6 = 24"}</Tex> bridges. If both sides talk to one shared IR in the middle, the count drops to <Tex>{"4 + 6 = 10"}</Tex>, and every optimization written once for the
         shared IR helps all 24 combinations.
       </p>
@@ -464,13 +464,13 @@ export default function Chapter() {
       <Code title="the WHAT: a 1024³ matmul in TVM's tensor expression language">{TE_CODE}</Code>
       <Code title="the HOW: one hand-written schedule in TensorIR">{SCHED_CODE}</Code>
       <p>
-        Each schedule primitive is a loop transformation from <em>Loop nests and tiling</em>: <code>split</code> cuts a loop into tile and inside-tile loops, <code>reorder</code> changes nesting, <code>parallel</code>
+        Each schedule primitive is a loop transformation from <em>Loop nests and tiling</em>: <code>split</code> cuts a loop into tile and inside-tile loops, <code>reorder</code> changes nesting, <code>parallel</code>{" "}
         spreads a loop over cores, <code>vectorize</code> maps a loop onto SIMD lanes. On a GPU you would instead <code>bind</code> loops to thread blocks and threads and stage tiles in shared memory.
       </p>
 
       <h3>Why search instead of think</h3>
       <p>
-        How many schedules are there? Take just the split factors. 1024 has 11 power-of-two divisors (1, 2, …, 1024). A two-level split of <code>i</code>, <code>j</code> and <code>k</code> already gives
+        How many schedules are there? Take just the split factors. 1024 has 11 power-of-two divisors (1, 2, …, 1024). A two-level split of <code>i</code>, <code>j</code> and <code>k</code> already gives{" "}
         <Tex>{"11^3 \\approx 1{,}300"}</Tex> combinations. Real schedules split each loop three or four ways, choose a loop order, choose what to cache in which memory, pick vector widths and unroll factors.
         The space quickly reaches millions, and the best point depends on the chip&rsquo;s cache sizes, number of cores and instruction set.
       </p>
@@ -598,7 +598,7 @@ export default function Chapter() {
           <>The lines blur, so think of each as a centre of gravity: global view (XLA), search (TVM), shared parts (MLIR).</>,
         ]}
       />
-      <p>Next: <em>Operator fusion, memory planning and autotuning</em>, the three optimizations all of these compilers are chasing, worked out with real numbers.</p>
+      <p>Next: <em>What compilers speed up</em>, because you now know how these compilers are built, but not yet how much time and memory they save.</p>
     </>
   );
 }

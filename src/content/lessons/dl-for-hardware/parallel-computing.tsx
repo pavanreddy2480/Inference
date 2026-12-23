@@ -312,7 +312,7 @@ export default function Chapter() {
     <>
       <p>
         As you saw in the last chapter, clock speeds stopped rising around 2005 because ticking faster made chips too hot. Yet chips kept getting dramatically faster. How? By doing
-        <strong> many things at the same time</strong>. This chapter shows the four main ways hardware does that, why AI is perfectly suited to it, and
+        <strong> many things at the same time</strong>. The last chapter showed that this is a good deal on energy. This one shows the four main ways hardware does it, why AI is perfectly suited to it, and
         the catch that makes the memory bottleneck even sharper.
       </p>
 
@@ -338,7 +338,7 @@ export default function Chapter() {
         <Laundry />
       </Figure>
       <p>
-        Processors pipeline their fetch, decode and execute steps (from the last-but-one chapter) the same way, so while one instruction executes, the next
+        Processors pipeline their fetch, decode and execute steps (the loop from <em>How a computer works</em>) the same way, so while one instruction executes, the next
         is already being decoded and the one after that fetched. Inside a multiplier, the work is pipelined too: a new multiplication can start every tick
         even though each one takes several ticks to finish.
       </p>
@@ -355,7 +355,7 @@ export default function Chapter() {
       <p>
         Modern CPUs have 256-bit (AVX2) or 512-bit (AVX-512) vector registers: 8 or 16 FP32 lanes. The saving is not only arithmetic; it is also 16× fewer
         instructions to fetch and decode. GPUs push the idea further: one instruction drives 32 threads at once, a group NVIDIA calls a
-        <Term tip="A group of 32 GPU threads that execute the same instruction together, each on its own data. Part C covers warps in depth."> warp</Term>.
+        <Term tip="A group of 32 GPU threads that execute the same instruction together, each on its own data. Part C explains warps."> warp</Term>.
       </p>
       <Analogy>
         <p>
@@ -372,8 +372,7 @@ export default function Chapter() {
 
       <h2>Way 4: a GPU, thousands of simple workers</h2>
       <p>
-        A CPU and a GPU spend their transistors differently. A CPU core is an <strong>expert</strong>: it has elaborate machinery to guess which way the
-        program will branch, run instructions out of order, and hide memory delays with big caches, so that one stream of instructions runs as fast as
+        A CPU and a GPU spend their transistors differently. A CPU core is an <strong>expert</strong>: it has elaborate machinery to guess which way the program will go at each yes/no decision, to run instructions out of order when that saves time, and hide memory delays with big caches, so that one stream of instructions runs as fast as
         possible. A GPU gives most of that up and fills the chip with <strong>simple arithmetic units</strong> instead, betting that there is so much
         independent work that some of it is always ready to run.
       </p>
@@ -414,8 +413,9 @@ export default function Chapter() {
 
       <h2>Why AI is a perfect fit</h2>
       <p>
-        Recall that a neural-network layer is a matrix multiplication. Every output number is a dot product of one row and one column, and
-        <strong> no output depends on any other output</strong>. An 8×8 output has 64 independent jobs; a real layer has millions. Problems like this are
+        Remember that a neural-network layer is a grid of weights times a list of inputs. Every output is one row of weights times that list: multiply the pairs, add them
+          up. When many inputs go through together, each input is one column, and the outputs form a grid too: one number for every pair of row and column.
+          The next chapter builds this step by step. What matters here is that <strong>no output depends on any other output</strong>. An 8×8 output has 64 independent jobs; a real layer has millions. Problems like this are
         called <strong>embarrassingly parallel</strong>, and the parallel fraction is extremely close to 100%.
       </p>
       <Figure caption="Choose how many workers share the output and press Play. Each colour is one worker filling in its block of cells.">
@@ -432,7 +432,7 @@ export default function Chapter() {
 
       <h2>The catch: an army must be fed</h2>
       <p>
-        Here is where the von Neumann bottleneck comes back with force. Each worker needs operands. One lane doing one multiply-add per tick at 1.8 GHz, with a
+        Here is where the von Neumann bottleneck comes back. Each worker needs operands. One lane doing one multiply-add per tick at 1.8 GHz, with a
         fresh 2-byte number each time, needs 3.6 GB/s. Multiply by 16,384 lanes and the army wants about <strong>59 TB/s</strong>. HBM delivers 3.35 TB/s.
       </p>
       <Figure caption="More lanes means more hunger. Without reuse, adding workers only adds idle workers.">
@@ -440,9 +440,7 @@ export default function Chapter() {
       </Figure>
       <p>
         So parallel hardware makes the memory wall <em>worse</em>: compute scales with the number of workers, but the door to the pantry does not. The way
-        out is reuse: load a number once into fast on-chip memory and let many workers use it. Matrix multiplication allows huge reuse (each number in A is
-        used once for every column of B), and the art of fast AI software is arranging the work so that reuse actually happens. The workload-analysis
-        lesson turns this into a precise tool, the roofline model.
+        out is reuse: load a number once into fast on-chip memory and let many workers use it. Matrix multiplication allows huge reuse, because each weight is needed once for every input that goes through together. Much of fast AI software is about arranging the work so that this reuse really happens.
       </p>
 
       <Quiz
@@ -452,7 +450,7 @@ export default function Chapter() {
         explain="The 10% serial part never shrinks, so time can at best drop to 0.1 of the original: a 10× speedup. Amdahl's limit is 1/(1−p)."
       />
       <Quiz
-        q="Why does a GPU with thousands of lanes often sit mostly idle during single-user LLM decoding?"
+        q="Why does a GPU with thousands of lanes often sit mostly idle while a language model writes for a single user?"
         choices={["The work is not parallel", "Each weight fetched from memory is used only once, and memory cannot feed that many lanes", "GPUs cannot do multiply-add", "The clock is too slow"]}
         answer={1}
         explain="The work is very parallel, but without reuse every lane needs a fresh number from HBM each tick. Bandwidth, not lanes, sets the speed."
@@ -463,9 +461,13 @@ export default function Chapter() {
         <>Four kinds of parallelism: <strong>pipelining</strong> (overlap stages), <strong>SIMD</strong> (one instruction, many lanes), <strong>multiple cores</strong>, and the GPU&apos;s <strong>thousands of simple workers</strong>.</>,
         <>A CPU is a few experts optimised for one fast stream of work; a GPU is an army optimised for the same simple step on huge data.</>,
         <><strong>Amdahl&apos;s law</strong>: the serial part caps speedup at 1/(1−p). Matrix multiplication is almost entirely parallel, which is why AI suits GPUs.</>,
-        <>More workers need more data per second. Without <strong>reuse</strong>, parallel hardware just waits on memory.</>,
+        <>More workers need more data per second. Without <strong>reuse</strong>, parallel hardware waits on memory.</>,
       ]} />
-      <p>Next: matrix multiplication itself, built up step by step, and how much reuse it really offers.</p>
+      <p>
+          That ends the lesson on the machine. You now know its parts, its two walls (memory and heat), and the way around them: do many things at once, and use each
+          number you fetch many times.
+        </p>
+        <p>Next: <em>Matrix multiplication, the core operation</em>, because one kind of math fits this machine so well that almost all of AI is built from it.</p>
     </>
   );
 }

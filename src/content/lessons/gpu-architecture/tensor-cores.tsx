@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Label, Tex, MatrixGrid, DataTable, Code, palette, type Tone,
+  Callout, Figure, Slider, Stepper, Svg, Label, Tex, MatrixGrid, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
 } from "@/components/kit";
 
@@ -272,7 +272,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        An H100 has two kinds of arithmetic hardware. Its ordinary CUDA cores, the lanes you met in <em>SIMT, warps and SMs</em>, reach about
+        In the last chapter you filled an SM with warps and kept their 32 lanes in step. But those lanes are the smaller half of the story.
+        An H100 has two kinds of arithmetic hardware. Its ordinary lanes, which NVIDIA calls CUDA cores, reach about
         67 TFLOP/s in FP32. Its <strong>tensor cores</strong> reach about 989 TFLOP/s in BF16, fifteen times more, on the same chip, at the same clock.
         Nearly every FLOP of a language model runs on them. This chapter opens them up: what a tensor core actually computes, why doing
         matrix math as one big instruction is so much cheaper than doing it as many small ones, how a warp feeds one, and why they compute
@@ -285,10 +286,10 @@ export default function Chapter() {
 
       <h2>The tax on every instruction</h2>
       <p>
-        Recall the fetch-decode-execute loop from <em>How a computer works</em>. To do one fused multiply-add (FMA, <Tex>{"c \\leftarrow a \\times b + c"}</Tex>)
+        Remember the fetch-decode-execute loop from <em>How a computer works</em>. To do one fused multiply-add (FMA, <Tex>{"c \\leftarrow a \\times b + c"}</Tex>)
         a GPU lane has to fetch and decode an instruction, schedule it, read three operands from the <strong>register file</strong>, run the
         multiplier and adder, and write the result back. Only the multiply and add are the work you wanted. The rest is overhead, and it is
-        not small: the register file is an SRAM, and from <em>The cost of arithmetic</em> you know that reading SRAM costs several times more energy
+        not small: the register file is an SRAM, and from <em>Hardware cost of multipliers and MACs</em> you know that reading SRAM costs several times more energy
         than an FP16 multiply (about 10 pJ for a 64-bit read from a small 8 KB array, against about 1.1 pJ for the multiply, in 45 nm numbers).
       </p>
       <p>
@@ -325,32 +326,13 @@ export default function Chapter() {
         <Fragments />
       </Figure>
       <p>
-        You rarely write <code>mma</code> by hand. CUDA&apos;s <code>wmma</code> API hides the fragment layout, and libraries like CUTLASS
-        (from <em>cuBLAS, cuDNN and CUTLASS</em>) wrap the raw instructions. Here is the smallest complete use: one warp computing one 16×16 tile.
+        You do not need to remember who holds what. Programmers rarely write <code>mma</code> by hand, because ready-made functions hand out the pieces for them.
+        In the next lesson you will see such a program. For now, keep the picture: 32 threads, one tile, one instruction.
       </p>
-      <Code title="one warp, one 16×16×16 tile on the tensor cores (CUDA wmma API)">{`
-#include <mma.h>
-using namespace nvcuda;
-
-__global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
-  wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a;
-  wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b;
-  wmma::fragment<wmma::accumulator, 16, 16, 16, float> c; // FP32 regs
-  wmma::fill_fragment(c, 0.0f);
-
-  for (int k = 0; k < K; k += 16) {                // walk along K
-    wmma::load_matrix_sync(a, A + k, K);           // 32 lanes load their pieces
-    wmma::load_matrix_sync(b, B + k, K);
-    wmma::mma_sync(c, a, b, c);                    // c += a*b (tensor cores)
-  }
-  wmma::store_matrix_sync(C, c, 16, wmma::mem_row_major);
-}`}</Code>
-
-      <h2>A big GEMM is a loop of small ones</h2>
+      <h2>A big matrix multiply is a loop of small ones</h2>
       <p>
-        That <code>for</code> loop over K is the heart of every tensor-core GEMM. In <em>Optimizing GEMM</em> you tiled a matrix multiply
-        so that each block of threads loads a tile of A and B into shared memory and reuses it. Tensor cores add the innermost level of that
-        hierarchy: each warp takes small slices of the shared-memory tiles into registers and hands them to an <code>mma</code>. The output tile
+        One instruction covers only a small tile, and real matrices have thousands of rows and columns. In <em>GPU memory hierarchy</em> you saw a block of threads
+        load a tile of A and a tile of B into shared memory and reuse them. Tensor cores add one more level inside that: each warp takes small slices of the shared-memory tiles into registers and hands them to an <code>mma</code>, then moves one step along K, the side that A and B share, and does it again. The output tile
         stays in registers the whole time.
       </p>
       <Figure caption="Step through the K loop. Blue and green are the slices being multiplied now; red is the accumulator. Notice that C never moves: only A and B stream past it, which is what lets one tile of output soak up thousands of multiply-adds.">
@@ -358,13 +340,13 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
       </Figure>
       <Picture>
         <p>
-          Three nested tiles. A <strong>block</strong> tile (say 128×256) lives in shared memory. Each warp (or warpgroup) owns a slice of it and
+          Three nested tiles. A <strong>block</strong> tile (say 128×256) lives in shared memory. Each warp owns a slice of it and
           keeps its part of C in registers. Each <code>mma</code> chews through a 16-wide step of K. Data flows inward, HBM → shared memory →
           registers → tensor core, and every level reuses what it holds many times before asking for more.
         </p>
       </Picture>
 
-      <h2>Four generations</h2>
+      <h2>Four generations of tensor cores</h2>
       <p>
         Each NVIDIA generation has made the instruction bigger, so the overhead is shared by more math, and has moved more of the
         bookkeeping into hardware:
@@ -379,8 +361,8 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
         ]}
       />
       <p>
-        Two changes in that table matter for the next two chapters. From Hopper on, the instruction is <strong>asynchronous</strong>: the warpgroup
-        issues it and carries on, then waits for it later. And it reads B (and often A) <strong>straight from shared memory</strong>, so the
+        Two changes in that table will matter when you write kernels in the next lesson. From Hopper on, the instruction is <strong>asynchronous</strong>: a
+        <strong> warpgroup</strong> (four warps working as one team) issues it and carries on, then waits for it later. And it reads B (and often A) <strong>straight from shared memory</strong>, so the
         threads no longer have to copy operands into registers first. Blackwell goes further: one thread launches the multiply and the 128×N FP32
         accumulator sits in a dedicated 256 KB <Term tip="Blackwell's per-SM 'tensor memory': 128 lanes × 512 columns of 32-bit cells, used for MMA accumulators instead of registers.">tensor memory</Term>,
         freeing the registers entirely.
@@ -396,7 +378,7 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
 
       <h2>Small inputs, wide accumulator</h2>
       <p>
-        A multiplier&apos;s area and energy grow roughly with the square of the mantissa width (recall <em>The cost of arithmetic</em>). Halve the
+        A multiplier&apos;s area and energy grow roughly with the square of the mantissa width (remember <em>Hardware cost of multipliers and MACs</em>). Halve the
         input bits and you can fit about twice as many multipliers, and move half the bytes. So tensor cores take <strong>low-precision inputs</strong>.
         On an H100 each halving of the input width doubles the peak:
       </p>
@@ -440,7 +422,7 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
       <p>
         Tensor cores raise the compute ceiling of the roofline, so they also raise the <strong>ridge</strong>: an H100 needs about 295 FLOPs per byte
         to keep them busy in BF16, and about 590 in FP8. Prefill, with thousands of tokens per weight matrix, clears that easily. Decode does not.
-        Recall from <em>Why decode is memory-bound</em> that a batch of <Tex>{"b"}</Tex> tokens gives the weight matmuls an intensity of about
+        Remember from <em>Why decode is memory-bound</em> that a batch of <Tex>{"b"}</Tex> tokens gives the weight matmuls an intensity of about
         <Tex>{"b"}</Tex> FLOP per byte.
       </p>
       <p>
@@ -454,8 +436,8 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
       </Figure>
       <Callout kind="warn" title="Peak is a promise, not a measurement">
         Datasheet peaks assume perfectly fed units at boost clock. Large, well-shaped BF16 GEMMs typically reach roughly 60–80% of them, and
-        heavy kernels may also lower the clock to stay inside the power limit. FlashAttention-3, among the best-tuned kernels on Hopper,
-        reports up to about 740 TFLOP/s, 75% of peak. Shapes that are small or not multiples of the tile size do much worse.
+        heavy kernels may also lower the clock to stay inside the power limit. FlashAttention-3, among the best-tuned attention kernels on Hopper (its idea is
+        taught in the next lesson), reports up to about 740 TFLOP/s, 75% of peak. Shapes that are small or not multiples of the tile size do much worse.
       </Callout>
       <Quiz
         q="Why does a Hopper wgmma read its B operand directly from shared memory instead of from registers?"
@@ -477,8 +459,9 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
         <>Tensor cores raise the ridge to about 295 FLOP/byte (BF16, H100). Decode at small batch cannot reach it, so the units mostly wait for memory.</>,
       ]} />
       <p>
-        Next, in <em>HBM controllers and async copy</em>, we look at the other side of the roofline: how the bytes get from HBM to those hungry tensor cores without anyone waiting.
+        That is the whole machine: warps that hide waiting, four levels of memory, a limit on how many warps fit, and tensor cores that do most of the math.
       </p>
+      <p>Next: <em>Threads, blocks and grids</em>, because you know the machine now, and it is time to tell it what to do.</p>
     </>
   );
 }

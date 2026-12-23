@@ -261,14 +261,14 @@ export default function Chapter() {
     <>
       <p>
         In the last chapter you learned to count FLOPs and bytes, and saw that the same layer can be &ldquo;grocery-heavy&rdquo; with one token and &ldquo;cooking-heavy&rdquo;
-        with two thousand. That difference is so fundamental that the world&apos;s linear-algebra libraries were organised around it decades ago. The libraries are
+        with two thousand. Why is one so much better than the other? The question is so old that the world&apos;s matrix libraries were organised around it decades ago. The libraries are
         called <Term tip="Basic Linear Algebra Subprograms: a standard set of routines (dot products, matrix-vector and matrix-matrix multiply) first defined in the 1970s and 80s. cuBLAS, oneMKL, OpenBLAS and rocBLAS all implement it.">BLAS</Term>, and
         they sort their routines into three <strong>levels</strong>. The levels are not about difficulty. They are about one thing: <strong>how many times each number gets used once you have paid to fetch it</strong>.
       </p>
 
       <h2>Three levels, three shapes</h2>
       <ul>
-        <li><strong>Level 1, vector–vector:</strong> dot products, scaled additions (<code>axpy</code>: <Tex>{"y \\leftarrow \\alpha x + y"}</Tex>). Each number is loaded, used once, discarded.</li>
+        <li><strong>Level 1, vector–vector:</strong> dot products, scaled additions (<code>axpy</code>: multiply one list by a number and add it to another). Each number is loaded, used once, discarded.</li>
         <li><strong>Level 2, matrix–vector</strong> (<strong>GEMV</strong>, general matrix-vector multiply): every matrix entry is loaded and used for exactly one multiply-add. Only the short vector gets reused.</li>
         <li><strong>Level 3, matrix–matrix</strong> (<strong>GEMM</strong>, general matrix-matrix multiply): each entry of A meets every column of B, and each entry of B meets every row of A.</li>
       </ul>
@@ -278,8 +278,7 @@ export default function Chapter() {
 
       <h2>Seeing reuse</h2>
       <p>
-        Here is the same idea at a size you can count on your fingers. Every cell shows how many multiply-adds use that number. Fetching a number from memory costs
-        the same whether it is then used once or a hundred times, so big numbers in the cells are what we want.
+        Here is the same idea at a size you can count on your fingers. Every cell shows how many multiply-adds use that number. Remember that fetching a number costs the same whether it is then used once or a hundred times, so big numbers in the cells are what we want.
       </p>
       <Figure caption="Switch levels. In a GEMV, the big matrix (the expensive part to fetch) is used once per entry; in a GEMM, every number is reused.">
         <ReuseMap />
@@ -299,6 +298,14 @@ export default function Chapter() {
       <Figure caption="Drag n. Levels 1 and 2 are pinned near 1 FLOP/byte; level 3 rises with size and crosses the level an H100 needs (log scale).">
         <LevelScaling />
       </Figure>
+      <DataTable
+        head={["Level", "Examples", "FLOPs", "Data", "Usually limited by"]}
+        rows={[
+          ["1", "dot, axpy, scale", "~n", "~n", "Memory bandwidth"],
+          ["2", "GEMV (matrix × vector)", "~n²", "~n²", "Memory bandwidth"],
+          ["3", "GEMM (matrix × matrix)", "~n³", "~n²", "Compute, once large enough"],
+        ]}
+      />
       <Callout>
         Levels 1 and 2 have a fixed intensity of about 1 FLOP/byte or less, whatever their size, so on a GPU they always run at the speed of memory.
         Level 3 is the only kind of work that can use a modern accelerator&apos;s full arithmetic power, and only when the matrices are big enough.
@@ -306,7 +313,7 @@ export default function Chapter() {
 
       <h2>From GEMV to GEMM, one vector at a time</h2>
       <p>
-        Now the trick that runs the whole LLM serving industry. Take one weight matrix <Tex>{"W"}</Tex> and, instead of one input vector, multiply it by
+        This is batching again, now with an exact price tag. Take one weight matrix <Tex>{"W"}</Tex> and, instead of one input vector, multiply it by
         <Tex>{"N"}</Tex> of them at once (stack them side by side into a matrix). At <Tex>{"N = 1"}</Tex> it is a GEMV; as <Tex>{"N"}</Tex> grows it becomes a GEMM:
       </p>
       <Tex block>{"I(N) = \\frac{2MKN}{s\\,(MK + KN + MN)} \\;\\xrightarrow{\\;N \\ll M,K\\;}\\; \\frac{2N}{s} = N \\text{ in FP16}"}</Tex>
@@ -318,19 +325,17 @@ export default function Chapter() {
         <GemvToGemm />
       </Figure>
 
-      <h2>How a GEMM kernel actually gets its reuse</h2>
+      <h2>From reuse on paper to reuse in practice</h2>
       <p>
-        Reuse on paper is not the same as reuse in practice. If the processor computed each output of C separately, it would fetch a row of A and a column of B
-        <em> from main memory</em> every time and throw them away, turning a GEMM back into a pile of dot products. Real kernels compute C in square
-        <strong> tiles</strong>: bring a strip of A and a strip of B into fast on-chip memory, then compute a whole <Tex>{"T\\times T"}</Tex> block of outputs from them.
+        These numbers are for a perfect kernel. If the processor computed each output of C separately, it would fetch a row of A and a column of B
+        <em> from main memory</em> every time and throw them away, turning a GEMM back into a pile of dot products. The cure is the tiling you already know: bring a strip of A and a strip of B into fast on-chip memory, then compute a whole <Tex>{"T\\times T"}</Tex> block of outputs from them.
       </p>
       <Figure caption="Pick a tile size and press Play. Bigger tiles mean each fetched number serves more outputs, so total memory traffic falls by a factor of T.">
         <Tiling />
       </Figure>
       <p>
         A tile does <Tex>{"2T^2K"}</Tex> FLOPs from <Tex>{"2TK"}</Tex> fetched numbers, an intensity of about <Tex>{"T/s"}</Tex> <em>as seen by main memory</em>.
-        Tiles are limited by how much fast on-chip memory (registers, shared memory, caches) the chip has, which is why GEMM libraries are intricate pieces of
-        engineering and GEMV kernels mostly just stream data as fast as memory allows. You will build these tiles yourself in the CUDA lessons.
+        Tiles are limited by how much fast on-chip memory (registers, caches) the chip has, which is why GEMM libraries are intricate pieces of engineering, while GEMV kernels mostly stream data as fast as memory allows. In Part C you will build these tiles yourself on a GPU.
       </p>
       <Picture>
         <p>
@@ -339,17 +344,8 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <DataTable
-        head={["Level", "Examples", "FLOPs", "Data", "Usually limited by"]}
-        rows={[
-          ["1", "dot, axpy, scale", "~n", "~n", "Memory bandwidth"],
-          ["2", "GEMV (matrix × vector)", "~n²", "~n²", "Memory bandwidth"],
-          ["3", "GEMM (matrix × matrix)", "~n³", "~n²", "Compute, once large enough"],
-        ]}
-      />
-
-      <h2>Where this shows up in LLMs</h2>
-      <p>The two phases of LLM inference you met earlier are exactly these two levels:</p>
+      <h2>Where this shows up in language models</h2>
+      <p>Reading a prompt and writing an answer, the two phases from <em>Anatomy of a request</em>, are these two levels:</p>
       <Figure caption="Toggle between the two phases. Same weights, completely different behaviour.">
         <DecodePrefill />
       </Figure>
@@ -358,12 +354,11 @@ export default function Chapter() {
         <li><strong>Decode for one user</strong> produces one token at a time: a GEMV against every weight matrix in the model, memory-bound.</li>
         <li><strong>Decode for many users at once</strong> (batching) stacks their tokens: the weight multiplies become GEMMs with <Tex>{"N"}</Tex> = batch size. This is why batching raises throughput almost for free, up to a point.</li>
       </ul>
-      <Figure caption="Batching helps the weights, not the caches. Each user's KV cache is private and must still be read in full for their token.">
+      <Figure caption="Batching helps the weights, not the caches. Each user's KV cache (the model's notes on that user's text) is private and must still be read in full for their token.">
         <SharedVsPrivate />
       </Figure>
       <Callout kind="warn" title="Batching does not rescue attention">
-        Weights are shared across users; KV caches are not. Decode attention stays GEMV-like for each sequence at any batch size, so its memory traffic grows
-        with both the batch and the context length. Long-context serving is largely a fight with this fact.
+        Weights are shared across users; KV caches are not. When a new token looks back at the earlier text, it reads that user&apos;s own notes, and nobody else can use them. So this traffic grows with both the number of users and the length of their texts. Part D and Part E return to it.
       </Callout>
 
       <Quiz
@@ -386,7 +381,7 @@ export default function Chapter() {
         <>GEMM kernels get their reuse by <strong>tiling</strong> through fast on-chip memory.</>,
         <>Prefill is GEMM (compute-bound), decode is GEMV (memory-bound), and batching helps the weights but not each user&apos;s KV cache.</>,
       ]} />
-      <p>Next, the roofline model turns these intensities into a hard ceiling on speed for any chip.</p>
+      <p>Next: <em>The roofline model</em>, which turns these intensities into one picture that says how fast any chip can possibly go.</p>
     </>
   );
 }

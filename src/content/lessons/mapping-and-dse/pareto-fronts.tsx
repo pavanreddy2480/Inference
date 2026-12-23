@@ -491,7 +491,11 @@ export default function Chapter() {
         <>For a transformer layer, prefill fronts are compute-bound and favour big arrays, while decode fronts are memory-bound and favour bandwidth: the best chip for one is not the best for the other.</>,
         <>Real DSE nests a mapping search inside a hardware search, uses fast cost models, and must evaluate the whole model and traffic mix before trusting a front.</>,
       ]} />
-      <p>Next: the <em>ML compilers</em> lesson, which turns a model&rsquo;s graph into the tiled loop nests and kernels you have been reasoning about.</p>
+      <p>
+        You can now write a layer as loops, count what each choice costs, and pick a good design from thousands. So far you made those choices by hand, for one layer.
+        A real model has hundreds of operations, and nobody maps each one by hand.
+      </p>
+      <p>Next: <em>How a compiler steps down</em>, about the program that takes a whole model and makes these choices for you.</p>
     </>
   );
 }

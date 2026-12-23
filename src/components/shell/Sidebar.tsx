@@ -60,7 +60,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
                 <Link key={p.id} href={`/part/${p.id.toLowerCase()}/`}
                   className={cn("-mx-2 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-[13px] no-underline transition-colors hover:bg-hover", active ? "bg-hover text-ink" : "text-ink-soft")}>
                   <ProgressRing value={d.percent} size={18} stroke={2.5} color={partColor(p)} label={`${p.title} ${d.percent}%`} />
-                  <span className="flex-1 truncate">{p.title}</span>
+                  <span className="flex-1 truncate"><span className="mr-1.5 text-muted">{p.id}</span>{p.title}</span>
                   <span className="tabular text-[11.5px] text-muted">{d.percent}%</span>
                 </Link>
               );

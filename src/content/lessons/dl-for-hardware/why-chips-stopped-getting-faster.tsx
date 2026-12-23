@@ -155,7 +155,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In 1994 a good desktop processor ticked about 100 million times a second. By the end of 2004 the fastest one ticked 3.8 billion times a second. If that had
+        The last chapter showed one wall: memory cannot keep up with the chef. This chapter is about a second wall, inside the chef. In 1994 a good desktop processor ticked about 100 million times a second. By the end of 2004 the fastest one ticked 3.8 billion times a second. If that had
         continued, your laptop would now run at well over a thousand gigahertz. Instead it runs at about 5, and an H100, one of the most powerful AI
         chips of its time, ticks at less than 2. Chips did not stop improving. They stopped improving <em>in that way</em>, and the reason is heat.
         This chapter explains what went wrong, because every AI chip in this course is an answer to it.
@@ -287,14 +287,13 @@ export default function Chapter() {
         envelope and stamp, for every word you want to say.
       </p>
       <p>
-        The fix is to put more words in each envelope. If one instruction starts 8 multiply-adds, the 70 pJ is shared by 8. If it starts 256, the overhead almost disappears.
+        The fix is to put more words in each envelope. If one instruction starts 8 multiply-adds at once, the 70 pJ is shared by 8. If it starts 256, the overhead almost disappears.
       </p>
       <Figure caption="Widen the instruction. The arithmetic costs the same each time (4.6 pJ for a 32-bit floating-point multiply and add), but its share of the bill goes from 6% to over 90%. Simplified: it uses one overhead figure for every width and ignores memory.">
         <Overhead />
       </Figure>
       <p>
-        That one idea, taken further and further, gives you the whole family of chips in this course: vector units on CPUs, GPUs, the matrix units inside
-        GPUs, and TPUs, where a single instruction can start tens of thousands of multiply-adds. Each step gives up some freedom in what the chip can run and gets more work per joule in return.
+        That one idea, taken further and further, gives you the whole family of chips in this course: CPU instructions that work on many numbers at once, GPUs, the matrix units inside GPUs, and TPUs (Google&apos;s own AI chips), where a single instruction can start tens of thousands of multiply-adds. Each step gives up some freedom in what the chip can run and gets more work per joule in return.
       </p>
       <Callout>
         Since about 2005 a chip&apos;s speed limit has been its <strong>power budget</strong>. Performance = power × work per joule. The power is nearly fixed,

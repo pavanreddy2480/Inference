@@ -349,8 +349,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        So far, number formats have been about <em>storage</em>: how many bits a value takes and which values it can hold. But a chip does not
-        just store numbers, it computes with them, using physical circuits etched into silicon. Every format choice becomes a choice of
+        So far, number formats have been about <em>storage</em>: how many bits a value takes and which values it can hold. But a chip does not only store numbers. It computes with them, using physical circuits etched into silicon. Every format choice becomes a choice of
         circuit, and circuits cost <strong>area</strong> (space on the chip) and <strong>energy</strong> (electricity, which becomes heat).
         This chapter opens up those circuits. By the end you will understand why low-precision formats like FP8 and INT4 make AI chips so
         much faster, and why, surprisingly, the arithmetic itself is rarely the expensive part.
@@ -361,7 +360,7 @@ export default function Chapter() {
         Inside a chip, bits are wires carrying high or low voltage, and tiny switches called <strong>transistors</strong> combine them into
         <strong> logic gates</strong>. An AND gate outputs 1 only if both inputs are 1; an XOR gate outputs 1 if exactly one input is 1. A
         handful of these gates make a <strong>full adder</strong>: a circuit that adds two bits plus a carry, producing a sum bit and a carry out.
-        (The next lesson shows how transistors become gates. For now, a full adder is just "a small box of a few dozen transistors".)
+        (The next chapter shows how transistors become gates. For now, think of a full adder as a small box of a few dozen transistors.)
       </p>
       <p>
         To add two whole numbers, line up one full adder per bit, exactly like column addition at school:
@@ -396,10 +395,10 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <h3>What this means for each format</h3>
+      <h2>From grids to number formats</h2>
       <p>
         For integers, <Tex>{"n"}</Tex> is the bit width: INT8 → 8×8 = 64, INT4 → 4×4 = 16. For floating point, the multiplier only multiplies the
-        <strong> significands</strong> (the mantissa bits plus the hidden leading 1); the exponents are merely <em>added</em>. So the width that matters is the
+        <strong> significands</strong> (the mantissa bits plus the hidden leading 1); the exponents are only <em>added</em>. So the width that matters is the
         significand: 24 for FP32, 11 for FP16, 8 for BF16, 4 for FP8 E4M3. That is why BF16, with the same 16 bits as FP16, needs a noticeably smaller multiplier.
       </p>
       <Figure caption="Click a format to draw its multiplier grid. FP32's is about 36× the size of FP8 E4M3's, and about 9× BF16's.">
@@ -413,7 +412,7 @@ export default function Chapter() {
         <FloatPipelines />
       </Figure>
 
-      <h2>Energy: the numbers every chip designer knows</h2>
+      <h2>What each operation costs in energy</h2>
       <p>
         Every time a circuit switches, it charges and discharges tiny wires, and that costs energy. A widely quoted set of measurements comes
         from Mark Horowitz&apos;s 2014 ISSCC keynote, for a 45 nm chip manufacturing process. Modern processes use much less energy per operation,
@@ -422,7 +421,7 @@ export default function Chapter() {
       <Figure caption="Energy per operation, 45 nm (Horowitz, ISSCC 2014). Log scale: each grid line is 10× more. Blue: adds; clay: multiplies; ochre: reading memory.">
         <EnergyChart />
       </Figure>
-      <p>Read the chart top to bottom and three lessons jump out:</p>
+      <p>The unit is the picojoule (pJ), a millionth of a millionth of a joule. <strong>SRAM</strong> is small, fast memory on the chip itself. <strong>DRAM</strong> is the big main memory outside it. Read the chart top to bottom and three things stand out:</p>
       <ol>
         <li><strong>Narrow is cheap.</strong> An INT8 multiply (0.2 pJ) costs about 18× less than an FP32 multiply (3.7 pJ).</li>
         <li><strong>Integers are cheaper than floats</strong> at the same width, and adds are cheaper than multiplies.</li>
@@ -438,9 +437,8 @@ export default function Chapter() {
 
       <h2>The multiply-accumulate unit</h2>
       <p>
-        Recall from the first chapter that neural networks are mostly <strong>multiply-accumulate</strong> (MAC) operations: multiply a weight by an
-        input and add it to a running total. In hardware, a MAC unit is a multiplier feeding an adder that keeps a running total in a register
-        called the <strong>accumulator</strong>. AI chips contain thousands to hundreds of thousands of them, packed into grids.
+        Remember that neural networks are mostly <strong>multiply-accumulate</strong> (MAC) operations: multiply a weight by an
+        input and add it to a running total. In hardware, a MAC unit is a multiplier feeding an adder that keeps a running total in a tiny storage slot called the <strong>accumulator</strong>. AI chips contain thousands to hundreds of thousands of them, packed into grids.
       </p>
       <Figure caption="Step through one MAC unit. Inputs are narrow; the accumulator is wide.">
         <MacUnit />
@@ -448,9 +446,7 @@ export default function Chapter() {
 
       <h3>Why the accumulator stays wide</h3>
       <p>
-        A neural network layer adds up thousands of products. If the running total were kept in a narrow format, something nasty happens: once
-        the total grows large, each new small product is smaller than the gap between neighbouring representable values, so adding it changes
-        nothing. The total gets stuck. Watch it happen:
+        Remember the stalled sum from the last chapter: in a narrow format, a large total swallows small additions and gets stuck. A layer adds up thousands of small products, so this would really happen. Here it is once more, with numbers the size of a typical product:
       </p>
       <Figure caption="Add 0.001 again and again. The FP16 total stalls at 4, because near 4 the gap between FP16 values is about 0.004 and 0.001 rounds away to nothing.">
         <Accumulate />
@@ -460,27 +456,10 @@ export default function Chapter() {
         down at the very end. The narrow format saves cost where it is safe, in the multiplier and in storage, and not where it would break the answer.
       </p>
 
-      <h2>Arithmetic is cheap; moving data is expensive</h2>
+      <h2>What narrow formats buy on real chips</h2>
       <p>
-        Put the pieces together for a single MAC whose weight comes from DRAM. If the weight is used once and thrown away, fetching it costs
-        far more than multiplying it. If the chip can keep the weight nearby and <strong>reuse</strong> it for many inputs (for example, many users&apos;
-        requests at once), the fetch cost is shared and the arithmetic starts to matter.
-      </p>
-      <Figure caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
-        <MacEnergy />
-      </Figure>
-      <Callout>
-        Lower precision helps twice. Fewer bits per weight means fewer bytes fetched from memory (the big cost), and smaller multipliers mean more
-        MACs fit in the same silicon and power budget (the small cost). With little reuse, the first effect is what matters.
-      </Callout>
-      <p>
-        You will meet this exact balance again in the roofline model at the end of Foundations, measured in seconds instead of joules.
-      </p>
-
-      <h2>What it buys on real chips</h2>
-      <p>
-        Because multipliers shrink so fast with width, chip makers can pack in more of them for narrower formats. Peak matrix throughput
-        roughly <strong>doubles each time the width halves</strong>:
+        A chip is full of these MAC units. Because multipliers shrink so fast with width, chip makers can pack in more of them for narrower formats. Peak matrix throughput
+        roughly <strong>doubles each time the width halves</strong>. (The B200 is the generation after the H100. A tensor core is a block of the GPU made of many MAC units, and TF32 is an NVIDIA format that computes with FP32 numbers cut to 19 bits.)
       </p>
       <Figure caption="Dense (non-sparse) tensor-core peaks from NVIDIA's published specs, H100 SXM and B200 (DGX configuration). Log scale.">
         <Bars log format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} PFLOP/s` : `${v} TFLOP/s`)} items={[
@@ -507,6 +486,23 @@ export default function Chapter() {
         ]}
       />
 
+      <h2>Arithmetic is cheap; moving data is expensive</h2>
+      <p>
+        So the chip can multiply very fast. Can we feed it? Put the pieces together for a single MAC whose weight comes from DRAM. If the weight is used once and thrown away, fetching it costs
+        far more than multiplying it. If the chip can keep the weight nearby and <strong>reuse</strong> it for many inputs (for example, many users&apos;
+        requests at once), the fetch cost is shared and the arithmetic starts to matter.
+      </p>
+      <Figure caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
+        <MacEnergy />
+      </Figure>
+      <Callout>
+        Lower precision helps twice. Fewer bits per weight means fewer bytes fetched from memory (the big cost), and smaller multipliers mean more
+        MACs fit in the same silicon and power budget (the small cost). With little reuse, the first effect is what matters.
+      </Callout>
+      <p>
+        You will meet this balance again in <em>The roofline model</em>, at the end of this part, measured in seconds instead of joules.
+      </p>
+
       <Quiz
         q="Going from a 16-bit to an 8-bit integer multiplier, roughly how much smaller does the multiplier get?"
         choices={["2× smaller", "4× smaller", "8× smaller", "No change"]}
@@ -527,7 +523,11 @@ export default function Chapter() {
         <>Accumulators stay wide (FP32/INT32), otherwise long sums stall.</>,
         <>Fetching a number from DRAM costs hundreds of times more energy than computing with it. Reuse and fewer bytes per value are what really save energy.</>,
       ]} />
-      <p>Next lesson: the machine itself. How a processor, memory and a clock work together to run all this arithmetic.</p>
+      <p>
+          That ends the lesson on numbers. You now know how a number is stored, what you lose when you give it fewer bits, and what you save in
+          silicon and energy.
+        </p>
+        <p>Next: <em>How a computer works</em>, because a multiplier alone does nothing. Something has to bring it numbers and tell it what to do.</p>
     </>
   );
 }

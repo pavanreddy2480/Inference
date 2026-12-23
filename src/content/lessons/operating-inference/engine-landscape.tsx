@@ -255,21 +255,24 @@ export default function Chapter() {
   return (
     <>
       <p>
+        You now know the machinery, on one GPU and on many. This lesson is about running it for real users, and the first decision is which engine to install.
+      </p>
+      <p>
         In <em>Inside a serving engine</em> you followed one request through a frontend, a scheduler, a KV block manager, a model runner and a sampler.
         That skeleton is the same in every modern engine. Yet if you ask five engineers which engine to run, you will hear five names: vLLM, SGLang,
         TensorRT-LLM, llama.cpp, and something built on top of one of them.
       </p>
       <p>
         This chapter explains why there are several engines, what each one bet on, and how to pick between them without trusting a
-        marketing chart. You will not need to memorise feature lists, which change every month. You will learn to ask the questions that do not change:
-        <em> where does this engine spend its effort, and does my workload reward that?</em>
+        marketing chart. You will not need to memorise feature lists, which change every month. You will learn to ask the questions that do not change:{" "}
+        <em>where does this engine spend its effort, and does my workload reward that?</em>
       </p>
 
       <h2>Same skeleton, different bets</h2>
       <p>
         Every engine has the same five layers. At the top is the <strong>API</strong>: an HTTP server that speaks OpenAI&rsquo;s request format, applies chat templates
-        and streams tokens back. Below it sits the <strong>scheduler</strong>, which builds a new batch every step (continuous batching and chunked prefill, from the
-        <em> Batching and scheduling</em> lesson). Next comes the <strong>KV cache manager</strong>, which hands out memory blocks and reuses shared prefixes
+        and streams tokens back. Below it sits the <strong>scheduler</strong>, which builds a new batch every step (continuous batching and chunked prefill, from the{" "}
+        <em>Sharing one GPU</em> lesson). Next comes the <strong>KV cache manager</strong>, which hands out memory blocks and reuses shared prefixes
         (<em>Fragmentation and PagedAttention</em>, <em>Prefix and radix caching</em>). Then the <strong>model runner and kernels</strong>: attention, matrix multiplies,
         quantized formats, CUDA graphs. At the bottom are the <strong>hardware backends</strong>: NVIDIA, AMD, TPU, Apple, plain CPUs.
       </p>
@@ -303,7 +306,7 @@ export default function Chapter() {
         Since then vLLM&rsquo;s bet has been <strong>breadth</strong>. New open models usually run on vLLM the day they are released. It supports NVIDIA and AMD GPUs, Google TPUs, Intel accelerators,
         AWS Trainium and Inferentia, and CPUs, mostly through hardware <em>plugins</em> maintained by the chip makers themselves. It has most of the features this part of the course describes:
         continuous batching, chunked prefill, prefix caching, speculative decoding, many quantization formats, multi-LoRA, structured output, tensor and pipeline parallelism.
-        The V1 rewrite of early 2025 is the architecture you studied in the previous chapter.
+        The V1 rewrite of early 2025 is the architecture you studied in <em>Inside a serving engine</em>.
       </p>
       <Code title="serve Llama 3.1 8B with vLLM on one GPU">{`pip install vllm
 vllm serve meta-llama/Llama-3.1-8B-Instruct \\
@@ -326,7 +329,7 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \\
         SGLang&rsquo;s answer is <strong>RadixAttention</strong>: it keeps the KV cache of past requests in a tree keyed by token prefixes (a <Term tip="A tree where each edge holds a run of tokens; requests that start the same share the same path from the root.">radix tree</Term>),
         and every new request walks the tree to find the longest prefix it can reuse. You met this idea in <em>Prefix and radix caching</em>. The 2024 SGLang paper reported up to 6.4 times
         higher throughput than earlier systems on workloads with lots of sharing. The same bet on the frontend shows up elsewhere: SGLang was early with fast structured output
-        (the subject of the last chapter of this lesson) and with a scheduler that plans the next batch while the GPU runs the current one.
+        (<em>Structured output and constrained decoding</em>) and with a scheduler that plans the next batch while the GPU runs the current one.
       </p>
       <Code title="the same model with SGLang">{`pip install sglang
 python -m sglang.launch_server \\
@@ -341,14 +344,14 @@ python -m sglang.launch_server \\
       </Figure>
       <p>
         SGLang has also become a common choice for very large mixture-of-experts models such as DeepSeek-V3, where its team published recipes for spreading one model across
-        dozens of GPUs with expert parallelism and separate prefill and decode machines (recall <em>Serving MoE</em> and <em>Disaggregated prefill and decode</em>).
+        dozens of GPUs with expert parallelism and separate prefill and decode machines (recall <em>Serving a mixture of experts</em> and <em>Disaggregated prefill and decode</em>).
       </p>
 
       <h2>TensorRT-LLM: NVIDIA&rsquo;s own</h2>
       <p>
         TensorRT-LLM is NVIDIA&rsquo;s open-source engine. Its bet is the <strong>kernel layer</strong> on NVIDIA hardware. The people who design the tensor cores also write its attention,
-        GEMM and communication kernels, and new number formats arrive here first: FP8 on Hopper, and NVFP4 on Blackwell (recall <em>Low-bit number formats: FP8, MXFP4, NVFP4</em>). When NVIDIA submits results to
-        <Term tip="An industry benchmark suite run by MLCommons. Vendors submit measured throughput and latency for fixed models and rules, so results can be compared."> MLPerf Inference</Term>,
+        GEMM and communication kernels, and new number formats arrive here first: FP8 on Hopper, and NVFP4 on Blackwell (recall <em>Low-bit number formats: FP8, MXFP4, NVFP4</em>). When NVIDIA submits results to{" "}
+        <Term tip="An industry benchmark suite run by MLCommons. Vendors submit measured throughput and latency for fixed models and rules, so results can be compared.">MLPerf Inference</Term>,
         TensorRT-LLM is the software underneath.
       </p>
       <p>
@@ -386,7 +389,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         On Apple silicon, Apple&rsquo;s own <strong>MLX</strong> framework is the other common local option. On phones, vendors ship their own runtimes built on the NPUs you met in <em>NPUs and Apple silicon</em>.
       </p>
 
-      <h2>Others you will meet</h2>
+      <h2>Other names you will see</h2>
       <DataTable
         head={["Name", "From", "In one line"]}
         rows={[
@@ -397,30 +400,6 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
           ["Triton Inference Server", "NVIDIA", "A general model server (not an LLM engine itself) that can host TensorRT-LLM, vLLM and others."],
         ]}
       />
-
-      <h2>Above the engine: the cluster layer</h2>
-      <p>
-        An engine serves one model on one machine (or a few GPUs joined by NVLink). A real service runs many copies, called <strong>replicas</strong>, across many machines.
-        Someone has to decide which replica gets each request, start new replicas when traffic grows, and move KV cache between machines. That is a new layer of software that sits <em>above</em> the engines:
-      </p>
-      <ul>
-        <li><strong>NVIDIA Dynamo</strong> (announced March 2025, open source): a distributed layer that drives vLLM, SGLang or TensorRT-LLM workers. It adds disaggregated prefill and decode,
-          a router that knows which replica already holds a request&rsquo;s prefix in its KV cache, and a library (NIXL) for moving KV blocks quickly between GPUs.</li>
-        <li><strong>llm-d</strong> (launched May 2025 by Red Hat with Google, IBM, CoreWeave, NVIDIA and others): the same ideas built natively on Kubernetes, with vLLM as the engine.</li>
-        <li><strong>KServe</strong>, <strong>AIBrix</strong> (from ByteDance) and vLLM&rsquo;s production stack: other Kubernetes-based options for routing, autoscaling and adapter management.</li>
-      </ul>
-      <Figure caption={<>Notice that the engine is one box inside a bigger system: routing, autoscaling and moving KV blocks between prefill and decode replicas all happen above the dashed line.</>}>
-        <ClusterLayer />
-      </Figure>
-      <p>
-        You will study what this layer does in the next lesson, <em>Operating inference in production</em>. For now, remember that &ldquo;which engine?&rdquo; and &ldquo;which cluster layer?&rdquo; are separate choices.
-      </p>
-      <Picture>
-        <p>
-          Picture the engine as a single, very good stove. The engine landscape is a choice between stoves that are tuned for different kitchens. The cluster layer is the restaurant manager who
-          decides which stove gets each order, opens new stoves at lunchtime, and sends half-cooked dishes from one stove to another.
-        </p>
-      </Picture>
 
       <h2>Comparing engines honestly</h2>
       <p>
@@ -435,16 +414,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <EqualLatencyChart />
       </Figure>
       <p>
-        The practical recipe is to run the same client against each engine with your own prompts. vLLM and SGLang both ship a load generator, and NVIDIA&rsquo;s AIPerf (formerly GenAI-Perf) works with any OpenAI-compatible server:
-      </p>
-      <Code title="a load test with random 1,024-token prompts at 8 requests per second">{`vllm bench serve \\
-    --model meta-llama/Llama-3.1-8B-Instruct \\
-    --dataset-name random --random-input-len 1024 --random-output-len 256 \\
-    --request-rate 8 --num-prompts 500
-# reports TTFT, time per output token (TPOT), inter-token latency and throughput,
-# with mean, median and p99 for each`}</Code>
-      <p>
-        Repeat it at several request rates, plot throughput against p99 latency for each engine, and read off the winner at your latency limit. Then use your real prompt mix, because random prompts share no prefixes at all.
+        The practical recipe is to run the same test client against each engine, with your own prompts, and compare them at your own latency limit. How to run that test properly is the subject of the next chapter.
       </p>
       <Quiz
         q="A blog post shows engine A serving 3× more requests per second than engine B. The test sent 200 questions about the same 6,000-token document. What should you conclude for your coding assistant, whose prompts share little?"
@@ -458,9 +428,9 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         explain="With 200 requests sharing a 6,000-token prefix, an engine with good prefix caching skips almost all prefill. That is a real strength, but it is a strength on that workload. With little sharing, both engines must do the full prefill, and the gap may disappear or reverse."
       />
 
-      <h2>Choosing</h2>
+      <h2>Picking your first engine</h2>
       <p>
-        Put it together as a starting point, then measure:
+        So here is where to start. Match the bet to your job, take two candidates, then measure them:
       </p>
       <Figure caption="Pick the job that looks most like yours. Notice that the advice always names a second engine to benchmark against: the first pick is where to start, not the final answer.">
         <Picker />
@@ -477,6 +447,30 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
       <Figure caption={<>Notice that the first question is about hardware and the second about workload. Every datacenter answer still ends in your own load test.</>}>
         <DecisionTree />
       </Figure>
+      <h2>What sits above the engine: the cluster layer</h2>
+      <p>
+        An engine serves one model on one machine (or a few GPUs joined by NVLink). A real service runs many copies, called <strong>replicas</strong>, across many machines.
+        Someone has to decide which replica gets each request, start new replicas when traffic grows, and move KV cache between machines. That is a new layer of software that sits <em>above</em> the engines:
+      </p>
+      <ul>
+        <li><strong>NVIDIA Dynamo</strong> (announced March 2025, open source): a distributed layer that drives vLLM, SGLang or TensorRT-LLM workers. It adds disaggregated prefill and decode,
+          a router that knows which replica already holds a request&rsquo;s prefix in its KV cache, and a library (NIXL) for moving KV blocks quickly between GPUs.</li>
+        <li><strong>llm-d</strong> (launched May 2025 by Red Hat with Google, IBM, CoreWeave, NVIDIA and others): the same ideas built on Kubernetes (the common system for starting, stopping and restarting programs across many machines), with vLLM as the engine.</li>
+        <li><strong>KServe</strong>, <strong>AIBrix</strong> (from ByteDance) and vLLM&rsquo;s production stack: other Kubernetes-based options for routing, autoscaling and adapter management.</li>
+      </ul>
+      <Figure caption={<>Notice that the engine is one box inside a bigger system: routing, autoscaling and moving KV blocks between prefill and decode replicas all happen above the dashed line.</>}>
+        <ClusterLayer />
+      </Figure>
+      <p>
+        Later chapters of this lesson show what this layer does: routing, sizing and scaling. For now, remember that &ldquo;which engine?&rdquo; and &ldquo;which cluster layer?&rdquo; are separate choices.
+      </p>
+      <Picture>
+        <p>
+          Picture the engine as a single, very good stove. The engine landscape is a choice between stoves that are tuned for different kitchens. The cluster layer is the restaurant manager who
+          decides which stove gets each order, opens new stoves at lunchtime, and sends half-cooked dishes from one stove to another.
+        </p>
+      </Picture>
+
       <Callout>
         Every engine has the same skeleton. What differs is which layer it invests in: vLLM in breadth, SGLang in reuse, TensorRT-LLM in NVIDIA kernels, llama.cpp in small machines.
         Choose by matching that bet to your hardware and your workload, then confirm with a load test at your latency target.
@@ -503,7 +497,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <>Cluster layers such as Dynamo and llm-d sit above the engines and handle routing, scaling and moving KV cache between replicas.</>,
         <>Benchmarks depend on workload, settings and latency target; compare throughput at your own SLO with your own prompts.</>,
       ]} />
-      <p>Next: <em>Multi-LoRA serving</em>, where one engine serves hundreds of fine-tuned versions of the same model at once.</p>
+      <p>Next: <em>Benchmarking and MLPerf</em>, because the choice is only a guess until you measure your candidates with your own traffic.</p>
     </>
   );
 }

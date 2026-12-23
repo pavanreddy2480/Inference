@@ -275,8 +275,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You have now met the loop: run the model, pick a token, append it, run again. Look closely at that loop and you
-        will notice the very first run is different from all the others. The first run has to read your whole prompt, maybe
+        You know that the whole chat goes in as one long text, and you know the loop that answers it: run the model, pick a token, append it, run again. Look closely at that loop. The very first run is different from all the others. The first run has to read your whole prompt, maybe
         thousands of tokens. Every later run adds just one token. These two kinds of work have names, <strong>prefill</strong> and{" "}
         <strong>decode</strong>, and they stress a GPU in opposite ways. This chapter shows why, and why it matters for how fast an
         answer feels.
@@ -339,7 +338,7 @@ export default function Chapter() {
 
       <h2>Opposite bottlenecks</h2>
       <p>
-        Recall the roofline from the workload-analysis lesson. Any piece of work has an <strong>arithmetic intensity</strong>: FLOPs
+        Recall <em>The roofline model</em>. Any piece of work has an <strong>arithmetic intensity</strong>: FLOPs
         done per byte read from memory. Below the H100&apos;s ridge point of about 295 FLOP/byte, the chip waits on memory; above it,
         the chip waits on its math units.
       </p>
@@ -366,7 +365,7 @@ export default function Chapter() {
 
       <h2>TTFT and TPOT: what users feel</h2>
       <p>
-        The two phases map neatly onto the two latency numbers from the Foundations chapter on latency and throughput:
+        The two phases map neatly onto the two latency numbers from <em>Latency, throughput and cost</em>:
       </p>
       <ul>
         <li><strong>Time to first token (TTFT)</strong> is mostly prefill (plus any time spent waiting in a queue). It grows with prompt length: double the prompt, roughly double the TTFT, and a bit more for very long prompts because attention&apos;s cost grows with the square of the length.</li>
@@ -407,7 +406,7 @@ export default function Chapter() {
       <p>
         The cost is that the new user&apos;s TTFT goes up a little, because their prompt is spread over many steps. Large deployments
         sometimes go further and run prefill and decode on <em>separate</em> GPUs, each tuned for its own bottleneck. Both ideas
-        come back in the lessons on batching and serving engines.
+        come back in Part E.
       </p>
 
       <Quiz
@@ -430,7 +429,7 @@ export default function Chapter() {
         <>For typical chat, decode takes most of the wall-clock time. <strong>Chunked prefill</strong> mixes prompt chunks with decode steps so long prompts do not freeze other users.</>,
       ]} />
 
-      <p>Next: the KV cache, the saved keys and values that let each decode step process just one token, and how quickly it fills a GPU.</p>
+      <p>Next: <em>The KV cache</em>, the store of saved keys and values that lets each decode step process only one token.</p>
     </>
   );
 }

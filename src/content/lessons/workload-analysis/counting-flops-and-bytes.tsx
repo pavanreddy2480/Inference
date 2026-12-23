@@ -224,111 +224,6 @@ function ConvCalc() {
 }
 
 /* ----------------------------------------------------------------------------
- * 4. Attention: shapes, then three intensities.
- * ------------------------------------------------------------------------- */
-function AttnShapes() {
-  const steps = [
-    { title: "Q times K-transpose: the score table", text: <>Every token&apos;s query is compared with every token&apos;s key. For <Tex>{"n"}</Tex> tokens that is an <Tex>{"n \\times n"}</Tex> table of scores, each one a dot product of length <Tex>{"d"}</Tex>: <Tex>{"2n^2 d"}</Tex> FLOPs.</> },
-    { title: "Softmax: turn scores into weights", text: "Each row is turned into percentages that add up to 1. Very few FLOPs, but the whole n×n table has to be touched." },
-    { title: "P times V: blend the values", text: <>Each token mixes all <Tex>{"n"}</Tex> value vectors using its row of weights: another <Tex>{"2n^2 d"}</Tex> FLOPs. Total ≈ <Tex>{"4n^2 d"}</Tex> per head.</> },
-  ];
-  const cell = 22, n = 6, d = 3;
-  return (
-    <Stepper steps={steps} render={(s) => (
-      <Svg w={600} h={230} label="Attention shapes: Q times K transpose makes an n by n score matrix, softmax, then times V">
-        {s === 0 && <>
-          <MatrixGrid x={20} y={50} rows={n} cols={d} cell={cell} hl={() => "blue"} label="Q (n×d)" />
-          <Label x={100} y={120} size={18} tone="ink">×</Label>
-          <MatrixGrid x={115} y={84} rows={d} cols={n} cell={cell} hl={() => "sage"} label="Kᵀ (d×n)" />
-          <Label x={260} y={120} size={18} tone="ink">=</Label>
-        </>}
-        {s === 2 && <>
-          <MatrixGrid x={430} y={50} rows={n} cols={d} cell={cell} hl={() => "ochre"} label="V (n×d)" />
-          <Label x={415} y={120} size={18} tone="ink">×</Label>
-        </>}
-        <MatrixGrid x={280} y={50} rows={n} cols={n} cell={cell} label={s === 0 ? "scores S (n×n)" : "weights P (n×n)"}
-          hl={(r, c) => (s === 0 ? "clay" : s === 1 ? (c <= r ? "plum" : undefined) : "plum")}
-          values={s >= 1 ? (r, c) => (c <= r ? "%" : "") : undefined} />
-        {s === 2 && <Label x={500} y={210} size={12} tone="ink" bold>= output (n×d)</Label>}
-        {s === 1 && <Label x={346} y={210} size={11}>each row sums to 100% (here: a causal mask, tokens only look back)</Label>}
-        {s === 0 && <Label x={346} y={210} size={11}>n² cells, each a d-long dot product</Label>}
-      </Svg>
-    )} />
-  );
-}
-
-function AttnCalc() {
-  const [n, setN] = useState(11);
-  const d = 128, b = 2;
-  const len = 2 ** n;
-  const flops = 4 * len * len * d;
-  const fused = b * 4 * len * d;
-  const naive = b * (4 * len * d + 4 * len * len);
-  const dFlops = 4 * len * d, dBytes = b * 2 * len * d;
-  return (
-    <div>
-      <Slider label="Sequence length n" value={n} min={6} max={16} onChange={setN} format={() => String(len)} />
-      <div className="mt-4">
-        <Bars log format={(v) => `${v.toFixed(v < 10 ? 1 : 0)} FLOP/B`} items={[
-          { label: "Prefill, fused (scores never leave the chip)", value: flops / fused, tone: "sage" },
-          { label: "Prefill, naive (score table written to memory)", value: flops / naive, tone: "ochre" },
-          { label: "Decode (1 new query reads the whole cache)", value: dFlops / dBytes, tone: "clay" },
-        ]} />
-      </div>
-      <p className="mt-2 text-center text-sm text-muted">One head, <Tex>{"d = 128"}</Tex>, FP16. Total prefill FLOPs {fmt(flops)}; naive traffic {fmt(naive, "B")} vs fused {fmt(fused, "B")}.</p>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 5. A whole transformer layer: where the FLOPs go, per token.
- * ------------------------------------------------------------------------- */
-function LayerBudget() {
-  const [dl, setDl] = useState(12); // log2 d_model
-  const [nl, setNl] = useState(11); // log2 context
-  const d = 2 ** dl, n = 2 ** nl;
-  // Per token, standard (non-gated) MLP with 4d hidden, full multi-head attention.
-  const parts: { label: string; v: number; tone: Tone }[] = [
-    { label: "Q, K, V projections (3 · d×d)", v: 2 * 3 * d * d, tone: "blue" },
-    { label: "Attention scores Q·Kᵀ", v: 2 * n * d, tone: "clay" },
-    { label: "Attention mix P·V", v: 2 * n * d, tone: "clay" },
-    { label: "Output projection (d×d)", v: 2 * d * d, tone: "blue" },
-    { label: "MLP up (d×4d)", v: 2 * 4 * d * d, tone: "sage" },
-    { label: "MLP down (4d×d)", v: 2 * 4 * d * d, tone: "sage" },
-  ];
-  const total = parts.reduce((a, p) => a + p.v, 0);
-  const attn = 4 * n * d;
-  let x = 0;
-  return (
-    <div>
-      <Svg w={620} h={190} label="Stacked bar of FLOPs per token in one transformer layer, split by component">
-        <Label x={10} y={18} anchor="start" size={12} bold tone="ink">FLOPs for one token through one layer: {fmt(total)}</Label>
-        {parts.map((p) => {
-          const w = (p.v / total) * 600;
-          const el = (
-            <motion.rect key={p.label} initial={false} animate={{ x: 10 + x, width: Math.max(w - 1, 0) }} y={30} height={44} rx={4}
-              fill={palette[p.tone]} fillOpacity={p.label.startsWith("MLP down") || p.label.includes("mix") || p.label.startsWith("Output") ? 0.35 : 0.6} stroke={palette[p.tone]} />
-          );
-          x += w;
-          return el;
-        })}
-        {parts.map((p, i) => (
-          <g key={"l" + i}>
-            <rect x={10 + (i % 2) * 310} y={92 + Math.floor(i / 2) * 26} width={14} height={14} rx={3} fill={palette[p.tone]} fillOpacity={0.5} />
-            <Label x={30 + (i % 2) * 310} y={104 + Math.floor(i / 2) * 26} anchor="start" size={12}>{p.label}: {Math.round((p.v / total) * 100)}%</Label>
-          </g>
-        ))}
-      </Svg>
-      <div className="mt-2 space-y-2">
-        <Slider label="Model width d" value={dl} min={9} max={14} onChange={setDl} format={() => String(d)} />
-        <Slider label="Context length n" value={nl} min={7} max={17} onChange={setNl} format={() => n.toLocaleString("en-US")} />
-      </div>
-      <Stats items={[["Weights in layer", fmt(12 * d * d)], ["2 × weights", fmt(24 * d * d)], ["Attention share", `${Math.round((attn / total) * 100)}%`]]} />
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
  * 6. Elementwise: almost no work, all traffic.
  * ------------------------------------------------------------------------- */
 function Elementwise() {
@@ -357,10 +252,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        So far we have said, loosely, that AI hardware is limited by arithmetic and by data movement. Now we make it precise.
-        Before running a single line of code, you can sit down with a pencil and work out two numbers for any piece of a model:
+        Many times now we have said, loosely, that AI hardware is limited by arithmetic and by data movement. Now we put numbers on it. Before running a single line of code, you can sit down with a pencil and work out two numbers for any piece of a model:
         <strong> how much arithmetic it does</strong> and <strong>how many bytes it must move</strong>. Those two numbers, and their ratio,
-        predict whether the chip will be busy or bored. This chapter teaches you to count them for every operation that matters in a neural network.
+        predict whether the chip will be busy or bored. This chapter teaches you to count them for the operations that make up a neural network.
       </p>
 
       <h2>Every operation sends two bills</h2>
@@ -376,14 +270,14 @@ export default function Chapter() {
       <ul>
         <li>
           <strong>FLOPs</strong>: the number of <Term tip="Floating-point operation: one addition or one multiplication on floating-point numbers. Not to be confused with FLOP/s, which is a rate (operations per second).">floating-point operations</Term>.
-          One add is 1 FLOP; one multiply is 1 FLOP. The workhorse <strong>multiply-accumulate (MAC)</strong>, <Tex>{"c \\leftarrow c + a\\times b"}</Tex>, is therefore <strong>2 FLOPs</strong>.
+          One add is 1 FLOP; one multiply is 1 FLOP. A <strong>multiply-accumulate (MAC)</strong>, <Tex>{"c \\leftarrow c + a\\times b"}</Tex>, is therefore <strong>2 FLOPs</strong>.
         </li>
         <li>
           <strong>Bytes</strong>: data moved between main memory (the GPU&apos;s HBM or a CPU&apos;s DRAM) and the chip. We count the <em>ideal</em> case,
           where every input is read once and every output written once. Real code can only do worse.
         </li>
       </ul>
-      <p>Their ratio has a name, and it is the single most useful number in performance work:</p>
+      <p>Their ratio is the arithmetic intensity you met with matrix multiplication. Here is its exact form:</p>
       <Tex block>{"\\text{arithmetic intensity } I = \\frac{\\text{FLOPs}}{\\text{bytes moved}} \\quad \\left[\\tfrac{\\text{FLOP}}{\\text{byte}}\\right]"}</Tex>
       <Picture>
         <p>
@@ -418,11 +312,11 @@ export default function Chapter() {
       </Figure>
       <Tex block>{"\\text{FLOPs} = 2MNK \\qquad \\text{bytes} = s\\,(MK + KN + MN)"}</Tex>
       <p>
-        where <Tex>{"s"}</Tex> is bytes per number (2 for FP16). The crucial difference from a dot product: the work grows as a <em>product</em> of three sizes,
+        where <Tex>{"s"}</Tex> is bytes per number (2 for FP16). The big difference from a dot product: the work grows as a <em>product</em> of three sizes,
         while the data only grows as products of two. Every number in A is used <Tex>{"N"}</Tex> times and every weight in B is used <Tex>{"M"}</Tex> times.
         That reuse is free intensity.
       </p>
-      <h3>Worked example: one layer of a 7B-class model</h3>
+      <h3>Worked example: one weight matrix of a 7-billion-parameter model</h3>
       <p>
         Take a weight matrix of size 4096 × 4096 (typical for a model with ~7 billion parameters) in FP16, and push one token through it (<Tex>{"M = 1"}</Tex>):
       </p>
@@ -445,8 +339,7 @@ export default function Chapter() {
 
       <h2>Convolution: a matmul in disguise</h2>
       <p>
-        Image models use convolutions: a small filter (say 3×3) slides across the image, and at each position it does a little dot product with the pixels underneath.
-        A layer has many filters (output channels), and each filter looks through many input channels at once.
+        Remember the sliding filter of a CNN: at each position it does a little dot product with the pixels underneath. A real layer has many filters, and each one makes its own output image, called a <strong>channel</strong>. The next layer&apos;s filters look through all of those channels at once.
       </p>
       <Figure caption="Press Play: one 3×3 filter visits 16 positions. Its 9 weights are reused at every stop.">
         <ConvSlide />
@@ -464,52 +357,45 @@ export default function Chapter() {
         <ConvCalc />
       </Figure>
 
-      <h2>Attention: work that grows with the square of the length</h2>
+      <h2>The cheap-looking operations: one number at a time</h2>
       <p>
-        Attention, which you met in the Transformer chapter, compares every token with every other token. For one head with <Tex>{"n"}</Tex> tokens and head size
-        <Tex>{"d"}</Tex>, it does two matmuls whose shapes are worth seeing:
-      </p>
-      <Figure caption="Step through the shapes of attention for one head.">
-        <AttnShapes />
-      </Figure>
-      <Tex block>{"\\text{FLOPs} \\approx 4 n^2 d \\quad\\text{per head}"}</Tex>
-      <p>The bytes depend on <em>how</em> it is computed, which is why attention is a favourite target for clever kernels:</p>
-      <ul>
-        <li><strong>Naive:</strong> write the <Tex>{"n\\times n"}</Tex> score table to memory, read it back for the softmax, write the result, read it again. That <Tex>{"n^2"}</Tex> traffic dominates.</li>
-        <li><strong>Fused</strong> (the FlashAttention idea, covered later): keep scores on-chip in small tiles. Traffic is just Q, K, V and the output, <Tex>{"4nds"}</Tex> bytes, so intensity grows with <Tex>{"n"}</Tex>.</li>
-        <li><strong>Decode:</strong> generating one new token means one query against <Tex>{"n"}</Tex> cached keys and values. FLOPs <Tex>{"4nd"}</Tex>, bytes <Tex>{"2nds"}</Tex>: intensity is stuck at about 1, however long the context.</li>
-      </ul>
-      <Figure caption="Same operation, three very different intensities (log scale). Drag the sequence length.">
-        <AttnCalc />
-      </Figure>
-
-      <h2>The cheap-looking operations: elementwise</h2>
-      <p>
-        Activation functions, residual additions, scaling and normalisation touch every number but do only a handful of FLOPs each. They look free on a FLOP count,
+        Element-wise operations, such as activation functions, adding two tensors and scaling, touch every number but do only a handful of FLOPs each. They look free on a FLOP count,
         but they are pure grocery runs:
       </p>
       <Figure caption="Adding two tensors: 1 FLOP for every 6 bytes. On a GPU this is limited entirely by memory speed.">
         <Elementwise />
       </Figure>
-      <p>This is why compilers work so hard to <em>fuse</em> such operations into the matmul next to them: if the data is already on-chip, the extra trip disappears.</p>
+      <p>This is why the fusion from <em>Models as computational graphs</em> pays off: if the data is already on-chip, the extra trip disappears.</p>
 
-      <h2>Putting it together: one Transformer layer</h2>
+      <h2>A preview: attention grows with the square of the length</h2>
       <p>
-        A classic Transformer layer of width <Tex>{"d"}</Tex> has four <Tex>{"d\\times d"}</Tex> attention projections and an MLP that expands to
-        <Tex>{"4d"}</Tex> and back. That is <Tex>{"4d^2 + 8d^2 = 12d^2"}</Tex> weights. Each token does one MAC per weight, so
+        One operation is left, and you only need its outline for now. In a Transformer, tokens share information through attention: each token looks at the
+        others and takes a little from each. Part B shows how. To count the work, all we need is this: every token is described by a list of <Tex>{"d"}</Tex> numbers,
+        and for every <em>pair</em> of tokens the model does two small jobs.
       </p>
-      <Tex block>{"\\text{FLOPs per token per layer} \\approx \\underbrace{24\\,d^2}_{\\text{weights: } 2 \\times 12d^2} + \\underbrace{4\\,n\\,d}_{\\text{attention over } n \\text{ tokens}}"}</Tex>
-      <Figure caption="Where the work goes for one token that attends to n earlier tokens. At short context the weight matmuls (blue, green) dominate; push the context up and attention (red) takes over.">
-        <LayerBudget />
-      </Figure>
-
-      <h3>The whole-model rule of thumb</h3>
+      <ol>
+        <li><strong>Compare.</strong> A dot product of two lists of length <Tex>{"d"}</Tex> says how well the pair matches: <Tex>{"2d"}</Tex> FLOPs.</li>
+        <li><strong>Collect.</strong> One list is scaled by that match and added to a running total: another <Tex>{"2d"}</Tex> FLOPs.</li>
+      </ol>
+      <p>With <Tex>{"n"}</Tex> tokens there are <Tex>{"n \\times n"}</Tex> pairs, so:</p>
+      <Tex block>{"\\text{FLOPs} \\approx n^2 \\times 4d = 4n^2 d"}</Tex>
       <p>
-        Add up every layer and you get one of the most useful approximations in the field. For a dense model with <Tex>{"P"}</Tex> parameters, ignoring attention:
+        By hand: 10 tokens with <Tex>{"d = 8"}</Tex> make 100 pairs of 32 FLOPs each, 3,200 in total. Twice as many tokens make 400 pairs and 12,800 FLOPs, four times the work.
+      </p>
+      <p>
+        While <em>writing</em>, only the one new token has to look back at the <Tex>{"n"}</Tex> earlier ones, so the work is <Tex>{"4nd"}</Tex>. But for every earlier token
+        it must read two stored lists from the KV cache, <Tex>{"2nd"}</Tex> numbers of <Tex>{"s"}</Tex> bytes each. The intensity is
+        <Tex>{"4nd / (2nds) = 2/s"}</Tex>: with 2-byte numbers that is 1, however long the text gets.
+      </p>
+
+      <h2>Putting it together: a rule of thumb for a whole model</h2>
+      <p>
+        Add up every layer and you get one of the most useful approximations in the field. Almost all of a language model&apos;s weights sit in matrices, and each weight does
+        one MAC, or 2 FLOPs, per token. So for a model with <Tex>{"P"}</Tex> parameters, leaving out the attention between tokens:
       </p>
       <Tex block>{"\\text{FLOPs per token} \\approx 2P \\qquad \\text{weight bytes per decode step} \\approx s\\,P"}</Tex>
       <DataTable
-        head={["Model (FP16)", "FLOPs per token", "Weight bytes read per step", "Intensity at 1 token"]}
+        head={["Model (2 bytes per weight)", "FLOPs per token", "Weight bytes read per step", "Intensity at 1 token"]}
         rows={[
           ["8B parameters", "≈ 16 GFLOP", "≈ 16 GB", "≈ 1"],
           ["70B parameters", "≈ 140 GFLOP", "≈ 140 GB", "≈ 1"],
@@ -522,7 +408,7 @@ export default function Chapter() {
       </p>
       <Callout kind="warn" title="What counting leaves out">
         Ideal byte counts assume perfect reuse through caches and on-chip memory; real kernels move more. FLOP counts ignore whether the chip has a fast unit
-        for that kind of FLOP (a softmax&apos;s exponentials do not run on matrix units). Counting gives you a floor on bytes and a fixed amount of work; it is a
+        for that kind of FLOP (an exponential, for example, does not run on matrix units). Counting gives you a floor on bytes and a fixed amount of work; it is a
         starting point, not a stopwatch.
       </Callout>
 
@@ -534,7 +420,7 @@ export default function Chapter() {
       />
       <Quiz
         q="Which of these has the highest arithmetic intensity?"
-        choices={["Adding two large tensors", "A dot product of two long vectors", "Prefill of a 2,048-token prompt through a 4096 × 4096 layer", "Decode attention over a 100,000-token cache"]}
+        choices={["Adding two large tensors", "A dot product of two long vectors", "Prefill of a 2,048-token prompt through a 4096 × 4096 layer", "One new token looking back at 100,000 stored tokens"]}
         answer={2}
         explain="Prefill reuses each weight for every one of the 2,048 tokens, giving roughly 1,000 FLOP/byte. The other three use each byte about once."
       />
@@ -543,10 +429,10 @@ export default function Chapter() {
         <>Every operation has two costs: <strong>FLOPs</strong> (arithmetic) and <strong>bytes</strong> (data moved to and from memory). A MAC is 2 FLOPs.</>,
         <><strong>Arithmetic intensity</strong> = FLOPs ÷ bytes: how much work each byte buys. It belongs to the operation, not the chip.</>,
         <>Matmul: <Tex>{"2MNK"}</Tex> FLOPs over <Tex>{"s(MK+KN+MN)"}</Tex> bytes. Reuse makes intensity grow with size; a skinny dimension kills it.</>,
-        <>Convolution is a matmul in disguise; attention costs <Tex>{"4n^2d"}</Tex> FLOPs per head, and its bytes depend on how it is computed.</>,
+        <>Convolution is a matmul in disguise; attention does about <Tex>{"4n^2d"}</Tex> FLOPs, so its work grows with the square of the text length.</>,
         <>A dense model does ≈ <Tex>{"2P"}</Tex> FLOPs per token and decoding reads ≈ <Tex>{"sP"}</Tex> bytes: intensity ≈ 1 for a single user.</>,
       ]} />
-      <p>Next: the three families of linear-algebra routines, and why matrix-vector and matrix-matrix behave so differently.</p>
+      <p>Next: <em>Matrix times vector, or matrix times matrix?</em>, which takes the odd result from this chapter, 1 FLOP per byte for one token and 1,000 for a long prompt, and shows where the difference comes from.</p>
     </>
   );
 }

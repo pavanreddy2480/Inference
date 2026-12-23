@@ -328,16 +328,15 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The previous two chapters gave a server CPU an impressive appetite: hundreds of GFLOP/s per core, dozens of cores. Now the question is what feeds
-        it. An FMA needs its operands in registers <em>this cycle</em>. If an operand has to come from DRAM, the core waits about 100 ns, long enough for two
+        The last chapter gave one CPU core a big appetite: about 205 GFLOP/s, if its lanes are always full. Now the question is what feeds it. An FMA needs its operands in registers <em>this cycle</em>. If an operand has to come from DRAM, the core waits about 100 ns, long enough for two
         FMA pipes to have done roughly 800 vector FMAs. Two loops that do exactly the same arithmetic can run at very different speeds, depending only on
         where their numbers happen to be when they are needed.
       </p>
       <p>
         You met the memory hierarchy and the idea of locality in <em>Memory hierarchy and the von Neumann bottleneck</em>, and tiling in
-        <em> Matrix multiplication, the core operation</em>. This chapter makes them concrete on a real core: how big and how far each level is, how caches
-        are actually organised (lines, sets, ways), what prefetchers can and cannot guess, and how a production matrix-multiply kernel is built, loop by
-        loop, around all of it.
+        <em> Matrix multiplication, the core operation</em>. This chapter makes them concrete on a real core: how big and how far each level is, how
+        memory moves in fixed chunks, what prefetchers can and cannot guess, how a production matrix-multiply kernel is built, loop by loop, around all
+        of it, and one trap that waits at round numbers.
       </p>
 
       <h2>How far away is your data?</h2>
@@ -353,7 +352,7 @@ export default function Chapter() {
         Two numbers to remember: an L1 hit costs about 5 cycles, a DRAM miss about 400. Out-of-order execution and prefetching can hide some of that, but a
         kernel that misses to DRAM on every operand runs at a tiny fraction of peak. Now compare with inference: Llama 3 8B has 16 GB of BF16 weights. Even
         a 504 MB L3 (the largest Xeon 6) holds about 3% of them. For decode, the weights stream through from DRAM every token no matter what, which is
-        why the previous chapter was all about bandwidth. Caches matter where there <em>is</em> reuse: prefill, batched decode, attention over the KV cache,
+        why <em>Why decode is memory-bound</em> was all about bandwidth. Caches matter where there <em>is</em> reuse: prefill, batched decode, attention over the KV cache,
         and every matmul with more than one row of activations.
       </p>
 
@@ -372,23 +371,6 @@ export default function Chapter() {
         contiguous dimension, and if an algorithm needs the other direction, store (or copy) the data transposed.
       </p>
 
-      <h2>Sets and ways: why 4096 can be a bad number</h2>
-      <p>
-        A cache is not one big bag of lines. To find a line quickly, the hardware uses a few bits of the address to pick a <strong>set</strong>, and the line
-        can only live in one of that set&apos;s few slots, called <strong>ways</strong>. A 48 KB L1 with 64-byte lines and 12 ways has 48 KB ÷ 64 B ÷ 12 = 64
-        sets, and the set is picked by address bits 6 to 11. That has an awkward consequence: any two addresses exactly 4 KB apart (or 8 KB, 16 KB…) land in
-        the same set. Once 13 such lines are needed at once, they evict each other even though the rest of the cache is empty. This is a
-        <strong> conflict miss</strong>.
-      </p>
-      <Figure caption="Read down a column of a matrix whose rows are 4096 floats (16 KB). Notice all lines pile into set 0 and overflow its 12 ways. Switch to the padded row length: the same column spreads over many sets and nothing is evicted.">
-        <Conflicts />
-      </Figure>
-      <Callout kind="warn" title="Power-of-two strides">
-        Model dimensions are very often powers of two (4,096 and 8,192 are common hidden sizes). A row length that is a large power of two in bytes makes
-        column-wise access, and some blocked kernels, hit the same few sets over and over. Libraries avoid it by padding the leading dimension by a cache
-        line or two, or by packing (below). If a kernel is mysteriously slow at exactly 4096 and fine at 4000, suspect this.
-      </Callout>
-
       <h2>Prefetchers: guessing the next address</h2>
       <p>
         A <strong>hardware prefetcher</strong> watches the stream of misses and, when it sees a pattern, requests the next lines before the program asks for
@@ -400,7 +382,7 @@ export default function Chapter() {
       </Figure>
       <p>
         Inference is mostly friendly to prefetchers: weights are read in long sequential streams. The troublemakers are indirect accesses, where the next
-        address comes from data: an embedding lookup by token id, a paged KV cache whose blocks are scattered (you will meet <em>PagedAttention</em> later),
+        address comes from data: an embedding lookup by token id, a paged KV cache whose blocks are scattered (you will meet <em>PagedAttention</em> in Part E),
         or MoE routing that jumps to a different expert. Kernels can help with explicit <strong>software prefetch</strong> instructions, issuing the load
         for the next block while computing on the current one.
       </p>
@@ -420,7 +402,7 @@ export default function Chapter() {
             { title: "A block of A for L2", text: "Take a block of A: mc rows by the same kc. It is packed and sized to sit in L2 (about 1–2 MB per core). It will be reused against every micro-panel of the B panel." },
             { title: "A micro-panel of B for L1", text: "Within the B panel, take nr columns (one register tile wide). This kc × nr micro-panel is small enough to stay in L1 while the kernel sweeps down the A block." },
             { title: "A micro-tile of C in registers", text: "Take mr rows of the A block. The mr × nr tile of C is held entirely in vector registers for the whole kc loop: it is loaded once and stored once." },
-            { title: "The micro-kernel", text: <>For each k: load one row of the B micro-panel (nr floats, as vectors), broadcast mr values of A, and do mr × nr/16 FMAs into the accumulators. This loop is where all the FLOPs happen, and it touches only L1 and registers.</> },
+            { title: "The micro-kernel", text: <>For each k: load one row of the B micro-panel (nr floats, as vectors), broadcast mr values of A (copy each one into every lane of a register), and do mr × nr/16 FMAs into the accumulators. This loop is where all the FLOPs happen, and it touches only L1 and registers.</> },
           ]}
           render={(s) => <LoopNest step={s} />}
         />
@@ -442,9 +424,9 @@ for jc in 0..N step nc:          // 5: panel of B columns
 
       <h2>The innermost tile: registers</h2>
       <p>
-        The micro-kernel is where the previous chapter&apos;s lessons meet this one. Its accumulators are the &ldquo;independent running sums&rdquo; that keep
+        The micro-kernel is where the previous chapter meets this one. Its accumulators are the &ldquo;independent running sums&rdquo; that keep
         the FMA pipes full (you need at least about 8), and every one of them occupies a register. AVX-512 has 32 vector registers; AVX2 has only 16. For each
-        step of <Tex>{"k"}</Tex> the kernel loads <Tex>{"n_r"}</Tex> floats of B and <Tex>{"m_r"}</Tex> values of A, and does <Tex>{"m_r \\times n_r"}</Tex>
+        step of <Tex>{"k"}</Tex> the kernel loads <Tex>{"n_r"}</Tex> floats of B and <Tex>{"m_r"}</Tex> values of A, and does <Tex>{"m_r \\times n_r"}</Tex>{" "}
         multiply-adds:
       </p>
       <Tex block>{"\\frac{\\text{FLOPs}}{\\text{bytes from L1}} = \\frac{2\\, m_r n_r}{4\\,(m_r + n_r)}"}</Tex>
@@ -468,8 +450,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
       <p>
         For general GEMM, packing is a cost paid on every call. Inference has a big advantage: <strong>the weights never change</strong>. So engines pack them
         <em> once</em>, when the model is loaded, into the layout the kernel wants. oneDNN calls this a weight &ldquo;reorder&rdquo; into a blocked format;
-        llama.cpp repacks quantized blocks for particular instruction sets (interleaving several rows so one vector load feeds several outputs); KTransformers
-        rearranges expert weights into tile-shaped, 64-byte-aligned sub-matrices for AMX.
+        llama.cpp repacks quantized blocks for particular instruction sets (interleaving several rows so one vector load feeds several outputs); KTransformers, an engine for mixture-of-experts models, cuts expert weights into small aligned blocks that fit the CPU&apos;s matrix unit (two chapters from now).
       </p>
       <DataTable
         head={["Layout choice", "What it buys"]}
@@ -478,7 +459,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
           ["Pre-packed (blocked) weights", "Micro-kernel reads one sequential stream; done once at load time, free afterwards."],
           ["Interleaved rows (e.g. 4 or 8 output rows together)", "One vector load supplies several dot products at once (matrix-vector kernels for decode)."],
           ["Quantized blocks (e.g. 32 weights + one scale)", "Scale sits next to the weights it scales: one stream, no second lookup."],
-          ["Alignment to 64 bytes, padded leading dimension", "No load straddles two lines; avoids the 4 KB set conflicts."],
+          ["Alignment to 64 bytes, padded leading dimension", "No load straddles two lines; avoids the 4 KB conflicts in the next section."],
           ["NHWC instead of NCHW (convolutions)", "Channels contiguous, so SIMD runs across channels."],
         ]}
       />
@@ -489,6 +470,23 @@ for jc in 0..N step nc:          // 5: panel of B columns
           engine cooks the same dish millions of times with the same weights, it lays them out once and keeps them that way.
         </p>
       </Analogy>
+
+      <h2>Sets and ways: why 4096 can be a bad number</h2>
+      <p>
+        One trap is left, and it catches even well-blocked code. A cache is not one big bag of lines. To find a line quickly, the hardware uses a few bits of the address to pick a <strong>set</strong>, and the line
+        can only live in one of that set&apos;s few slots, called <strong>ways</strong>. A 48 KB L1 with 64-byte lines and 12 ways has 48 KB ÷ 64 B ÷ 12 = 64
+        sets, and the set is picked by address bits 6 to 11. That has an awkward consequence: any two addresses exactly 4 KB apart (or 8 KB, 16 KB…) land in
+        the same set. Once 13 such lines are needed at once, they evict each other even though the rest of the cache is empty. This is a
+        <strong> conflict miss</strong>.
+      </p>
+      <Figure caption="Read down a column of a matrix whose rows are 4096 floats (16 KB). Notice all lines pile into set 0 and overflow its 12 ways. Switch to the padded row length: the same column spreads over many sets and nothing is evicted.">
+        <Conflicts />
+      </Figure>
+      <Callout kind="warn" title="Power-of-two strides">
+        Model dimensions are very often powers of two (4,096 and 8,192 are common hidden sizes). A row length that is a large power of two in bytes makes
+        column-wise access, and some blocked kernels, hit the same few sets over and over. Libraries avoid it by padding the leading dimension by a cache
+        line or two, or by packing, as above. If a kernel is mysteriously slow at exactly 4096 and fine at 4000, suspect this.
+      </Callout>
 
       <Quiz
         q="An AVX-512 micro-kernel uses a 4 × 16 tile (4 accumulators). It is well blocked for every cache. What will most likely limit it?"
@@ -520,7 +518,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
         <>Production GEMM blocks for every level: a B panel in L3, an A block in L2, a micro-panel in L1, and an mr × nr tile of C in registers.</>,
         <>Pick the register tile to use most registers, keep ≥ 8 accumulators and maximise reuse; pack data in reading order, and for inference pack weights once at load time.</>,
       ]} />
-      <p>Next: <em>Matrix units on CPUs: AMX and SME</em> looks at the newest step, tile registers and matrix instructions that put a small matrix engine inside the core.</p>
+      <p>Next: <em>Using all the cores</em>, because one well-fed core is still only one of a hundred or more on the chip.</p>
     </>
   );
 }

@@ -334,9 +334,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The previous chapter built a machine that can do about a thousand trillion multiply-adds per second. Now it has to be fed. An H100
-        reads its memory at 3.35 TB/s, and each byte of a BF16 weight can feed at most a handful of FLOPs unless it is reused. This chapter is
-        about the two halves of feeding the beast: <strong>HBM</strong>, the memory that makes multi-terabyte-per-second bandwidth possible at all,
+        Both the fast matrix multiply and FlashAttention rest on one promise: the next tile is always there when the tensor cores want it. Who keeps
+        that promise? An H100 can do almost a thousand trillion operations per second, but it reads its memory at only 3.35 TB/s, and every byte takes hundreds of cycles to arrive. This chapter is
+        about the two halves of the answer: <strong>HBM</strong>, the memory that makes multi-terabyte-per-second bandwidth possible at all,
         and <strong>asynchronous copy</strong>, the machinery that moves those bytes into the SM while the tensor cores are busy with the previous ones.
       </p>
       <p>
@@ -344,7 +344,7 @@ export default function Chapter() {
         to use it, and how <code>cp.async</code> and the Tensor Memory Accelerator turn a load-wait-compute loop into a pipeline.
       </p>
 
-      <h2>HBM: bandwidth by width</h2>
+      <h2>Why HBM is wide, not fast</h2>
       <p>
         Bandwidth is a product of two things: how many wires (bits) you have, and how many times per second each wire can change value.
         A gaming GPU&apos;s GDDR memory takes the &ldquo;fast&rdquo; route: a 384-bit bus whose pins toggle about 21 billion times a second, across
@@ -371,7 +371,7 @@ export default function Chapter() {
         two per stack) spread consecutive addresses across all of them so that a big sequential read keeps every channel busy at once.
       </Callout>
 
-      <h2>DRAM loves long runs</h2>
+      <h2>Memory likes to be read in long runs</h2>
       <p>
         Peak bandwidth assumes you ask for the right kind of bytes. Inside every DRAM bank the data sits in rows, and a row must be
         <strong> opened</strong> (copied into a small buffer next to the bank) before any of it can be read, then <strong>closed</strong> before another
@@ -381,23 +381,22 @@ export default function Chapter() {
         <RowBuffer />
       </Figure>
       <p>
-        There is a second granularity closer to the SM. Recall <em>GPU memory hierarchy</em>: a warp&apos;s 32 loads are <strong>coalesced</strong> into as
-        few memory transactions as possible. The unit of transfer between HBM, L2 and the SM is a 32-byte <strong>sector</strong>. If each thread wants
-        4 bytes and they are neighbours, four sectors serve the whole warp. If they are spread apart, every thread drags in a whole sector for its 4 bytes.
+        So the coalescing rule from <em>GPU memory hierarchy</em> has a second reason behind it. Scattered reads waste most of each 32-byte sector, <em>and</em> they
+        make the memory open and close rows all the time. The figure puts a number on the first part.
       </p>
       <Figure caption="Drag the stride. At stride 1 the warp's 128 bytes fill exactly 4 sectors: 100% useful. At stride 8 or more, every thread lands in its own sector and only 12.5% of the fetched bytes are used, so a 3.35 TB/s memory behaves like a 0.42 TB/s one.">
         <Sectors />
       </Figure>
       <p>
-        For inference this is mostly good news: weight matrices and KV-cache pages are large contiguous blocks, read front to back. The lesson
+        For inference this is mostly good news: weight matrices and cached keys and values are large blocks, read front to back. The rule
         for kernel writers is to lay data out so that neighbouring threads read neighbouring addresses, and to move it in big tiles.
       </p>
 
-      <h2>Bandwidth needs bytes in flight</h2>
+      <h2>Why a few warps cannot ask for enough</h2>
       <p>
-        Here is the subtle part. A load from HBM does not come back for several hundred nanoseconds (microbenchmarks measure roughly 600–700
-        clock cycles on Hopper). To actually <em>use</em> 3.35 TB/s, enough requests must be outstanding to cover that wait. This is
-        <strong> Little&apos;s law</strong>, from queueing theory: the amount in flight equals throughput times latency.
+        Remember <strong>Little&apos;s law</strong> from <em>GPU memory hierarchy</em>: the bytes in flight must equal bandwidth times latency. There we used the wait on a quiet
+        GPU, about 480 cycles, and got 6 KB per SM. When the memory is busy, requests queue up behind each other and the wait grows. So let us plan
+        with 500 nanoseconds, about twice as long:
       </p>
       <Tex block>{"\\text{bytes in flight} = \\text{bandwidth} \\times \\text{latency} \\approx 3.35\\,\\text{TB/s} \\times 500\\,\\text{ns} \\approx 1.7\\,\\text{MB}"}</Tex>
       <Analogy title="Think of it like a pipeline of trucks">
@@ -408,23 +407,23 @@ export default function Chapter() {
           length is latency, and the trucks on the road are the bytes in flight.
         </p>
       </Analogy>
-      <Figure caption="Drag latency and bandwidth. The volume of the pipe is the data that must be requested but not yet delivered. On an H100 it is about 13 KB per SM. If each warp can have only one 16-byte-per-lane load (512 B) outstanding, that needs about 25 warps per SM doing nothing but waiting.">
+      <Figure caption="Drag latency and bandwidth. The volume of the pipe is the data that must be requested but not yet delivered. On an H100 with a 500 ns wait it is about 13 KB per SM. If each warp can have only one 16-byte-per-lane load (512 B) outstanding, that needs about 25 warps per SM doing nothing but waiting.">
         <Littles />
       </Figure>
       <p>
-        That last number is the problem. In <em>SIMT, warps and SMs</em> you saw GPUs hide latency by switching between many warps. But a tensor-core
+        Spread over 132 SMs that is about 13 KB each, or some 25 warps doing nothing but waiting. That number is the problem. A tensor-core
         GEMM wants few, fat warps, each holding a large FP32 accumulator in registers, so there are not 25 spare warps per SM to sit waiting on loads. We need
         a single warp to be able to keep <em>many</em> kilobytes in flight while it does something else. That is what asynchronous copy provides.
       </p>
 
-      <h2>Copies that do not block: cp.async and TMA</h2>
+      <h2>Copies that run in the background: cp.async and TMA</h2>
       <p>
-        The classic way to fill shared memory, from <em>Optimizing GEMM</em>, is: each thread loads a value from global memory into a register,
+        The classic way to fill shared memory, from <em>Making a matrix multiply fast</em>, is: each thread loads a value from global memory into a register,
         stores it into shared memory, and everyone waits at <code>__syncthreads()</code>. Every byte passes through a register, every thread spends
         instructions on it, and while the load is outstanding the thread cannot use that register for anything else.
       </p>
       <p>
-        Ampere added <code>cp.async</code>: a copy from global memory straight into shared memory. The thread issues it and moves on; the data never
+        You have already met the two better ways by name. Now see how they work. Ampere added <code>cp.async</code>: a copy from global memory straight into shared memory. The thread issues it and moves on; the data never
         touches its registers. Later it asks, &ldquo;have my copies landed yet?&rdquo; and waits only then. Hopper added the <strong>Tensor Memory Accelerator
         (TMA)</strong>, a small copy engine in each SM. One thread gives it a description of a whole 2-D (up to 5-D) tile, and the TMA computes every
         address, moves the bytes, and signals a barrier in shared memory when they have arrived.
@@ -516,9 +515,7 @@ for (int k = 0; k < num_k_tiles; ++k) {
         <><code>cp.async</code> (Ampere) copies global → shared without registers and without blocking; the <strong>TMA</strong> (Hopper) moves a whole tile from one instruction and signals a barrier.</>,
         <>A multi-stage ring of shared-memory buffers overlaps copies with tensor-core math, so time per tile approaches max(copy, math).</>,
       ]} />
-      <p>
-        Next, in <em>Warp specialization</em>, we stop asking every warp to juggle both copying and computing, and give each job its own warps.
-      </p>
+      <p>Next: <em>Warp specialization</em>, because every warp here still does two jobs, copying and computing, and splitting those jobs closes the last gaps.</p>
     </>
   );
 }

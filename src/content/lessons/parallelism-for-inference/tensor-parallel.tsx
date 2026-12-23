@@ -314,8 +314,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Llama 3 70B in BF16 is about 141 GB of weights. The largest H100 holds 80 GB, so the model does not fit on one GPU at all. And even on a GPU big
-        enough to hold it, it would be slow: recall from <em>Why decode is memory-bound</em> that each decode step reads every weight once, and 141 GB at
+        You have the wires and the group conversations. Now use them to cut up a model. Remember the problem: Llama 3 70B in BF16 is about 141 GB of weights and an H100 holds 80 GB. And even on a GPU big
+        enough to hold it, the model would be slow: recall from <em>Why decode is memory-bound</em> that each decode step reads every weight once, and 141 GB at
         3.35 TB/s takes about 42 ms. That caps one user at roughly 24 tokens per second, no matter how fast the arithmetic is.
       </p>
       <p>
@@ -336,20 +336,20 @@ export default function Chapter() {
       <Tex block>{"x = [1,\\;2,\\;3,\\;4], \\qquad W = \\begin{bmatrix} 1 & 0 & 2 & 1 \\\\ 0 & 1 & 1 & 2 \\\\ 1 & 1 & 0 & 1 \\\\ 2 & 0 & 1 & 0 \\end{bmatrix}"}</Tex>
       <p>
         Each output number is <Tex>{"x"}</Tex> dotted with one column of <Tex>{"W"}</Tex>. The first column gives 1·1 + 2·0 + 3·1 + 4·2 = 12, and
-        altogether <Tex>{"y = xW = [12,\\;5,\\;8,\\;8]"}</Tex>. Now share the work between two GPUs. There are exactly two natural ways to cut
-        <Tex>{" W "}</Tex>, and they behave very differently.
+        altogether <Tex>{"y = xW = [12,\\;5,\\;8,\\;8]"}</Tex>. Now share the work between two GPUs. There are exactly two natural ways to cut{" "}
+        <Tex>{"W"}</Tex>, and they behave very differently.
       </p>
       <h3>Cut by columns</h3>
       <p>
-        Give GPU 0 the first two columns and GPU 1 the last two. Both GPUs need the whole of <Tex>{"x"}</Tex>. GPU 0 computes the first two outputs,
-        <Tex>{" [12, 5]"}</Tex>; GPU 1 computes the last two, <Tex>{"[8, 8]"}</Tex>. Each GPU ends up with a different, <em>finished</em> part of the answer.
+        Give GPU 0 the first two columns and GPU 1 the last two. Both GPUs need the whole of <Tex>{"x"}</Tex>. GPU 0 computes the first two outputs,{" "}
+        <Tex>{"[12, 5]"}</Tex>; GPU 1 computes the last two, <Tex>{"[8, 8]"}</Tex>. Each GPU ends up with a different, <em>finished</em> part of the answer.
         If someone needs the whole <Tex>{"y"}</Tex>, the GPUs glue their parts together with an all-gather, but often nobody needs it yet. This is a{" "}
         <strong>column-parallel</strong> layer.
       </p>
       <h3>Cut by rows</h3>
       <p>
-        Now give GPU 0 the first two <em>rows</em> of <Tex>{"W"}</Tex> and GPU 1 the last two. Row <Tex>{"i"}</Tex> of <Tex>{"W"}</Tex> is only ever multiplied by
-        <Tex>{" x_i"}</Tex>, so GPU 0 needs only <Tex>{"[1, 2]"}</Tex> and GPU 1 only <Tex>{"[3, 4]"}</Tex>. Each computes a full-length vector:
+        Now give GPU 0 the first two <em>rows</em> of <Tex>{"W"}</Tex> and GPU 1 the last two. Row <Tex>{"i"}</Tex> of <Tex>{"W"}</Tex> is only ever multiplied by{" "}
+        <Tex>{"x_i"}</Tex>, so GPU 0 needs only <Tex>{"[1, 2]"}</Tex> and GPU 1 only <Tex>{"[3, 4]"}</Tex>. Each computes a full-length vector:
       </p>
       <Tex block>{"\\text{GPU 0: } 1\\cdot[1,0,2,1] + 2\\cdot[0,1,1,2] = [1,2,4,5] \\qquad \\text{GPU 1: } 3\\cdot[1,1,0,1] + 4\\cdot[2,0,1,0] = [11,3,4,3]"}</Tex>
       <p>
@@ -368,8 +368,8 @@ export default function Chapter() {
       <h2>The Megatron trick: one MLP, one all-reduce</h2>
       <p>
         That observation is the whole idea behind <strong>Megatron-LM</strong> (Shoeybi et al., 2019), the paper that made tensor parallelism standard.
-        Recall from <em>MLP blocks, norms and residuals</em> that a transformer MLP is two matrix multiplies with a non-linear function between them:
-        <Tex>{" Y = \\sigma(XW_1)\\,W_2"}</Tex>. Megatron splits <Tex>{"W_1"}</Tex> by columns and <Tex>{"W_2"}</Tex> by rows:
+        Recall from <em>MLP blocks, norms and residuals</em> that a transformer MLP is two matrix multiplies with a non-linear function between them:{" "}
+        <Tex>{"Y = \\sigma(XW_1)\\,W_2"}</Tex>. Megatron splits <Tex>{"W_1"}</Tex> by columns and <Tex>{"W_2"}</Tex> by rows:
       </p>
       <ol>
         <li>Every GPU has the full input <Tex>{"X"}</Tex> (one row per token in the batch).</li>
@@ -406,7 +406,7 @@ export default function Chapter() {
         <li>The output projection <Tex>{"W_O"}</Tex> is <strong>row-parallel</strong>, producing partial sums, followed by one all-reduce.</li>
       </ul>
       <p>
-        Take Llama 3 70B with TP 8. It has 64 query heads and, because it uses grouped-query attention (recall <em>MHA, MQA and GQA</em>), only 8 key-value
+        Take Llama 3 70B with TP 8, short for tensor parallelism over 8 GPUs (the number is called the <strong>TP degree</strong>). It has 64 query heads and, because it uses grouped-query attention (recall <em>MHA, MQA and GQA</em>), only 8 key-value
         heads, each shared by a group of 8 query heads. TP 8 gives each GPU 8 query heads and the 1 KV head they share. The groups line up perfectly.
       </p>
       <p>
@@ -468,9 +468,6 @@ export default function Chapter() {
 
 # SGLang equivalent
 python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --tp 4`}</Code>
-      <Figure caption={<>Notice that every layer ends its attention and its MLP with a clay all-reduce; over 80 layers those slivers add up to about 1.6 ms of the 6.9 ms step.</>}>
-        <DecodeTimeline />
-      </Figure>
 
       <h2>How fast does it go?</h2>
       <p>
@@ -493,6 +490,9 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
         Going from TP 4 to TP 8 doubles the GPUs but speeds a token up by only 1.75×, because the weight read halves and the all-reduces do not. The
         communication slice is a fixed tax per token: 160 small messages, each paying the latency you met in the last chapter.
       </p>
+      <Figure caption={<>Notice that every layer ends its attention and its MLP with a clay all-reduce; over 80 layers those slivers add up to about 1.6 ms of the 6.9 ms step.</>}>
+        <DecodeTimeline />
+      </Figure>
       <Figure caption="Start at TP 4, batch 16. Switch to TP 8 and notice the step time drops less than half. Raise the all-reduce cost to 30 µs and watch TP 8’s advantage shrink. Then try TP 2 with a long context: it runs out of memory almost immediately.">
         <TpCalc />
       </Figure>
@@ -528,7 +528,7 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
         </li>
         <li>
           <strong>Matrices get skinny.</strong> At TP 8, Llama 3 8B’s <code>down</code> slice is only 1,792 × 4,096. Small matrices make small kernels, and in prefill
-          (where you are compute-bound) a GPU runs thin GEMMs less efficiently than fat ones (recall <em>Optimizing GEMM</em>).
+          (where you are compute-bound) a GPU runs thin GEMMs less efficiently than fat ones (recall <em>Making a matrix multiply fast</em>).
         </li>
         <li>
           <strong>Heads must divide.</strong> The TP degree has to split the attention heads evenly, and beyond the number of KV heads the KV cache is copied rather than split.
@@ -582,8 +582,8 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
           are the same; the work in between shrinks. It helps most in prefill, where there are many tokens.
         </li>
         <li>
-          <strong>Overlap.</strong> Split the matrix multiply into pieces and send the first piece’s result while computing the next. PyTorch calls a version of this
-          <Term tip="Splits a matrix multiply into chunks so that the collective for one chunk runs while the next chunk computes."> async TP</Term>; it helps prefill much more
+          <strong>Overlap.</strong> Split the matrix multiply into pieces and send the first piece’s result while computing the next. PyTorch calls a version of this{" "}
+          <Term tip="Splits a matrix multiply into chunks so that the collective for one chunk runs while the next chunk computes.">async TP</Term>; it helps prefill much more
           than decode, where there is little compute to hide behind.
         </li>
       </ul>

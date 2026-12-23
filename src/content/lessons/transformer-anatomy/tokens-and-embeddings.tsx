@@ -457,7 +457,7 @@ export default function Chapter() {
         <VocabTradeoff />
       </Figure>
       <ul>
-        <li><strong>Bigger vocabulary:</strong> fewer tokens per sentence. That means fewer steps to generate an answer and less memory per sentence later on (you will meet the KV cache soon). But the tables that sit at each end of the model get bigger.</li>
+        <li><strong>Bigger vocabulary:</strong> fewer tokens per sentence. That means fewer steps to generate an answer and less memory per sentence later on (the KV cache, in the next lesson). But the tables that sit at each end of the model get bigger.</li>
         <li><strong>Smaller vocabulary:</strong> small tables, but every sentence costs more tokens, and every token costs a full trip through the model.</li>
       </ul>
       <p>
@@ -530,8 +530,7 @@ export default function Chapter() {
       </Picture>
       <p>
         How does the model measure “close”? With the <strong>dot product</strong>: multiply two vectors number by number and add up the results.
-        Vectors pointing the same way give a big positive score; unrelated ones give something near zero. Keep this in mind. In two chapters,
-        attention will use exactly this score to decide which words should listen to which.
+        Vectors pointing the same way give a big positive score; unrelated ones give something near zero. Keep this in mind. In the next chapter, attention will use exactly this score to decide which words should listen to which.
       </p>
 
       <h2>How big is the table on a real model?</h2>
@@ -595,7 +594,7 @@ export default function Chapter() {
         <>A token ID picks a row of the <strong>embedding table</strong> (<Tex>{"V \\times d"}</Tex>). The row is the token&apos;s vector; similar tokens get nearby vectors.</>,
         <>The <strong>output head</strong> mirrors it: one dot product per vocabulary entry, <Tex>{"2Vd"}</Tex> FLOPs per generated token.</>,
       ]} />
-      <p>Next: these vectors say <em>what</em> each word is, but not <em>where</em> it is, and the next chapter shows why that matters.</p>
+      <p>Next: <em>Self-attention step by step</em>, because so far each vector knows only its own word, and words must read each other to make sense.</p>
     </>
   );
 }

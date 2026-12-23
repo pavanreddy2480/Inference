@@ -382,8 +382,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The GPU lessons so far described the machine: streaming multiprocessors, warps of 32 threads, a memory hierarchy from registers down
-        to HBM. This chapter is about the other side of the glass: how you, the programmer, <em>tell</em> that machine what to do. The
+        The last lesson described the machine: streaming multiprocessors, warps of 32 threads, four levels of memory and tensor cores.
+        This chapter answers the next question: how do you, the programmer, <em>tell</em> that machine what to do? The
         answer is CUDA, NVIDIA&apos;s extension of C++, and its core idea fits in one sentence: you write the code for <strong>one thread</strong>,
         and ask for a million copies of it.
       </p>
@@ -437,7 +437,7 @@ int main() {
 
       <h2>Who am I? The thread index</h2>
       <p>
-        Recall from <em>SIMT, warps and SMs</em> that threads come in groups. CUDA makes the grouping part of the program: threads are bundled
+        Remember from <em>SIMT, warps and SMs</em> that threads come in groups. CUDA makes the grouping part of the program: threads are bundled
         into <strong>blocks</strong> (up to 1,024 threads each), and all the blocks of one launch form the <strong>grid</strong>. Inside the
         kernel, every thread can read three built-in variables:
       </p>
@@ -487,12 +487,11 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         </p>
       </Picture>
 
-      <h2>The index decides the speed: coalescing</h2>
+      <h2>The index also decides the speed</h2>
       <p>
-        Which index you hand to <code>threadIdx.x</code> is not a matter of taste. A warp issues its loads together, and, as <em>GPU memory
-        hierarchy</em> showed, memory is fetched in 32-byte <strong>sectors</strong>. When the 32 threads of a warp read 32 neighbouring floats,
-        those 128 bytes fall in four sectors and arrive in one go. When they read 32 floats from 32 different rows, each float drags in a sector
-        of its own, and seven-eighths of every sector is thrown away.
+        Which index you hand to <code>threadIdx.x</code> is not a matter of taste. Remember <strong>coalescing</strong> from <em>GPU memory
+        hierarchy</em>: a warp that reads 32 neighbouring floats needs four 32-byte sectors; a warp that reads 32 floats from 32 different rows
+        needs 32 sectors, and throws away seven-eighths of each. Your index line decides which of the two happens.
       </p>
       <Figure caption="Toggle the mapping. With threadIdx.x on the column index, a warp reads one tidy run of a row (4 sectors). With it on the row index, the warp reads down a column and touches 32 sectors to use 128 bytes.">
         <Coalescing />
@@ -503,11 +502,10 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         moves 8× the bytes. You will see this exact bug cost a factor of six in the next chapter.
       </p>
 
-      <h2>Blocks are independent: waves across the SMs</h2>
+      <h2>Blocks are independent, so they run in waves</h2>
       <p>
-        When you launch a grid, a hardware scheduler hands blocks to SMs. A block stays on its SM until it finishes, and an SM can hold several
-        blocks at once if they fit (the budget of registers, shared memory and thread slots you met in <em>Occupancy and divergence</em>; on an
-        H100 an SM holds at most 32 blocks and 64 warps). As soon as a block finishes, the next waiting one takes its place.
+        When you launch a grid, a hardware scheduler hands blocks to SMs. Remember from <em>Occupancy and divergence</em> that a block stays on its SM
+        until it finishes, and that an SM holds as many blocks as its registers, shared memory and slots allow. As soon as a block finishes, the next waiting one takes its place.
       </p>
       <p>
         CUDA makes a promise in exchange: blocks may run in <strong>any order</strong>, at the same time or one after another, and must not wait
@@ -515,8 +513,8 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         packs the blocks into however many SMs exist.
       </p>
       <p>
-        A grid therefore runs in <strong>waves</strong>. If every SM fits one block, an H100 runs 132 blocks per wave. Launch 133 blocks and the
-        second wave is a single block, running alone while 131 SMs wait. This is called the <strong>tail effect</strong> or wave quantization.
+        That is where the <strong>waves</strong> and the <strong>tail effect</strong> of that chapter come from. With one block per SM, an H100 runs 132 blocks per wave.
+        Launch 133 and the second wave is a single block, running alone while 131 SMs wait. The number of blocks is yours to choose, so the tail is yours to avoid.
       </p>
       <Figure caption="Drag the block count. At 264 blocks (exactly two waves) nothing is wasted. Now try 300: the third wave runs only 36 blocks and the GPU is used 76% of the time. Big grids hide the tail; small ones, common in decode, cannot.">
         <Waves />
@@ -524,13 +522,12 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
 
       <h2>Cooperating inside a block: shared memory and barriers</h2>
       <p>
-        Independence is the rule between blocks; <em>inside</em> a block, threads can work together. They share a scratchpad called
-        <strong> shared memory</strong> (up to 227 KB per block on an H100, carved out of the 228 KB on each SM), declared with
-        <code> __shared__</code>. It is on-chip, so it is about as fast as the L1 cache, and only the threads of that block can see it.
+        Independence is the rule between blocks; <em>inside</em> a block, threads can work together, through the on-chip
+        <strong> shared memory</strong> you already know. You declare it with <code>__shared__</code>, and one block can have up to 227 KB of it on an H100.
       </p>
       <p>
         Sharing creates a timing problem: if one thread writes a value and another reads it, the reader must wait until the write has happened.
-        <code> __syncthreads()</code> is a <strong>barrier</strong>: every thread of the block stops there until all of them have arrived. The
+        <code> __syncthreads()</code> is a <strong>barrier</strong>, as in the tiled matmul you saw earlier: every thread of the block stops there until all of them have arrived. The
         classic use is a <strong>reduction</strong>, adding up many numbers with many threads.
       </p>
       <Figure caption="Step through a block of eight threads summing eight numbers. Each round, half the threads add a partner's value; the dashed bar is the barrier that stops anyone reading a value that is not yet written.">
@@ -552,18 +549,32 @@ __global__ void block_sum(const float* x, float* out) {
 `}</Code>
       <p>
         Each block writes one partial sum. To combine the partial sums of <em>different</em> blocks you either launch a second, tiny kernel or
-        use an atomic add, because there is no barrier across blocks. Real kernels also replace the last five rounds with
-        <Term tip="__shfl_down_sync and __shfl_xor_sync let the 32 threads of a warp read each other's registers directly, without shared memory or a barrier.">warp shuffle</Term> instructions,
-        which you will meet in <em>Softmax and fused attention</em>.
+        use an atomic add, because there is no barrier across blocks. Real kernels also replace the last five rounds, where only the 32 threads
+        of one warp are left, with the <Term tip="__shfl_down_sync and __shfl_xor_sync let the 32 threads of a warp read each other's registers directly, without shared memory or a barrier.">warp shuffle</Term> instructions
+        from <em>SIMT, warps and SMs</em>. <em>Softmax and fused attention</em> uses them for real.
       </p>
       <Callout kind="warn" title="A barrier everyone must reach">
         Never put <code>__syncthreads()</code> inside an <code>if</code> that only some threads of the block take. The threads that skip it
         never arrive, and the others wait forever, or the results are undefined. Keep the barrier outside the branch, as in the loop above.
       </Callout>
 
-      <h2>Launches are asynchronous</h2>
+      <h2>Choosing a launch shape</h2>
+      <p>Putting the pieces together gives a short checklist that works for most simple kernels:</p>
+      <ul>
+        <li><strong>Block size a multiple of 32</strong>, so no warp is partly empty. 128 or 256 threads is a sensible first choice.</li>
+        <li><strong><code>threadIdx.x</code> on the fastest-changing address</strong> (the column of a row-major matrix), so warps coalesce.</li>
+        <li><strong>Enough blocks for several full waves</strong>, or exactly a whole number of waves, so the tail is small. On an H100 that means
+          many hundreds of blocks.</li>
+        <li><strong>A guard</strong> for the ragged end, and barriers that every thread of the block reaches.</li>
+      </ul>
       <p>
-        One last piece of the programming model matters a great deal for inference. A kernel launch only <em>enqueues</em> work: the CPU puts a
+        For very large arrays, many kernels instead launch a fixed number of blocks (a few per SM) and let each thread walk the data with a
+        <strong> grid-stride loop</strong>, <code>for (i = start; i &lt; n; i += gridDim.x * blockDim.x)</code>. The same kernel then works for
+        any <code>n</code>, and the number of waves stays fixed.
+      </p>
+      <h2>The CPU does not wait for the GPU</h2>
+      <p>
+        One last piece of the programming model matters a great deal for inference. Launches are <strong>asynchronous</strong>: a launch only <em>enqueues</em> work. The CPU puts a
         command in a queue (a <strong>stream</strong>) and returns after a few microseconds, while the GPU executes queued kernels in order.
         The CPU can therefore race ahead and queue the next kernels while the GPU is still busy. Anything that makes the CPU wait for the GPU,
         such as copying a result back or calling <code>cudaDeviceSynchronize()</code>, breaks that overlap.
@@ -584,20 +595,6 @@ __global__ void block_sum(const float* x, float* out) {
         </p>
       </Analogy>
 
-      <h2>Choosing a launch shape</h2>
-      <p>Putting the pieces together gives a short checklist that works for most simple kernels:</p>
-      <ul>
-        <li><strong>Block size a multiple of 32</strong>, so no warp is partly empty. 128 or 256 threads is a sensible first choice.</li>
-        <li><strong><code>threadIdx.x</code> on the fastest-changing address</strong> (the column of a row-major matrix), so warps coalesce.</li>
-        <li><strong>Enough blocks for several full waves</strong>, or exactly a whole number of waves, so the tail is small. On an H100 that means
-          many hundreds of blocks.</li>
-        <li><strong>A guard</strong> for the ragged end, and barriers that every thread of the block reaches.</li>
-      </ul>
-      <p>
-        For very large arrays, many kernels instead launch a fixed number of blocks (a few per SM) and let each thread walk the data with a
-        <strong> grid-stride loop</strong>, <code>for (i = start; i &lt; n; i += gridDim.x * blockDim.x)</code>. The same kernel then works for
-        any <code>n</code>, and the number of waves stays fixed.
-      </p>
       <Callout>
         A CUDA kernel is the body of a loop, written for one thread. The index arithmetic on its first line decides which data each thread
         touches, and that choice, more than the arithmetic, decides whether the kernel is fast: coalesced or strided, full waves or a long
@@ -636,7 +633,7 @@ __global__ void block_sum(const float* x, float* out) {
         <>Inside a block, threads cooperate through <strong>shared memory</strong> and <code>__syncthreads()</code> barriers; between blocks, they cannot wait for each other.</>,
         <>Launches are asynchronous; waiting on the GPU, or launching many tiny kernels, leaves it idle.</>,
       ]} />
-      <p>Next: <em>Optimizing GEMM</em>, where we use all of this to take a matrix multiply from about 1% of peak to within a few percent of cuBLAS.</p>
+      <p>Next: <em>Making a matrix multiply fast</em>, because a kernel that gives the right answer can still be a hundred times too slow, and the matrix multiply is where that hurts most.</p>
     </>
   );
 }

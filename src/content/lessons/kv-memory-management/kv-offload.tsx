@@ -263,7 +263,7 @@ export default function Chapter() {
         ]}
       />
       <p>
-        The GPU holds only a sliver of what the machine could keep. Recall from <em>The memory hierarchy</em> that this is the familiar shape: every step down is bigger, cheaper and slower. The question is whether &ldquo;slower&rdquo; is still fast enough.
+        The GPU holds only a sliver of what the machine could keep. Recall from <em>Memory hierarchy and the von Neumann bottleneck</em> that this is the familiar shape: every step down is bigger, cheaper and slower. The question is whether &ldquo;slower&rdquo; is still fast enough.
       </p>
       <Figure caption="Notice that each step down holds about 4× and then 15× more tokens, while bandwidth falls about 65× from HBM to PCIe and 7× again to one SSD.">
         <MemoryLadder />
@@ -324,7 +324,7 @@ export default function Chapter() {
       </p>
       <p>
         <strong>Layer-by-layer overlap.</strong> The model needs layer 1&rsquo;s KV before layer 2&rsquo;s, and so on. So the engine starts copying layer 1&rsquo;s blocks, and as soon as they land it runs layer 1 while layer 2&rsquo;s blocks are in flight.
-        With 32 layers, the request waits only for the first layer&rsquo;s copy; the rest hides behind compute. It is the same double-buffering idea as the asynchronous copies in <em>HBM, async copy and TMA</em>, one level further out.
+        With 32 layers, the request waits only for the first layer&rsquo;s copy; the rest hides behind compute. It is the same double-buffering idea as the asynchronous copies in <em>HBM controllers and async copy</em>, one level further out.
       </p>
       <Code title="overlapping KV loads with compute, conceptually (two CUDA streams)">{`copy_stream, compute_stream = cuda.Stream(), cuda.Stream()
 ready = [cuda.Event() for _ in range(num_layers)]
@@ -347,7 +347,10 @@ with cuda.stream(compute_stream):               # tensor cores
       </p>
 
       <h2>Where the cold KV goes</h2>
-      <p>The tiers behave differently enough that systems use them for different jobs.</p>
+      <p>
+        The tiers behave differently enough that systems use them for different jobs. One new word for the last row: <strong>RDMA</strong> lets one server read another server&rsquo;s memory
+        directly over the network, through its network card (the NIC).
+      </p>
       <DataTable
         head={["Tier", "Bandwidth per GPU (about)", "Good for"]}
         rows={[
@@ -455,7 +458,10 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \\
         <>Loads hide behind compute when done layer by layer in large chunks from pinned memory; systems like LMCache, SGLang HiCache, Dynamo&rsquo;s KV Block Manager and Mooncake build tiered and cluster-wide KV stores.</>,
         <>Shrinking the cache with GQA/MLA and quantization is exact or nearly so; token-eviction methods save more but can forget what the model later needs.</>,
       ]} />
-      <p>Next lesson: <em>Connecting GPUs</em>, starting with <em>NVLink, NVSwitch and MIG</em>, the links that let several GPUs work as one when a single GPU is not enough.</p>
+      <p>
+        That ends the lesson on managing the KV cache. You now know how to pack it without gaps, how to share it between requests, and how to move it out of the way and back again.
+      </p>
+      <p>Next: <em>Inside a serving engine</em>, because batching, scheduling and the KV cache are parts of one program, and it is time to follow a request through all of it.</p>
     </>
   );
 }

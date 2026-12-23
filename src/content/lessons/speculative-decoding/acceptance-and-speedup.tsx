@@ -414,7 +414,7 @@ export default function Chapter() {
 
       <h2>Checking against real results</h2>
       <p>
-        The original paper (Leviathan, Kalman and Matias, ICML 2023) ran T5-XXL (11B) as the target on a TPU v4 at batch size 1, with three different
+        The original paper (Leviathan, Kalman and Matias, ICML 2023) ran T5-XXL (11B) as the target on a TPU v4 (Google&apos;s own AI chip) at batch size 1, with three different
         drafts. It shows the trade-off directly:
       </p>
       <DataTable

@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { allLessons, findLesson, lessonNumber, partColor } from "@/content/curriculum";
+import { allLessons, findLesson, lessonNumber, movedLessons, partColor } from "@/content/curriculum";
+import { Moved } from "@/components/pages/Moved";
 import { LessonChapters } from "@/components/pages/LessonChapters";
 
 export const dynamicParams = false;
-export const generateStaticParams = () => allLessons.map((l) => ({ lesson: l.slug }));
+export const generateStaticParams = () => [...allLessons.map((l) => l.slug), ...Object.keys(movedLessons)].map((lesson) => ({ lesson }));
 export async function generateMetadata({ params }: { params: Promise<{ lesson: string }> }) {
   return { title: findLesson((await params).lesson)?.title };
 }
 export default async function LessonPage({ params }: { params: Promise<{ lesson: string }> }) {
-  const l = findLesson((await params).lesson);
+  const { lesson } = await params;
+  if (movedLessons[lesson]) return <Moved href={`/lesson/${movedLessons[lesson]}/`} />;
+  const l = findLesson(lesson);
   if (!l) notFound();
   return (
     <div className="mx-auto w-full max-w-[46rem]">

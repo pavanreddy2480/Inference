@@ -257,7 +257,10 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Recall from <em>The roofline model</em> the H100&apos;s ridge point: about 989 TFLOP/s of BF16 arithmetic against 3.35 TB/s from HBM, so every byte that
+        In the last chapter, warps spent hundreds of cycles waiting for memory. So where should a number live, so that nobody has to wait long for it?
+      </p>
+      <p>
+        Remember from <em>The roofline model</em> the H100&apos;s ridge point: about 989 TFLOP/s of BF16 arithmetic against 3.35 TB/s from HBM, so every byte that
         comes from HBM must be used in roughly 295 floating-point operations before the arithmetic becomes the bottleneck. A matrix multiplication can supply
         that much reuse in principle. But reuse has to happen <em>somewhere</em>: the reused numbers must sit in a memory that is close to the arithmetic,
         fast enough to feed it, and big enough to hold them.
@@ -325,12 +328,13 @@ for (int k0 = 0; k0 < K; k0 += 32) {
 }
 `}</Code>
       <p>
-        This is the tiling idea from <em>Matrix multiplication, the core operation</em>, made concrete. The 1,024 threads of a 32 × 32 block load a tile of
+        This is the tiling idea from <em>Matrix multiplication, the core operation</em>, made concrete. Here <code>ty</code> and <code>tx</code> are a thread&apos;s
+        row and column inside its block. The 1,024 threads of a 32 × 32 block load a tile of
         <Tex>{"A"}</Tex> and a tile of <Tex>{"B"}</Tex> together, one element each, then wait at <code>__syncthreads()</code>, a barrier that no thread of the block
         passes until all have arrived. After that each thread reads 32 values of each tile from shared memory. Every element that came from outside the SM
         is used 32 times.
       </p>
-      <Figure caption="Grow the tile. Reuse (and arithmetic intensity measured against the bytes that enter shared memory) grows with the tile side T, but so does the shared memory needed. Past T = 128 two double-buffered FP16 tiles no longer fit.">
+      <Figure caption="Grow the tile. Reuse (and arithmetic intensity measured against the bytes that enter shared memory) grows with the tile side T, but so does the shared memory needed. Past T = 128 the tiles no longer fit if you keep two copies of each (one in use, one being loaded, which is called double buffering).">
         <TileCalc />
       </Figure>
       <p>
@@ -338,7 +342,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         FLOPs, an intensity of 64 FLOP per byte. That is still below the ridge of 295, and yet real GEMM kernels reach 70–80% of peak. The rest of the reuse
         comes from two places: <strong>registers</strong> (each thread keeps a small sub-tile of its results and operands there, reusing them again) and the
         <strong> L2 cache</strong> (neighbouring blocks read the same rows of <Tex>{"A"}</Tex> and columns of <Tex>{"B"}</Tex> at about the same time, so HBM sees each
-        byte far fewer times than the shared-memory loads suggest). Good kernels tile at every level of the hierarchy, which <em>Optimizing GEMM</em> builds step by step.
+        byte far fewer times than the shared-memory loads suggest). Good kernels tile at every level of the hierarchy, which <em>Making a matrix multiply fast</em> builds step by step.
       </p>
 
       <h2>Banks: shared memory&apos;s one rule</h2>
@@ -357,9 +361,23 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         addresses with an XOR so that no padding is needed.
       </p>
 
-      <h2>Coalescing: how a warp reads HBM</h2>
+      <h2>L2: the cache all SMs share</h2>
       <p>
-        Global memory has its own rule. The memory system never fetches a single float; it moves data in aligned 32-byte <strong>sectors</strong> (four sectors make a
+        Every byte travelling between the SMs and HBM passes through the 50 MB L2 cache. It is shared by all 132 SMs, so it catches data that several blocks need
+        at about the same time, like the tiles of a matmul that neighbouring blocks share. For inference, though, the sizes tell a clear story.
+      </p>
+      <Figure caption="Sizes on a log scale against the H100's 50 MB L2. A single weight matrix can fit; a whole layer, a long KV cache and the model cannot.">
+        <FitsL2 />
+      </Figure>
+      <p>
+        Decode reads every weight once per step, and all the weights together are over 300 times bigger than L2, so by the time the next step comes round the cache
+        holds something else. That is why decode speed is set by HBM bandwidth, as <em>Why decode is memory-bound</em> showed, and why no cache trick rescues it. L2 matters
+        most <em>within</em> a kernel: for sharing tiles between blocks, and for small tensors that several kernels in a row touch. Hopper also lets software mark a region
+        of memory as <Term tip="An access-policy window: CUDA lets you ask the L2 to prefer keeping a given address range, for example a small tensor reused by many kernels.">persisting</Term> in L2.
+      </p>
+      <h2>Coalescing: the rule for reading HBM</h2>
+      <p>
+        So most bytes must come from HBM, which programmers call <strong>global memory</strong>. It has its own rule. The memory system never fetches a single float; it moves data in aligned 32-byte <strong>sectors</strong> (four sectors make a
         128-byte cache line). When a warp issues a load, the hardware collects the 32 addresses and fetches every sector that any of them touches. If the 32 threads
         read 32 consecutive floats, that is exactly 128 bytes in 4 sectors, and nothing is wasted. This merging is called <strong>coalescing</strong>.
       </p>
@@ -376,7 +394,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         without changing a single arithmetic instruction. In memory-bound inference kernels, the data layout often matters more than anything else.
       </Callout>
 
-      <h2>Enough bytes in flight</h2>
+      <h2>Keeping enough bytes on their way</h2>
       <p>
         Coalescing makes each request efficient. There is a second condition: there must be <em>enough</em> requests outstanding. This is <strong>Little&apos;s law</strong>,
         a rule from queueing theory: the amount of work in a pipeline equals its throughput times its latency. To stream 3.35 TB/s through a memory with about 480 cycles of latency,
@@ -390,24 +408,10 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         <InFlight />
       </Figure>
       <p>
-        This is the same latency-hiding story as in <em>SIMT, warps and SMs</em>, now counted in bytes instead of instructions. It is why memory-bound kernels use vector loads
-        and unroll their loops, and it is the bridge to the next chapter: how many warps you can actually fit on an SM.
+        This is the same latency-hiding story as in <em>SIMT, warps and SMs</em>, now counted in bytes instead of instructions. It is why memory-bound kernels use wide loads
+        and ask for several numbers before they need the first one. It also raises a question for the next chapter: how many warps can you actually fit on an SM?
       </p>
 
-      <h2>L2: the GPU-wide meeting point</h2>
-      <p>
-        Every byte travelling between the SMs and HBM passes through the 50 MB L2 cache. It is shared by all 132 SMs, so it catches data that several blocks need
-        at about the same time, like the tiles of a matmul that neighbouring blocks share. For inference, though, the sizes tell a clear story.
-      </p>
-      <Figure caption="Sizes on a log scale against the H100's 50 MB L2. A single weight matrix can fit; a whole layer, a long KV cache and the model cannot.">
-        <FitsL2 />
-      </Figure>
-      <p>
-        Decode reads every weight once per step, and all the weights together are over 300 times bigger than L2, so by the time the next step comes round the cache
-        holds something else. That is why decode speed is set by HBM bandwidth, as <em>Why decode is memory-bound</em> showed, and why no cache trick rescues it. L2 matters
-        most <em>within</em> a kernel: for sharing tiles between blocks, and for small tensors that several kernels in a row touch. Hopper also lets software mark a region
-        of memory as <Term tip="An access-policy window: CUDA lets you ask the L2 to prefer keeping a given address range, for example a small tensor reused by many kernels.">persisting</Term> in L2.
-      </p>
       <Picture>
         <p>
           Picture a pyramid of four floors. HBM at the bottom holds everything and streams it upward at 3.35 TB/s, through a shared L2 floor, into 132 private rooms
@@ -417,7 +421,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
       </Picture>
       <Callout kind="warn" title="Simplifications">
         Latencies here are typical measured values without contention; under heavy load they grow. L1 sits beside shared memory in the same SRAM and also caches
-        global loads; constant and texture caches and the TLBs are left out. Exact bandwidths of L2 and the register file are not published, so treat those as estimates.
+        global loads; a few small special-purpose caches are left out. Exact bandwidths of L2 and the register file are not published, so treat those as estimates.
       </Callout>
 
       <Quiz
@@ -450,7 +454,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         <>HBM is read in 32-byte sectors; consecutive threads must read consecutive addresses (coalescing) to get the rated bandwidth.</>,
         <>To saturate HBM you need about bandwidth × latency ≈ 6 KB in flight per SM: many warps, wide loads, or several loads per thread.</>,
       ]} />
-      <p>Next: <em>Occupancy and divergence</em>, how many warps an SM can actually hold, and what happens when the lanes of a warp disagree.</p>
+      <p>Next: <em>Occupancy and divergence</em>, because hiding the wait needs many warps, and we have not yet asked how many an SM can hold.</p>
     </>
   );
 }

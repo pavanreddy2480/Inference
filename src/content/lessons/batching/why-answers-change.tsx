@@ -136,7 +136,7 @@ export default function Chapter() {
     <>
       <p>
         Set the temperature to 0 and the model always takes the top-scoring word. There are no dice. The weights are fixed and the prompt is the same, so the answer must be the same every time. Try it on a busy server and it often is not. The usual shrug is &quot;GPUs are random&quot;. They
-        are not. The true reason is stranger, and you already have all the pieces: it is a side effect of the batching you just learned about.
+        are not. The true reason is stranger, and you already have all the pieces: it is a side effect of the batching you have been learning about in this lesson.
       </p>
 
       <h2>The experiment</h2>
@@ -176,7 +176,7 @@ export default function Chapter() {
       <h2>The culprit: who else is in the batch</h2>
       <p>
         Your request does not run alone. Under continuous batching it shares each step with whoever else is there: 3 others now, 40 in a moment. And the batch size changes how the work is carried out. One request is a matrix times a vector. Several are a matrix times a matrix, which goes through a different routine, cut into
-        different tiles, with the additions grouped differently. Recall the shapes in <em>BLAS levels</em>.
+        different tiles, with the additions grouped differently. Recall the shapes in <em>Matrix times vector, or matrix times matrix?</em>
       </p>
       <Figure caption="Add other people's requests to the step. Your own numbers never change, but the last digits of your score do. The link between batch size and block size is simplified; the sums are real.">
         <Neighbours />
@@ -218,7 +218,7 @@ export default function Chapter() {
       <DataTable head={["What changed", "Why the numbers move"]} rows={[
         ["A different GPU model, or a different number of GPUs", "Other tile sizes, and results from several GPUs added in another order"],
         ["A new version of the engine or its libraries", "New kernels that group the work differently"],
-        ["A prefix cache hit", "The start of the prompt was computed earlier, in a batch of another shape"],
+        ["A prefix cache hit (the engine still remembers the start of your prompt; next lesson)", "That start was computed earlier, in a batch of another shape"],
         ["Chunked prefill", "The prompt is cut in different places depending on the traffic"],
         ["Quantization or another number format", "This one is not a last-digit effect: the weights themselves are different"],
         ["The provider updated the model", "A different model. No setting on your side can prevent it"],
@@ -288,7 +288,11 @@ client.chat.completions.create(
         <>Longer answers meet more near-ties, so they are less likely to repeat exactly.</>,
         <>Batch-invariant kernels make answers repeatable on the same hardware and software, at a cost in speed. Most applications should make their tests tolerant instead.</>,
       ]} />
-      <p>Next: <em>Chunked prefill and mixed batches</em>, where long prompts are cut into pieces so the decoders never stall.</p>
+      <p>
+        That ends the lesson on sharing one GPU. You now know why a batch is nearly free, how people join and leave it, how long prompts are cut up, who goes first, and why your
+        neighbours can change your answer.
+      </p>
+      <p>Next: <em>Fragmentation and PagedAttention</em>, because what limits the batch is room for everybody&apos;s KV cache, and that room is easy to waste.</p>
     </>
   );
 }

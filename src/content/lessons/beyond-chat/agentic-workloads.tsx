@@ -268,10 +268,10 @@ export default function Chapter() {
   return (
     <>
       <p>
-        So far we have pictured inference as one question in, one answer out. More and more AI use no longer looks like that. An
-        <strong> agent</strong> is a model that works on a task in steps: it thinks, uses a tool (searches the web, runs code, reads a file,
+        You can now design a service for a chatbot. But every plan so far pictured inference as one question in, one answer out. This last lesson of the part looks at workloads with a different shape, and asks what each one does to the plan. More and more AI use no longer looks like that. An{" "}
+        <strong>agent</strong> is a model that works on a task in steps: it thinks, uses a tool (searches the web, runs code, reads a file,
         calls an API), looks at the result, and goes again, sometimes dozens of times, before it answers. To the hardware and the serving
-        software, this is a very different workload, and understanding why ties together prefill, decode, the KV cache and the serving techniques from this part.
+        software, this is a very different workload, and by the end of this chapter you will be able to say why.
       </p>
 
       <h2>A chatbot answers; an agent works</h2>
@@ -297,8 +297,7 @@ export default function Chapter() {
 
       <h2>The context is a growing pile, mostly input</h2>
       <p>
-        Recall the two phases from <em>Anatomy of a request</em>: <strong>prefill</strong> reads the whole input at once, and
-        <strong> decode</strong> writes the output one token at a time. A chatbot reads a short question and writes a long answer. An agent
+        Remember the two phases: prefill reads the whole input at once, and decode writes the output one token at a time. A chatbot reads a short question and writes a long answer. An agent
         is the other way round: it reads enormous contexts (tool outputs are long) and writes short tool calls.
       </p>
       <Figure caption="Step through one agent task and watch the context pile up. Yellow slices are what the model writes; everything else it has to read.">
@@ -314,21 +313,18 @@ export default function Chapter() {
       <h2>Don&apos;t re-read what you already read: prefix caching</h2>
       <p>
         Here is the waste: call 7 contains everything call 6 contained, plus a bit. Without help, the server re-processes the entire history
-        each time, so the total work grows roughly with the <em>square</em> of the number of steps. But the model already computed the
-        <strong> KV cache</strong> (its notes about every earlier token) for that shared beginning. <strong>Prefix caching</strong> keeps those
-        notes and reuses them, so only the new tokens need prefilling.
+        each time. Count it for ten calls that start at 3,000 tokens and grow by 1,000 each time: 3,000 + 4,000 + … + 12,000 = 75,000 tokens read,
+        for a history that is only 12,000 tokens long. The total grows roughly with the <em>square</em> of the number of steps.
+      </p>
+      <p>
+        <em>Prefix and radix caching</em> showed the cure: keep the KV cache of the shared beginning and prefill only what is new. Then the same ten calls read 12,000 tokens in all.
+        It works only while nothing earlier in the history changes, so a well-built agent adds to the end and never edits the middle.
       </p>
       <Figure caption="Illustrative: a 3,000-token starting prompt, 150 model-written tokens per step, plus the tool output you choose.">
         <PrefixCache />
       </Figure>
-      <Analogy title="Like a bookmark">
-        <p>
-          Prefix caching is a bookmark. Instead of re-reading a book from page one every time you pick it up, you open it where you left off.
-          The catch: the bookmark only works if nothing earlier in the book changed. Edit page 3 and you must re-read from page 3.
-        </p>
-      </Analogy>
 
-      <h2>The price: memory</h2>
+      <h2>The price: memory that waits</h2>
       <p>
         Caching swaps computation for memory. The KV cache for a long agent session is large. For a model like Llama 3 8B it is
         about 128 KiB per token in FP16; for Llama 3 70B about 320 KiB per token. Slide the context up and compare it with a whole GPU:
@@ -395,7 +391,7 @@ export default function Chapter() {
         <>The cost is memory: tens of GB of KV cache per long session, which must be kept, offloaded or dropped while tools run.</>,
         <>Latency and tail risk compound across many calls, so per-call delays matter far more than in chat.</>,
       ]} />
-      <p>Next: reasoning models, which, like agents, spend far more tokens per answer, but all of them inside a single call.</p>
+      <p>Next: <em>Reasoning models and test-time compute</em>, the opposite shape: instead of reading a lot over many calls, they write a lot inside a single one.</p>
     </>
   );
 }

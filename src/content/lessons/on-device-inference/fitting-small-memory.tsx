@@ -299,7 +299,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You have an ordinary machine with 8 GB of memory: a base-model laptop, a phone, or a gaming card with 8 GB of video memory. You want a capable language model running on it, privately and
+        <em>llama.cpp and GGUF</em> gave you the engine and the file. Now the practical question. You have an ordinary machine with 8 GB of memory: a base-model laptop, a phone, or a gaming card with 8 GB of video memory. You want a capable language model running on it, privately and
         offline. Which model? Which quantization? How much context? And how fast will it actually be?
       </p>
       <p>
@@ -329,14 +329,14 @@ export default function Chapter() {
       <h2>The KV cache: the part that grows</h2>
       <p>
         Weights are a fixed cost. The KV cache grows with every token of context, and modern models advertise contexts of 128K tokens. On a small device you will never use that much.
-        llama.cpp allocates the cache for the context size you ask for (<code>-c</code>), so asking for less saves memory immediately. The cache can also be quantized, to Q8_0 or Q4_0, with the same
+        llama.cpp allocates the cache for the context size you ask for (<code>-c</code>), so asking for less saves memory immediately. The cache can also use fewer bits (<em>KV cache quantization</em>): Q8_0 or Q4_0, the same
         block formats as the weights (<code>--cache-type-k</code> and <code>--cache-type-v</code>).
       </p>
       <Figure caption="Drag the context and switch the cache type. Notice that at 128K tokens the 8B model's F16 cache alone is 16 GB, twice the whole device; Q8_0 halves every line.">
         <KvGrowth />
       </Figure>
       <Callout kind="warn" title="Grouped-query attention is why this works at all">
-        All four models use grouped-query attention (from <em>MHA, MQA and GQA</em>): 8 KV heads instead of 32 or 40. Without it, the 8B model would need 512 KiB per token instead of 128 KiB,
+        All four models let several heads share keys and values (<em>MHA, MQA and GQA</em>): 8 KV heads instead of 32 or 40. Without that, the 8B model would need 512 KiB per token instead of 128 KiB,
         and an 8K context alone would take 4 GB.
       </Callout>
 
@@ -379,7 +379,7 @@ export default function Chapter() {
         6 ÷ 272 + 3 ÷ 60 ≈ 22 + 50 = 72 ms per token, about 14 tokens/s. A third of the bytes take over two-thirds of the time.
       </p>
       <p>
-        Mixture-of-experts models change the picture. From <em>Routing and experts</em>, each token uses only a few experts, so it reads only a fraction of the weights. A popular trick is to keep
+        Mixture-of-experts models change the picture. From <em>Mixture of experts</em>, each token uses only a few experts, so it reads only a fraction of the weights. A popular trick is to keep
         the attention and shared layers on the GPU and the large, rarely-touched expert weights in system RAM, where each token reads only the few experts it is routed to.
       </p>
 
@@ -426,7 +426,7 @@ export default function Chapter() {
       </Callout>
       <Callout kind="warn" title="Simplifications">
         All speeds here are single-user estimates from bandwidth alone. Real engines lose time to kernel launches, sampling and attention over long contexts, and small devices throttle when hot.
-        Quality also changes with quantization; the planner shows what fits and how fast, not how well the model answers. Part D covers how quantization affects accuracy.
+        Quality also changes with quantization; the planner shows what fits and how fast, not how well the model answers. For that, use the checks from <em>Is the faster model still good?</em>
       </Callout>
 
       <Quiz
@@ -455,7 +455,11 @@ export default function Chapter() {
         <>Offloading splits layers between GPU and CPU; time adds up per part, so the slow part dominates until it is small.</>,
         <>Streaming weights from an SSD works but runs at storage speed: seconds per token instead of tokens per second.</>,
       ]} />
-      <p>Next, in Part D: <em>Quantization basics</em>, where we look closely at how mapping numbers to a small grid affects accuracy, and how to do it well.</p>
+      <p>
+        That ends Part D. You can now make a model cheaper in every way that matters: a smaller memory, a different design, fewer bits, fewer weights and fewer steps. You can check that it is still
+        good, and you can plan how to run it on a small machine for one person. The next part goes the other way: one big GPU, and a crowd.
+      </p>
+      <p>Next: <em>Why batching works</em>, because serving many people at once is what makes a big GPU worth its price.</p>
     </>
   );
 }

@@ -357,7 +357,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Recall from <em>Why decode is memory-bound</em> that one decode step reads all the weights once, whether it serves one request or two hundred. The more requests share that read, the more tokens per second the GPU produces.
+        The last lesson showed that the more requests share one read of the weights, the more tokens per second the GPU produces.
         So a serving engine wants the biggest batch it can get, and the batch is limited by one thing above all: <strong>room for the KV cache</strong>.
       </p>
       <p>
@@ -436,7 +436,7 @@ for logical in range(num_blocks(seq)):
 out = acc / l`}</Code>
       <p>
         Why blocks of 16 tokens and not single tokens? Recall from <em>GPU memory hierarchy</em> that HBM is fast only when threads read long, contiguous runs. For Llama 3 8B, one block of 16 tokens holds 16 × 8 KV heads × 128 numbers × 2 bytes = <strong>32 KiB of keys per layer</strong> (and as much again for values): plenty for a full-speed read.
-        The cost of indirection is small but real: the vLLM paper measured its attention kernel at 20&ndash;26% higher latency than FasterTransformer&rsquo;s contiguous kernel. Attention is only part of each step, so end to end the bigger batch wins easily.
+        The cost of indirection is small but real: the vLLM paper measured its attention kernel at 20&ndash;26% higher latency than the contiguous kernel of FasterTransformer, an older NVIDIA engine. Attention is only part of each step, so end to end the bigger batch wins easily.
       </p>
 
       <h2>What it buys: bigger batches</h2>
@@ -475,7 +475,7 @@ out = acc / l`}</Code>
 
       <h2>Sharing blocks</h2>
       <p>
-        Block tables give a second gift. Two tables can point at the <em>same</em> physical block. This matters whenever several sequences start from identical text, for example when a user asks for several alternative answers to one prompt (<Term tip="Generating several independent continuations of the same prompt, as when an API is called with n > 1.">parallel sampling</Term>) or in beam search.
+        Block tables give a second gift. Two tables can point at the <em>same</em> physical block. This matters whenever several sequences start from identical text, for example when a user asks for several alternative answers to one prompt (<Term tip="Generating several independent continuations of the same prompt, as when an API is called with n > 1.">parallel sampling</Term>) or in beam search (keeping the few best unfinished answers at each step and extending all of them).
         To make sharing safe, each block carries a <strong>reference count</strong>, and a shared block is copied only at the moment someone needs to write into it: <strong>copy-on-write</strong>, another operating-system trick.
       </p>
       <Figure caption="Step through two samples of one prompt. Watch the reference counts (circles), and notice that only the partly filled block is ever copied.">
@@ -490,9 +490,8 @@ out = acc / l`}</Code>
         Paging removes waste, but it also removes the guarantee. A contiguous server reserved the worst case up front, so a running request could never run out of room. A paged server admits requests optimistically, and if they all keep growing, the free list can empty mid-generation.
       </p>
       <p>
-        The engine must then <strong>preempt</strong>: pick a victim request (usually the most recent arrival) and free all of its blocks at once, since half a KV cache is useless. Later it brings the request back in one of two ways.
-        It can <strong>swap</strong> the blocks to CPU memory and copy them back, or it can drop them and <strong>recompute</strong> them by running prefill again over the prompt and the tokens generated so far.
-        The vLLM paper found the two comparable for blocks of 16&ndash;64 tokens; swapping suffers with small blocks because many tiny PCIe transfers are slow. Moving KV out of HBM on purpose, not only in emergencies, is the topic of <em>Offloading and compression</em>.
+        Then the scheduler has to <strong>preempt</strong> someone, as you saw in <em>Scheduling, queues and SLOs</em>. With paging, it frees all of the victim&rsquo;s blocks at once, since half a KV cache is useless.
+        Later it swaps them back from CPU memory or recomputes them. The vLLM paper found the two comparable for blocks of 16&ndash;64 tokens; swapping suffers with small blocks because many tiny PCIe transfers are slow. Moving KV out of HBM on purpose, not only in emergencies, is the topic of <em>Offloading and compression</em>.
       </p>
       <Callout kind="warn" title="What paging does not do">
         Paging does not make any token&rsquo;s KV smaller; 128 KiB per token is still 128 KiB. It removes the waste around the cache. To shrink the cache itself you need fewer KV heads (<em>MHA, MQA and GQA</em>), compression (<em>Multi-head latent attention</em>) or lower precision (<em>KV cache quantization</em>).

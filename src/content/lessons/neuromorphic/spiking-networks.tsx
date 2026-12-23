@@ -356,7 +356,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Your brain has about 86 billion neurons and runs on roughly 20 watts, about the power of a dim light bulb. One reason it
+        The last lesson made each multiply cheaper by moving it into the memory. This lesson tries something else: do far fewer of them. The hint comes from
+        biology. Your brain has about 86 billion neurons and runs on roughly 20 watts, about the power of a dim light bulb. One reason it
         can do that is that most of its neurons are quiet most of the time. A neuron sends a brief electrical pulse, a
         <strong> spike</strong>, only when it has something to say, and a neuron that receives nothing does almost no work.
       </p>
@@ -370,11 +371,10 @@ export default function Chapter() {
 
       <h2>The problem: dense hardware works hard on zeros</h2>
       <p>
-        Recall from <em>A neural network from zero</em> that a layer computes, for each output neuron, a weighted sum of its inputs:
-        one multiply-add (MAC) per connection. A layer with 4 inputs and 3 outputs has 12 connections, so 12 MACs, every time.
+        Remember that a layer does one multiply-add (MAC) per connection. A layer with 4 inputs and 3 outputs has 12 connections, so 12 MACs, every time.
         After a ReLU, many of those inputs are exactly zero, and in a video where little moves, most of the input barely changes
         from one frame to the next. A GPU still does all 12 MACs, because its strength is doing the same thing to every element of
-        a big, regular block of numbers (recall <em>Doing many things at once</em>). Checking each value and skipping zeros would break
+        a big, regular block of numbers. Checking each value and skipping zeros would break
         that regularity.
       </p>
       <p>
@@ -391,7 +391,7 @@ export default function Chapter() {
         fetch. That bookkeeping is the price of skipping work, and it will come back to bite us in the energy section.
       </p>
 
-      <h2>The leaky integrate-and-fire neuron</h2>
+      <h2>A neuron that fires: leaky integrate-and-fire</h2>
       <p>
         To compute with spikes we need a neuron model that turns incoming spikes into outgoing ones. The workhorse is the
         <strong> leaky integrate-and-fire (LIF)</strong> neuron. It keeps a single number of internal state, its
@@ -413,8 +413,8 @@ export default function Chapter() {
         </p>
       </Analogy>
       <p>
-        On a chip, time moves in discrete <strong>time steps</strong>, and the leak becomes a multiplication by a factor
-        <Tex>{"\\beta"}</Tex> slightly below 1. With <Tex>{"s_t"}</Tex> being 1 if an input spike arrives at step
+        On a chip, time moves in discrete <strong>time steps</strong>, and the leak becomes a multiplication by a factor{" "}
+        <Tex>{"\\beta"}</Tex> slightly below 1. With <Tex>{"s_t"}</Tex> being 1 if an input spike arrives at step{" "}
         <Tex>{"t"}</Tex> and 0 otherwise, one step is:
       </p>
       <Tex block>{"v_t = \\beta\\, v_{t-1} + w\\, s_t, \\qquad \\text{if } v_t \\ge 1:\\ \\text{spike, then } v_t \\leftarrow 0"}</Tex>
@@ -433,7 +433,7 @@ export default function Chapter() {
       />
       <p>
         So four input spikes in, one spike out, every four steps. Now a useful question: what if the input keeps arriving
-        forever and the neuron never fired? The potential would settle where the leak removes exactly what the input adds:
+        forever and the neuron never fired? The potential would settle where the leak removes exactly what the input adds:{" "}
         <Tex>{"v = 0.8v + 0.4"}</Tex>, so <Tex>{"v = 0.4 / 0.2 = 2"}</Tex>. That ceiling is above the threshold, so the neuron
         must fire. With a stronger leak, say <Tex>{"\\beta = 0.5"}</Tex>, the ceiling becomes <Tex>{"0.4/0.5 = 0.8"}</Tex>, below the
         threshold, and the neuron stays silent no matter how long you wait. The leak sets a minimum input rate below which
@@ -464,7 +464,7 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
     return spikes_out
 `}</Code>
       <p>
-        The line <code>spikes_in[t] @ W</code> is written as a matrix product for brevity, but because <code>spikes_in[t]</code>
+        The line <code>spikes_in[t] @ W</code> is written as a matrix product for brevity, but because <code>spikes_in[t]</code>{" "}
         is all zeros and ones, it is really &ldquo;add up the rows of <code>W</code> for the inputs that fired&rdquo;. A
         neuromorphic chip does exactly that, and skips the rows of inputs that did not fire.
       </p>
@@ -504,9 +504,9 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         follows the motion in the scene. For an always-on sensor watching a mostly still room, that difference is enormous.
       </p>
 
-      <h2>Where the energy saving comes from, honestly</h2>
+      <h2>Do spikes really save energy?</h2>
       <p>
-        Recall from <em>Hardware cost of multipliers and MACs</em> that an operation&apos;s energy depends on what it is. At 45 nm, a 32-bit float
+        Use the 45 nm energy table one more time. A 32-bit float
         multiply costs about 3.7 pJ and an add about 0.9 pJ, so a float MAC costs about 4.6 pJ. In a spiking network a synapse
         does an add (about 0.9 pJ) each time a spike crosses it, and nothing otherwise. Call the average number of spikes that
         cross each synapse while the network processes one input <Tex>{"n"}</Tex>, which is the spike probability per step
@@ -518,10 +518,10 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         things are missing.
       </p>
       <p>
-        First, nobody runs inference in FP32 any more (recall <em>Quantization basics</em>). An INT8 multiply costs about 0.2 pJ
+        First, hardly anybody runs inference in FP32 any more. An INT8 multiply costs about 0.2 pJ
         and an INT8 add about 0.03 pJ, so the arithmetic gap stays similar in ratio but shrinks to a fraction of a picojoule in
-        absolute terms. Second, and much more important, <strong>every spike must fetch its weight from memory</strong>. Recall
-        from <em>Memory hierarchy and the von Neumann bottleneck</em> that reading from even a small 8 KB SRAM costs about 10 pJ per 64 bits, roughly
+        absolute terms. Second, and much more important, <strong>every spike must fetch its weight from memory</strong>. Reading
+        from even a small 8 KB SRAM costs about 10 pJ per 64 bits, roughly
         1.25 pJ per INT8 weight. That is five times the cost of the INT8 multiply itself. A dense network reads each weight once
         per input (and with batching, once for many inputs). A spiking network reads it once per spike that crosses it.
       </p>
@@ -662,7 +662,7 @@ class Spike(torch.autograd.Function):
         <>Spikes save energy only when activity is sparse: once each spike&apos;s weight read is counted, the break-even is about one spike per synapse per input.</>,
         <>Training uses surrogate gradients and backpropagation through time; conversion from ReLU networks and local rules like STDP are the alternatives.</>,
       ]} />
-      <p>Next: <em>Loihi 2, SpiNNaker 2 and TrueNorth</em>, the chips built to run these networks, and what they achieve in practice.</p>
+      <p>Next: <em>Loihi 2, SpiNNaker 2 and TrueNorth</em>, the chips built to run these networks, because a spike only pays off on hardware made for it.</p>
     </>
   );
 }

@@ -1,11 +1,31 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { allLessons, flatChapters, parts } from "@/content/curriculum";
+import { allLessons, flatChapters, movedChapters, parts } from "@/content/curriculum";
 
 const KEY = "inference:progress:v2";
 /** done/saved: chapter id → time. notes: chapter id → Markdown (highlights are `>` quote blocks). */
 type State = { done: Record<string, number>; recent: string[]; saved: Record<string, number>; notes: Record<string, string> };
 const empty: State = { done: {}, recent: [], saved: {}, notes: {} };
+
+const movedId = (id: string) => movedChapters[id] ?? id;
+/** Chapters keep their read marks, bookmarks and notes when the course is reordered. */
+function followMoves(s: State): State {
+  const keys = <T,>(r: Record<string, T>) => {
+    const out: Record<string, T> = {};
+    for (const [id, v] of Object.entries(r)) if (!movedChapters[id]) out[id] = v;
+    for (const [id, v] of Object.entries(r)) if (movedChapters[id]) out[movedId(id)] ??= v;
+    return out;
+  };
+  return { done: keys(s.done), saved: keys(s.saved), notes: keys(s.notes), recent: [...new Set(s.recent.map(movedId))] };
+}
+/** Unsaved note drafts live under their own keys (see useNoteDraft). */
+function moveDrafts() {
+  for (const [from, to] of Object.entries(movedChapters)) {
+    const a = `inference:draft:notes:${from}`, b = `inference:draft:notes:${to}`;
+    const draft = localStorage.getItem(a);
+    if (draft !== null && localStorage.getItem(b) === null) { localStorage.setItem(b, draft); localStorage.removeItem(a); }
+  }
+}
 
 type Ctx = {
   ready: boolean;
@@ -31,7 +51,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(empty);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    try { setState({ ...empty, ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch {}
+    try { setState(followMoves({ ...empty, ...JSON.parse(localStorage.getItem(KEY) || "{}") })); moveDrafts(); } catch {}
     setReady(true);
   }, []);
   const save = useCallback((fn: (s: State) => State) => {

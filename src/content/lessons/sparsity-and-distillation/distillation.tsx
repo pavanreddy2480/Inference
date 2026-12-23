@@ -339,7 +339,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Every method so far in this part kept the original model and made it cheaper to store: fewer bits per weight, or fewer weights. <strong>Knowledge distillation</strong>
+        Quantization and pruning both start from the original model and make it cheaper: fewer bits per weight, or fewer weights. <strong>Knowledge distillation</strong>{" "}
         takes a different route. You train a brand-new, small <em>student</em> model to imitate a large <em>teacher</em>. Nothing about the student is exotic: it is an
         ordinary dense model, just smaller, so it is faster on every chip, in prefill and decode alike, with no special kernels or sparse tensor cores.
       </p>
@@ -372,7 +372,7 @@ export default function Chapter() {
         <TempDemo />
       </Figure>
       <p>
-        At <Tex>{"T = 1"}</Tex> cat takes about 85% and lynx about 12%, while truck is around 0.01%: the cat-versus-truck information is there but buried. At
+        At <Tex>{"T = 1"}</Tex> cat takes about 85% and lynx about 12%, while truck is around 0.01%: the cat-versus-truck information is there but buried. At{" "}
         <Tex>{"T = 4"}</Tex> cat keeps about 41% and the wrong classes share the other 59%, with lynx still far ahead of truck: enough to give the student a real signal. Hinton and colleagues showed how strong that
         signal is with a striking experiment on handwritten digits: they distilled a student on a training set with <em>every example of the digit 3 removed</em>. The
         student had never seen a 3, yet, after a small correction to one bias, it classified 98.6% of the test 3s correctly, purely from how the teacher&apos;s soft outputs
@@ -392,7 +392,7 @@ export default function Chapter() {
         (divided by <Tex>{"T"}</Tex>). Every class contributes, not only the correct one, which is exactly how the dark knowledge reaches the student&apos;s weights.
       </p>
       <p>
-        In practice the soft loss is mixed with the ordinary hard-label loss, so the student also learns from the true answers:
+        In practice the soft loss is mixed with the ordinary hard-label loss, so the student also learns from the true answers. That ordinary loss is called <strong>cross-entropy</strong> (CE below). It looks only at the probability the student gave to the right answer, and it is small when that probability is close to 1:
       </p>
       <Tex block>{"\\mathcal{L} = \\alpha\\, T^2\\, \\mathrm{KL}\\!\\left(p^{\\text{teacher}}_T \\,\\Vert\\, p^{\\text{student}}_T\\right) + (1-\\alpha)\\, \\mathrm{CE}\\!\\left(y,\\, p^{\\text{student}}_1\\right)"}</Tex>
       <p>
@@ -438,7 +438,7 @@ loss.backward()                       # gradients flow into the student only`}</
       </Figure>
       <p>
         This is why distillation is not free even though the teacher already exists. A forward pass costs about 2 FLOPs per parameter per token and a training step about 6
-        (forward plus backward, the rule from <em>Training vs inference</em>), so a teacher that is 57 times bigger than the student costs about 19 times more to <em>run</em>
+        (forward plus backward, the rule from <em>Training vs inference</em>), so a teacher that is 57 times bigger than the student costs about 19 times more to <em>run</em>{" "}
         than the student costs to <em>train</em>. Saving the outputs does not escape the cost, it only moves it, and the full distributions are far too big to store, so offline
         pipelines keep just the top few dozen entries per position. In practice teams pick a teacher only a few times bigger than the student, distill on part of the data,
         or keep the top-k logits.
@@ -482,7 +482,7 @@ loss.backward()                       # gradients flow into the student only`}</
           scratch. In an ablation a 2B model trained on 500B tokens averaged 60.3 from scratch and 67.7 when distilled from a 7B teacher.
         </li>
         <li>
-          <strong>Llama 3.2 1B and 3B</strong> (Meta, 2024): pruned from Llama 3.1 8B (as in <em>Unstructured and structured pruning</em>), then pretrained with the logits
+          <strong>Llama 3.2 1B and 3B</strong> (Meta, 2024): pruned from Llama 3.1 8B (as in <em>Pruning: removing weights</em>), then pretrained with the logits
           of Llama 3.1 8B and 70B as token-level targets to recover quality.
         </li>
         <li>
@@ -500,7 +500,7 @@ loss.backward()                       # gradients flow into the student only`}</
         ]}
       />
       <p>
-        The last two rows make the point of this chapter in one comparison: the same 32B base model learned far more math reasoning from copying a stronger teacher&apos;s
+        AIME and MATH are sets of competition maths problems, and pass@1 is the percentage solved on the first try. The last two rows make the point of this chapter in one comparison: the same 32B base model learned far more math reasoning from copying a stronger teacher&apos;s
         answers than from large-scale reinforcement learning on its own.
       </p>
 
@@ -510,7 +510,7 @@ loss.backward()                       # gradients flow into the student only`}</
         weight bytes divided by bandwidth, and prefill FLOPs are about twice the parameter count per token. A model 6.5× smaller reads 6.5× fewer bytes and does 6.5× less math.
         No kernel tricks, no accuracy-for-format trade at run time.
       </p>
-      <Figure caption="Compare the rows: going from 8B to the distilled 3B cuts the bytes per token by 2.5× while MMLU drops 6 points. Then switch to 4-bit weights: distillation and quantization stack, and the 1B model reads under 1 GB per token.">
+      <Figure caption="Compare the rows: going from 8B to the distilled 3B cuts the bytes per token by 2.5× while the score on MMLU, a multiple-choice knowledge exam, drops 6 points. Then switch to 4-bit weights: distillation and quantization stack, and the 1B model reads under 1 GB per token.">
         <Payoff />
       </Figure>
       <Picture>
@@ -572,7 +572,7 @@ loss.backward()                       # gradients flow into the student only`}</
         <>Forward KL makes students spread to cover everything the teacher allows; reverse KL and on-policy training make them commit to good modes, which suits generation.</>,
         <>Gemma 2, Llama 3.2 and the DeepSeek-R1 distilled models were all built this way; the student is a plain dense model, faster in both prefill and decode, and it stacks with quantization.</>,
       ]} />
-      <p>Next: <em>Hardware-aware NAS</em>, where instead of shrinking a hand-designed network, the architecture itself is searched to fit a latency budget on a target chip.</p>
+      <p>Next: <em>Searching for a model that fits the chip</em>, because somebody still has to choose the shape of the small model, and a computer can do that with the chip in mind.</p>
     </>
   );
 }

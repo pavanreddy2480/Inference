@@ -402,8 +402,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Everything in this lesson so far started from a network someone already designed and made it smaller: fewer weights (<em>Unstructured and structured
-        pruning</em>), zeros the hardware can skip (<em>2:4 structured sparsity</em>), or a small student copying a big teacher (<em>Knowledge distillation</em>).
+        Everything in this lesson so far started from a network someone already designed and made it smaller: fewer weights (<em>Pruning: removing
+        weights</em>), zeros the hardware can skip (<em>2:4 structured sparsity</em>), or a small student copying a big teacher (<em>Knowledge distillation</em>).
         This chapter asks a different question: <strong>what if the computer designed the network in the first place, for a specific chip?</strong> That is
         <strong> neural architecture search</strong> (NAS), and when the chip&apos;s real speed is part of the goal it is called <strong>hardware-aware NAS</strong>.
         By the end you will know why counting FLOPs is a poor guide to speed, how a search loop measures latency without running thousands of networks on a
@@ -623,7 +623,11 @@ export default function Chapter() {
         <>Weight sharing (differentiable search, Once-for-All supernets) cuts search cost from tens of thousands of GPU-hours to hundreds, because candidates inherit weights instead of training.</>,
         <>The best architecture is chip-specific, and for LLMs the same idea now runs per layer on a trained parent: Puzzle&apos;s Nemotron-51B gets 2.17× throughput on one H100 while keeping 98.4% accuracy.</>,
       ]} />
-      <p>Next lesson: instead of a cheaper model, a cheaper way to run the same model, by guessing several tokens and checking them at once, in <em>Draft and verify</em>.</p>
+      <p>
+        That ends the lesson on fewer weights. You can now remove weights one by one, in a pattern the hardware can skip, or in whole rows; train a small model to
+        copy a big one; and let a search choose the shape that suits your chip.
+      </p>
+      <p>Next: <em>Draft and verify</em>, because you can also leave the model exactly as it is and make it take fewer steps.</p>
     </>
   );
 }

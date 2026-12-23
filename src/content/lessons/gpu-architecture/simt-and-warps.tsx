@@ -318,14 +318,15 @@ export default function Chapter() {
   return (
     <>
       <p>
-        An H100 has 16,896 floating-point lanes. It will also happily keep about 270,000 threads alive at the same moment: sixteen threads for every lane.
+        The last lesson took the CPU as far as it goes: vector lanes, caches, many cores and small matrix engines. Now we open the other
+        machine, the one that runs most big models. An H100 GPU has 16,896 floating-point lanes. It will also happily keep about 270,000 threads alive at the same moment: sixteen threads for every lane.
         A CPU would never do that; on a CPU, more threads than cores just means time-slicing. So why does a GPU want so many more threads than it can
         compute with? This chapter answers that question by opening the chip up. You will see how the threads you write are grouped into
         <strong> warps</strong>, how warps run on a <strong>streaming multiprocessor</strong>, and why the GPU&apos;s whole design is a bet on always having
         another warp ready while the others wait for memory.
       </p>
       <p>
-        Recall from <em>Doing many things at once</em> the GPU as an army of simple workers, and from <em>SIMD, vector and VLIW</em> how one instruction can drive
+        Recall from <em>Doing many things at once</em> the GPU as an army of simple workers, and from <em>SIMD: one instruction, many numbers</em> how one instruction can drive
         many lanes. Here we replace the cartoon with the real machine: the names, the numbers and a few lines of real CUDA.
       </p>
 
@@ -367,7 +368,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         <SimtStepper />
       </Figure>
       <p>
-        Compare this with CPU SIMD from <em>SIMD, vector and VLIW</em>, where you (or the compiler) pack eight floats into an AVX register by hand. SIMT buys two
+        Compare this with CPU SIMD from <em>SIMD: one instruction, many numbers</em>, where you (or the compiler) pack eight floats into an AVX register by hand. SIMT buys two
         things. Programming is easier, because each thread can have its own address and can even take its own branch (the hardware masks lanes off
         when they disagree, at a cost you will measure in <em>Occupancy and divergence</em>). And the fetch-and-decode work is paid once per 32 operations,
         so almost all the energy goes into arithmetic, which is the GPU&apos;s whole point.
@@ -378,7 +379,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         <code> _sync</code> suffix and a mask of participating lanes, such as <code>__syncwarp()</code> and <code>__shfl_down_sync()</code>.
       </Callout>
 
-      <h2>Where each level runs</h2>
+      <h2>Where threads, warps and blocks run</h2>
       <p>
         Grids, blocks, warps and threads are software names. Each one lands on a specific piece of hardware, and knowing the mapping explains most of the rules
         that CUDA imposes.
@@ -459,7 +460,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         Everything about GPU performance tuning follows from keeping enough ready work in front of the schedulers.
       </Callout>
 
-      <h2>Warps can talk to each other&apos;s registers</h2>
+      <h2>How the 32 lanes of a warp add up their results</h2>
       <p>
         Because the 32 lanes of a warp live side by side, they can exchange register values directly, without going through any memory. The
         <Term tip="A warp-level instruction that lets each lane read a register from another lane of the same warp in a single step."> shuffle</Term> instructions
@@ -485,13 +486,13 @@ __device__ float warp_sum(float v) {
         dies by latency hiding: by having enough warps in flight, each with enough loads outstanding, to keep the memory system saturated.
       </p>
       <p>
-        Large matrix multiplications, by contrast, are dominated by the tensor cores, and the art there is feeding them. That needs the on-chip memory you have not
-        met yet, which is where the next chapter goes.
+        Large matrix multiplications, by contrast, run on the <strong>tensor cores</strong>, the small matrix engines you saw in the SM floor plan (the last chapter of
+        this lesson is about them). There the art is feeding them fast enough, and that needs the on-chip memory you have not met yet.
       </p>
       <Callout kind="warn" title="What this picture leaves out">
         Real schedulers have more rules than the toy model (instruction dependencies, several kinds of stall, dual issue of some instruction mixes), latencies vary
-        with load, and Hopper adds <strong>thread block clusters</strong> (up to 16 blocks spread over neighbouring SMs that can read each other&apos;s shared memory) and asynchronous
-        copy engines that the advanced-GPU lesson covers. The core idea, many warps hiding latency on a few schedulers, holds throughout.
+        with load, and Hopper adds <strong>thread block clusters</strong> (up to 16 blocks spread over neighbouring SMs that can read each other&apos;s shared memory) and engines that copy data in the
+        background. Both come back in the next lesson, <em>Writing fast GPU code</em>. The core idea, many warps hiding latency on a few schedulers, holds throughout.
       </Callout>
 
       <Quiz
@@ -519,7 +520,7 @@ __device__ float warp_sum(float v) {
         <>Global memory takes hundreds of cycles; the GPU hides it by switching each cycle to another ready warp, which is free because all registers stay resident.</>,
         <>You need roughly <Tex>{"1 + L/k"}</Tex> warps per scheduler to hide a latency of <Tex>{"L"}</Tex> cycles; more independent work per warp means fewer warps are needed.</>,
       ]} />
-      <p>Next: <em>GPU memory hierarchy</em>, the registers, shared memory, caches and HBM those warps are waiting on.</p>
+      <p>Next: <em>GPU memory hierarchy</em>, because those warps are waiting for memory, and there are four kinds of it at four very different distances.</p>
     </>
   );
 }

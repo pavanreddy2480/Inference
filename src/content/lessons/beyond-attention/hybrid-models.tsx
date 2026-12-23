@@ -156,7 +156,7 @@ export default function Chapter() {
         For two past tokens:
       </p>
       <Tex block>{"y = (q \\cdot k_1)\\, v_1 + (q \\cdot k_2)\\, v_2"}</Tex>
-      <p>Now move the parentheses, the same kind of trick as in <em>Multi-head latent attention</em>. The query is a common factor, so it can come out:</p>
+      <p>Now move the parentheses, the same kind of trick as in <em>Multi-head latent attention (MLA)</em>. The query is a common factor, so it can come out:</p>
       <Tex block>{"y = q \\cdot \\underbrace{(k_1 v_1 + k_2 v_2)}_{S}"}</Tex>
       <p>
         Everything about the past is now inside one table, <Tex>S</Tex>. A new token adds its own <Tex>k v</Tex> to the table, and then both can be forgotten. The table is as big as a key times a value and
@@ -233,24 +233,24 @@ export default function Chapter() {
 
       <h2>Two kinds of memory, one engine</h2>
       <p>
-        For a serving engine, a hybrid is awkward. All the machinery in Part E assumes that a request&apos;s memory is a list of small blocks, one group per stretch of tokens. A state is not a list. It is a single lump that changes in place.
+        A <strong>serving engine</strong> is the program that runs a model for many users; Part E is about them. For such a program, a hybrid is awkward. Most of its machinery assumes that a request&apos;s memory is a list of small blocks, one group per stretch of tokens. A state is not a list. It is a single lump that changes in place.
       </p>
       <p>
-        <strong>Prefix caching</strong> shows the problem best. Suppose a new prompt shares its first 22 blocks with an old one. In the attention layers, you keep the first 22 blocks and drop the rest. But the notepad now contains <em>everything</em> the old conversation went on to say, and you
+        <strong>Prefix caching</strong> shows the problem best. It means keeping the memory of an old prompt, so that a new prompt with the same opening does not have to read it again. Suppose a new prompt shares its first 22 blocks with an old one. In the attention layers, you keep the first 22 blocks and drop the rest. But the notepad now contains <em>everything</em> the old conversation went on to say, and you
         cannot subtract it. You can only return to a point where you saved a copy.
       </p>
       <Figure caption="Drag how much two prompts have in common, and change how often a copy is saved. The solid part can be reused, the pale terracotta part must be computed again. More snapshots waste less work, but each one takes tens of megabytes.">
         <Snapshots />
       </Figure>
-      <p>The same trouble appears elsewhere, and engines have an answer for each case:</p>
+      <p>The same trouble appears in other tricks that later chapters explain. Engines have an answer for each case:</p>
       <DataTable head={["Feature", "With a KV cache", "With a fixed state"]} rows={[
-        ["Speculative decoding", "Wrong guesses? Cut them off the end", "Keep one copy of the state per guessed token, and promote the last correct one"],
+        ["Speculative decoding (guess a few tokens ahead, then check them)", "Wrong guesses? Cut them off the end", "Keep one copy of the state per guessed token, and promote the last correct one"],
         ["Moving from prefill to decode machines", "Send blocks as they are finished", "Send the whole state in one piece at the end"],
         ["Memory planning", "One pool of equal blocks", "Two pools, or a careful scheme for sharing one"],
         ["Running out of memory", "Drop some blocks", "Drop a whole snapshot, and restart from an earlier one"],
       ]} />
       <p>
-        vLLM and SGLang both support hybrids today, but the support is younger than for ordinary attention. If you plan to deploy one, check that the features you rely on, prefix caching above all, work for that exact model.
+        vLLM and SGLang, two widely used engines, both support hybrids today, but the support is younger than for ordinary attention. If you plan to deploy one, check that the features you rely on, prefix caching above all, work for that exact model.
       </p>
 
       <h2>Three ways to escape the growing cache</h2>
@@ -293,7 +293,7 @@ export default function Chapter() {
         <>Memory becomes a fixed floor plus a slope that shrinks with the share of attention layers. The gain shows at long context.</>,
         <>A state cannot be rewound, so prefix caching needs snapshots and speculative decoding needs copies.</>,
       ]} />
-      <p>Next: <em>Mixture of experts</em>, which leaves the memory alone and makes the other half of the layer cheaper, the part that thinks.</p>
+      <p>Next: <em>Mixture of experts</em>, because so far we changed only the attention half of the layer, and the other half, the MLP, holds most of the weights.</p>
     </>
   );
 }

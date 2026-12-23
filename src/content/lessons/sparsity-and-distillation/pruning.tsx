@@ -386,7 +386,7 @@ export default function Chapter() {
 
       <h2>Most weights are small</h2>
       <p>
-        Recall from <em>Neural networks from zero</em> that a neuron computes a weighted sum <Tex>{"y = \\sum_i w_i x_i"}</Tex>. A weight of 0.001 multiplies its input by almost nothing, so
+        Recall from <em>A neural network from zero</em> that a neuron computes a weighted sum <Tex>{"y = \\sum_i w_i x_i"}</Tex>. A weight of 0.001 multiplies its input by almost nothing, so
         setting it to exactly zero changes <Tex>{"y"}</Tex> very little. After training, the weights of a layer usually form a bell curve centred on zero: most weights are small and a few are large.
       </p>
       <Figure caption="A synthetic layer of 4,000 weights shaped like a trained one. Drag the slider to zero the band of smallest weights. Notice that removing half of them removes less than 8% of the weight energy Σw².">
@@ -411,7 +411,7 @@ export default function Chapter() {
       <p>
         Work it through. The dense output is <Tex>{"y = 0.627"}</Tex>. Magnitude pruning removes the four smallest weights, including <Tex>{"w_3 = 0.08"}</Tex>, whose product with the outlier input
         is <Tex>{"0.08 \\times 9.0 = 0.72"}</Tex>, the largest term in the sum. The output becomes <Tex>{"-0.059"}</Tex>, wrong even in sign. Wanda scores <Tex>{"w_3"}</Tex> at 0.72 and keeps it; its output is
-        0.769, off by 0.142. Both removed half the weights; only one removed the half that did not matter.
+        0.769, off by 0.142. Both removed half the weights; only one removed the half that did not matter. The share of weights that are zero is called the <strong>sparsity</strong>, so here it is 50%.
       </p>
       <Callout kind="note">
         A real Wanda run compares weights within each output row and uses <Tex>{"\\lVert x_j \\rVert_2"}</Tex> over many tokens, not one input. The principle is the one you just saw.
@@ -465,7 +465,7 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
         at 65B, Wanda&apos;s half-empty model (4.57) beats the dense 13B (5.09) and comes close to the dense 30B (4.77). Bigger networks have more redundancy to remove.
       </p>
 
-      <h2>Which zeros? Granularity</h2>
+      <h2>Single weights, or whole rows?</h2>
       <p>
         So far we have removed individual weights anywhere in the matrix. That is <strong>unstructured</strong> pruning, and it gives the best accuracy for a given number of zeros because it has total freedom.
         The alternative is <strong>structured</strong> pruning: remove whole rows (output neurons), columns, attention heads, or even whole layers. Freedom drops, so accuracy drops faster, but the shape of what is left changes completely.
@@ -501,7 +501,7 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
 
       <h2>Structured pruning: a smaller dense model</h2>
       <p>
-        Structured pruning sidesteps all of that. Remove one hidden neuron of an MLP and you delete one row of the up-projection and one column of the down-projection. What remains is still a perfectly
+        Structured pruning sidesteps all of that. Remove one hidden neuron of an MLP (also called a feed-forward network, or FFN) and you delete one row of the up-projection and one column of the down-projection. What remains is still a perfectly
         ordinary dense matrix, just smaller. Every GPU, CPU, kernel library and file format runs it at full speed with no special support.
       </p>
       <Figure caption="Click hidden neurons to remove them and watch whole rows and columns disappear from both matrices. Then drag the slider to shrink every FFN of Llama 3 8B and see the parameters and the bandwidth-bound decode time (BF16, 3.35 TB/s) fall.">
@@ -509,11 +509,11 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
       </Figure>
       <p>
         The price is accuracy: deleting whole neurons removes large weights along with small ones, so structured pruning without retraining damages a model more than unstructured pruning at the same parameter count.
-        In practice it is almost always paired with substantial retraining, usually by distillation from the original model (the topic of <em>Knowledge distillation</em>, two chapters on). That pairing works very well:
+        In practice it is almost always paired with a lot of retraining, usually by <strong>distillation</strong>: the small model practises by copying the answers of the original one (<em>Knowledge distillation</em>, two chapters on, shows how). That pairing works very well:
       </p>
       <ul>
         <li><strong>Minitron</strong> (NVIDIA, 2024) pruned the width, depth, attention heads and MLP of a trained 15B model to 8B and 4B, then retrained with distillation. Each smaller model needed up to 40× fewer training
-          tokens than training from scratch and scored up to 16% higher on MMLU than same-size models trained from scratch.</li>
+          tokens than training from scratch and scored up to 16% higher on MMLU (a large multiple-choice knowledge exam) than same-size models trained from scratch.</li>
         <li><strong>Llama 3.2 1B and 3B</strong> (Meta, 2024) were made by structured pruning of Llama 3.1 8B in one shot, then recovering quality with distillation from the 8B and 70B models.</li>
       </ul>
       <DataTable

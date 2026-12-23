@@ -168,7 +168,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You have spent this part making models cheaper: fewer bits, fewer weights, a smaller student. Every chapter came with a small print line saying &quot;with little loss in quality&quot;. Now it is your model, your users and your change. The new version is twice as fast. <strong>Is it still good?</strong> This is
+        You have spent this part making models cheaper: a smaller memory, fewer bits, fewer weights, fewer steps. Every chapter came with a small print line saying &quot;with little loss in quality&quot;. Now it is your model, your users and your change. The new version is twice as fast. <strong>Is it still good?</strong> This is
         harder to answer than it sounds, because a damaged model does not crash. It goes on writing fluent, confident sentences. They are just wrong a little more often.
       </p>
 
@@ -185,7 +185,7 @@ export default function Chapter() {
       <h2>The quickest check: does it predict the same words?</h2>
       <p>
         You have a big advantage here. You are not asking whether the model is good in general. You are asking whether it still behaves like <strong>the original</strong>, and the original is right there. So feed both the same text and compare the chances they give to the next word. The standard measure of the
-        difference is the <strong>KL divergence</strong>:
+        difference is the <strong>KL divergence</strong>, the same one that measured the gap between student and teacher in <em>Knowledge distillation</em>:
       </p>
       <Tex block>{"\\text{KL} = \\sum_{\\text{words}} p \\,\\ln\\frac{p}{q}"}</Tex>
       <p>
@@ -199,7 +199,7 @@ export default function Chapter() {
         disagree word by word.
       </p>
       <p>
-        One rule: give both models the <em>same text</em> to read. Do not let each write its own answer and compare those. As you will see in <em>Why the same prompt gives different answers</em>, two runs of the same model can part ways after one near-tie, and that tells you nothing about quality.
+        One rule: give both models the <em>same text</em> to read. Do not let each write its own answer and compare those. As you will see in <em>Why the same prompt gives different answers</em>, two runs of the same model can part ways after one near-tie (two words with almost equal chances), and that tells you nothing about quality.
       </p>
 
       <h2>The usual check: can it still do the task?</h2>
@@ -317,7 +317,8 @@ done
         <>Compare question by question, count breaks against fixes, and read the ones that broke.</>,
         <>Averages hide damage in long contexts, rare languages, strict formats and many-step tasks. Test what your change puts at risk, and what your users do.</>,
       ]} />
-      <p>Next part: from one fast model to many users at once, starting with <em>Why batching works</em>.</p>
+      <p>You now have a smaller, faster model, and a way to prove that it is still good. What remains is to put it to work somewhere small.</p>
+      <p>Next: <em>Small chips and big chips</em>, because on a robot, a phone or a laptop you need every one of these savings at once.</p>
     </>
   );
 }

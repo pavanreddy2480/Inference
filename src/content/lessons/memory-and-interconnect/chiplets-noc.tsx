@@ -375,8 +375,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        NVIDIA&apos;s B200 is sold as one GPU, and software sees one GPU. Under the lid, though, it is two separate pieces of silicon pushed against each other and
-        joined by a link that carries 10 TB/s. AMD&apos;s MI300X goes further: twelve pieces of silicon, eight of them stacked on top of the other four. Why would anyone
+        The last chapter put towers of memory around a compute die. Now look at the compute die itself. NVIDIA&apos;s B200 is sold as one GPU, and software sees one GPU. Under the lid, though, it is two separate pieces of silicon pushed against each other and
+        joined by a link that carries 10 TB/s. AMD&apos;s MI300X, which you met in <em>AMD Instinct and ROCm</em>, goes further: twelve pieces of silicon, eight of them stacked on top of the other four. Why would anyone
         build a processor out of parts, when one piece would avoid every cable between them?
       </p>
       <p>
@@ -386,7 +386,7 @@ export default function Chapter() {
         data lives on a chip changes how fast you can reach it.
       </p>
 
-      <h2>The reticle wall</h2>
+      <h2>A die can only be so big: the reticle wall</h2>
       <p>
         Chips are printed by <Term tip="Lithography: projecting a circuit pattern through a mask onto a light-sensitive coating on the wafer, then etching it in.">lithography</Term>: light shines
         through a patterned mask onto a silicon wafer, one rectangle at a time, and the machine steps across the wafer printing the same rectangle again and again. The
@@ -461,7 +461,7 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <h2>Gluing dies back together</h2>
+      <h2>Joining the dies back together</h2>
       <p>
         A die-to-die link is judged by three numbers: how many bits per second it carries for each millimetre of die edge (its <em>shoreline density</em>), how many
         picojoules it spends per bit, and how much latency it adds. All three are set by how finely you can place connections, which depends on what the dies sit on.
@@ -523,6 +523,11 @@ export default function Chapter() {
         <Tex>{"\\;2k/3"}</Tex> hops and <Tex>{"k"}</Tex> links across the middle. Both grow with the chip, and every link is short and between neighbours, which is why meshes
         are the default on many-core CPUs (Intel&apos;s server chips) and AI chips (Tenstorrent, and many NPUs). GPUs use their own variants, often crossbars between groups of SMs and L2 slices.
       </p>
+      <p>
+        How does a router choose the way? The usual rule is <strong>XY routing</strong>: go along the row (X) until you are in the right column, then along
+        the column (Y). From tile (0, 0) to tile (2, 1), that is 2 hops along and 1 hop down, 3 hops in all. Because every packet turns the same way, packets
+        can never end up waiting for each other in a circle.
+      </p>
       <Figure caption="Step through one packet's trip. Watch it move along the row first and then down the column, and notice the hop counter: latency grows with distance.">
         <MeshRoute />
       </Figure>
@@ -534,7 +539,7 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <h2>Distance matters: non-uniform chips</h2>
+      <h2>Near and far: distance now matters inside a chip</h2>
       <p>
         Once a chip is a network, not every byte is the same distance away. This is called <strong>non-uniform memory access</strong> (NUMA): reaching data near you is faster
         and cheaper than reaching data on the far side.
@@ -564,7 +569,7 @@ export default function Chapter() {
       <ul>
         <li><strong>More silicon per GPU.</strong> Chiplets are how accelerators keep growing past the reticle limit: B200 packs about 2.6× the transistors of H100 in one device.</li>
         <li><strong>Cheaper silicon.</strong> Small dies yield better and can be sorted, which lowers the cost of each GPU, and cost per token with it.</li>
-        <li><strong>The same pattern at every scale.</strong> Split the work, then pay to connect the pieces: cores on a NoC, dies in a package, GPUs in a server (<em>NVLink and MIG</em>), and racks in a datacenter (the next lesson).</li>
+        <li><strong>The same pattern at every scale.</strong> Split the work, then pay to connect the pieces: cores on a NoC, dies in a package, GPUs in a server (<em>NVLink, NVSwitch and MIG</em>), and racks in a datacenter (the next lesson).</li>
       </ul>
 
       <Quiz
@@ -593,7 +598,11 @@ export default function Chapter() {
         <>Inside a die, a network-on-chip of routers (often a mesh with XY routing) connects cores, cache slices and memory controllers; latency grows with hop count.</>,
         <>Big chips are non-uniform: data on the far half of a die, or on another die, is slower to reach, even when software sees one device.</>,
       ]} />
-      <p>Next lesson: from one package to thousands of GPUs, and the four ways of splitting a training job across them.</p>
+      <p>
+        You now know what is inside one big accelerator: towers of memory, several compute dies, and a small network joining it all. The next lesson steps
+        outside the package and joins thousands of them.
+      </p>
+      <p>Next: <em>How big models are trained</em>, because training is the job that first needed thousands of chips to act as one machine.</p>
     </>
   );
 }

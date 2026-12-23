@@ -305,6 +305,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        The last chapter built a grid of cells that multiplies matrices. A grid alone is not a chip: something must hold the weights, feed the edges,
+        catch the sums and do the steps that are not matrix multiplies. This chapter shows what goes around the grid.
+      </p>
+      <p>
         In 2013, engineers at Google did a worrying calculation. If every Android user spoke to voice search for three minutes a day, running the
         speech-recognition neural networks on the CPUs of the time would require roughly doubling the number of Google&rsquo;s datacentres. Rather than build
         those datacentres, a small team designed a chip in about fifteen months. It was deployed in 2015 and described in a 2017 paper by Norman Jouppi and
@@ -314,7 +318,7 @@ export default function Chapter() {
         The first TPU was an <em>inference</em> chip, and its heart was the weight-stationary systolic array from <em>How a systolic array computes</em>,
         made enormous: 256 × 256 = 65,536 multiply-accumulate cells. Every later generation, through the Ironwood chips Google calls its first TPU
         &ldquo;for the age of inference&rdquo;, keeps the same core idea. In this chapter you will take the first TPU apart block by block, follow one layer through
-        it, discover the bottleneck its designers hit, and then see how the modern TPU and its software stack (JAX and XLA) grew out of that lesson.
+        it, discover the bottleneck its designers hit, and then see how the modern TPU and its software grew out of that lesson.
       </p>
 
       <h2>A chip with one job</h2>
@@ -360,7 +364,7 @@ export default function Chapter() {
         <TpuV1Blocks />
       </Figure>
       <p>
-        The instruction set is tiny, about a dozen instructions, and each one does a lot of work. The five that matter are <code>Read_Host_Memory</code>
+        The instruction set is tiny, about a dozen instructions, and each one does a lot of work. The five that matter are <code>Read_Host_Memory</code>{" "}
         (copy inputs into the Unified Buffer), <code>Read_Weights</code> (start weight tiles flowing into the FIFO), <code>MatrixMultiply</code> (stream
         activations from the buffer through the MXU into the accumulators), <code>Activate</code> (apply the nonlinearity, write back into the buffer) and
         <code> Write_Host_Memory</code> (send results home). A whole fully connected layer is a handful of instructions, and the hardware overlaps them so that
@@ -381,13 +385,13 @@ export default function Chapter() {
 
       <h2>The bottleneck: feeding the weights</h2>
       <p>
-        Follow one weight tile. It is 256 × 256 INT8 values, 64 KiB. Reading it from DDR3 at 34 GB/s takes
+        Follow one weight tile. It is 256 × 256 INT8 values, 64 KiB. Reading it from DDR3 at 34 GB/s takes{" "}
         <Tex>{"65{,}536 / (34 \\times 10^9) \\approx 1.9"}</Tex> µs. Once loaded, each row of activations streamed through it takes one tick, 1.43 ns. So the
         MXU only keeps up with the weight memory if about
       </p>
       <Tex block>{"\\frac{1.9 \\,\\mu s}{1.43 \\text{ ns}} \\approx 1{,}350 \\text{ rows}"}</Tex>
       <p>
-        stream through each tile before the next one is needed. That number, about 1,350 operations per weight byte, is the TPU v1&rsquo;s ridge point on the
+        stream through each tile before the next one is needed. That number, about 1,350 multiply-accumulates per weight byte, is the TPU v1&rsquo;s ridge point on the
         roofline from <em>The roofline model</em>. Fewer rows than that and the MXU waits for DRAM.
       </p>
       <Figure caption="Drag the number of rows per weight tile. Below about 1,350 the 92 TOPS matrix unit sits idle waiting for DDR3; notice how little of it a batch of 8 uses.">
@@ -423,7 +427,7 @@ export default function Chapter() {
         The TPU replaces caches with <strong>software-managed scratchpads</strong>: memories with no hardware guessing, where the compiler decides
         exactly what is stored where and when each copy happens. Every instruction then takes a predictable number of cycles. The compiler can plan the whole
         layer in advance, overlap weight loading with computing, and know how long it will take. This idea, &ldquo;make the hardware simple and predictable,
-        and move the intelligence into the compiler&rdquo;, runs through every TPU since, and through Groq&rsquo;s chips in <em>SambaNova, Cerebras and Groq</em>.
+        and move the intelligence into the compiler&rdquo;, runs through every TPU since, and through Groq&rsquo;s chips in <em>Cerebras, Groq and SambaNova</em>.
       </p>
       <Figure caption="Notice that the right side has no surprises: every copy is scheduled by the compiler before the compute that needs it, and every bar has a known length.">
         <CacheVsScratchpad />
@@ -518,7 +522,7 @@ export default function Chapter() {
 
       <h2>The compiler is half the chip: JAX and XLA</h2>
       <p>
-        Nobody programs a TPU instruction by instruction. You write a model in <strong>JAX</strong> (or PyTorch through PyTorch/XLA), and the
+        Nobody programs a TPU instruction by instruction. You write a model in <strong>JAX</strong>, Google&rsquo;s Python library for array math (or in PyTorch, through PyTorch/XLA), and the
         <strong> XLA</strong> compiler turns the whole computation graph into one TPU program. Because the hardware is predictable, XLA can decide tiling,
         data placement, fusion and overlap of DMA with computation ahead of time.
       </p>
@@ -533,7 +537,7 @@ x = jnp.ones((2048, 4096), jnp.bfloat16)        # 2,048 tokens: a multiple of 12
 w_gate = w_up = jnp.ones((4096, 14336), jnp.bfloat16)
 w_down = jnp.ones((14336, 4096), jnp.bfloat16)
 
-print(mlp.lower(x, w_gate, w_up, w_down).as_text()[:800])  # the StableHLO handed to XLA
+print(mlp.lower(x, w_gate, w_up, w_down).as_text()[:800])  # the operation list handed to XLA
 y = mlp(x, w_gate, w_up, w_down)                            # runs on the TPU`}</Code>
       <p>
         Every shape in that example is a multiple of 128, so the MXUs are fully used. XLA fuses the SiLU and the multiply into the output of the matmuls, so the
@@ -560,15 +564,15 @@ def matmul(x, w, bm=512, bn=512):
         out_specs=pl.BlockSpec((bm, bn), lambda i, j: (i, j)),
     )(x, w)`}</Code>
       <p>
-        If that looks like the tiled GEMM from <em>Optimizing GEMM</em>, it should: the same idea of staging blocks in fast on-chip memory, with the
-        array doing the inner products. The chapters in <em>ML compilers</em> look at XLA, Pallas and their GPU cousins in detail.
+        If that looks like the tiled GEMM from <em>Making a matrix multiply fast</em>, it should: the same idea of staging blocks in fast on-chip memory, with the
+        array doing the inner products. The lesson <em>From model to fast code</em>, later in this part, opens up XLA and its GPU cousins.
       </p>
 
       <h2>Scaling out: the inter-chip interconnect</h2>
       <p>
         Large models do not fit on one chip, so TPUs are joined by a dedicated <strong>inter-chip interconnect (ICI)</strong>. Each chip has a few ICI links
         (four on v5e and v6e, six on Ironwood at 200 GB/s each) that connect it directly to its neighbours, with no network switch in between. The chips form a 2D
-        torus (a grid whose edges wrap around) or, on v4, v5p and Ironwood, a 3D torus built from 4×4×4 cubes. From v4 onwards, <strong>optical circuit switches</strong>
+        torus (a grid whose edges wrap around) or, on v4, v5p and Ironwood, a 3D torus built from 4×4×4 cubes. From v4 onwards, <strong>optical circuit switches</strong>{" "}
         rewire which cubes connect to which, so a pod can be carved into slices of different shapes and a failed cube can be routed around.
       </p>
       <Figure caption="Notice that every chip has a direct link to each neighbour, including across the wrapped edges. Collectives such as all-reduce run over these links.">
@@ -604,11 +608,11 @@ y = mlp(x, w_gate, w_up, w_down)   # XLA adds the all-gathers / reduce-scatters`
         ]}
       />
       <p>
-        Neither design wins everywhere. The deeper comparison, including AWS Trainium (also systolic) and the software lock-in question, is in <em>TPUs, Inferentia,
+        Neither design wins everywhere. The deeper comparison, including AWS Trainium (also systolic) and the software lock-in question, comes later in this part, in <em>TPUs, Inferentia,
         Trainium and Gaudi</em> and <em>Software stacks and lock-in</em>.
       </p>
       <Quiz
-        q="You serve a model on TPU v6e and profile shows the MXUs are busy only 5% of the time during decode, with batch 16. Which change is most likely to raise MXU utilisation?"
+        q="You serve a model on TPU v6e and the profile shows the MXUs are busy only 5% of the time during decode, with batch 16. Which change is most likely to raise MXU utilisation?"
         choices={[
           "Switch from BF16 to FP32 so each multiply does more work",
           "Raise the decode batch so more sequences share each weight read",
@@ -627,7 +631,11 @@ y = mlp(x, w_gate, w_up, w_down)   # XLA adds the all-gathers / reduce-scatters`
         <>Later generations added bfloat16, HBM, several MXUs plus a vector unit per TensorCore, and pods of up to thousands of chips joined by a direct ICI torus.</>,
         <>On a TPU, as on a GPU, decode needs batches in the hundreds to use the matrix units, and dimensions should be multiples of the array side (128 or 256).</>,
       ]} />
-      <p>Next, in <em>Weight, output, input and row stationary</em>, you will compare the different choices of which operand stays put in an array, and count what each one costs.</p>
+      <p>
+        You now know how a grid of cells multiplies matrices, and what a whole chip needs around the grid to keep it busy. The TPU keeps its weights still, but
+        that was a choice.
+      </p>
+      <p>Next: <em>Weight, output, input and row stationary</em>, which compares the choices of what stays still and counts what each one costs.</p>
     </>
   );
 }

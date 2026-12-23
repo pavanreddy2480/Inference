@@ -374,7 +374,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Everything so far in Part E has assumed one kind of request: text goes in, text comes out, one token at a time. Plenty of real traffic looks different.
+        Diffusion models draw pictures. This chapter turns to the other jobs around a language model: seeing, hearing, speaking and searching. Plenty of real traffic looks like this.
         A user pastes a screenshot and asks what is wrong with it. A call-centre system transcribes thousands of hours of phone calls a day. A voice assistant must answer before the silence becomes awkward.
         A search system turns every document in a company into a list of numbers so that the right paragraph can be found in milliseconds.
       </p>
@@ -508,7 +508,7 @@ export default function Chapter() {
         &ldquo;Closest&rdquo; usually means the largest dot product, so the simplest search computes the question&rsquo;s dot product with every stored vector and keeps the top few.
       </p>
       <p>
-        That brute-force search is a matrix–vector product, and you know what that means from <em>BLAS levels</em> and <em>The roofline model</em>: two FLOPs per number read, so it is completely memory-bound.
+        That brute-force search is a matrix–vector product, and you know what that means from <em>Matrix times vector, or matrix times matrix?</em> and <em>The roofline model</em>: two FLOPs per number read, so it is completely memory-bound.
         Ten million vectors of 768 numbers in FP16 is 15.4 GB. Every query must stream all of it: about 4.6 ms from an H100&rsquo;s HBM, and closer to 80 ms from a server CPU&rsquo;s DRAM.
       </p>
       <Figure caption="Drag the corpus size and try the embedding sizes and storage formats. Notice that the scan time tracks the index size exactly, because brute-force search is memory-bound, and how 1-bit storage shrinks a 15 GB index to about 1 GB.">
@@ -558,7 +558,7 @@ export default function Chapter() {
       />
       <Picture>
         <p>
-          Every workload in this chapter is a mix of two kinds of pass you already know. <strong>Encoders</strong> (vision, audio, embedding, reranking) are big, parallel, compute-bound passes that run once per input, like a prefill.
+          Every workload in this chapter is a mix of two kinds of pass you already know. <strong>Encoders</strong> (vision, audio, embedding, reranking) are big, parallel, compute-bound passes that run once per input, like a prefill.{" "}
           <strong>Decoders</strong> (text or audio tokens) are small, sequential, memory-bound steps. Find the mix, and you know where the time goes and which tricks from Parts C–E will help.
         </p>
       </Picture>
@@ -581,7 +581,7 @@ export default function Chapter() {
           "Embedding servers have no weights to read.",
         ]}
         answer={1}
-        explain="Recall from Quantized kernels that 4-bit weights with 16-bit math cut the bytes read per step, which helps when weight reads are the bottleneck (decode). An embedding pass processes thousands of tokens per weight read, so it is limited by arithmetic; lower-precision math (FP8 or INT8 activations) or a smaller model help more."
+        explain="Recall from Running quantized models fast that 4-bit weights with 16-bit math cut the bytes read per step, which helps when weight reads are the bottleneck (decode). An embedding pass processes thousands of tokens per weight read, so it is limited by arithmetic; lower-precision math (FP8 or INT8 activations) or a smaller model help more."
       />
       <Recap items={[
         <>A vision-language model turns an image into tokens with a ViT encoder (about one token per 28 × 28 pixels in Qwen2-VL and Claude), so images make long, compute-heavy prefills; video multiplies that by time.</>,
@@ -590,7 +590,10 @@ export default function Chapter() {
         <>Embedding models are pure prefill: compute-bound, easy to batch, wasteful only through padding; indexing cost scales with model size times corpus tokens.</>,
         <>Brute-force vector search is a memory-bound scan; batching queries, fewer bits and approximate indexes (IVF, HNSW, CAGRA) trade a little recall for large speedups, and rerankers often cost more than the search.</>,
       ]} />
-      <p>Next part: <em>Accelerators and co-design</em>, starting with <em>How a systolic array computes</em>, where chips are built around the matrix multiplications that every one of these workloads shares.</p>
+      <p>
+        That completes Part E. You can now follow any request, chat or not, from the queue to the last byte, say where its time goes, and plan the machines that serve it. All of it ran on GPUs.
+      </p>
+      <p>Next: <em>How a systolic array computes</em>, which opens the part on chips built for AI: if every workload here is made of matrix multiplications, why not build a chip around them?</p>
     </>
   );
 }

@@ -316,7 +316,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The dashboard is green. Every replica is up, GPU utilization reads 98%, the error rate is zero. Meanwhile a support ticket arrives: &ldquo;Your chatbot
+        Your fleet is chosen, measured, routed, sized and scaling by itself. This chapter asks how you know it is healthy. Picture the control room. The dashboard is green. Every replica is up, GPU utilization reads 98%, the error rate is zero. Meanwhile a support ticket arrives: &ldquo;Your chatbot
         sits there for ten seconds before it says anything.&rdquo; Both are true. An LLM service can be &ldquo;up&rdquo; and still feel broken, because the
         numbers on the dashboard are not the numbers the user feels.
       </p>
@@ -332,14 +332,12 @@ export default function Chapter() {
 
       <h2>What the user feels: three times</h2>
       <p>
-        Recall from <em>Scheduling, queues and SLOs</em> that a streamed answer has two phases the user experiences very differently. First they stare at an
-        empty box; then text flows. Three numbers capture this:
+        A user first stares at an empty box; then text flows. Three numbers you already know capture this:
       </p>
       <ul>
-        <li><strong>TTFT</strong> (time to first token): from the moment the request arrives to the first token streamed back. It is the time spent waiting in
-          a queue plus the prefill of the prompt.</li>
-        <li><strong>TPOT</strong> (time per output token), also called <strong>ITL</strong> (inter-token latency): the gap between consecutive tokens while
-          streaming. Its inverse is the streaming speed in tokens per second.</li>
+        <li><strong>TTFT</strong> (time to first token): waiting in the queue plus the prefill of the prompt.</li>
+        <li><strong>TPOT</strong> (time per output token), also called <strong>ITL</strong> (inter-token latency): the gap between two tokens while
+          streaming.</li>
         <li><strong>End-to-end latency</strong>: from arrival to the last token.</li>
       </ul>
       <Tex block>{"\\text{end-to-end} \\approx \\underbrace{t_{\\text{queue}} + t_{\\text{prefill}}}_{\\text{TTFT}} + (n_{\\text{out}} - 1) \\times \\text{TPOT}"}</Tex>
@@ -355,12 +353,12 @@ export default function Chapter() {
         <RequestTimeline />
       </Figure>
       <p>
-        One more user-level number is worth tracking: <strong>goodput</strong>, the fraction (or rate) of requests that met <em>every</em> SLO target, for example
-        TTFT under 500 ms <em>and</em> TPOT under 30 ms. It folds the separate latency goals into the one number a product owner cares about: how many users had
+        Track <strong>goodput</strong> too, the requests that met <em>every</em> target, for example
+        TTFT under 500 ms <em>and</em> TPOT under 30 ms. It folds the separate goals into the one number a product owner cares about: how many users had
         a good experience.
       </p>
 
-      <h2>Averages lie; use percentiles</h2>
+      <h2>Adding up percentiles across a fleet</h2>
       <p>
         Suppose you measure the TTFT of 20 requests. Eighteen take about 200–280 ms. Two land behind a long prompt on a busy replica and take 4.2 and 9.1
         seconds. What is &ldquo;the&rdquo; TTFT?
@@ -369,22 +367,22 @@ export default function Chapter() {
         <Percentiles />
       </Figure>
       <p>
-        The mean, about 870 ms, describes no actual user: nobody waited anywhere near that. The <strong>median</strong> (p50, the value half the requests beat)
-        says the typical user waited about 230 ms. The <strong>95th percentile</strong> (p95, the value 95% of requests beat) is 4.2 seconds: one in twenty
+        The mean, about 870 ms, describes no actual user. The p50
+        says the typical user waited about 230 ms. The p95 is 4.2 seconds: one in twenty
         users had a bad time. At a million requests a day, &ldquo;one in twenty&rdquo; is fifty thousand unhappy people. So report p50 for the typical
         experience and p95 or p99 for the tail, and set SLOs on the tail.
       </p>
-      <Figure caption="Notice that the mean falls where there are almost no requests, while p50 sits in the peak and p99 far out in the tail. Illustrative data.">
-        <LatencyHistogram />
-      </Figure>
       <p>
-        Percentiles have one trap: <strong>you cannot average them</strong>. If replica A&apos;s p99 is 1 s and replica B&apos;s is 9 s, the fleet&apos;s p99 is not 5 s;
+        So far this is what you did for one server in <em>Benchmarking and MLPerf</em>. With many replicas there is a new trap: <strong>you cannot average them</strong>. If replica A&apos;s p99 is 1 s and replica B&apos;s is 9 s, the fleet&apos;s p99 is not 5 s;
         it depends on how many requests each served. That is why serving engines export latency as <strong>histograms</strong>: counters of how many requests
         fell into each time bucket (under 0.1 s, under 0.25 s, and so on). Bucket counts <em>can</em> be added across replicas, and the percentile is computed
         afterwards. In Prometheus, the standard monitoring system for this, the fleet-wide p99 TTFT over the last five minutes is:
       </p>
       <Code title="PromQL: fleet-wide p99 time to first token">{`histogram_quantile(0.99,
   sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))`}</Code>
+      <Figure caption="Notice that the mean falls where there are almost no requests, while p50 sits in the peak and p99 far out in the tail. Illustrative data.">
+        <LatencyHistogram />
+      </Figure>
 
       <h2>What the engine knows</h2>
       <p>
@@ -454,7 +452,34 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         </p>
       </Analogy>
 
-      <h2>Following one request</h2>
+      <h2>When to wake someone up: alerts</h2>
+      <p>
+        You cannot stare at dashboards all day, so some numbers must wake someone up. The rule that works best: <strong>alert on symptoms, investigate
+        causes</strong>. Page a human when users are hurting (TTFT p95 above target, goodput falling, error rate rising); do not page on causes like &ldquo;KV
+        usage is 95%&rdquo;, which is often fine and would cause alert fatigue. The cause metrics belong on the dashboard you open <em>after</em> the page.
+      </p>
+      <p>
+        Tie the alert to the SLO. If the objective is &ldquo;95% of requests get their first token within 500 ms, measured over 30 days&rdquo;, then 5% of requests
+        are your <strong>error budget</strong>. An alert on the <em>burn rate</em> (how fast you are spending that budget) fires quickly for a severe outage and
+        slowly for a mild one, instead of flapping on every short blip.
+      </p>
+      <Code title="Prometheus alert rule: fleet TTFT p95 above 500 ms for 10 minutes (sketch)">{`groups:
+- name: llm-slo
+  rules:
+  - alert: TTFTp95High
+    expr: |
+      histogram_quantile(0.95,
+        sum by (le, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 0.5
+    for: 10m
+    labels: { severity: page }
+    annotations:
+      summary: "p95 TTFT for {{ $labels.model_name }} is above 500 ms"`}</Code>
+      <p>
+        Two more habits pay for themselves. Run <strong>synthetic probes</strong>: a tiny fixed request every minute from outside your network, so you notice
+        an outage even when no real users are around to complain. And <strong>compare like with like</strong>: tokens per second depends strongly on batch size
+        and length mix, so compare a new version against the old one at the same load and the same lengths, or you will chase phantom regressions.
+      </p>
+      <h2>Finding out why: follow one request</h2>
       <p>
         Metrics are aggregates: they tell you the p99 went up, not which requests were slow or why. For that you need per-request records.
       </p>
@@ -464,8 +489,8 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         prompts? one tenant? one replica? only cache misses? Never log prompt and output text by default; it is user data with privacy obligations.
       </p>
       <p>
-        The next step is <strong>distributed tracing</strong>. A trace follows one request across every component it touches, as a tree of timed
-        <em> spans</em>: the gateway span contains the router span, which contains the engine&apos;s queue, prefill and decode spans. OpenTelemetry is the common
+        The next step is <strong>distributed tracing</strong>. A trace follows one request across every component it touches, as a tree of timed{" "}
+        <em>spans</em>: the gateway span contains the router span, which contains the engine&apos;s queue, prefill and decode spans. OpenTelemetry is the common
         standard, and vLLM can export spans to an OpenTelemetry collector (its <code>--otlp-traces-endpoint</code> option). A trace answers questions no
         dashboard can, like &ldquo;this request spent 2.1 s waiting in the gateway&apos;s rate limiter before the engine ever saw it&rdquo;.
       </p>
@@ -473,7 +498,7 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         <TraceWaterfall />
       </Figure>
 
-      <h2>A debugging playbook</h2>
+      <h2>A playbook: five common failures</h2>
       <p>
         Every investigation starts the same way: take the symptom, <strong>split it by phase</strong> (queue, prefill, decode), then <strong>split it by
         dimension</strong> (replica, tenant, prompt length, model version) until the problem stops spreading evenly. Here are five patterns that cover most real
@@ -507,40 +532,13 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
       <p>
         No dashboard turned red, but users complain that answers are wrong more often. Last week someone switched to a new quantized checkpoint, or changed the
         chat template, or upgraded the engine and its default sampling changed. Latency metrics cannot see this. You need <strong>quality monitoring</strong>:
-        run a fixed set of evaluation prompts against every new version before and after rollout, roll out new versions to a small slice of traffic first (a
-        <em> canary</em>), and track signals such as output length, refusal rate and user feedback over time.
+        run a fixed set of evaluation prompts against every new version before and after rollout, roll out new versions to a small slice of traffic first (a{" "}
+        <em>canary</em>), and track signals such as output length, refusal rate and user feedback over time.
       </p>
       <Figure caption="Notice that every plum question is answered by one specific metric from this chapter, and that a fast but wrong answer needs a different tool entirely.">
         <DebugTree />
       </Figure>
 
-      <h2>Alerts and SLOs</h2>
-      <p>
-        You cannot stare at dashboards all day, so some numbers must wake someone up. The rule that works best: <strong>alert on symptoms, investigate
-        causes</strong>. Page a human when users are hurting (TTFT p95 above target, goodput falling, error rate rising); do not page on causes like &ldquo;KV
-        usage is 95%&rdquo;, which is often fine and would cause alert fatigue. The cause metrics belong on the dashboard you open <em>after</em> the page.
-      </p>
-      <p>
-        Tie the alert to the SLO. If the objective is &ldquo;95% of requests get their first token within 500 ms, measured over 30 days&rdquo;, then 5% of requests
-        are your <strong>error budget</strong>. An alert on the <em>burn rate</em> (how fast you are spending that budget) fires quickly for a severe outage and
-        slowly for a mild one, instead of flapping on every short blip.
-      </p>
-      <Code title="Prometheus alert rule: fleet TTFT p95 above 500 ms for 10 minutes (sketch)">{`groups:
-- name: llm-slo
-  rules:
-  - alert: TTFTp95High
-    expr: |
-      histogram_quantile(0.95,
-        sum by (le, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 0.5
-    for: 10m
-    labels: { severity: page }
-    annotations:
-      summary: "p95 TTFT for {{ $labels.model_name }} is above 500 ms"`}</Code>
-      <p>
-        Two more habits pay for themselves. Run <strong>synthetic probes</strong>: a tiny fixed request every minute from outside your network, so you notice
-        an outage even when no real users are around to complain. And <strong>compare like with like</strong>: tokens per second depends strongly on batch size
-        and length mix, so compare a new version against the old one at the same load and the same lengths, or you will chase phantom regressions.
-      </p>
       <Picture>
         <p>
           Picture the service as a patient. TTFT, TPOT and goodput are how the patient feels; they decide whether you call the doctor. Queue length, KV usage
@@ -588,7 +586,7 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         <>GPU utilization only says a kernel was running; SM, HBM and tensor-core activity show whether a replica is memory-bound, compute-bound or starving.</>,
         <>Debug by splitting the symptom by phase, then by replica, tenant and length; alert on user symptoms tied to the SLO, and monitor quality as well as speed.</>,
       ]} />
-      <p>Next: the requests so far were chats. <em>Agentic and multi-step workloads</em> opens the last lesson of this part, where one user request can turn into dozens of model calls.</p>
+      <p>Next: <em>Putting it together: design a deployment</em>, because you now have every piece, from picking an engine to spotting trouble, and it is time to use them all on one example.</p>
     </>
   );
 }

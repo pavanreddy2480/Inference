@@ -283,10 +283,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You type a question into a chatbot, press Enter, and a moment later words start appearing, one after another, until the answer
+        Training is done and the weights are frozen. Now somebody uses them. You type a question into a chatbot, press Enter, and a moment later words start appearing, one after another, until the answer
         is complete. In those few seconds your request crosses the internet, waits in line, gets chopped into pieces, passes through a
-        GPU hundreds of times, and streams back. Each stage uses different hardware and has its own way of being slow. Once you can
-        picture the whole trip, every optimization in this course has an obvious place to live.
+        GPU hundreds of times, and streams back. What happens at each stage, and which stage makes you wait? Once you can picture the whole trip, every trick in this course has a place to live.
       </p>
 
       <h2>The whole trip at a glance</h2>
@@ -297,13 +296,13 @@ export default function Chapter() {
         <p>
           It is a restaurant. The waiter (gateway) checks you in and passes your order to the kitchen. The order is written in the
           kitchen&apos;s shorthand (tokenizing). It waits on the rail until a cook is free (queue). The cook reads the whole order
-          once (prefill), then plates the dish one item at a time, sending each out as soon as it is ready (decode and streaming).
+          once (prefill), then plates the dish one item at a time, sending each out as soon as it is ready (decode and streaming). The words in brackets are the real names. We now visit them one by one.
         </p>
       </Analogy>
 
       <h2>Stage 1: getting there</h2>
       <p>
-        Your app sends the text, plus settings such as the maximum answer length and the <Term tip="A setting that controls how random the word choice is. Covered in the Sampling chapter.">temperature</Term>,
+        Your app sends the text, plus settings such as the maximum answer length and the <Term tip="A setting that controls how random the word choice is. Covered in the chapter From scores to the next word, in Part B.">temperature</Term>,
         over the internet as an ordinary web request. In the datacenter a <strong>gateway</strong> checks who you are, enforces rate limits, and
         picks one of many identical copies of the model (called <strong>replicas</strong>) that has room. Network time is usually tens of
         milliseconds each way. It cannot be optimized by a faster GPU, which is one reason fast answers need servers close to users.
@@ -337,10 +336,9 @@ export default function Chapter() {
         Now the GPU runs the neural network. For a language model this happens in two phases that look alike on paper but behave very differently.
       </p>
       <p>
-        <strong>Prefill</strong> reads the prompt. All prompt tokens go through the network together, in one forward pass. Every weight
+        <strong>Prefill</strong> reads the prompt (your question, and any text sent with it). All prompt tokens go through the network together, in one forward pass. Every weight
         fetched from memory is used for every prompt token, so this phase keeps the GPU&apos;s arithmetic units busy. While it runs, every layer
-        saves a compact summary of every token it has seen. That store is the <strong>KV cache</strong>, and it means the model never has to
-        reprocess the prompt again.
+        saves a compact summary of every token it has seen. That store is the <strong>KV cache</strong>. Think of it as the model&apos;s notes on the text so far: with the notes at hand, it never has to read the prompt again. (Part B shows exactly what is written in them.)
       </p>
       <p>
         <strong>Decode</strong> writes the answer, one token per forward pass. The model produces scores for every token in its vocabulary,
@@ -374,15 +372,16 @@ export default function Chapter() {
 
       <h2>Putting numbers on it</h2>
       <p>
-        Here is a rough budget for an 8-billion-parameter model on one H100 GPU. A decode step must read 16 GB of BF16 weights, and the H100&apos;s
-        memory delivers about 3.35 TB/s, so a step can never take less than about 5 ms; we use 7 ms to allow for real-world overhead. Prefill costs
-        about <Tex>{"2N = 16"}</Tex> GFLOPs per prompt token; at around half of the GPU&apos;s roughly 990 TFLOP/s BF16 peak that is about 0.03 ms per token.
+        Here is a rough budget for an 8-billion-parameter model on one H100 GPU. Its weights take 2 bytes each, so a decode step must read 16 GB, and the H100&apos;s
+        memory delivers about 3.35 TB/s, so a step can never take less than about 16 ÷ 3,350 = 0.005 seconds, or 5 ms; we use 7 ms to allow for real-world overhead. Prefill costs
+          about <Tex>{"2N = 16"}</Tex> GFLOPs (16 billion operations) per prompt token. The GPU can do at most roughly 990 TFLOP/s (990 trillion operations per second) on
+          numbers of this size. At around half of that peak, one prompt token takes about 0.03 ms.
       </p>
       <Figure caption="Rough, derived estimates for an 8B model on one H100. Slide the prompt and answer lengths and watch where the time goes.">
         <Timeline />
       </Figure>
       <p>
-        Two things jump out. First, for a normal chat answer most of the time is spent in decode, so the speed of a single decode step
+        Two things stand out. First, for a normal chat answer most of the time is spent in decode, so the speed of a single decode step
         matters enormously. Second, prefill is fast <em>per token</em>, but a very long prompt (a whole document, a big codebase) can still
         push the first word out by a second or more.
       </p>
@@ -394,7 +393,7 @@ export default function Chapter() {
           ["Network and gateway", "Internet, CPUs", "Distance, routing", "Servers near users"],
           ["Tokenize / detokenize", "CPU", "Barely anything", "Rarely worth optimizing"],
           ["Queue", "Scheduler (CPU)", "How busy the server is", "More GPUs, smarter scheduling"],
-          ["Prefill", "GPU", "Arithmetic speed (compute-bound)", "More FLOP/s, prompt caching"],
+          ["Prefill", "GPU", "Arithmetic speed (compute-bound)", "Faster arithmetic, reusing prompts already read"],
           ["Decode", "GPU", "Memory bandwidth (memory-bound)", "Batching, smaller weights, faster memory"],
         ]}
       />
@@ -419,7 +418,7 @@ export default function Chapter() {
         <>Decode produces one token per pass, re-reading all the weights each time. It is memory-bound and sets the time per output token.</>,
         <>Requests share the GPU in a batch; waiting for a slot in the queue is part of the latency too.</>,
       ]} />
-      <p>Next, we turn this timeline into the metrics that serving teams live by: latency, throughput and cost.</p>
+      <p>Next: <em>Latency, throughput and cost</em>, which turns this timeline into the few numbers that tell you whether a service is fast, busy and affordable.</p>
     </>
   );
 }

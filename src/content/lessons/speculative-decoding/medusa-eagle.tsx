@@ -511,7 +511,7 @@ export default function Chapter() {
       </Analogy>
       <p>
         Because the draft is one layer, a draft step costs a few percent of a target step: for Llama 2 7B about 0.73 GB of reads against 13.5 GB,
-        <Tex>{"\\ c \\approx 0.05"}</Tex>. Its first-token acceptance on MT-bench is about 0.8 (versus about 0.6 for Medusa&apos;s heads), and an average round
+        <Tex>{"\\ c \\approx 0.05"}</Tex>. Its first-token acceptance on MT-bench (a standard set of chat questions) is about 0.8 (versus about 0.6 for Medusa&apos;s heads), and an average round
         yields about 3.6 to 4 tokens. The authors report 2.7–3.5× lower latency for LLaMA2-Chat 70B, and the method is lossless: verification uses the usual
         rejection-sampling rule, and the target is not changed. Training the 70B drafter took 1–2 days on four A100s.
       </p>
@@ -523,6 +523,12 @@ export default function Chapter() {
         test&rdquo;) so it learns to cope with its own mistakes. On Llama 3.1 8B Instruct it reports 4.40× on MT-bench with about 6.1 tokens accepted per round,
         against 3.16× for EAGLE-2. Its released Llama 3.1 8B drafter also uses a 32,000-token draft vocabulary instead of the full 128,256, which cuts the
         output-matrix read per draft step by 4×.
+      </p>
+      <h3>Built in from the start</h3>
+      <p>
+        Medusa and EAGLE add the guesser to a finished model. You can also train it together with the model. DeepSeek-V3 has
+        a <Term tip="Multi-token prediction: an extra module trained alongside the model to predict the token after next.">multi-token prediction</Term> module,
+        used as a one-token draft at inference. That is the 85–90% acceptance and 1.8× you checked by hand in <em>Acceptance rate and speedup</em>.
       </p>
       <Picture>
         <p>
@@ -556,9 +562,7 @@ export default function Chapter() {
       </Figure>
       <Code title="prompt lookup: the whole drafter">{LOOKUP_CODE}</Code>
       <p>
-        It is built into Hugging Face Transformers, vLLM and others as an &ldquo;n-gram&rdquo; drafter. A related idea is to build the extra heads in at
-        training time: DeepSeek-V3 trained a <Term tip="Multi-token prediction: an extra module trained alongside the model to predict the token after next.">multi-token prediction</Term> module
-        and uses it as a one-token draft at inference, reporting 85–90% acceptance and 1.8× tokens per second (<em>Acceptance rate and speedup</em>).
+        It is built into Hugging Face Transformers, vLLM and others as an &ldquo;n-gram&rdquo; drafter (an n-gram is a run of n tokens in a row).
       </p>
 
       <h2>Choosing a method</h2>
@@ -618,7 +622,11 @@ export default function Chapter() {
         <>EAGLE trains one layer that continues the target&apos;s features, fed with the sampled token, reaching about 0.8 acceptance at <Tex>{"c \\approx 0.05"}</Tex>; EAGLE-3 reports 4.4× on Llama 3.1 8B.</>,
         <>Self-speculation needs no extra network: exit early (LayerSkip, up to 2.16×) or copy from the prompt (n-gram lookup, free on copy-heavy text).</>,
       ]} />
-      <p>Next: <em>Is the faster model still good?</em> You have made the model cheaper in many ways. Now check that nothing broke.</p>
+      <p>
+        That ends the lesson on fewer steps. You now know how to guess several tokens cheaply, how one pass of the big model checks them all, and how to predict
+        the speedup from <Tex>{"\\alpha"}</Tex>, <Tex>{"c"}</Tex> and <Tex>{"k"}</Tex>.
+      </p>
+      <p>Next: <em>Is the faster model still good?</em>, because you have now made the model cheaper in many ways, and you need to check that nothing broke.</p>
     </>
   );
 }

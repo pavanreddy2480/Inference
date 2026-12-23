@@ -352,7 +352,7 @@ print(tok.decode(ids))
         <>Instruction tuning learns from example replies. Preference training learns from choices and tilts the odds towards replies people like.</>,
         <>None of this changes the model&apos;s size or speed, and none of it happens while you are chatting.</>,
       ]} />
-      <p>Next: the very first pass, over the prompt, is a different beast from all the ones after it. That split is called prefill and decode.</p>
+      <p>Next: <em>Prefill vs decode</em>, because the pass that reads this long string of text is very different from the passes that write the reply.</p>
     </>
   );
 }

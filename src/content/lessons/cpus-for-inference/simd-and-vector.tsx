@@ -344,6 +344,11 @@ export default function Chapter() {
   return (
     <>
       <p>
+        Part B ended with a model as two numbers: how many sums it needs and how many bytes it must read. Reading sets the pace when one user is
+        waiting for the next word, but reading a long prompt or serving a batch needs sums, a great many of them. So how does a real chip do sums
+        quickly? We start with the processor that every computer has, the CPU.
+      </p>
+      <p>
         Take one core of a modern server CPU and ask it to compute a dot product, the operation at the heart of every layer. Written as a plain loop that
         multiplies and adds one pair of numbers at a time, the core manages a few billion operations per second. Rewritten to use the core&apos;s vector
         instructions, the <em>same core</em> at the <em>same clock</em> does well over a hundred billion. Nothing about the silicon changed; only the
@@ -389,7 +394,7 @@ export default function Chapter() {
         SVE is unusual: the code does not hard-wire the width. The same binary asks the hardware &ldquo;how many lanes do you have?&rdquo; at run time and
         loops accordingly, so one kernel runs on a 128-bit phone core and a 512-bit server core. Programmers reach these instructions through
         <Term tip="C functions that map one-to-one onto specific machine instructions, such as _mm512_fmadd_ps for the AVX-512 fused multiply-add. They let you write vector code without assembly."> intrinsics</Term>,
-        or let a library such as oneDNN, XNNPACK or the kernels inside llama.cpp do it for them.
+        or let a library such as oneDNN, XNNPACK or the kernels inside llama.cpp (a popular program for running models on ordinary computers) do it for them.
       </p>
       <Code title="dot product: plain C, then AVX-512 intrinsics">{`
 // Plain C: one multiply-add per loop iteration.
@@ -449,7 +454,7 @@ float dot512(const float* a, const float* b, int n) {
       <p>
         The fix is to keep several independent running sums (say <code>acc0</code> to <code>acc7</code>), each handling every eighth vector, and add them
         together at the end. The number you need is a small piece of <strong>Little&apos;s law</strong>, which you will meet again for memory in
-        <em> Multicore execution</em>:
+        <em> Using all the cores</em>:
       </p>
       <Tex block>{"\\text{operations in flight} = \\text{issue rate} \\times \\text{latency} = 2 \\times 4 = 8"}</Tex>
       <Picture>
@@ -519,8 +524,7 @@ float dot512(const float* a, const float* b, int n) {
         Two more details decide whether those lanes are fed. First, the end of a loop rarely lines up with the vector width; AVX-512 and SVE solve this with
         <strong> mask</strong> (predicate) registers that switch individual lanes off, so the last partial vector needs no scalar clean-up code. Second, the
         lanes are only useful if the numbers sit next to each other in memory. A load of 16 contiguous floats is one instruction; collecting 16 scattered ones
-        is a <strong>gather</strong>, which is many times slower. That is why the layout chapter, <em>Caches, prefetching and data layout</em>, matters as
-        much as this one.
+        is a <strong>gather</strong>, which is many times slower. That is why the next chapter, about where the numbers sit, matters as much as this one.
       </p>
       <Callout kind="warn" title="Wider is not always faster">
         Some older Xeons (the Skylake generation) lowered their clock when running heavy AVX-512 code, so a 512-bit kernel could lose part of its 2× gain
@@ -547,9 +551,9 @@ float dot512(const float* a, const float* b, int n) {
       </Figure>
       <p>
         VLIW wins where the work is predictable and the power budget is tight, which describes neural-network kernels on phones. Qualcomm&apos;s Hexagon
-        processor, the heart of its NPUs, issues packets of up to four instructions per cycle and pairs them with 1024-bit vector units (HVX). The catch is
+        processor, the heart of its NPUs (the AI processors in phones and laptops), issues packets of up to four instructions per cycle and pairs them with 1024-bit vector units (HVX). The catch is
         that performance depends on the compiler having enough independent, regular work, and on data arriving on time. You will meet these designs again in
-        the <em>On-device inference</em> lesson.
+        the lesson <em>Running on your own device</em> in Part D.
       </p>
 
       <Quiz
@@ -571,7 +575,7 @@ float dot512(const float* a, const float* b, int n) {
         <>Dot-product instructions (VNNI, SDOT, I8MM, BF16 dot) sum several narrow products into a wide lane, which is how CPUs run INT8 and 4-bit models.</>,
         <>VLIW moves scheduling from hardware to the compiler: cheap and efficient for regular kernels, fragile when work is irregular or memory is slow.</>,
       ]} />
-      <p>Next: one core is not the whole chip. <em>Multicore execution</em> splits the work across dozens of cores and finds out what stops it scaling.</p>
+      <p>Next: <em>Caches, prefetching and data layout</em>, because wide lanes are only useful if the next numbers are already close by.</p>
     </>
   );
 }

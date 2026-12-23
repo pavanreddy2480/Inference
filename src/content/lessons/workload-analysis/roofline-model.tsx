@@ -295,12 +295,12 @@ export default function Chapter() {
       <p>
         You can now count the work (FLOPs) and the traffic (bytes) of any operation, and you have seen that reuse decides their ratio. This chapter turns those
         numbers into a <strong>prediction</strong>: the fastest any chip could possibly run your operation, before you write or run a line of code. The tool is a single
-        picture called the <strong>roofline model</strong>, and it is the most important diagram in performance engineering.
+        picture called the <strong>roofline model</strong>, and people who make programs fast draw it all the time.
       </p>
 
       <h2>Two ways to be slow</h2>
       <p>
-        Every processor you met in the hardware lessons has the same two parts: units that do arithmetic, and a path that brings them numbers from memory.
+        Every processor has the same two parts: units that do arithmetic, and a path that brings them numbers from memory.
         So a chip can only be slow for one of two reasons. Either it cannot do the arithmetic fast enough, or it cannot deliver the numbers fast enough.
       </p>
       <Analogy title="The factory and the conveyor belt">
@@ -347,7 +347,12 @@ export default function Chapter() {
         <li>If <Tex>{"I"}</Tex> is small, <Tex>{"B \\times I"}</Tex> is the smaller term: speed rises in a straight line with intensity. This is the slanted <strong>memory roof</strong>.</li>
         <li>If <Tex>{"I"}</Tex> is large, <Tex>{"P"}</Tex> is smaller: speed is capped flat at peak. This is the <strong>compute roof</strong>.</li>
         <li>They meet at the <strong>ridge point</strong>, <Tex>{"I^* = P / B"}</Tex>: the intensity at which the chip is exactly balanced.</li>
-      </ul>
+        </ul>
+        <p>
+          Try it by hand on a toy chip with <Tex>{"P = 100"}</Tex> FLOP/s and <Tex>{"B = 10"}</Tex> bytes/s. Its ridge is at 100 ÷ 10 = 10 FLOP/byte. An operation with intensity 2
+          can reach 10 × 2 = 20 FLOP/s, a fifth of the peak. One with intensity 50 would need only 100 ÷ 50 = 2 bytes/s, so the belt is no problem, and it runs at
+          the peak of 100.
+        </p>
       <p>
         Plot that on logarithmic axes (each grid line 10× the last) and you get the shape of a roof. Every operation lives somewhere under it.
       </p>
@@ -407,10 +412,10 @@ export default function Chapter() {
       </Figure>
       <p>
         One more use: compare a measured speed with the roof. If you measure above the roof, your measurement is wrong. If you are far below it, the kernel
-        itself is wasting time (poor tiling, launch overhead, bad memory access patterns), and that gap is your opportunity.
+        itself is wasting time (poor tiling, time lost starting each kernel, a bad order of reading memory), and that gap is your opportunity.
       </p>
       <Callout kind="warn" title="Simplifications">
-        The basic roofline ignores latency, caches, launch overheads and imperfect overlap, so real kernels land below the roof. Extended versions add a roof
+        The basic roofline ignores latency, caches, the time to start each kernel and imperfect overlap, so real kernels land below the roof. Extended versions add a roof
         per cache level and per unit type. It is an upper bound that tells you where to look, not a forecast.
       </Callout>
 
@@ -431,10 +436,15 @@ export default function Chapter() {
         <>A chip is limited by peak compute <Tex>{"P"}</Tex> (FLOP/s) or memory bandwidth <Tex>{"B"}</Tex> (bytes/s). Time ≈ max(FLOPs/<Tex>{"P"}</Tex>, bytes/<Tex>{"B"}</Tex>).</>,
         <>Attainable speed = <Tex>{"\\min(P,\\, B \\times I)"}</Tex>. On log axes this is a roof: a slanted memory part and a flat compute part.</>,
         <>The ridge point <Tex>{"P/B"}</Tex> is the intensity needed to keep the chip busy: about 150–300 FLOP/byte for current datacenter GPUs in FP16.</>,
-        <>LLM decode (intensity ≈ 1 per user) sits far left: memory-bound, using under 1% of compute. Batching and quantization move it right.</>,
+        <>Decode (intensity ≈ 1 per user) sits far left: memory-bound, using under 1% of compute. Batching and quantization move it right.</>,
         <>Below the ridge, cut bytes; above it, cut FLOPs or use faster units; far below the roof, fix the kernel.</>,
       ]} />
-      <p>Next: how to measure real performance honestly, so you can tell how close to the roof you actually are.</p>
+      <p>
+          That is the end of Part A. You know what a model is, how its numbers are stored, how a chip fetches and multiplies them, and how to say, with a pencil and
+          before running anything, whether arithmetic or memory will hold it back. One box is still closed. We have kept saying &ldquo;a language model reads all its
+          weights for each token&rdquo; without looking at what those weights do. Part B opens that box.
+        </p>
+        <p>Next: <em>Tokens and embeddings</em>, because before a model can work on your sentence, the words have to become lists of numbers.</p>
     </>
   );
 }

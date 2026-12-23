@@ -419,7 +419,11 @@ export default function Chapter() {
         and the same again. That happens 160 times for every token the model writes.
       </p>
       <p>
-        In <em>NVLink, NVSwitch and MIG</em> you met the wires. This chapter is about the conversations that run over them. Group conversations
+        Why partial sums? Take one output of a matrix multiply, 1×5 + 2×6 + 3×7 + 4×8 = 70. Let GPU 0 do the first two products and GPU 1 the last two. GPU 0 gets 17 and GPU 1 gets 53.
+        Neither number is any use alone. They must add them, and both need the answer, 70, to start the next layer.
+      </p>
+      <p>
+        In the last chapter you met the wires. This chapter is about the conversations that run over them. Group conversations
         like “everyone add up your vectors and everyone get the answer” are called <strong>collectives</strong>, and almost every multi-GPU trick in the
         rest of this part is built from four or five of them. You will learn what each one does with a toy example you can check by hand, how the
         classic <strong>ring</strong> algorithm makes the most common one fast, a two-term formula that predicts how long any collective takes, why the
@@ -429,7 +433,7 @@ export default function Chapter() {
       <h2>Talking as a group</h2>
       <p>
         The simplest way for two GPUs to exchange data is <strong>point-to-point</strong>: GPU 0 calls <code>send</code>, GPU 1 calls <code>recv</code>,
-        and a buffer moves from one to the other. That is enough for a pipeline, where each stage hands its result to the next one.
+        and a buffer moves from one to the other. That is enough when one GPU does the first layers of a model and hands its result to the GPU that does the rest.
       </p>
       <p>
         A <strong>collective</strong> is different: every GPU in a group calls the same operation at the same time, each one puts something in, and each
@@ -455,12 +459,16 @@ export default function Chapter() {
 
       <h2>Five collectives and where inference uses them</h2>
       <p>Here is what each collective does to the toy vectors. “Reduce” means combine element by element, almost always by adding.</p>
+      <p>
+        The last column names three ways to cut up a model. The next lesson explains each in full; for now one line is enough. <strong>Tensor parallelism</strong> cuts every layer into slices, one per GPU.{" "}
+        <strong>Pipeline parallelism</strong> gives each GPU some of the layers. <strong>Expert parallelism</strong> puts different experts of a mixture-of-experts (MoE) model on different GPUs.
+      </p>
       <DataTable
         head={["Collective", "What each GPU ends up with", "In inference"]}
         rows={[
           [<strong key="b">Broadcast</strong>, "A copy of one rank’s vector (say A’s [1, 2, 3, 4]) on every GPU", "Rank 0 sends the batch’s token ids or scheduling decisions to the other workers"],
           [<strong key="ag">All-gather</strong>, "Everyone’s pieces glued together: if A holds [1], B holds [20], C holds [300], D holds [4000], all end with [1, 20, 300, 4000]", "Assembling a vocabulary-split output layer into full logits"],
-          [<strong key="rs">Reduce-scatter</strong>, "One quarter of the sum each: A gets [1111], B gets [2222], C gets [3333], D gets [4444]", "Sequence-parallel variants of tensor parallelism; half of a ring all-reduce"],
+          [<strong key="rs">Reduce-scatter</strong>, "One quarter of the sum each: A gets [1111], B gets [2222], C gets [3333], D gets [4444]", "The first half of a fast all-reduce, as you will see below"],
           [<strong key="ar">All-reduce</strong>, "The whole sum [1111, 2222, 3333, 4444] on every GPU", "Tensor parallelism: twice per transformer layer"],
           [<strong key="a2a">All-to-all</strong>, "A different piece from every GPU: A’s k-th number goes to the k-th GPU, and so on, like transposing a 4×4 table", "Expert parallelism: sending tokens to the GPUs that hold their experts, and back"],
         ]}
@@ -612,7 +620,7 @@ export default function Chapter() {
         latency than about link speed.
       </Callout>
 
-      <h2>Inside NCCL</h2>
+      <h2>NCCL: the library that does this for you</h2>
       <p>
         Nobody writes these algorithms by hand. On NVIDIA GPUs the standard library is <strong>NCCL</strong> (NVIDIA Collective Communications Library,
         pronounced “nickel”); AMD’s equivalent is RCCL, which keeps the same interface. PyTorch’s <code>torch.distributed</code>, vLLM, SGLang and
@@ -647,8 +655,8 @@ dist.all_reduce(partial_sums, op=dist.ReduceOp.SUM)     # in place, on the GPU`}
       />
       <p>
         NVLS deserves a second look, because it breaks the ring’s rule. In a ring every GPU sends about <Tex>{"2S"}</Tex>. With the switch doing the adding,
-        each GPU sends its <Tex>{"S"}</Tex> bytes once and receives the result once. NVIDIA says this cuts the memory operations of an all-reduce from about
-        <Tex>{" 4N "}</Tex> to <Tex>{"2N+2"}</Tex>, roughly half, and quotes about 450 GB/s of reduction bandwidth for an 8-GPU H100 system. It also needs
+        each GPU sends its <Tex>{"S"}</Tex> bytes once and receives the result once. NVIDIA says this cuts the memory operations of an all-reduce from about{" "}
+        <Tex>{"4N "}</Tex> to <Tex>{"2N+2"}</Tex>, roughly half, and quotes about 450 GB/s of reduction bandwidth for an 8-GPU H100 system. It also needs
         far fewer steps, which helps the small messages too.
       </p>
       <Figure caption={<>Notice that the number of steps, the cost decode cares about, drops from 14 to about 6 to about 2 from left to right.</>}>
@@ -658,8 +666,8 @@ dist.all_reduce(partial_sums, op=dist.ReduceOp.SUM)     # in place, on the GPU`}
       <p>
         Below the algorithm sits a <strong>protocol</strong>, which decides how the receiving GPU finds out a chunk is ready. NCCL has three. <strong>Simple</strong>{" "}
         moves big blocks and then sets a flag; it reaches full bandwidth but each handshake costs microseconds. <strong>LL</strong> (low latency) packs
-        a flag into every 8-byte word, so the receiver can use data the moment it lands; half of every word is flag, so it gets only about half the bandwidth.
-        <strong> LL128</strong> puts one flag in every 128-byte line, keeping low latency at most of the bandwidth on NVLink. NCCL picks the algorithm and
+        a flag into every 8-byte word, so the receiver can use data the moment it lands; half of every word is flag, so it gets only about half the bandwidth.{" "}
+        <strong>LL128</strong> puts one flag in every 128-byte line, keeping low latency at most of the bandwidth on NVLink. NCCL picks the algorithm and
         protocol per call with a built-in cost model, which is the alpha-beta idea again.
       </p>
       <Code title="seeing (and overriding) NCCL's choices">{`$ NCCL_DEBUG=INFO python serve.py        # prints the topology, rings and trees NCCL built
@@ -667,8 +675,8 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
 
       <h2>Measuring a collective</h2>
       <p>
-        The standard benchmark is <strong>nccl-tests</strong>. It runs a collective over a range of message sizes and prints two speeds for each.
-        <strong> Algorithm bandwidth</strong> is simply <Tex>{"S"}</Tex> divided by the time. <strong>Bus bandwidth</strong> corrects for how much data the
+        The standard benchmark is <strong>nccl-tests</strong>. It runs a collective over a range of message sizes and prints two speeds for each.{" "}
+        <strong>Algorithm bandwidth</strong> is <Tex>{"S"}</Tex> divided by the time. <strong>Bus bandwidth</strong> corrects for how much data the
         algorithm really has to move per GPU, so that it can be compared with the link’s peak: for all-reduce it is algorithm bandwidth × <Tex>{"2(N-1)/N"}</Tex>.
       </p>
       <Code title="all-reduce from 8 bytes to 8 GB on the 8 GPUs of one server">{`$ ./build/all_reduce_perf -b 8 -e 8G -f 2 -g 8
@@ -685,7 +693,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
 
       <h2>Collectives in inference, and how engines make them faster</h2>
       <p>
-        Put the pieces together. Every way of splitting a model across GPUs, which you will meet in the next three chapters, uses a particular collective
+        Put the pieces together. Every way of splitting a model across GPUs uses a particular collective
         with a particular message size:
       </p>
       <DataTable
@@ -720,7 +728,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
         <li>
           <strong>Overlap.</strong> Communication that runs while the GPU computes something else costs nothing. In training, gradient all-reduces overlap
           with the backward pass. In decode it is harder, because each layer needs the previous all-reduce’s result; engines split the batch in two so one
-          half communicates while the other computes, as you will see in <em>Serving MoE</em>.
+          half communicates while the other computes, as you will see in <em>Serving a mixture of experts</em>.
         </li>
       </ul>
       <Figure caption={<>Notice that the ring’s time is almost all ochre latency; one-shot moves seven times the bytes and still finishes about six times sooner.</>}>
@@ -752,6 +760,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
         <>Time ≈ 2(N−1)α + 2(N−1)/N · S/β: big messages are bandwidth-bound, small ones (decode, around 100 KiB) are latency-bound, with the crossover near N·α·β.</>,
         <>NCCL picks ring, tree or in-switch (NVLS) algorithms and LL, LL128 or Simple protocols per call; inference engines add one-shot kernels, fusion and CUDA graphs to cut the latency of small all-reduces.</>,
       ]} />
+      <p>You now know the wires between GPUs and the group conversations that run over them. That is everything needed to cut up a model.</p>
       <p>Next: <em>Tensor parallelism</em>, where you split every layer of a model across GPUs and see exactly where those 160 all-reduces per token come from.</p>
     </>
   );

@@ -322,15 +322,15 @@ export default function Chapter() {
   return (
     <>
       <p>
-        In the first chapter you saw that a layer of neurons is computed by multiplying a weight matrix by an input vector. Zoom out to a
-        whole model, a whole batch of users, or a whole image, and that becomes <strong>a matrix multiplied by a matrix</strong>. For a
+        You have seen what the machine is good at: many independent sums, each fetched number used many times. Now we look at the one operation that gives it exactly that. A layer of neurons is computed by multiplying a weight matrix by an input vector. Zoom out to a
+        whole model, a whole batch of users, or a whole image, and that becomes <strong>a matrix multiplied by a matrix</strong>, often shortened to <strong>matmul</strong>. For a
         modern language model, well over 90% of the arithmetic is matrix multiplication. If you understand this one operation deeply,
         including how its numbers are reused, you understand why AI chips look the way they do.
       </p>
 
       <h2>The smallest piece: a dot product</h2>
       <p>
-        You already know how to do a dot product, even if you have never heard the name. At the shop you buy 3 apples, 2 bottles of milk,
+        You met the dot product briefly with integers. Now let&apos;s look at it properly, because you have been doing them for years. At the shop you buy 3 apples, 2 bottles of milk,
         1 loaf and 12 eggs. Each item has a price. The bill is: each quantity times its price, all added together.
       </p>
       <Figure caption="Press Play. Multiply pair by pair, then add everything: that is a dot product.">
@@ -382,7 +382,7 @@ for i in range(M):          # each row of A  (each output row)
         C[i][j] = acc
 `}</Code>
       <p>
-        The innermost line runs <Tex>{"M \\times N \\times K"}</Tex> times. Each run is one multiply and one add, which counts as two
+        The innermost line runs <Tex>{"M \\times N \\times K"}</Tex> times. For the 3 × 3 answer above, with lists of length 4, that is 3 × 3 × 4 = 36 times. Each run is one multiply and one add, which counts as two
         <Term tip="Floating-point operations. One multiply is 1 FLOP, one add is 1 FLOP, so one MAC = 2 FLOPs.">FLOPs</Term>. So:
       </p>
       <Tex block>{"\\text{MACs} = M\\,N\\,K \\qquad\\qquad \\text{FLOPs} = 2\\,M\\,N\\,K"}</Tex>
@@ -397,12 +397,11 @@ for i in range(M):          # each row of A  (each output row)
         <p>
           A matmul is a <strong>box of work</strong>. The work is the box&apos;s volume (<Tex>{"MNK"}</Tex>), but the data you need are only
           its faces: <Tex>{"A"}</Tex> (<Tex>{"M \\times K"}</Tex>), <Tex>{"B"}</Tex> (<Tex>{"K \\times N"}</Tex>) and <Tex>{"C"}</Tex>
-          (<Tex>{"M \\times N"}</Tex>). Make the box bigger in every direction and the volume grows much faster than the faces. That is
-          the whole secret of why matrix multiplication is such good work for hardware.
+          (<Tex>{"M \\times N"}</Tex>). Make the box bigger in every direction and the volume grows much faster than the faces. That is why matrix multiplication is such good work for hardware.
         </p>
       </Picture>
       <p>
-        A real example: one feed-forward weight matrix in Llama 3 8B is 4,096 × 14,336. For one token (<Tex>{"M = 1"}</Tex>), it takes
+        A real example: one of the weight matrices in Llama 3 8B, a real language model, is 4,096 × 14,336. For one token (<Tex>{"M = 1"}</Tex>), it takes
         about 58.7 million MACs. For a 2,000-token prompt processed in one go (<Tex>{"M = 2000"}</Tex>), it is over 117 billion MACs,
         for that single matrix in a single layer.
       </p>
@@ -417,10 +416,10 @@ for i in range(M):          # each row of A  (each output row)
         <ReuseExplorer />
       </Figure>
       <p>
-        Recall from the memory chapter that fetching a number from main memory costs far more time and energy than a multiply. If a
+        Remember that fetching a number from main memory costs far more time and energy than a multiply. If a
         number is fetched once and then used <Tex>{"N"}</Tex> times from a nearby fast memory, the fetch cost is shared across
         <Tex>{"N"}</Tex> useful operations. This ratio, useful operations per byte fetched, is called <strong>arithmetic intensity</strong>.
-        You will meet it formally in the roofline chapter; for now, just remember: <strong>more reuse, less waiting for memory</strong>.
+        The last lesson of this part turns it into a precise tool. For now, remember: <strong>more reuse, less waiting for memory</strong>.
       </p>
 
       <h2>Batching: turning vectors into a matrix</h2>
@@ -444,7 +443,7 @@ for i in range(M):          # each row of A  (each output row)
       <h2>Tiling: how real hardware does it</h2>
       <p>
         Reuse only helps if the reused numbers stay close to the compute units. A big matrix does not fit in the small, fast memory next
-        to them. The fix is to cut the matrices into <strong>tiles</strong> (blocks), load a few tiles into fast memory, do all the work
+        to them. The fix is the <strong>tiling</strong> we met with caches: cut the matrices into <strong>tiles</strong> (blocks), load a few tiles into fast memory, do all the work
         those tiles allow, and only then move on.
       </p>
       <Figure caption="Step through a 4×4 matmul done as four 2×2 output tiles.">
@@ -476,10 +475,8 @@ for i in range(M):          # each row of A  (each output row)
         <IntensityCompare />
       </Figure>
       <p>
-        That is why modern chips contain dedicated matrix engines: <strong>Tensor Cores</strong> on NVIDIA GPUs, the
-        <strong> MXU</strong> (a systolic array) on Google TPUs, <strong>AMX</strong> tiles on recent Intel CPUs, and the neural engines in
-        phones. Each one performs a small matrix multiply (for example a block of 16×16 or 128×128 MACs) as a single hardware operation,
-        instead of one multiply-add at a time. You will see these in detail in the hardware parts of the course.
+        That is why modern chips contain dedicated matrix engines: <strong>Tensor Cores</strong> on NVIDIA GPUs, the <strong> MXU</strong> on Google&apos;s TPUs, <strong>AMX</strong> on recent Intel CPUs, and the neural engines in phones. Each one performs a small matrix multiply (for example a block of 16×16 or 128×128 MACs) as a single hardware operation,
+        instead of one multiply-add at a time. Parts C and F open them up.
       </p>
 
       <Quiz
@@ -507,7 +504,7 @@ for i in range(M):          # each row of A  (each output row)
         <>Every input number is reused many times. Batching (stacking vectors into a matrix) and tiling (keeping blocks in fast memory) turn that reuse into less memory traffic.</>,
         <>Matmul is parallel, reusable and regular, which is why every AI chip has a dedicated matrix engine.</>,
       ]} />
-      <p>Next: how a whole model is described as a graph of operations like this one, and how the hardware runs it step by step.</p>
+      <p>Next: <em>Models as computational graphs</em>, because a model is many matrix multiplies with other steps in between, and the hardware needs all of them written down as one recipe.</p>
     </>
   );
 }

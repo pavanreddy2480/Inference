@@ -203,6 +203,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        You have now met compilers, kernel languages, libraries, file formats and runtimes, one at a time. Stack them up and you get everything that sits between a
+        model and a chip. How much does that stack matter when you choose which chip to buy?
+      </p>
+      <p>
         Put two datasheets side by side. An AMD Instinct MI300X offers about 1307 TFLOP/s of dense BF16, 192 GB of HBM and 5.3 TB/s of bandwidth. An NVIDIA H100 SXM offers about 989 TFLOP/s, 80 GB and 3.35 TB/s.
         On paper the MI300X wins every row, by 30% to 140%. Yet through 2023 and 2024 the H100 was the chip nearly everyone queued for, and independent tests of out-of-the-box training on the two chips found the
         MI300X well short of what its datasheet promised. The reason was not the silicon. It was the <strong>software</strong>.
@@ -226,7 +230,7 @@ export default function Chapter() {
           ["Kernel languages", "Write custom fast kernels", "CUDA C++, Triton, CUTLASS", "HIP C++, Triton, Composable Kernel", "Pallas"],
           ["Libraries", "Hand-tuned GEMM, attention, convolutions, collectives", "cuBLAS, cuDNN, NCCL", "hipBLASLt, rocBLAS, MIOpen, RCCL", "inside XLA and libtpu"],
           ["Runtime and driver", "Allocate memory, launch kernels, move data", "CUDA runtime and driver", "ROCm (HIP runtime), amdgpu driver", "libtpu via the PJRT interface"],
-          ["Tools", "Profile and debug", "Nsight Systems, Nsight Compute", "rocprof, Omniperf", "TensorBoard / XProf profiler"],
+          ["Tools", "Profile and debug", "Nsight Systems, Nsight Compute", "rocprof, ROCm Compute Profiler", "TensorBoard / XProf profiler"],
         ]}
       />
       <p>
@@ -257,7 +261,7 @@ scores = torch.matmul(q, k.transpose(-1, -2))   # bf16, shape [batch, heads, seq
       </p>
       <h3>On a Google TPU</h3>
       <p>
-        TPUs do not run operators one at a time. In JAX, the whole function is traced into a graph, converted to <strong>StableHLO</strong> (a portable description of tensor operations), and compiled by
+        TPUs do not run operators one at a time. In JAX, the whole function is traced into a graph, converted to <strong>StableHLO</strong>, and compiled by
         <strong> XLA</strong> into a single TPU program in which this matmul is fused with its neighbours and tiled for the MXU systolic arrays (recall <em>TPU architecture</em>). The program is loaded and run through
         <Term tip="A standard plug-in interface between frameworks (JAX, PyTorch/XLA, TensorFlow) and hardware runtimes. A vendor writes one PJRT plug-in and every framework that speaks PJRT can use its chip."> PJRT</Term>.
       </p>
@@ -342,45 +346,27 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
       </p>
       <h3>Translate: HIP and hipify</h3>
       <p>
-        AMD&rsquo;s HIP is a C++ kernel language deliberately close to CUDA. Most CUDA API calls have a HIP twin with a different prefix, and the <code>hipify</code> tools rewrite CUDA source automatically.
+        Remember HIP from <em>AMD Instinct and ROCm</em>: a language so close to CUDA that the <code>hipify</code> tools can rewrite most source code automatically.
         That handles the <em>code</em> row of the lock-in table, though not the tuning: a kernel tuned for NVIDIA&rsquo;s 32-thread warps and shared-memory sizes will run on AMD&rsquo;s 64-wide wavefronts, but rarely at its best.
       </p>
-      <Code title="CUDA and HIP, side by side">{`
-// CUDA                                         // HIP (after hipify)
-cudaMalloc(&d_x, n * sizeof(float));            hipMalloc(&d_x, n * sizeof(float));
-cudaMemcpy(d_x, x, bytes, cudaMemcpyHostToDevice); hipMemcpy(d_x, x, bytes, hipMemcpyHostToDevice);
-scale<<<blocks, 256>>>(d_x, 2.0f, n);           scale<<<blocks, 256>>>(d_x, 2.0f, n);  // same kernel syntax
-cudaDeviceSynchronize();                        hipDeviceSynchronize();
-`}</Code>
       <p>
         A more radical approach is to run CUDA <em>binaries</em> unchanged on another vendor&rsquo;s GPU through a translation layer. The open-source ZLUDA project did this for AMD GPUs, with AMD funding for a while, before that funding ended in 2024.
         Such layers are impressive but fragile: every new CUDA feature must be chased.
       </p>
       <h3>Write kernels once: Triton</h3>
       <p>
-        Triton, a Python-based kernel language that started at OpenAI (you will read a full Triton GEMM in <em>Loop nests and tiling</em>), lets you write a kernel at the level of tiles (load a block, <code>tl.dot</code>, store a block) and leaves the per-chip details, such as tensor-core instructions,
-        shared-memory layout and warp scheduling, to the compiler. It has backends for NVIDIA and AMD GPUs, with others in progress. Crucially, <code>torch.compile</code>&rsquo;s default backend, Inductor, <em>generates</em> Triton for the
-        fused operators it creates. That attacks the long-tail problem directly: the small unfused operators that had no tuned kernel get one, automatically, on every chip with a Triton backend.
+        In <em>torch.compile and Triton</em> you wrote kernels at the level of tiles and left the per-chip details to the compiler. That is also an escape hatch: Triton has backends for NVIDIA and AMD GPUs, with others in progress,
+        and <code>torch.compile</code> <em>generates</em> Triton for the fused operators it creates. That attacks the long-tail problem directly: the small unfused operators that had no tuned kernel get one, automatically, on every chip with a Triton backend.
       </p>
-      <Code title="torch.compile: fusion and Triton generation, on NVIDIA or AMD">{`
-import torch
-
-def mlp(x, w1, w3, w2):                    # a Llama-style SwiGLU MLP
-    return (torch.nn.functional.silu(x @ w1) * (x @ w3)) @ w2
-
-fast_mlp = torch.compile(mlp)              # Inductor: GEMMs -> vendor library,
-y = fast_mlp(x, w1, w3, w2)                # silu * mul -> one generated Triton kernel
-# TORCH_LOGS=output_code python run.py     # prints the generated Triton source
-`}</Code>
       <p>
         PyTorch 2 also reduced the operator problem itself: its PrimTorch work decomposes the 2000+ operators into a closed set of about 250 primitive operators. A new backend that implements those primitives (or compiles them)
         can run the rest, which shortens the long tail a vendor must cover by hand.
       </p>
       <h3>Compile from a portable graph: XLA, StableHLO, PJRT and MLIR</h3>
       <p>
-        The compiler route goes further: describe the model as a graph in a vendor-neutral format and let each vendor provide a compiler backend. Google&rsquo;s XLA compiles JAX and PyTorch/XLA programs; since 2023 it has been developed
-        in the open as <strong>OpenXLA</strong>, with partners across the industry. Its input format, <strong>StableHLO</strong>, is meant to stay stable between versions, and <strong>PJRT</strong> is the plug-in interface a vendor implements to make
-        its chip available to every framework at once. Many of these compilers are built with <strong>MLIR</strong>, a toolkit for building compilers from reusable layers of intermediate representations, which the <em>ML compilers</em> lesson covers.
+        The compiler route goes further: describe the model as a graph in a vendor-neutral format and let each vendor provide a compiler backend. You saw the pieces in <em>XLA, TVM and MLIR</em>: <strong>StableHLO</strong> is
+        the shared graph format, XLA compiles it, and <strong>PJRT</strong> is the plug-in interface a vendor implements to make
+        its chip available to every framework at once. Vendors often build their backends from <strong>MLIR</strong> parts, so they do not start from nothing.
       </p>
       <p>
         This is also how cloud chips reach users. AWS&rsquo;s Inferentia and Trainium are programmed through the <strong>Neuron SDK</strong>: a compiler that takes PyTorch or JAX graphs, plus a kernel interface (NKI) for hand-written kernels.
@@ -396,7 +382,7 @@ y = fast_mlp(x, w1, w3, w2)                # silu * mul -> one generated Triton 
       </Figure>
       <Picture>
         <p>
-          Picture the stack as a tree upside down. Your model sits at a single point at the top; below it, branches split off for each chip. <strong>Lock-in is the height at which your code commits to one branch.</strong>
+          Picture the stack as a tree upside down. Your model sits at a single point at the top; below it, branches split off for each chip. <strong>Lock-in is the height at which your code commits to one branch.</strong>{" "}
           Code written in CUDA C++ commits near the bottom; code written in PyTorch, compiled through Triton or XLA, or served through a multi-backend engine commits near the top, leaving the branches below to the vendors.
         </p>
       </Picture>
@@ -441,7 +427,11 @@ y = fast_mlp(x, w1, w3, w2)                # silu * mul -> one generated Triton 
         <>Lock-in comes from code, libraries, being first to run new models, know-how and systems, reinforced by a network effect.</>,
         <>Escape hatches commit your code higher in the stack: HIP for source, Triton and torch.compile for kernels, XLA/StableHLO/PJRT and MLIR for compilers, and multi-backend serving engines.</>,
       ]} />
-      <p>Next: the <em>Mapping, tiling and design-space exploration</em> lesson opens with <em>Loop nests and tiling</em>, which looks inside the kernels these stacks generate and asks how a layer should be scheduled on a chip.</p>
+      <p>
+        You now know the whole road from a line of Python to a running chip: graph, loops, instructions, files, and the stack that holds them together. So far the model was given
+        and the chip was given, and software had to join them.
+      </p>
+      <p>Next: <em>Co-design principles</em>, about what happens when the model and the chip are shaped for each other from the start.</p>
     </>
   );
 }

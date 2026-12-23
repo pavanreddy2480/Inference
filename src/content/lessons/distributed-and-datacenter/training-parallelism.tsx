@@ -422,7 +422,9 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Meta trained Llama 3.1 405B on 15.6 trillion tokens. Using the rule from <em>Parameters and FLOPs</em>, training costs about 6 FLOPs per parameter per token
+        The last two chapters built one big accelerator. How many of them does it take to train a big model? Meta trained Llama 3.1 405B
+        on 15.6 trillion tokens. Remember from <em>Parameter and FLOP budget</em> that running a model costs about 2 FLOPs per parameter per token.
+        Training costs about 6 FLOPs per parameter per token
         (2 for the forward pass and about 4 for the backward pass), so the whole run needed
       </p>
       <Tex block>{"6 \\times 405\\times10^{9} \\times 15.6\\times10^{12} \\approx 3.8\\times10^{25}\\ \\text{FLOPs}."}</Tex>
@@ -437,10 +439,10 @@ export default function Chapter() {
         and read a real one like Llama 3&apos;s.
       </p>
 
-      <h2>What a training step holds in memory</h2>
+      <h2>Why training needs so much memory</h2>
       <p>
-        A training step has three phases. The <strong>forward pass</strong> runs a batch of text through the model and measures how wrong its predictions are (the loss). The
-        <strong> backward pass</strong> works out, for every weight, which direction to nudge it to reduce the loss: its <strong>gradient</strong>. The <strong>optimizer step</strong>
+        Remember the loop from <em>Training vs inference</em>. A training step has three phases. The <strong>forward pass</strong> runs a batch of text through the model and measures how wrong its predictions are (the loss). The
+        <strong> backward pass</strong> works out, for every weight, which direction to nudge it to reduce the loss: its <strong>gradient</strong>. The <strong>optimizer step</strong>{" "}
         then nudges every weight. Inference only ever does the first phase. Training does all three, and each needs memory.
       </p>
       <p>
@@ -481,7 +483,7 @@ export default function Chapter() {
       <h2>Data parallelism: many copies, one model</h2>
       <p>
         The simplest split is <strong>data parallelism (DP)</strong>. Give every GPU a full copy of the model and a different slice of each batch. Each GPU computes gradients on its
-        slice; then the GPUs average their gradients with an <strong>all-reduce</strong> (from <em>Collective communication</em>) so they all apply the same update and stay identical.
+        slice; then the GPUs average their gradients with an <strong>all-reduce</strong> (from <em>Collectives and NCCL</em>: everybody adds up, everybody gets the total) so they all apply the same update and stay identical.
       </p>
       <Figure caption="Step through one training step on four GPUs. Notice that the gradients differ after step 2 but are identical after the all-reduce, so the weights never drift apart, even though no GPU ever sends its weights.">
         <DataParallelStep />
@@ -504,7 +506,7 @@ export default function Chapter() {
         Its weakness is memory: every GPU holds all 16 bytes per parameter. DP alone cannot train even an 8B model on 80 GB GPUs.
       </p>
 
-      <h2>ZeRO and FSDP: stop storing copies</h2>
+      <h2>ZeRO and FSDP: stop storing the same thing twice</h2>
       <p>
         Look at DP with 64 GPUs: 64 identical copies of the optimizer state, gradients and weights. That redundancy is pure waste. <strong>ZeRO</strong> (Zero Redundancy Optimizer, from
         Microsoft&apos;s DeepSpeed) removes it in three stages, and PyTorch&apos;s <strong>FSDP</strong> (Fully Sharded Data Parallel) implements the third:
@@ -555,14 +557,14 @@ export default function Chapter() {
         <TpLayer />
       </Figure>
 
-      <h2>Pipeline parallelism and the bubble</h2>
+      <h2>Pipeline parallelism: split the layers into stages</h2>
       <p>
         <strong>Pipeline parallelism (PP)</strong> gives each group of GPUs a run of consecutive layers, a <em>stage</em>, and passes activations from stage to stage. It talks only at stage
-        boundaries, and only point to point, so it can cross the slower network between servers. Its problem is idle time. Stage 2 cannot start until stage 1 hands it something,
+        boundaries, and only point to point, so it can cross the slower network between servers. As in inference, its problem is idle time. Stage 2 cannot start until stage 1 hands it something,
         and in training the backward pass then runs through the stages in reverse.
       </p>
       <p>
-        The fix is to cut each batch into <Tex>{"m"}</Tex> <strong>micro-batches</strong> and stream them through, like cars on an assembly line. The idle time at the start (filling) and end
+        The fix is to cut each batch into <Tex>{"m"}</Tex> <strong>micro-batches</strong> and stream them through. The idle time at the start (filling) and end
         (draining) of each step is called the <strong>bubble</strong>. With <Tex>{"p"}</Tex> stages and <Tex>{"m"}</Tex> micro-batches, the share of time wasted is
       </p>
       <Tex block>{"\\text{bubble} = \\frac{p - 1}{m + p - 1}"}</Tex>
@@ -610,9 +612,9 @@ export default function Chapter() {
         ]}
       />
 
-      <h2>Putting it together: 4D parallelism</h2>
+      <h2>Putting it together: which split goes where</h2>
       <p>
-        Real runs combine the splits. Multiply them together and you get the number of GPUs: GPUs = TP × CP × PP × DP. The art is a matching problem between how chatty each split is
+        Real runs combine the splits. People call this <em>4D parallelism</em>. Multiply them together and you get the number of GPUs: GPUs = TP × CP × PP × DP. The art is a matching problem between how chatty each split is
         and how fast each level of the hardware is:
       </p>
       <ol>
@@ -655,8 +657,8 @@ export default function Chapter() {
 
       <h2>When one of 16,384 GPUs breaks</h2>
       <p>
-        One more problem comes with scale: something is always broken. During a 54-day stretch of Llama 3 405B pre-training, Meta recorded 466 job interruptions, 419 of them unexpected,
-        roughly one every three hours. Faulty GPUs caused 30.1% of the unexpected ones and HBM3 memory 17.2%.
+        One more problem comes with scale: something is always broken. You saw in <em>HBM and 3D memory</em> that Meta counted 419 unexpected interruptions in 54 days of
+        training Llama 3 405B. That is roughly one every three hours.
       </p>
       <p>
         Because the parallel splits are tightly coupled, one failed GPU stalls the whole job: its TP partners wait for its all-reduce, its pipeline neighbours wait for its activations,
@@ -706,7 +708,7 @@ export default function Chapter() {
         <>Context parallelism splits long sequences and expert parallelism splits MoE experts; real runs multiply all of them (Llama 3 405B: TP 8 × PP 16 × DP 128 = 16,384 GPUs at about 40% MFU).</>,
         <>At this scale something fails every few hours, and one failure stalls the whole tightly coupled job.</>,
       ]} />
-      <p>Next: rack-scale systems such as GB200 NVL72, which stretch the NVLink domain from 8 GPUs to 72 and change which splits can live where.</p>
+      <p>Next: <em>Rack-scale systems: NVL72 and pods</em>, which stretch the fast NVLink group from 8 GPUs to 72 and so change which splits can live where.</p>
     </>
   );
 }

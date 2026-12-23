@@ -211,7 +211,7 @@ function SizeCalc() {
         <motion.line y1={20} y2={80} stroke={palette.ink} strokeWidth={2} strokeDasharray="5 3" initial={false} animate={{ x1: r1(20 + cap * scale), x2: r1(20 + cap * scale) }} />
         <motion.text y={16} fontSize={11} fontWeight={600} fill={palette.ink} textAnchor="end" initial={false} animate={{ x: r1(20 + cap * scale) }}>{`GPU memory: ${gpus * 80} GB`}</motion.text>
         <Label x={20} y={96} anchor="start" size={12} tone="blue" bold>{`weights ${(weights / GB).toFixed(0)} GB`}</Label>
-        <Label x={640} y={96} anchor="end" size={12} tone={fits ? "plum" : "clay"} bold>{`KV cache ${(kv / GB).toFixed(1)} GB${fits ? "" : " — does not fit!"}`}</Label>
+        <Label x={640} y={96} anchor="end" size={12} tone={fits ? "plum" : "clay"} bold>{`KV cache ${(kv / GB).toFixed(1)} GB${fits ? "" : ": does not fit!"}`}</Label>
         <Label x={20} y={114} anchor="start" size={11}>(BF16 weights and cache; real servers also reserve a few GB for activations and the runtime)</Label>
       </Svg>
       <div className="mt-3 space-y-2">
@@ -376,7 +376,7 @@ export default function Chapter() {
 
       <h2>The problem: attention looks back at everything</h2>
       <p>
-        Recall self-attention from the transformer lesson. At every layer, each token makes three vectors: a <strong>query</strong>{" "}
+        Recall <em>Self-attention step by step</em>. At every layer, each token makes three vectors: a <strong>query</strong>{" "}
         (Q, &ldquo;what am I looking for?&rdquo;), a <strong>key</strong> (K, &ldquo;what do I contain?&rdquo;) and a{" "}
         <strong>value</strong> (V, &ldquo;what do I pass on if you pick me?&rdquo;). The newest token&apos;s query is compared with the keys of{" "}
         <em>all</em> earlier tokens, and the result mixes their values.
@@ -423,7 +423,7 @@ export default function Chapter() {
       <p>
         Let us be precise for Llama 3 8B. It has 32 layers. In each layer, attention has 32 query heads, but only{" "}
         <strong>8 key/value heads</strong>: groups of 4 query heads share one K and one V. This is called{" "}
-        <Term tip="Grouped-query attention: several query heads share one key/value head. It shrinks the KV cache with little loss in quality. Covered in detail in the next lesson.">grouped-query attention (GQA)</Term>.
+        <Term tip="Grouped-query attention: several query heads share one key/value head. It shrinks the KV cache with little loss in quality. It has its own chapter in Part D.">grouped-query attention (GQA)</Term>.
         Each head works with vectors of 128 numbers.
       </p>
       <p>So for every token, in every layer, for every KV head, the cache holds one key vector and one value vector of 128 numbers each.</p>
@@ -489,7 +489,7 @@ export default function Chapter() {
       <h2>How engineers fight back</h2>
       <p>
         Because the cache limits batch size, and batch size drives cost, a lot of inference engineering is about shrinking it or
-        packing it better. You will meet each of these in depth later; here is the map.
+        packing it better. Each of these gets its own chapter later (the first in Part E, the other two in Part D); here is the map.
       </p>
       <p>
         <strong>Waste less space: PagedAttention.</strong> Early servers reserved one big contiguous slab per request, sized for the{" "}
@@ -538,7 +538,7 @@ export default function Chapter() {
         <>Fixes: <strong>PagedAttention</strong> (no wasted reservations), <strong>GQA/MLA</strong> (fewer numbers per token), <strong>KV quantization</strong> (smaller numbers).</>,
       ]} />
 
-      <p>Next: each decode step must read all the weights <em>and</em> this whole cache to make one token. That makes decode memory-bound, and the next chapter measures exactly how much.</p>
+      <p>Next: <em>Why decode is memory-bound</em>, because each step must read all the weights <em>and</em> this whole cache to make one token, and we should measure what that costs.</p>
     </>
   );
 }

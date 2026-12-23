@@ -273,9 +273,9 @@ export default function Chapter() {
 
       <h2>What it asks of the serving engine</h2>
       <ul>
-        <li><strong>A second cache.</strong> Index keys must be stored, shared by prefix caching, and moved along with the KV cache when prefill and decode run on different machines.</li>
-        <li><strong>A fast top-k.</strong> Finding the 2,048 largest of 100,000 numbers, for every token, in every layer, is real work. NVIDIA&apos;s engineers wrote a special GPU version for TensorRT-LLM that averaged about 7 times faster than PyTorch&apos;s standard one.</li>
-        <li><strong>Scattered reads.</strong> The chosen tokens are spread all over memory. Memory chips are fastest at long, continuous runs, so the kernel must gather many small pieces efficiently. You will see why this is hard in Part C.</li>
+        <li><strong>A second cache.</strong> Index keys must be stored, and it must follow the KV cache wherever that goes: when two requests share the same opening text, or when prefill and decode run on different machines (Part E covers both).</li>
+        <li><strong>A fast top-k.</strong> Finding the 2,048 largest of 100,000 numbers, for every token, in every layer, is real work. NVIDIA&apos;s engineers wrote a special GPU version for TensorRT-LLM, their engine for running language models, that averaged about 7 times faster than PyTorch&apos;s standard one.</li>
+        <li><strong>Scattered reads.</strong> The chosen tokens are spread all over memory. Memory chips are fastest at long, continuous runs, so the kernel must gather many small pieces efficiently. Remember coalescing from <em>GPU memory hierarchy</em>: scattered addresses waste much of HBM&apos;s bandwidth.</li>
       </ul>
 
       <h2>The wider family</h2>
@@ -286,7 +286,7 @@ export default function Chapter() {
         ["DSA (DeepSeek-V3.2, 2025)", "Learned scores for single tokens", "A light skim of the whole history for every token"],
       ]} />
       <p>
-        All of these still keep the full history. The next lesson asks a more radical question: what if we did not keep it at all?
+        Apart from the sliding window, all of these still keep the full history.
       </p>
 
       <Callout kind="warn" title="What this picture leaves out">
@@ -304,7 +304,7 @@ export default function Chapter() {
         q="Your GPU runs out of memory holding 128K-token conversations. Would switching from full to learned sparse attention fix it?"
         choices={["Yes, only 2,048 tokens are kept", "No, every token must stay in the cache because any of them may be picked later", "Yes, the indexer replaces the cache", "Only if k is made smaller"]}
         answer={1}
-        explain="Sparse attention reduces how much is read per step, not how much is stored. For capacity you need a smaller cache per token (GQA, MLA, quantization), offloading, or a design that does not keep every token."
+        explain="Sparse attention reduces how much is read per step, not how much is stored. For capacity you need a smaller cache per token (GQA, MLA, or fewer bits per number), a place outside the GPU to put old entries, or a design that does not keep every token."
       />
 
       <Recap items={[
@@ -314,7 +314,11 @@ export default function Chapter() {
         <>At DeepSeek-V3.2&apos;s sizes a skim is about 17 times cheaper than a read, which gives roughly 13 times less attention work at 128K tokens and nothing below 2K.</>,
         <>It saves compute and bandwidth, not cache space. The full history must stay in memory.</>,
       ]} />
-      <p>Next: <em>State-space models: Mamba</em>, which replaces the growing history with a memory of fixed size.</p>
+      <p>
+        That ends the lesson on a cheaper memory. You now know three ways to cut its cost: store less per token (GQA, MLA), keep fewer tokens
+        (windows), or keep them all and read only a few (learned sparse attention).
+      </p>
+      <p>Next: <em>State-space models: Mamba</em>, because there is a bolder question left: what if we did not keep the history at all?</p>
     </>
   );
 }

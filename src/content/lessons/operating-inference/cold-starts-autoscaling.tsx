@@ -444,7 +444,7 @@ vllm serve s3://my-bucket/Llama-3.1-70B-Instruct \\
       </p>
       <h3>Cache the weights close by</h3>
       <p>
-        The biggest win is simply not downloading. Keep a copy on each node&apos;s local NVMe, pre-pull popular models and the container image onto nodes
+        The biggest win is not downloading at all. Keep a copy on each node&apos;s local NVMe, pre-pull popular models and the container image onto nodes
         before they are needed, or let nodes fetch from each other over the fast datacenter network instead of all hitting the object store at once. When ten
         new replicas start together, ten parallel downloads of 141 GB from one bucket can be slower than you would guess; peer-to-peer distribution avoids that
         stampede.
@@ -501,7 +501,7 @@ curl 'localhost:8000/is_sleeping'`}</Code>
       <p>
         The tempting choice is &ldquo;GPU utilization&rdquo;, the number <code>nvidia-smi</code> shows. It is misleading. That number is the fraction of time any
         kernel was running on the GPU, not how much of the GPU&apos;s compute or bandwidth was used. A replica decoding a single request launches kernels back
-        to back and shows close to 100%, even though it could serve fifty times more requests at almost the same step time (remember the table in the last
+        to back and shows close to 100%, even though it could serve 32 requests with each step only about half as long again (4.9 ms against 7.3 ms in the table of the last
         chapter). And memory usage is useless too: engines like vLLM grab most of HBM for the KV cache at startup, so memory looks 90% full whether the replica
         is busy or idle.
       </p>
@@ -565,8 +565,8 @@ spec:
       <p>
         <strong>Scaling to zero</strong>, running no replicas at all when there is no traffic, saves the most money and costs the most latency: the first user
         after a quiet spell waits for a full cold start. It suits rarely used models, fine-tuned variants and internal tools; for a customer-facing chat product,
-        a minimum of one or two warm replicas is usually worth it. Many fine-tuned variants can also share one warm base model as LoRA adapters (see
-        <em> Multi-LoRA serving</em>), which avoids most of these cold starts entirely.
+        a minimum of one or two warm replicas is usually worth it. Many fine-tuned variants can also share one warm base model as LoRA adapters (see{" "}
+        <em>Multi-LoRA serving</em>), which avoids most of these cold starts entirely.
       </p>
       <p>
         Disaggregated serving adds one more twist: prefill and decode workers can be scaled separately, because prompt-heavy and output-heavy traffic stress
@@ -581,7 +581,7 @@ spec:
         </p>
       </Picture>
       <Callout kind="warn" title="What this picture leaves out">
-        In a busy region, GPUs may simply be unavailable: the autoscaler asks, and the cloud says no. Many teams therefore reserve capacity for their baseline and
+        In a busy region, GPUs may be unavailable: the autoscaler asks, and the cloud says no. Many teams therefore reserve capacity for their baseline and
         autoscale only the burst, or spill burst traffic to another region or provider. The simulation also assumes every replica is identical; in reality new
         replicas start with empty prefix caches and serve slightly slower until they warm up.
       </Callout>
@@ -616,7 +616,7 @@ spec:
         <>Autoscale on queue length, concurrency, KV usage or TTFT, never on nvidia-smi utilization or memory used.</>,
         <>The cold start sets the autoscaler&apos;s lag; fight it with headroom, prediction, a warm minimum and graceful load shedding, and scale in slowly.</>,
       ]} />
-      <p>Next: once the fleet is running and scaling, how do you know it is healthy? <em>Observability and debugging</em> covers what to measure and how to find out what went wrong.</p>
+      <p>Next: <em>Observability and debugging</em>, because a fleet that grows and shrinks by itself needs someone to notice when it is unwell, and to find out why.</p>
     </>
   );
 }

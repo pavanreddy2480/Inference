@@ -367,8 +367,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        You can now predict how fast a kernel ought to run (<em>The roofline model</em>) and you know that time can also leak away between kernels
-        (<em>Launch overhead and CUDA graphs</em>). But a prediction is only half the job. When a real program is slower than the prediction, you need to
+        You can now predict how fast a kernel ought to run (<em>The roofline model</em>), and the last chapter showed that time can also leak away between kernels. But a prediction is only half the job. When a real program is slower than the prediction, you need to
         find out <em>where</em> the time went, and guessing is famously unreliable: engineers routinely spend days speeding up code that was never the bottleneck.
       </p>
       <p>
@@ -463,7 +462,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
           Neither resource is the limit; the kernel is wasting time some other way. The uncoalesced GEMV and the tiny RMSNorm are here.</li>
       </ul>
 
-      <h2>Back to the roofline</h2>
+      <h2>The same numbers, drawn on the roofline</h2>
       <p>
         Those percentages are the roofline in disguise. Nsight Compute can also draw it: it plots your kernel as a dot at its measured intensity and achieved
         FLOP/s, under the chip&apos;s roofs. The vertical distance from the dot up to the roof is exactly the speed you are leaving on the table.
@@ -486,7 +485,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
 
       <h2>Why is it below the roof? Warp stall reasons</h2>
       <p>
-        Recall from <em>SIMT, warps and SMs</em> that each SM scheduler picks a ready warp to issue an instruction every cycle, and hides latency by
+        Remember from <em>SIMT, warps and SMs</em> that each SM scheduler picks a ready warp to issue an instruction every cycle, and hides latency by
         switching between warps. Nsight Compute samples the warps and records, for each one that was <em>not</em> issuing, the reason it was stuck. The
         distribution of those reasons is the most direct view of what a kernel is waiting for.
       </p>
@@ -529,7 +528,7 @@ __global__ void gemv_warp_per_row(const bf16* W, const bf16* x, bf16* y, int K) 
 }`}</Code>
       <p>
         The most important step is the last one: knowing when to stop. Once a memory-bound kernel runs near the bandwidth roof, its speed is set by the
-        number of bytes it reads. From there, the only big wins come from changing those bytes, which is what quantization (Part D) and batching (Part E) do.
+        number of bytes it reads. From there, the only big wins come from changing those bytes, which is what quantization (storing weights in fewer bits, Part D) and batching (sharing each read between users, Part E) do.
       </p>
       <Callout kind="warn" title="Pitfalls when profiling">
         Profile realistic shapes: a decode kernel at batch 1 and at batch 64 behave differently. Skip the first launches, which include warm-up and
@@ -557,7 +556,7 @@ __global__ void gemv_warp_per_row(const bf16* W, const bf16* x, bf16* y, int K) 
         <>Speed of Light gives memory and compute throughput as a fraction of peak: one high means bound and working; both low means latency-bound.</>,
         <>The distance from a kernel&apos;s dot to the roofline is the available speed-up; stall reasons tell you what holds it down, and near the roof you stop.</>,
       ]} />
-      <p>Next: putting the whole lesson together by following one decode step of a real model through the GPU, kernel by kernel.</p>
+      <p>Next: <em>One decode step on a GPU, kernel by kernel</em>, because you now have every tool you need to follow a real model through the GPU from start to end.</p>
     </>
   );
 }

@@ -332,7 +332,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        GQA shrinks the KV cache by making heads <em>share</em> keys and values. That works, but it is a compromise: the more heads share,
+        The last chapter shrank the KV cache with GQA: groups of heads <em>share</em> one set of keys and values. That works, but it is a compromise: the more heads share,
         the less each one can look at the past in its own way. DeepSeek asked a different question. Instead of storing fewer keys and
         values, what if we stored something <em>smaller from which every head&apos;s keys and values can be rebuilt</em>? Their answer,
         introduced in DeepSeek-V2 (2024) and used again in DeepSeek-V3, is <strong>multi-head latent attention (MLA)</strong>.
@@ -514,7 +514,7 @@ export default function Chapter() {
         <>RoPE is <strong>decoupled</strong> into a separate 64-number key shared by all heads, because a position rotation would block absorption. Cache: 512 + 64 = 576 numbers per token per layer.</>,
         <>For DeepSeek-V3 that is about 70 KB per token in BF16, roughly 57× less than MHA and 3.6× less than GQA-8, at the cost of extra arithmetic that memory-bound decode can easily afford.</>,
       ]} />
-      <p>Next: FlashAttention, which attacks attention&apos;s other cost, the giant score matrix that prefill would otherwise write to memory.</p>
+      <p>Next: <em>Long context techniques</em>, because GQA and MLA make each cached token smaller, but the number of tokens still keeps growing.</p>
     </>
   );
 }

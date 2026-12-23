@@ -341,26 +341,28 @@ export default function Chapter() {
   return (
     <>
       <p>
-        The last chapter turned every token into a vector that says <em>what</em> the token is. Notice what is missing. The vector for “dog”
-        is the same row of the table whether “dog” is the first word or the fiftieth. Nothing so far says <em>where</em> a word sits.
-        For a sentence, that is a serious gap: “dog bites man” and “man bites dog” use the same three words and mean very different things.
+        You have now computed attention by hand, first with one head and then with many. Look back at that recipe and notice what is missing. The
+        vector for “dog” is the same row of the embedding table whether “dog” is the first word or the fiftieth, and no step of attention ever
+        asked <em>where</em> a word sits. That is a serious gap: “dog bites man” and “man bites dog” use the same three words and mean very different things.
         This chapter shows why the model cannot see order on its own, and the three main ways it is taught to.
       </p>
 
       <h2>The problem: attention sees a bag of words</h2>
       <p>
-        The part of a transformer where words look at each other is called <strong>attention</strong> (it is the next chapter). In short, each
-        word compares itself with every other word using a dot product, turns those scores into weights, and takes a weighted average of
-        the other words&apos; vectors. Here is the catch. Every step of that recipe treats the words as a <em>set</em>. A dot product between “dog” and
-        “man” does not care which came first. A weighted average does not care about the order of its terms.
+        Remember the four moves: score, scale, softmax, blend. Every one of them treats the words as a <em>set</em>, a bag with no order. The dot
+        product between the query of “dog” and the key of “man” does not care which word came first. Softmax gives each score its share, wherever
+        it stands in the row. And a weighted sum does not care about the order of its terms: 2 + 3 is 3 + 2.
       </p>
       <Figure caption="Flip between the two sentences. The words move, but what “dog” computes (weights and output) does not change by even one digit.">
         <OrderBlind />
       </Figure>
       <p>
-        Mathematicians call this <strong>permutation invariance</strong>: shuffle the input words and each word gets back exactly the same answer, just
-        in a shuffled slot. The parts of the layer after attention work on each word separately, so they cannot recover the order either. If we
-        want the model to know that the dog did the biting, we must put the position into the numbers ourselves.
+        Mathematicians call this <strong>permutation equivariance</strong>: shuffle the input words and each word gets back exactly the same answer, just
+        in a shuffled slot. The parts of the layer after attention work on each word separately, so they cannot recover the order either. If we want the model to know that the dog did the biting, we must put the position into the numbers ourselves.
+      </p>
+      <p>
+        Does the causal mask save us? Not really. It hides the words that come later, but among the words a token <em>can</em> see, attention
+        still cannot tell the one next door from the one fifty places back.
       </p>
 
       <h2>Fix 1: learn a vector for every position</h2>
@@ -420,9 +422,8 @@ export default function Chapter() {
         clock idea but changes where and how it is applied.
       </p>
       <p>
-        In attention, each word makes a <strong>query</strong> vector (what am I looking for?) and a <strong>key</strong> vector (what do I contain?).
-        The match between word A and word B is the dot product of A&apos;s query and B&apos;s key. You will meet both properly in the next chapter.
-        RoPE does not touch the word vector at the bottom. Instead, inside every attention layer, it takes the query and the key, splits each
+        Remember that the match between word A and word B is the dot product of A&apos;s <strong>query</strong> and B&apos;s <strong>key</strong>. That
+        score is the place where position matters, so that is where RoPE puts it. RoPE does not touch the word vector at the bottom. Instead, inside every attention layer, it takes the query and the key, splits each
         into pairs of numbers, treats every pair as an arrow on a flat plane, and <strong>rotates</strong> that arrow by an angle proportional to
         the word&apos;s position.
       </p>
@@ -434,7 +435,7 @@ export default function Chapter() {
         <RopePlane />
       </Figure>
       <p>
-        Put in symbols: the query at position <Tex>{"m"}</Tex> is turned by <Tex>{"m\\theta"}</Tex>, the key at position <Tex>{"n"}</Tex> by
+        Put in symbols: the query at position <Tex>{"m"}</Tex> is turned by <Tex>{"m\\theta"}</Tex>, the key at position <Tex>{"n"}</Tex> by{" "}
         <Tex>{"n\\theta"}</Tex>. The angle between them changes by <Tex>{"(m-n)\\theta"}</Tex>, so
       </p>
       <Tex block>{"\\big(R_{m\\theta}\\, q\\big) \\cdot \\big(R_{n\\theta}\\, k\\big) \\;=\\; q \\cdot \\big(R_{(n-m)\\theta}\\, k\\big)"}</Tex>
@@ -443,7 +444,7 @@ export default function Chapter() {
         position vector being mixed into the word itself. And it adds no weights at all: the rotation angles come from a formula.
       </p>
       <p>
-        A real attention head has 128 numbers, so 64 pairs, and each pair turns at its own speed, exactly like the sinusoidal clock hands:
+        A real attention head has 128 numbers, so 64 pairs, and each pair turns at its own speed, exactly like the sinusoidal clock hands:{" "}
         <Tex>{"\\theta_i = \\text{base}^{-2i/d}"}</Tex>. Fast pairs notice the difference between neighbouring words. Slow pairs change only over
         thousands of tokens, so they can tell “a little way back” from “very far back”.
       </p>
@@ -474,7 +475,7 @@ export default function Chapter() {
       <p>
         This is why “context length” is a property of a trained model, not just of the code. Llama 3.1 stretched the same model family to 128K tokens by
         rescaling these rotation speeds and training a little more on long text. How those tricks work, and what long contexts cost in memory and
-        compute, is the subject of the <em>Long context techniques</em> chapter later on.
+        compute, is the subject of the <em>Long context techniques</em> chapter in Part D.
       </p>
       <Callout>
         Attention by itself cannot see word order. Position is added either as a learned or sinusoidal vector at the bottom of the model, or, in most
@@ -483,7 +484,7 @@ export default function Chapter() {
       </Callout>
 
       <Quiz
-        q="Without any position information, what does attention compute for the word “dog” in “man bites dog” compared with “dog bites man”?"
+        q="Without any position information (and with no mask), what does attention compute for the word “dog” in “man bites dog” compared with “dog bites man”?"
         choices={["Something completely different", "Exactly the same result", "The same result, but only if the sentence is short", "An error"]}
         answer={1}
         explain="Dot products, softmax and weighted averages all ignore order. Same words in, same answer for each word out."
@@ -508,7 +509,7 @@ export default function Chapter() {
         <><strong>RoPE</strong> rotates each pair of numbers in queries and keys by an angle proportional to position. The dot product then depends only on the gap between words. No extra weights.</>,
         <>Models work well only up to the length they were trained on; beyond it, slow RoPE hands reach unfamiliar angles. Stretching that limit comes later.</>,
       ]} />
-      <p>Next: with words and positions in place, we can finally open up attention itself and compute it by hand.</p>
+      <p>Next: <em>MLP blocks, norms and residuals</em>, because attention is now complete, but it is only half of a transformer layer.</p>
     </>
   );
 }

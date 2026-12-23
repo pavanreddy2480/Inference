@@ -231,7 +231,8 @@ export default function Chapter() {
   return (
     <>
       <p>
-        A single H100 draws 700 W, about as much as a microwave oven on full power, and it does so all day, every day. A 100,000-GPU training cluster,
+        You have now built the machine: chips, racks, and a network of thousands of them. One question is left. What does it take to keep it running, and
+        what does it cost? A single H100 draws 700 W, about as much as a microwave oven on full power, and it does so all day, every day. A 100,000-GPU training cluster,
         with its servers, network and cooling, draws on the order of 150 megawatts: the electricity of a small city. The biggest AI companies now talk
         about new datacenters in gigawatts and sign contracts with power plants. Energy is no longer a footnote on the bill; it decides where AI
         datacenters can be built at all.
@@ -269,9 +270,8 @@ export default function Chapter() {
 
       <h2>Where the joules go: moving bits costs more than math</h2>
       <p>
-        Recall from <em>Hardware cost of multipliers and MACs</em> (Horowitz&rsquo;s numbers) that a 16-bit multiply costs around a picojoule, while fetching 64 bits
-        from DRAM costs over a thousand. Modern HBM is far better than old DRAM, but reading one bit still costs a few picojoules, which is more than
-        a whole multiply-add on the tensor cores.
+        You have known since Part A that fetching a number costs far more than multiplying it. HBM is far better than older DRAM, but reading one bit still
+        costs about 4 picojoules, which is more than a whole multiply-add on the tensor cores.
       </p>
       <p>
         Do the sum for decoding one token of an 8-billion-parameter model in FP16. The GPU reads 16 GB of weights: 128 billion bits × about 4 pJ ≈
@@ -293,7 +293,7 @@ export default function Chapter() {
         arithmetic. Batching, lower precision and data reuse cut joules per token for the same reason they cut time.
       </Callout>
 
-      <h2>From the chip to the wall</h2>
+      <h2>From the chip to the wall socket</h2>
       <p>
         The GPU is not the only thing drawing power. Each server adds CPUs, memory, network cards, fans and the losses of its power supplies. The building
         adds cooling, power conversion, backup batteries and lighting. The industry measures the building&rsquo;s overhead with <strong>PUE</strong>,
@@ -354,7 +354,7 @@ export default function Chapter() {
         explain="Total power is IT power × PUE. Going from 1.5 to 1.15 with the same IT load cuts total power by 0.35 ÷ 1.5 ≈ 23%. The servers use exactly the same energy; all the saving comes from the overhead."
       />
 
-      <h2>Power is the new bottleneck</h2>
+      <h2>A whole cluster: power is the new bottleneck</h2>
       <p>
         Scale it up. Take 100,000 GB200-class GPUs. An NVL72 rack draws about 120 kW for 72 GPUs, about 1.7 kW per GPU including its CPU share and switches.
         Then 100,000 × 1.7 kW = 170 MW of IT load, and with a PUE of 1.2 the building draws about 200 MW. A large nuclear reactor produces about 1,000 MW.
@@ -366,7 +366,7 @@ export default function Chapter() {
         can take years, which is why sites are now chosen by where the power is, and why some operators build their own generation.
       </p>
       <p>
-        Training adds one more headache you met in <em>Network fabrics and reliability</em>: synchronous jobs pause all together for collectives and
+        Training adds the headache from the last chapter: synchronous jobs pause all together for collectives and
         checkpoints, so the load can swing by tens of megawatts within seconds. Grids dislike that, so large sites add batteries, smooth the load in
         software, or even run dummy work to keep the draw steady.
       </p>
@@ -378,7 +378,7 @@ export default function Chapter() {
         </p>
       </Picture>
 
-      <h2>Total cost of ownership</h2>
+      <h2>The whole bill: total cost of ownership</h2>
       <p>
         Energy is only one part of the bill. <strong>Total cost of ownership</strong> (TCO) adds up everything it costs to own and run the hardware over its
         life, then divides by the useful work. It has two halves:
@@ -405,7 +405,8 @@ export default function Chapter() {
       <p>
         Finally convert to tokens, the unit customers pay for. If each GPU produces 1,000 tokens per second while busy, that is 3.6 million tokens per
         busy hour, and $2.35 ÷ 3.6 ≈ <strong>$0.65 per million tokens</strong>. Raise throughput to 3,000 tokens per second with bigger batches or FP8
-        and the cost falls to about $0.22, with the same hardware and the same power bill. This is the same arithmetic as in <em>Capacity planning and
+        and the cost falls to about $0.22, with the same hardware and nearly the same power bill. Compare that with the electricity from the start of the
+        chapter: 1.4 cents per million tokens at 2,000 tokens per second, so about 3 cents at 1,000. The rest is mostly the price of the hardware. This is the same arithmetic as in <em>Capacity planning and
         cost</em>, now with the hardware price broken open.
       </p>
       <DataTable head={["Lever", "What it changes", "Effect on cost per token"]} rows={[
@@ -440,9 +441,10 @@ export default function Chapter() {
         <><strong>TCO</strong> = amortized capex (servers, network, building) + opex (power, repairs, staff); for GPUs, hardware dominates, so utilization and throughput matter most.</>,
       ]} />
       <p>
-        That completes <em>Systems at scale</em>. Next, the course turns to emerging paradigms, starting with <em>The memory wall</em> and the idea of
-        computing where the data lives.
+        That is the end of Part G. You now know how one accelerator is built, how thousands of them are joined into one machine, and what that machine costs
+        in power and money. Part H, the last part, asks what could come after it.
       </p>
+      <p>Next: <em>The memory wall</em>, because most of those joules went into moving data, and the first new idea is to stop moving it.</p>
     </>
   );
 }

@@ -384,7 +384,7 @@ export default function Chapter() {
 
       <h2>GPTQ: let the errors cancel</h2>
       <p>
-        GPTQ (Frantar and colleagues, 2023) builds on a 1990s pruning idea called Optimal Brain Surgeon: when you damage one weight, adjust the others to compensate.
+        GPTQ (Frantar and colleagues, 2023) builds on a 1990s idea called Optimal Brain Surgeon, made for removing weights rather than rounding them: when you damage one weight, adjust the others to compensate.
         It walks along a row one weight (column) at a time. Round the current weight to the grid; it is now off by some error. Then nudge every weight <em>not yet rounded</em> to
         cancel that error&apos;s effect on the output, as far as the calibration data allows. Those weights are still full precision, so they can absorb the nudge, and will be rounded later.
       </p>
@@ -532,8 +532,7 @@ for i in range(K):                 # one input column at a time
         ]}
       />
       <p>
-        In practice these come packaged: tools such as llm-compressor, AutoAWQ, GPTQModel and NVIDIA&apos;s Model Optimizer produce checkpoints that vLLM, SGLang and TensorRT-LLM load
-        directly, and the resulting INT4 weights run through the Marlin-style kernels you will meet in <em>Running quantized models fast</em>. For FP8 on Hopper, plain rounding with
+        In practice these come packaged: tools such as llm-compressor, AutoAWQ, GPTQModel and NVIDIA&apos;s Model Optimizer produce checkpoints that serving engines such as vLLM, SGLang and TensorRT-LLM load directly, and the resulting INT4 weights run through special kernels you will meet in <em>Running quantized models fast</em>. For FP8 on Hopper, plain rounding with
         per-row and per-token scales is usually enough; the methods here earn their keep at 4 bits and below, and for INT8 activations.
       </p>
       <Callout kind="warn" title="Calibration data shapes the result">
@@ -570,7 +569,7 @@ for i in range(K):                 # one input column at a time
         <>SmoothQuant moves activation outliers into the weights with a per-channel scale folded into the preceding norm, making W8A8 INT8 accurate; rotations (QuaRot, SpinQuant) spread outliers out for W4A4.</>,
         <>At 4 bits good PTQ costs about 0.1–0.2 perplexity; at 3 bits the gap widens, and calibration data should match real traffic.</>,
       ]} />
-      <p>Next: <em>QAT and sub-8-bit</em>, for when even careful rounding is not enough and the model must be trained to expect it.</p>
+      <p>Next: <em>Training with rounding: QAT and below 4 bits</em>, because below 4 bits even careful rounding is not enough, and the model must learn to expect it.</p>
     </>
   );
 }

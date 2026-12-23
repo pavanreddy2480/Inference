@@ -372,7 +372,10 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Your app asks the model to read an email and return the sender&rsquo;s name and age as JSON, so the next line of code can do <code>json.loads(reply)</code>.
+        The last chapter followed a request through the engine and passed quickly over one stop, the <strong>sampler</strong>, which picks each token. This chapter stops there and asks: can the engine <em>force</em> an answer to have the shape a program needs?
+      </p>
+      <p>
+        Your app asks the model to read an email and return the sender&rsquo;s name and age as JSON (text laid out as named fields, like <code>{'{"age": 36}'}</code>, that a program can read), so the next line of code can do <code>json.loads(reply)</code>.
         The model is good at this. It answers correctly 99.5% of the time. The other 0.5% of the time it starts with &ldquo;Sure! Here is the JSON:&rdquo;, or wraps the answer in a code fence,
         or forgets a closing brace because it ran out of tokens, or writes <code>&quot;age&quot;: &quot;thirty-six&quot;</code>. At a million requests a day, that is five thousand crashes.
       </p>
@@ -420,7 +423,7 @@ export default function Chapter() {
 
       <h2>From schema to a machine that tracks the format</h2>
       <p>
-        To build the mask, the engine needs to know, after any prefix, what may come next. For a simple format the right tool is a regular expression. Our schema, with fixed spacing, is this pattern:
+        To build the mask, the engine needs to know, after any prefix, what may come next. For a simple format the right tool is a <strong>regular expression</strong> (regex): one line of symbols that describes which texts are allowed. For example <code>[0-9]+</code> means &ldquo;one or more digits&rdquo;. Our schema, with fixed spacing, is this pattern:
       </p>
       <Code title="the schema written as a regular expression">{`\\{"name": "([^"\\\\\\x00-\\x1f]|\\\\.)*", "age": -?(0|[1-9][0-9]*)\\}`}</Code>
       <p>
@@ -514,7 +517,7 @@ ws     ::= [ \\t\\n]?
 
       <h2>Free tokens: jumping over forced text</h2>
       <p>
-        The grammar does more than block tokens. Look at the FSM again: after the first brace, the next characters must be exactly <code>&quot;name&quot;: &quot;</code>. After the name closes, the next characters must be exactly
+        The grammar does more than block tokens. Look at the FSM again: after the first brace, the next characters must be exactly <code>&quot;name&quot;: &quot;</code>. After the name closes, the next characters must be exactly{" "}
         <code>, &quot;age&quot;: </code>. In our answer <code>{"{\"name\": \"Ada Lovelace\", \"age\": 36}"}</code>, 19 of the 35 characters were never a choice. Yet a plain engine still runs one full forward pass,
         reading every weight from memory, for each of those tokens, only to have the mask leave a single option.
       </p>
@@ -582,7 +585,7 @@ print(r.choices[0].message.content)   # {"name": "Ada Lovelace", "age": 36}`}</C
       <ul>
         <li><strong>Valid but wrong.</strong> The mask ensures <code>age</code> is an integer, not that it is the right integer. Garbage in a valid shape is still garbage.</li>
         <li><strong>Forced too early, thinking is cut short.</strong> Some studies (for example &ldquo;Let Me Speak Freely?&rdquo;, Tam et al., 2024) found that strict formats can lower accuracy on reasoning tasks, because the model must commit to an answer immediately.
-          Two fixes: put a free-text <code>&quot;reasoning&quot;</code> field <em>before</em> the answer field in the schema, so the model thinks first; or use a reasoning model and apply the grammar only after its thinking ends
+          Two fixes: put a free-text <code>&quot;reasoning&quot;</code> field <em>before</em> the answer field in the schema, so the model thinks first; or use a reasoning model (one trained to write out its thinking before it answers) and apply the grammar only after its thinking ends
           (vLLM does this when you pass a <code>--reasoning-parser</code>).</li>
         <li><strong>Field order matters.</strong> The model fills fields in schema order. Put the fields that depend on others last.</li>
         <li><strong>Running out of tokens.</strong> If <code>max_tokens</code> is reached in the middle of the object, the output is cut off and invalid anyway. Leave enough room, and check the finish reason.</li>
@@ -611,7 +614,7 @@ print(r.choices[0].message.content)   # {"name": "Ada Lovelace", "age": 36}`}</C
         <>In the engine, each request keeps its own grammar state; masks are built on the CPU while the GPU runs the forward pass and sent as 16 KB bitmasks.</>,
         <>Forced stretches of text can be appended without sampling (jump-forward), and the format guarantee does not make the content right: let the model reason before it answers.</>,
       ]} />
-      <p>Next: the lesson <em>Operating inference in production</em> begins with <em>Request routing and load balancing</em>, where we decide which of many engine replicas should receive each request.</p>
+      <p>Next: <em>Multi-LoRA serving</em>, because requests in one batch can differ in more than their format: each can even want its own fine-tuned version of the model.</p>
     </>
   );
 }

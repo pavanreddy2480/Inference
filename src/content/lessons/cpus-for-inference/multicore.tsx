@@ -279,7 +279,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        A server CPU has up to 128 or even 192 cores. The previous chapter made one core fast; the obvious next step is to use them all. Run llama.cpp on
+        A server CPU has up to 128 or even 192 cores. The last two chapters made one core fast and kept it fed. The natural next step is to use them all. Run llama.cpp on
         such a machine, though, and you may find that 32 threads generate tokens exactly as fast as 128, and that a two-socket server is slower than
         one socket. The cores are there. Something else is in charge.
       </p>
@@ -292,7 +292,7 @@ export default function Chapter() {
       <h2>Cutting a layer into pieces</h2>
       <p>
         During decode, every layer is a matrix-vector product: a weight matrix <Tex>{"W"}</Tex> times one activation vector <Tex>{"x"}</Tex> (recall
-        <em> BLAS levels: GEMV vs GEMM</em>). There are two natural ways to share it among threads. Give each thread a band of <strong>output rows</strong>,
+        <em> Matrix times vector, or matrix times matrix?</em>). There are two natural ways to share it among threads. Give each thread a band of <strong>output rows</strong>,
         and it computes complete dot products on its own. Or give each thread a band of <strong>input columns</strong>, and every thread produces a partial
         sum for every output, which then have to be added together.
       </p>
@@ -326,8 +326,7 @@ for (int r = 0; r < rows; r++) {
       <p>
         Every cache miss is a request for one 64-byte line, and DRAM takes about 100 ns to answer. A core can only track a limited number of outstanding
         misses (it has a small table of <Term tip="Miss-handling slots, also called line fill buffers: each one tracks one cache line that has been requested from the next level but has not arrived yet. When all are busy, new misses must wait.">miss-handling slots</Term>,
-        a dozen or two at L1, a few dozen more at L2 with the help of prefetchers). This is <strong>Little&apos;s law</strong>, the same rule that set the
-        number of accumulators in the previous chapter:
+        a dozen or two at L1, a few dozen more at L2 with the help of prefetchers). This is <strong>Little&apos;s law</strong>, the same rule that set the number of accumulators in <em>SIMD: one instruction, many numbers</em>:
       </p>
       <Tex block>{"\\text{bandwidth} = \\frac{\\text{bytes in flight}}{\\text{latency}} = \\frac{16 \\times 64\\ \\text{B}}{100\\ \\text{ns}} \\approx 10\\ \\text{GB/s}"}</Tex>
       <Figure caption="Change the number of misses a core can keep in flight and the memory latency. Notice how many cores it takes before the socket's 614 GB/s is used up.">
@@ -359,8 +358,7 @@ for (int r = 0; r < rows; r++) {
       </Figure>
       <p>
         Two consequences follow. First, on a big server, using all 128 cores for <em>decode</em> wastes most of them; engines often run decode with fewer
-        threads, or serve several requests at once so that each weight read is shared by a batch (which, as you saw in the roofline chapter, raises the
-        arithmetic intensity). Second, <em>prefill</em> is different: it is compute-bound, so it keeps scaling with cores almost to the end. The same machine
+        threads, or serve several requests at once so that each weight read is shared by a batch (which, as you saw at the end of Part B, raises the arithmetic intensity). Second, <em>prefill</em> is different: it is compute-bound, so it keeps scaling with cores almost to the end. The same machine
         has two very different &ldquo;right&rdquo; thread counts for the two phases.
       </p>
       <Callout>
@@ -419,6 +417,8 @@ numactl --cpunodebind=1 --membind=1  ./server --threads 64 --port 8001 &`}</Code
         </p>
       </Picture>
 
+      <h2>A checklist for when it does not scale</h2>
+      <p>Each trap in this chapter leaves its own mark. Match what you see to the cause:</p>
       <DataTable
         head={["Symptom", "Likely cause", "What to try"]}
         rows={[
@@ -454,7 +454,7 @@ numactl --cpunodebind=1 --membind=1  ./server --threads 64 --port 8001 &`}</Code
         <>Barriers make every step as slow as the slowest thread: pin threads, one per physical core, no oversubscription, little benefit from hyper-threads.</>,
         <>On NUMA machines memory has a location; first touch decides it. Keep each process&apos;s threads and weights on the same socket.</>,
       ]} />
-      <p>Next: inside each core, <em>Caches, prefetching and data layout</em> shows how to make the bytes that do arrive count many times over.</p>
+      <p>Next: <em>Matrix units on CPUs: AMX and SME</em>, because prefill does keep scaling with arithmetic, and new CPUs have a much stronger engine for it.</p>
     </>
   );
 }

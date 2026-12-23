@@ -450,7 +450,31 @@ export default function Chapter() {
       </Figure>
       <p>
         That is the central trade-off of serving: a provider picks a batch size to balance cost (total tokens/s) against the speed
-        each user feels (tokens/s per user). You will see it again in the batching and serving lessons.
+        each user feels (tokens/s per user). You will see it again in Part E.
+      </p>
+
+      <h2>The levers, all aimed at bytes</h2>
+      <p>
+        Everything that speeds up decode attacks the same ratio, bytes per useful token. Here is the map. The levers that shrink the model or its cache come in Part D, and batching in Part E.
+      </p>
+      <DataTable
+        head={["Lever", "What it changes", "Effect on decode"]}
+        rows={[
+          ["Batching", "Shares each weight read across many users", "Total tokens/s up almost linearly while memory-bound; per-user speed slightly down"],
+          ["Weight quantization (8-bit, 4-bit)", "Fewer bytes per weight", "Up to 2× or 4× faster per step, and room for more KV cache"],
+          ["KV cache quantization", "Fewer bytes per cached number", "Cheaper long-context reads; more users fit"],
+          ["GQA / MLA", "Fewer cached numbers per token", "Smaller cache reads and footprint (Llama 3 already uses GQA)"],
+          ["Speculative decoding", "Guess several tokens, verify them in one pass", "Several tokens per weight read; faster for each user"],
+          ["Faster memory (a newer GPU, or more GPUs)", "More bytes per second", "Directly proportional while memory-bound"],
+        ]}
+      />
+      <Figure caption="Combine the levers. Try 4-bit weights alone, then add a batch of 64, then turn on speculative decoding and watch which number each one moves.">
+        <Levers />
+      </Figure>
+      <p>
+        Notice the pattern: quantization and speculative decoding make <em>each user</em> faster, because they cut the bytes per
+        token or squeeze more tokens out of each read. Batching makes the <em>whole GPU</em> more productive. Real systems use all
+        of them at once.
       </p>
 
       <Quiz
@@ -471,31 +495,6 @@ export default function Chapter() {
         explain="One read of a weight can serve every user in the batch. A user's keys and values are only useful for that user's own attention, so B users means B separate cache reads."
       />
 
-      <h2>The levers, all aimed at bytes</h2>
-      <p>
-        Everything that speeds up decode attacks the same ratio, bytes per useful token. Here is the map; each gets its own lesson
-        later.
-      </p>
-      <DataTable
-        head={["Lever", "What it changes", "Effect on decode"]}
-        rows={[
-          ["Batching", "Shares each weight read across many users", "Total tokens/s up almost linearly while memory-bound; per-user speed slightly down"],
-          ["Weight quantization (8-bit, 4-bit)", "Fewer bytes per weight", "Up to 2× or 4× faster per step, and room for more KV cache"],
-          ["KV cache quantization", "Fewer bytes per cached number", "Cheaper long-context reads; more users fit"],
-          ["GQA / MLA", "Fewer cached numbers per token", "Smaller cache reads and footprint (Llama 3 already uses GQA)"],
-          ["Speculative decoding", "Guess several tokens, verify them in one pass", "Several tokens per weight read; faster for each user"],
-          ["Faster memory (HBM3e, more GPUs)", "More bytes per second", "Directly proportional while memory-bound"],
-        ]}
-      />
-      <Figure caption="Combine the levers. Try 4-bit weights alone, then add a batch of 64, then turn on speculative decoding and watch which number each one moves.">
-        <Levers />
-      </Figure>
-      <p>
-        Notice the pattern: quantization and speculative decoding make <em>each user</em> faster, because they cut the bytes per
-        token or squeeze more tokens out of each read. Batching makes the <em>whole GPU</em> more productive. Real systems use all
-        of them at once.
-      </p>
-
       <Recap items={[
         <>A decode step reads all the weights (16 GB for Llama 3 8B in BF16) plus the KV cache to produce one token per user. The math takes ~0.016 ms; the reading takes ~4.8 ms on an H100.</>,
         <>Rule of thumb: <strong>time per token ≈ bytes ÷ bandwidth</strong>. About 210 tokens/s is the single-user ceiling for 8B on an H100, whatever its FLOP/s.</>,
@@ -504,7 +503,12 @@ export default function Chapter() {
         <>Per-user speed and total throughput trade off. The levers (batching, quantization, GQA/MLA, speculative decoding, faster memory) all reduce bytes per useful token.</>,
       ]} />
 
-      <p>Next lesson: attention variants such as GQA, MLA and FlashAttention, which shrink the KV cache and the cost of reading it.</p>
+      <p>
+        That closes Part B. You can now follow a question from text to tokens, through attention and the MLP, to a picked word and round the loop
+        again, and you know what sets the speed: how fast the weights and the cache can be read. So far the hardware has been two numbers, FLOP/s
+        and bytes per second. Part C opens the chips up to see where those numbers come from, starting with the processor in every computer.
+      </p>
+      <p>Next: <em>SIMD: one instruction, many numbers</em>, because it is the first trick a CPU uses to do more than one sum at a time.</p>
     </>
   );
 }

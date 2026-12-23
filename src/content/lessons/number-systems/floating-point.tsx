@@ -402,7 +402,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Integers have one fixed spacing: with a scale of 0.01 they can say 0.47 but not 0.0047, and with a bigger scale they can reach 5,000
+        The integers of the last chapter have one fixed spacing: with a scale of 0.01 they can say 0.47 but not 0.0047, and with a bigger scale they can reach 5,000
         but lose all the fine detail. Neural networks are full of numbers that span huge ranges: tiny gradients, medium weights,
         occasional enormous activations. <strong>Floating point</strong> handles all of them with the same bit budget by doing what
         scientists have done for centuries: writing numbers in scientific notation.
@@ -413,7 +413,7 @@ export default function Chapter() {
         The speed of light is 299,792,458 m/s; the width of a hydrogen atom is about 0.000 000 000 1 m. Writing all those zeros is wasteful, so we
         write <Tex>{"3.0 \\times 10^{8}"}</Tex> and <Tex>{"1.0 \\times 10^{-10}"}</Tex>. Each number becomes two small parts: the
         <strong> significant digits</strong> and a <strong>power of ten</strong> that says where the decimal point goes. The point
-        &ldquo;floats&rdquo; to wherever it is needed, which is exactly where the name comes from.
+        &ldquo;floats&rdquo; to wherever it is needed, which is where the name comes from.
       </p>
       <Figure caption="Same three significant digits, very different sizes. Slide the exponent and watch the point float.">
         <FloatingPoint />
@@ -439,7 +439,17 @@ export default function Chapter() {
       <p>
         Two small tricks make it work. In binary scientific notation the leading digit is always 1 (just as in decimal it is never 0),
         so it is not stored: a free extra bit of precision called the <strong>hidden 1</strong>. And the exponent is stored as an ordinary
-        unsigned integer with a fixed <strong>bias</strong> subtracted, so that it can be negative (for numbers below 1). A few bit patterns are
+        unsigned integer with a fixed <strong>bias</strong> subtracted, so that it can be negative (for numbers below 1). (This bias has nothing to do with
+          the bias of a neuron; it is an unlucky reuse of the word.)
+        </p>
+        <p>
+          Let&apos;s store the number 5 by hand in FP8 E4M3, a format with 4 exponent bits, 3 mantissa bits and a bias of 7. First, write 5 as a power of two times
+          something between 1 and 2: 5 = 4 × 1.25, and 4 is <Tex>{"2^2"}</Tex>. So the exponent is 2, stored as 2 + 7 = 9, which is <code>1001</code>. The leading 1 of
+          1.25 is hidden, so only 0.25 is left. Three bits count in eighths, and 0.25 is 2 eighths, so the mantissa is <code>010</code>. The sign is 0. All together:
+          <code> 0 1001 010</code>.
+        </p>
+        <p>
+          A few bit patterns are
         reserved: all zeros means zero (or a tiny <Term tip="Numbers smaller than the smallest normal value. They drop the hidden 1 so values can fade gradually to zero instead of jumping.">subnormal</Term> number),
         and in most formats all-ones in the exponent means infinity or <em>NaN</em> (&ldquo;not a number&rdquo;, the result of things like 0 ÷ 0).
       </p>
@@ -487,7 +497,7 @@ export default function Chapter() {
       <DataTable
         head={["Format", "Bits (s/e/m)", "Largest", "Smallest normal", "Typical use"]}
         rows={[
-          ["FP32", "1 / 8 / 23", "3.4 × 10³⁸", "1.2 × 10⁻³⁸", "Accumulators, normalization, optimizer state"],
+          ["FP32", "1 / 8 / 23", "3.4 × 10³⁸", "1.2 × 10⁻³⁸", "Running totals, and the master weights in training"],
           ["FP16", "1 / 5 / 10", "65,504", "6.1 × 10⁻⁵", "Inference weights and activations (older default)"],
           ["BF16", "1 / 8 / 7", "3.4 × 10³⁸", "1.2 × 10⁻³⁸", "Training and serving large models (today's default)"],
           ["FP8 E4M3", "1 / 4 / 3", "448", "0.0156 (2⁻⁶)", "Weights and activations in FP8 inference"],
@@ -498,17 +508,16 @@ export default function Chapter() {
       <ul>
         <li><strong>FP16</strong> has good precision but a small range: anything above 65,504 becomes infinity. Large models sometimes produce values that big, which is a real failure mode.</li>
         <li><strong>BF16</strong> (&ldquo;brain float&rdquo;) chops FP32&apos;s mantissa but keeps its full exponent. It is coarse (about 2–3 significant digits) but practically never overflows, and converting from FP32 is just dropping bits. That is why it took over.</li>
-        <li><strong>FP8</strong> has two variants standardised by the Open Compute Project: <strong>E4M3</strong> (more precision, max 448) and <strong>E5M2</strong> (more range).</li>
+        <li><strong>FP8</strong> has two variants standardised by the Open Compute Project (OCP), a group of hardware companies: <strong>E4M3</strong> (more precision, max 448) and <strong>E5M2</strong> (more range).</li>
         <li><strong>FP4 E2M1</strong> has only 15 distinct values: ±0, 0.5, 1, 1.5, 2, 3, 4, 6. It is only usable together with a scale shared by a small block of values.</li>
       </ul>
       <Figure caption="Every value an FP4 E2M1 number can take. Even a 4-bit float keeps the 'denser near zero' shape.">
         <FP4Line />
       </Figure>
 
-      <h2>Scales again: block floating point</h2>
+      <h2>Tiny floats need a shared scale</h2>
       <p>
-        FP8 and especially FP4 have such small ranges that values are almost always stored with an extra <strong>scale</strong>, just like the integer
-        quantization of the last chapter. Newer formats share one scale across a small block. The OCP <strong>MX</strong> (microscaling) formats, for example,
+        FP8 and especially FP4 have such small ranges that values are almost always stored with an extra <strong>scale</strong>, like the integer quantization of the last chapter. Newer formats share one scale across a small block, which is called <strong>block floating point</strong>. The OCP <strong>MX</strong> (microscaling) formats, for example,
         give every block of 32 values one shared 8-bit power-of-two scale; NVIDIA&apos;s NVFP4 uses blocks of 16 with an FP8 scale. The block scale handles the
         range; each tiny element only has to handle the detail.
       </p>
@@ -526,7 +535,7 @@ export default function Chapter() {
         <SumStall />
       </Figure>
       <Callout kind="warn" title="Multiply small, accumulate big">
-        A single dot product in a transformer sums thousands of products. If the running total were kept in FP16 or FP8, small contributions would vanish just like this.
+        A single dot product in a large model sums thousands of products. If the running total were kept in FP16 or FP8, small contributions would vanish in the same way.
         So AI hardware multiplies low-precision inputs but <strong>accumulates in FP32</strong> (or wider), and only rounds the final result back down.
       </Callout>
 
@@ -556,7 +565,7 @@ export default function Chapter() {
         <>FP8 (E4M3, E5M2) and FP4 (E2M1) need a <strong>scale</strong>, increasingly one per small block (MX formats).</>,
         <>Rounding makes long sums stall, so hardware multiplies in low precision and <strong>accumulates in FP32</strong>.</>,
       ]} />
-      <p>Next: what these formats cost in silicon, and why halving the bits can more than halve the cost of a multiplier.</p>
+      <p>Next: <em>Hardware cost of multipliers and MACs</em>. We know what each format can store; now we see what each one costs to build and to run.</p>
     </>
   );
 }

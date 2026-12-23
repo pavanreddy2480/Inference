@@ -329,6 +329,10 @@ export default function Chapter() {
   return (
     <>
       <p>
+        In the last lesson you chose tiles and loop orders by hand, for one matrix multiply on one chip. A real model has hundreds of operations and has to run
+        on many chips. Who makes all those choices, and in what order?
+      </p>
+      <p>
         You write one line, <code>y = torch.relu(x @ W + b)</code>. A few milliseconds later an H100 is executing instructions with names like
         <code> ld.global</code>, <code>mma.sync</code> and <code>st.global</code>, spread over thousands of threads. Something translated the first into the second,
         and made choices along the way: which operations to merge, how to cut the matrices into tiles, which tiles go to which thread, which numbers stay in registers.
@@ -419,7 +423,7 @@ export default function Chapter() {
         <li><strong>Algebraic simplification.</strong> <code>x * 1 → x</code>, <code>transpose(transpose(x)) → x</code>, <code>reshape</code> followed by its inverse → nothing.</li>
         <li><strong>Common-subexpression and dead-code elimination.</strong> Compute a repeated expression once; delete results nobody uses.</li>
         <li><strong>Layout assignment.</strong> Choose whether a tensor is stored row-major, column-major, or in a blocked layout the hardware prefers, and insert the transposes once rather than everywhere.</li>
-        <li><strong>Fusion decisions.</strong> Group operators that should become one kernel (the subject of <em>Operator fusion, memory planning and autotuning</em>).</li>
+        <li><strong>Fusion decisions.</strong> Group operators that should become one kernel (the subject of <em>What compilers speed up</em>).</li>
         <li><strong>Sharding.</strong> Split tensors and operators across several chips, inserting the collectives you met in <em>Collectives and NCCL</em>.</li>
       </ul>
 
@@ -448,7 +452,7 @@ export default function Chapter() {
       <h2>Level 2: loops and buffers</h2>
       <p>
         Lowering a graph node gives a <strong>loop IR</strong> (also called tensor IR or scheduling IR): explicit loop nests over index variables, reading and writing named buffers. Examples are
-        TVM&rsquo;s <strong>TensorIR</strong>, MLIR&rsquo;s <strong>linalg</strong>, <strong>scf</strong> and <strong>affine</strong> dialects, and TorchInductor&rsquo;s loop-level IR. Our matmul, straight after lowering, is the
+        TVM&rsquo;s <strong>TensorIR</strong>, MLIR&rsquo;s <strong>linalg</strong>, <strong>scf</strong> and <strong>affine</strong> dialects (sets of operations), and the loop IR inside PyTorch&rsquo;s compiler. The next chapters introduce each of these; for now they are only names. Our matmul, straight after lowering, is the
         textbook triple loop:
       </p>
       <Code title="the matmul, just lowered (no decisions made yet)">{`for i in range(8):
@@ -481,7 +485,7 @@ export default function Chapter() {
 
       <h2>Level 3: the machine</h2>
       <p>
-        The last lowering turns loops into <strong>instructions</strong> for a specific chip. On CPUs this usually means <strong>LLVM IR</strong>, which LLVM then turns into x86 or Arm machine code.
+        The last lowering turns loops into <strong>instructions</strong> for a specific chip. On CPUs this usually means <strong>LLVM IR</strong>, the language of LLVM, an open-source toolkit that many compilers share. LLVM then turns it into x86 or Arm machine code.
         On NVIDIA GPUs it means <strong>PTX</strong>, a virtual instruction set, which NVIDIA&rsquo;s assembler <code>ptxas</code> turns into the real machine code, <strong>SASS</strong>. Three jobs happen here:
       </p>
       <ul>
@@ -547,7 +551,7 @@ export default function Chapter() {
       <p>
         Inference rarely has static shapes. The batch grows and shrinks with traffic; the prompt might be 12 tokens or 12,000. IRs handle this with <strong>dynamic</strong> dimensions, written
         <code> tensor&lt;?x4096xf16&gt;</code> in MLIR, or <strong>symbolic</strong> ones, where the compiler tracks a name like <code>s0</code> and facts about it (&ldquo;s0 ≥ 1&rdquo;, &ldquo;s0 is a multiple of 16&rdquo;).
-        The cost is that some decisions now have to be made at run time, or covered by a small set of pre-compiled variants. You will see how XLA and torch.compile each deal with this in the next two chapters.
+        The cost is that some decisions now have to be made at run time, or covered by a small set of pre-compiled variants. The next chapters show how two compilers, XLA and torch.compile, each deal with this.
       </p>
 
       <h2>Real compiler stacks</h2>

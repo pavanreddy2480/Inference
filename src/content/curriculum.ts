@@ -162,6 +162,7 @@ export const parts: Part[] = [
         chapters: [
           c("why-batch", "Why batching works", "Amortizing weight reads across requests."),
           c("continuous-batching", "Continuous batching", "Iteration-level scheduling, animated."),
+          c("chunked-prefill", "Chunked prefill and mixed batches", "Splitting long prompts so decode never stalls."),
           c("scheduling-and-slos", "Scheduling, queues and SLOs", "Fairness, priorities and tail latency."),
         ] },
       { slug: "kv-memory-management", title: "KV memory management", summary: "PagedAttention, prefix caching and offloading.",
@@ -184,6 +185,7 @@ export const parts: Part[] = [
         ] },
       { slug: "serving-engines", title: "Serving engines in practice", summary: "vLLM, TensorRT-LLM, SGLang and llama.cpp.",
         chapters: [
+          c("inside-a-serving-engine", "Inside a serving engine", "Follow one request through API server, scheduler, model runner and detokenizer."),
           c("engine-landscape", "The engine landscape", "What each engine optimizes for."),
           c("multi-lora-serving", "Multi-LoRA serving", "Serving many fine-tuned variants on one base model."),
           c("structured-output", "Structured output and constrained decoding", "Guaranteeing JSON and grammars at decode time."),

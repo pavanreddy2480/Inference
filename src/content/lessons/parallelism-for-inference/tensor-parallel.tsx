@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Tex, Code, DataTable, Term,
-  Analogy, Picture, Recap, Quiz, Stats, Choice, ImageSlot,
+  Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow,
+  Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -56,6 +56,260 @@ function TpCalc() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures. Shared toy example: x = [1,2,3,4], W below, y = xW = [12,5,8,8].
+ * Clay = GPU 0's share, blue = GPU 1's share, sage = the finished sum.
+ * ------------------------------------------------------------------------- */
+const XV = [1, 2, 3, 4];
+const WM = [[1, 0, 2, 1], [0, 1, 1, 2], [1, 1, 0, 1], [2, 0, 1, 0]];
+
+/** A row (or column) of numbered cells. */
+function Cells({ x, y, vals, tones, c = 28, vertical = false }: { x: number; y: number; vals: (number | string)[]; tones: (Tone | undefined)[]; c?: number; vertical?: boolean }) {
+  return (
+    <g>
+      {vals.map((v, i) => {
+        const cx = vertical ? x : x + i * c, cy = vertical ? y + i * c : y, t = tones[i];
+        return (
+          <g key={i}>
+            <rect x={cx} y={cy} width={c - 3} height={c - 3} rx={4} fill={t ? palette[t] : palette.sunken} fillOpacity={t ? 0.28 : 1} stroke={t ? palette[t] : palette.line} strokeWidth={1} />
+            <text x={cx + (c - 3) / 2} y={cy + c / 2 + 3} textAnchor="middle" fontSize={12} fill={palette.ink}>{v}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function SplitPanel({ ox, mode }: { ox: number; mode: "col" | "row" }) {
+  const C = 28, WX = ox + 80, WY = 66;
+  const wTone = (r: number, c: number): Tone => (mode === "col" ? (c < 2 ? "clay" : "blue") : r < 2 ? "clay" : "blue");
+  return (
+    <g>
+      <Label x={ox + 150} y={22} size={13} tone="ink" bold>{mode === "col" ? "Column split" : "Row split"}</Label>
+      <Label x={ox + 150} y={40} size={11}>{mode === "col" ? "each GPU gets two columns of W" : "each GPU gets two rows of W"}</Label>
+      {/* x drawn as a column so that x_i lines up with row i of W */}
+      <Label x={ox + 38} y={WY - 8} size={12} tone="ink" bold>x</Label>
+      <Cells x={ox + 26} y={WY} vals={XV} tones={mode === "col" ? [undefined, undefined, undefined, undefined] : ["clay", "clay", "blue", "blue"]} vertical />
+      <Label x={ox + 64} y={WY + 60} size={14} tone="ink">×</Label>
+      <Label x={WX + 2 * C} y={WY - 8} size={12} tone="ink" bold>W</Label>
+      {WM.map((row, r) => <Cells key={r} x={WX} y={WY + r * C} vals={row} tones={row.map((_, c) => wTone(r, c))} />)}
+      {mode === "col" ? (
+        <g>
+          <Label x={ox + 38} y={WY + 4 * C + 14} size={11}>full x on</Label>
+          <Label x={ox + 38} y={WY + 4 * C + 28} size={11}>both GPUs</Label>
+          <Label x={WX - 6} y={WY + 4 * C + 32} anchor="end" size={11} tone="ink">y =</Label>
+          <Cells x={WX} y={WY + 4 * C + 14} vals={[12, 5, 8, 8]} tones={["clay", "clay", "blue", "blue"]} />
+          <Label x={WX + C - 1} y={WY + 5 * C + 30} size={11} tone="clay" bold>GPU 0</Label>
+          <Label x={WX + 3 * C - 1} y={WY + 5 * C + 30} size={11} tone="blue" bold>GPU 1</Label>
+          <Label x={WX + 4 * C + 8} y={WY + 4 * C + 32} anchor="start" size={11}>finished halves:</Label>
+          <Label x={WX + 4 * C + 8} y={WY + 4 * C + 47} anchor="start" size={11}>concatenate</Label>
+        </g>
+      ) : (
+        <g>
+          <Label x={WX - 6} y={WY + 4 * C + 32} anchor="end" size={11} tone="clay" bold>GPU 0</Label>
+          <Cells x={WX} y={WY + 4 * C + 14} vals={[1, 2, 4, 5]} tones={["clay", "clay", "clay", "clay"]} />
+          <Label x={WX - 6} y={WY + 5 * C + 32} anchor="end" size={11} tone="blue" bold>GPU 1</Label>
+          <Cells x={WX} y={WY + 5 * C + 14} vals={[11, 3, 4, 3]} tones={["blue", "blue", "blue", "blue"]} />
+          <Label x={WX + 4 * C + 10} y={WY + 5 * C + 4} anchor="start" size={16} tone="ink" bold>+</Label>
+          <line x1={WX} x2={WX + 4 * C - 3} y1={WY + 6 * C + 18} y2={WY + 6 * C + 18} stroke={palette.ink} strokeWidth={1} />
+          <Cells x={WX} y={WY + 6 * C + 24} vals={[12, 5, 8, 8]} tones={["sage", "sage", "sage", "sage"]} />
+          <Label x={WX - 6} y={WY + 6 * C + 42} anchor="end" size={11} tone="sage" bold>y</Label>
+          <Label x={WX + 4 * C + 8} y={WY + 6 * C + 36} anchor="start" size={11} tone="sage" bold>all-reduce</Label>
+          <Label x={WX + 4 * C + 8} y={WY + 6 * C + 51} anchor="start" size={11}>(add partial sums)</Label>
+        </g>
+      )}
+    </g>
+  );
+}
+
+function ColumnVsRow() {
+  return (
+    <Svg w={660} h={330} label="y = xW split across two GPUs by columns, giving finished halves, and by rows, giving partial sums that are added">
+      <SplitPanel ox={10} mode="col" />
+      <line x1={330} x2={330} y1={14} y2={316} stroke={palette.line} strokeWidth={1} />
+      <SplitPanel ox={340} mode="row" />
+    </Svg>
+  );
+}
+
+/* ---------------------------- Megatron MLP ---------------------------- */
+function MlpLane({ y, gpu, half }: { y: number; gpu: string; half: [string, string] }) {
+  const H = 52;
+  return (
+    <g>
+      <Label x={8} y={y + H / 2 + 4} anchor="start" size={12} tone="ink" bold>{gpu}</Label>
+      <Box x={58} y={y} w={44} h={H} label="X" sub="full" tone="blue" fill />
+      <Arrow x1={104} y1={y + H / 2} x2={120} y2={y + H / 2} />
+      <Box x={122} y={y} w={122} h={H} label="× W_gate, W_up" sub={`${half[0]} columns`} tone="clay" fill size={12} />
+      <Arrow x1={246} y1={y + H / 2} x2={262} y2={y + H / 2} />
+      <Box x={264} y={y} w={92} h={H} label="SiLU · mul" sub="local" tone="ochre" fill size={12} />
+      <Arrow x1={358} y1={y + H / 2} x2={374} y2={y + H / 2} />
+      <Box x={376} y={y} w={112} h={H} label="× W_down" sub={`${half[1]} rows`} tone="plum" fill size={12} />
+      <Arrow x1={490} y1={y + H / 2} x2={506} y2={y + H / 2} />
+      <Box x={508} y={y} w={64} h={H} label="partial" sub="Y" />
+    </g>
+  );
+}
+
+function MegatronMlp() {
+  return (
+    <Svg w={700} h={262} label="A tensor-parallel MLP on two GPUs: three local steps on each GPU, then one all-reduce">
+      <MlpLane y={36} gpu="GPU 0" half={["left half of", "top half of"]} />
+      <MlpLane y={166} gpu="GPU 1" half={["right half of", "bottom half of"]} />
+      {[254, 366, 498].map((x) => <Label key={x} x={x} y={132} size={11} tone="sage" bold>no comm.</Label>)}
+      <Label x={183} y={26} size={11}>8192 × 14336 each, per GPU</Label>
+      <Label x={432} y={26} size={11}>14336 × 8192 per GPU</Label>
+      <line x1={584} y1={70} x2={584} y2={184} stroke={palette.clay} strokeWidth={2.4} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+      <line x1={572} y1={62} x2={584} y2={62} stroke={palette.clay} strokeWidth={2.4} />
+      <line x1={572} y1={192} x2={584} y2={192} stroke={palette.clay} strokeWidth={2.4} />
+      <Label x={590} y={104} anchor="start" size={11} tone="clay" bold>all-reduce</Label>
+      <Label x={590} y={118} anchor="start" size={11} tone="clay" bold>(add)</Label>
+      <Box x={594} y={128} w={100} h={46} label="Y, full" sub="on both GPUs" tone="sage" fill size={12} />
+      <Label x={350} y={250} size={11}>Llama 3 70B at TP 2: the only exchange is the one at the very end.</Label>
+    </Svg>
+  );
+}
+
+/* ---------------------------- attention heads ---------------------------- */
+/** One GPU's column: 8 query tiles, 1 KV tile, the KV cache cylinder. */
+function HeadColumn({ x, g, kvLabel = "40 KiB", qn = 8, copy = false }: { x: number; g: string; kvLabel?: string; qn?: number; copy?: boolean }) {
+  const tw = 20, th = 11;
+  const tiles = Array.from({ length: qn }, (_, i) => [x + (i % 2) * (tw + 4), 44 + Math.floor(i / 2) * (th + 4)] as const);
+  const kvX = x + 4, kvY = 124;
+  return (
+    <g>
+      <Label x={x + tw + 2} y={30} size={11} tone="ink" bold>{g}</Label>
+      {tiles.map(([tx, ty], i) => (
+        <line key={`l${i}`} x1={tx + tw / 2} y1={ty + th} x2={kvX + 18} y2={kvY} stroke={palette.blue} strokeWidth={0.6} strokeOpacity={0.6} />
+      ))}
+      {tiles.map(([tx, ty], i) => <rect key={i} x={tx} y={ty} width={tw} height={th} rx={2} fill={palette.clay} fillOpacity={0.35} stroke={palette.clay} strokeWidth={0.8} />)}
+      <rect x={kvX} y={kvY} width={36} height={16} rx={3} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} strokeWidth={1} strokeDasharray={copy ? "3 2" : undefined} />
+      <text x={kvX + 18} y={kvY + 12} textAnchor="middle" fontSize={11} fill={palette.ink}>{copy ? "copy" : "KV"}</text>
+      {/* cylinder */}
+      <path d={`M${x + 6} 156 v20 a16 4 0 0 0 32 0 v-20`} fill={palette.blue} fillOpacity={0.12} stroke={palette.blue} strokeWidth={1} />
+      <ellipse cx={x + 22} cy={156} rx={16} ry={4} fill={palette.card} stroke={palette.blue} strokeWidth={1} />
+      <Label x={x + 22} y={196} size={11} tone="blue">{kvLabel}</Label>
+    </g>
+  );
+}
+
+function AttentionHeads() {
+  const CW = 58;
+  return (
+    <Svg w={680} h={300} label="Llama 3 70B attention at TP 8: each of eight GPUs holds 8 query heads and the 1 KV head they share">
+      {Array.from({ length: 8 }).map((_, g) => <HeadColumn key={g} x={14 + g * CW} g={`GPU ${g}`} />)}
+      <Label x={8} y={214} anchor="start" size={11}>KV cache per token on each GPU (320 KiB ÷ 8)</Label>
+      {Array.from({ length: 8 }).map((_, g) => <line key={g} x1={36 + g * CW} y1={220} x2={36 + g * CW} y2={232} stroke={palette.muted} strokeWidth={1.2} />)}
+      <rect x={14} y={234} width={8 * CW - 14} height={22} rx={5} fill={palette.plum} fillOpacity={0.15} stroke={palette.plum} />
+      <Label x={14 + (8 * CW - 14) / 2} y={249} size={11} tone="ink">W_O, split by rows → partial sums</Label>
+      <Arrow x1={14 + (8 * CW - 14) / 2} y1={257} x2={14 + (8 * CW - 14) / 2} y2={268} />
+      <rect x={14} y={270} width={8 * CW - 14} height={22} rx={5} fill={palette.clay} fillOpacity={0.25} stroke={palette.clay} />
+      <Label x={14 + (8 * CW - 14) / 2} y={285} size={11} tone="ink" bold>one all-reduce</Label>
+      {/* inset: TP 16 */}
+      <g transform="translate(494 0)">
+        <rect x={0} y={10} width={180} height={226} rx={10} fill={palette.sunken} stroke={palette.line} />
+        <Label x={90} y={30} size={12} tone="ink" bold>Inset: TP 16</Label>
+        <g transform="translate(10 0)"><HeadColumn x={30} g="" qn={4} kvLabel="40 KiB" /></g>
+        <g transform="translate(80 0)"><HeadColumn x={30} g="" qn={4} kvLabel="40 KiB" copy /></g>
+        <Label x={62} y={42} size={11}>GPU 0</Label>
+        <Label x={132} y={42} size={11}>GPU 1</Label>
+        <Label x={90} y={214} size={11}>8 KV heads, 16 GPUs:</Label>
+        <Label x={90} y={228} size={11}>each KV head is duplicated</Label>
+      </g>
+      <Label x={584} y={258} size={11}>one GQA group = 8 query</Label>
+      <Label x={584} y={272} size={11}>heads (clay) sharing</Label>
+      <Label x={584} y={286} size={11}>1 KV head (blue)</Label>
+    </Svg>
+  );
+}
+
+/* ---------------------------- decode step timeline ---------------------------- */
+function DecodeTimeline() {
+  // per layer, per GPU at TP 8: attention weights ≈ 38 MB (≈ 11 µs), MLP ≈ 176 MB (≈ 53 µs), each all-reduce ≈ 10 µs
+  const X0 = 30, S = 3.5; // px per µs in the zoom
+  const parts: [string, number, Tone, string][] = [["attn", 11, "blue", "attn 11 µs"], ["ar", 10, "clay", ""], ["mlp", 53, "blue", "MLP 53 µs"], ["ar", 10, "clay", ""]];
+  let x = X0;
+  const blocks: { x: number; w: number; t: Tone; l: string; k: string; ar: boolean }[] = [];
+  for (let L = 0; L < 2; L++) for (const [k, us, t, l] of parts) { blocks.push({ x, w: us * S, t, l, k: `${L}${k}${x}`, ar: k === "ar" }); x += us * S; }
+  const B = 600 / 6.9; // px per ms for the whole-step bar
+  return (
+    <Svg w={660} h={290} label="One decode step at TP 8 for Llama 3 70B: 80 layers of compute, each followed by two short all-reduces">
+      <Label x={X0} y={20} anchor="start" size={12} tone="ink" bold>The whole step: 80 identical layers</Label>
+      {Array.from({ length: 80 }).map((_, i) => (
+        <g key={i}>
+          <rect x={+(X0 + i * 7.5).toFixed(1)} y={30} width={5.6} height={16} fill={palette.blue} fillOpacity={0.55} />
+          <rect x={+(X0 + i * 7.5 + 5.6).toFixed(1)} y={30} width={1.6} height={16} fill={palette.clay} />
+        </g>
+      ))}
+      <path d={`M${X0} 50 L${X0} 56 L${X0 + 15} 56 L${X0 + 15} 50`} fill="none" stroke={palette.muted} />
+      <line x1={X0 + 7} y1={56} x2={X0 + 7} y2={72} stroke={palette.muted} strokeDasharray="3 3" />
+      <Label x={X0 + 22} y={68} anchor="start" size={11}>zoom into the first two layers</Label>
+      <Label x={X0 + 84 * S / 2} y={92} size={11} tone="blue">read 214 MB of weights / layer ≈ 64 µs</Label>
+      <Label x={X0 + 84 * S * 1.5} y={92} size={11} tone="muted">layer 2</Label>
+      {blocks.map((b) => (
+        <g key={b.k}>
+          <rect x={+b.x.toFixed(1)} y={100} width={+(b.w - 1).toFixed(1)} height={34} rx={3} fill={palette[b.t]} fillOpacity={b.ar ? 0.7 : 0.3} stroke={palette[b.t]} strokeWidth={1} />
+          {b.l && <Label x={+(b.x + b.w / 2).toFixed(1)} y={121} size={11} tone="ink">{b.l}</Label>}
+        </g>
+      ))}
+      <Label x={X0 + (11 + 5) * S} y={152} size={11} tone="clay">all-reduce ≈ 10 µs</Label>
+      <Label x={X0 + (74 + 5) * S} y={152} size={11} tone="clay">≈ 10 µs</Label>
+      <line x1={X0 + 84 * S} x2={X0 + 84 * S} y1={96} y2={138} stroke={palette.ink} strokeWidth={1} strokeDasharray="2 2" />
+      <Label x={X0} y={196} anchor="start" size={12} tone="ink" bold>Add it up over the step (≈ 6.9 ms)</Label>
+      <rect x={X0} y={206} width={+(5.3 * B).toFixed(1)} height={30} rx={4} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} />
+      <rect x={+(X0 + 5.3 * B).toFixed(1)} y={206} width={+(1.6 * B).toFixed(1)} height={30} rx={4} fill={palette.clay} fillOpacity={0.45} stroke={palette.clay} />
+      <Label x={X0 + 5.3 * B / 2} y={226} size={12} tone="ink">weight reads ≈ 5.3 ms</Label>
+      <Label x={X0 + 5.3 * B + 0.8 * B} y={226} size={11} tone="ink">160 ARs ≈ 1.6 ms</Label>
+      {[0, 1, 2, 3, 4, 5, 6].map((t) => <Label key={t} x={+(X0 + t * B).toFixed(1)} y={254} size={11}>{t} ms</Label>)}
+      <Label x={X0} y={278} anchor="start" size={11}>Add GPUs and the blue part shrinks; the 160 clay slivers stay.</Label>
+    </Svg>
+  );
+}
+
+/* ---------------------------- scaling bars ---------------------------- */
+function ScalingBars() {
+  const X0 = 70, S = 440 / 23; // px per ms
+  const rows: { tp: string; w?: number; tok?: number }[] = [{ tp: "TP 1" }, { tp: "TP 2", w: 21.1, tok: 44 }, { tp: "TP 4", w: 10.5, tok: 83 }, { tp: "TP 8", w: 5.3, tok: 145 }];
+  return (
+    <Svg w={660} h={268} label="Decode step time of Llama 3 70B at TP 2, 4 and 8: weight time shrinks, communication stays at 1.6 ms">
+      <Label x={X0 + 440} y={20} anchor="end" size={11}>step time, batch 1, H100</Label>
+      <Label x={640} y={20} anchor="end" size={11}>tok/s per user</Label>
+      {rows.map((r, i) => {
+        const y = 34 + i * 46;
+        return (
+          <g key={r.tp}>
+            <Label x={X0 - 10} y={y + 19} anchor="end" size={12} tone="ink" bold>{r.tp}</Label>
+            {r.w === undefined ? (
+              <g>
+                <rect x={X0} y={y} width={440} height={28} rx={4} fill="none" stroke={palette.line} strokeDasharray="4 3" />
+                <line x1={X0} y1={y} x2={X0 + 440} y2={y + 28} stroke={palette.clay} strokeWidth={1} />
+                <rect x={X0 + 140} y={y + 5} width={160} height={18} rx={4} fill={palette.card} />
+                <Label x={X0 + 220} y={y + 18} size={12} tone="clay" bold>does not fit: 141 GB</Label>
+              </g>
+            ) : (
+              <g>
+                <rect x={X0} y={y} width={+(r.w * S).toFixed(1)} height={28} rx={4} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} />
+                <rect x={+(X0 + r.w * S).toFixed(1)} y={y} width={+(1.6 * S).toFixed(1)} height={28} rx={4} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} />
+                <Label x={X0 + 6} y={y + 18} anchor="start" size={11} tone="ink">{`${r.w} ms`}</Label>
+                <Label x={+(X0 + (r.w + 1.6) * S + 6).toFixed(1)} y={y + 18} anchor="start" size={11} tone="clay">{`+ 1.6 ms (${Math.round((1.6 / (r.w + 1.6)) * 100)}%)`}</Label>
+                <Label x={640} y={y + 18} anchor="end" size={13} tone="ink" bold>{`≈ ${r.tok}`}</Label>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {/* perfect scaling from TP 2: 22.7 ms ÷ 4 */}
+      <line x1={+(X0 + 5.7 * S).toFixed(1)} x2={+(X0 + 5.7 * S).toFixed(1)} y1={164} y2={226} stroke={palette.sage} strokeWidth={1.6} strokeDasharray="4 3" />
+      <Label x={+(X0 + 5.7 * S - 4).toFixed(1)} y={236} anchor="start" size={11} tone="sage">perfect scaling from TP 2: 22.7 ÷ 4 ≈ 5.7 ms</Label>
+      {[0, 5, 10, 15, 20].map((t) => <Label key={t} x={+(X0 + t * S).toFixed(1)} y={256} size={11}>{t} ms</Label>)}
+      <g transform="translate(420 244)">
+        <rect width={12} height={12} rx={2} fill={palette.blue} fillOpacity={0.35} stroke={palette.blue} /><Label x={18} y={10} anchor="start" size={11}>weight reads</Label>
+        <rect x={100} width={12} height={12} rx={2} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} /><Label x={118} y={10} anchor="start" size={11}>160 ARs</Label>
+      </g>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -102,11 +356,9 @@ export default function Chapter() {
         Neither is the answer, but their sum is: <Tex>{"[1,2,4,5] + [11,3,4,3] = [12,5,8,8]"}</Tex>. Each GPU holds a full-size <em>partial sum</em>, and
         the GPUs must add them with an all-reduce. This is a <strong>row-parallel</strong> layer.
       </p>
-      <ImageSlot
-        id="tp-column-vs-row"
-        title="Two ways to split y = xW across two GPUs"
-        brief={<>Two panels using the exact numbers above. Left, “column split”: x = [1,2,3,4] copied to both GPUs; W drawn as a 4×4 grid with columns 1–2 tinted clay (GPU 0) and columns 3–4 tinted blue (GPU 1); outputs GPU 0 → [12, 5], GPU 1 → [8, 8], shown as two finished halves side by side (“concatenate”). Right, “row split”: x split into [1,2] (GPU 0) and [3,4] (GPU 1); W with rows 1–2 clay and rows 3–4 blue; outputs [1,2,4,5] and [11,3,4,3] stacked, with a “+” and a sage result [12,5,8,8] labelled “all-reduce”. The reader should notice: column split gives finished pieces, row split gives full-size partial sums that must be added.</>}
-      />
+      <Figure caption={<>Notice that the column split leaves each GPU with a finished half of y, while the row split leaves each GPU with a full-size partial sum that must be added by an all-reduce.</>}>
+        <ColumnVsRow />
+      </Figure>
       <p>
         Notice the neat fit between the two. A column-parallel layer leaves each GPU with a slice of the output; a row-parallel layer wants each GPU to
         start with a slice of the input. Put a column-parallel layer first and a row-parallel layer right after it, and the slices line up with no
@@ -139,11 +391,9 @@ export default function Chapter() {
         produces the output. The rule is the same: <code>gate</code> and <code>up</code> are split by columns (the same columns, so each GPU can multiply its
         slices together), <code>down</code> by rows.
       </p>
-      <ImageSlot
-        id="tp-megatron-mlp"
-        title="A tensor-parallel MLP on two GPUs"
-        brief={<>Two horizontal lanes, “GPU 0” and “GPU 1”. Each lane: X (full copy, blue) → “× W_gate, W_up (left/right half of columns)” (clay) → “SiLU · multiply (local)” (ochre) → “× W_down (top/bottom half of rows)” (plum) → “partial Y”. Between the two lanes at the end, a double arrow labelled “all-reduce (add)” leading to a sage box “Y, full, on both GPUs”. Mark the three middle arrows “no communication”. For Llama 3 70B at TP 2 label the shapes: gate/up 8192 × 14336 per GPU, down 14336 × 8192 per GPU. The reader should notice that the only exchange is at the very end.</>}
-      />
+      <Figure caption={<>Notice that both GPUs run gate/up, the activation and down without talking to each other; the only exchange is the single all-reduce at the very end.</>}>
+        <MegatronMlp />
+      </Figure>
 
       <h2>Attention splits by heads</h2>
       <p>
@@ -165,11 +415,9 @@ export default function Chapter() {
         is larger than the number of KV heads. At TP 16 there are only 8 KV heads for 16 GPUs, so each KV head must be copied onto two GPUs, and the KV
         cache per GPU stops shrinking. The TP degree should divide the number of KV heads (or be a multiple that you are willing to pay for with copies).
       </p>
-      <ImageSlot
-        id="tp-attention-heads"
-        title="Llama 3 70B attention on 8 GPUs: heads dealt out like cards"
-        brief={<>Eight GPU columns side by side. In each column: a stack of 8 small query-head tiles (clay) above 1 KV-head tile (blue), with the KV-head tile connected to all 8 query tiles of its column (“one GQA group”). Under each column, a slim cylinder labelled “KV cache: 40 KiB / token”. At the bottom, all eight columns feed a row-split W_O, then one bar labelled “all-reduce”. A small inset to the side: “TP 16: 16 GPUs but only 8 KV heads, so each KV head is duplicated”, drawn as two columns sharing one copied blue tile. The reader should notice that heads, and the KV cache, divide evenly up to TP 8.</>}
-      />
+      <Figure caption={<>Notice that the 64 query heads, the 8 KV heads and the KV cache all divide evenly across 8 GPUs; at TP 16 the KV heads have to be copied instead.</>}>
+        <AttentionHeads />
+      </Figure>
 
       <h2>What each GPU holds, and what it says</h2>
       <p>
@@ -220,11 +468,9 @@ export default function Chapter() {
 
 # SGLang equivalent
 python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --tp 4`}</Code>
-      <ImageSlot
-        id="tp-decode-step-timeline"
-        title="One decode step at TP 8: compute, then talk, 160 times"
-        brief={<>A horizontal timeline for one GPU across one decode step of Llama 3 70B (about 7 ms). Draw it as 80 repeating layer units; zoom into two of them: [attention compute, blue] [all-reduce sliver, clay] [MLP compute, blue] [all-reduce sliver, clay]. Label compute blocks “read 214 MB of weights / layer ≈ 64 µs” and slivers “all-reduce ≈ 10 µs”. Below, the whole step as a single bar split into “weight reads ≈ 5.3 ms” (blue) and “160 all-reduces ≈ 1.6 ms” (clay). The reader should notice that communication is a fixed slice of every layer that does not shrink when you add GPUs.</>}
-      />
+      <Figure caption={<>Notice that every layer ends its attention and its MLP with a clay all-reduce; over 80 layers those slivers add up to about 1.6 ms of the 6.9 ms step.</>}>
+        <DecodeTimeline />
+      </Figure>
 
       <h2>How fast does it go?</h2>
       <p>
@@ -341,11 +587,9 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
           than decode, where there is little compute to hide behind.
         </li>
       </ul>
-      <ImageSlot
-        id="tp-scaling-bars"
-        title="Why TP returns diminish: weight time shrinks, communication does not"
-        brief={<>Four stacked horizontal bars for Llama 3 70B decode on H100, batch 1: TP 1 (crossed out, “does not fit: 141 GB”), TP 2 (21.1 ms blue + 1.6 ms clay), TP 4 (10.5 + 1.6), TP 8 (5.3 + 1.6). Blue = weight reads, clay = 160 all-reduces at 10 µs. Next to each bar the tokens/s for one user: 44, 83, 145. A dashed line shows the “perfect scaling” length for TP 8 (2.6 ms if communication were free). The reader should notice that the clay segment stays the same width while the blue shrinks, so the clay share grows from 7% to 23%.</>}
-      />
+      <Figure caption={<>Notice that the blue weight time halves with each doubling while the clay 1.6 ms stays put, so its share grows from 7% to 23%.</>}>
+        <ScalingBars />
+      </Figure>
       <Picture>
         <p>
           Picture eight GPUs standing in a row, each holding one vertical strip of every weight matrix. A token’s activation vector is handed to all of them;

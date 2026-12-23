@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Box, Arrow,
+  Label, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -155,6 +156,214 @@ const MLIR_TILED = `// after a tiling pass: a loop over 32-column tiles (scf dia
   scf.yield %upd : tensor<8x256xf32>
 }`;
 
+/* ----------------------------------------------------------------------------
+ * Static figures. Mono = code text in SVG; Chip = a small chip icon.
+ * ------------------------------------------------------------------------- */
+function Mono({ x, y, children, tone = "ink", size = 12, anchor = "start" }: {
+  x: number; y: number; children: ReactNode; tone?: Tone; size?: number; anchor?: "start" | "middle" | "end";
+}) {
+  return <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={palette[tone]} fontFamily="var(--font-code)" style={{ whiteSpace: "pre" }}>{children}</text>;
+}
+function Chip({ x, y, w = 70, label }: { x: number; y: number; w?: number; label: string }) {
+  const pins = Math.max(3, Math.floor(w / 16));
+  return (
+    <g>
+      {Array.from({ length: pins }).map((_, i) => {
+        const px = +(x + 8 + (i * (w - 16)) / (pins - 1)).toFixed(1);
+        return (
+          <g key={i} stroke={palette.muted} strokeWidth={1.2}>
+            <line x1={px} y1={y - 5} x2={px} y2={y} /><line x1={px} y1={y + 28} x2={px} y2={y + 33} />
+          </g>
+        );
+      })}
+      <rect x={x} y={y} width={w} height={28} rx={4} fill={palette.clay} fillOpacity={0.12} stroke={palette.clay} strokeWidth={1.4} />
+      <Label x={x + w / 2} y={y + 18} size={11.5} tone="ink" bold>{label}</Label>
+    </g>
+  );
+}
+
+const FW = ["PyTorch", "JAX", "TensorFlow", "ONNX"];
+const HW = ["NVIDIA GPU", "AMD GPU", "TPU", "CPU", "phone NPU", "WebGPU"];
+function NByM() {
+  const fy = (i: number) => 64 + i * 52, cy = (i: number) => 50 + i * 38;
+  return (
+    <Svg w={660} h={304} label="Left: 4 frameworks wired directly to 6 chips with 24 lines. Right: every framework and chip wired to one shared IR, 10 lines">
+      <Label x={160} y={24} size={13} tone="ink" bold>without a shared IR</Label>
+      <Label x={500} y={24} size={13} tone="ink" bold>with a shared IR</Label>
+      <line x1={330} y1={14} x2={330} y2={290} stroke={palette.line} strokeDasharray="4 4" />
+      {FW.flatMap((_, i) => HW.map((__, j) => (
+        <line key={`${i}-${j}`} x1={90} y1={fy(i) + 15} x2={226} y2={cy(j) + 13} stroke={palette.muted} strokeWidth={0.9} strokeOpacity={0.8} />
+      )))}
+      {FW.map((f, i) => <Box key={f} x={10} y={fy(i)} w={80} h={30} label={f} tone="blue" size={12} />)}
+      {HW.map((h, j) => <Box key={h} x={226} y={cy(j)} w={94} h={26} label={h} tone="clay" size={11.5} />)}
+      <Label x={160} y={292} size={12} tone="clay" bold>4 × 6 = 24 bridges</Label>
+
+      {FW.map((_, i) => <line key={i} x1={430} y1={fy(i) + 15} x2={450} y2={158} stroke={palette.muted} strokeWidth={1.2} />)}
+      {HW.map((_, j) => <line key={j} x1={550} y1={158} x2={566} y2={cy(j) + 13} stroke={palette.muted} strokeWidth={1.2} />)}
+      {FW.map((f, i) => <Box key={f} x={350} y={fy(i)} w={80} h={30} label={f} tone="blue" size={12} />)}
+      <Box x={448} y={128} w={104} h={60} label="shared IR" sub="+ optimizations" tone="plum" fill size={13} />
+      {HW.map((h, j) => <Box key={h} x={566} y={cy(j)} w={90} h={26} label={h} tone="clay" size={11.5} />)}
+      <Label x={500} y={292} size={12} tone="sage" bold>4 + 6 = 10 bridges</Label>
+    </Svg>
+  );
+}
+
+function XlaPipeline() {
+  const st = [
+    { x: 8, label: "Python fn" }, { x: 116, label: "trace", sub: "jaxpr" }, { x: 224, label: "StableHLO" },
+    { x: 332, label: "HLO passes" }, { x: 440, label: "backend" },
+  ];
+  return (
+    <Svg w={660} h={292} label="XLA pipeline from Python function to trace, StableHLO, HLO passes, backend and chips, with a compile cache keyed on shapes">
+      <rect x={200} y={36} width={240} height={46} rx={10} fill={palette.sage} fillOpacity={0.12} stroke={palette.sage} strokeWidth={1.5} />
+      <Label x={320} y={55} size={12} tone="ink" bold>compile cache</Label>
+      <Label x={320} y={72} size={11}>key: function + shapes + dtypes</Label>
+      <line x1={270} y1={120} x2={270} y2={86} stroke={palette.sage} strokeWidth={1.4} strokeDasharray="4 3" markerEnd="url(#arrow)" />
+      <Label x={276} y={106} anchor="start" size={11} tone="sage">lookup</Label>
+      <path d="M54,118 C54,60 120,59 196,59" fill="none" stroke={palette.sage} strokeWidth={1.6} strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <path d="M440,59 C540,59 600,62 600,88" fill="none" stroke={palette.sage} strokeWidth={1.6} strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <Label x={330} y={20} size={11} tone="sage">2nd call, same shapes: hit → run the compiled program</Label>
+
+      {st.map((s, i) => (
+        <g key={s.label}>
+          <Box x={s.x} y={120} w={92} h={44} label={s.label} sub={s.sub} tone={i === 3 ? "plum" : i === 0 ? "blue" : "line"} size={12} />
+          {i < 4 && <Arrow x1={s.x + 92} y1={142} x2={s.x + 106} y2={142} />}
+        </g>
+      ))}
+      {["CPU", "GPU", "TPU"].map((c, i) => (
+        <g key={c}>
+          <Arrow x1={532} y1={142} x2={562} y2={+(104 + i * 38 + 6).toFixed(1)} />
+          <Chip x={566} y={96 + i * 38} w={80} label={c} />
+        </g>
+      ))}
+      {["simplify", "fuse", "layout", "shard (SPMD)", "assign buffers"].map((t, i) => (
+        <Label key={t} x={378} y={186 + i * 17} size={11.5} tone="plum">{t}</Label>
+      ))}
+      {["LLVM, cuBLAS,", "Triton", "TPU codegen"].map((t, i) => <Label key={t} x={486} y={186 + i * 17} size={11.5}>{t}</Label>)}
+      <Label x={330} y={282} size={12} tone="clay" bold>a new shape = a new trace and a new compile</Label>
+    </Svg>
+  );
+}
+
+function SpmdAnnotation() {
+  return (
+    <Svg w={660} h={306} label="W split into 8 column stripes by one annotation; the partitioner produces 8 per-chip programs and inserts an all-gather">
+      <Mono x={100} y={30} anchor="middle" size={12} tone="clay">P(None, &quot;model&quot;)</Mono>
+      <Label x={100} y={52} size={12} tone="ink" bold>W [512, 256]</Label>
+      {Array.from({ length: 8 }).map((_, i) => (
+        <g key={i}>
+          <rect x={20 + i * 20} y={62} width={20} height={176} fill={palette.blue} fillOpacity={i % 2 ? 0.16 : 0.3} stroke={palette.blue} strokeWidth={1} />
+          <text x={34 + i * 20} y={150} transform={`rotate(-90 ${34 + i * 20} 150)`} textAnchor="middle" fontSize={11} fill={palette.ink}>chip {i}</text>
+        </g>
+      ))}
+      <Label x={100} y={258} size={11} tone="clay">you wrote: one line</Label>
+
+      <Arrow x1={192} y1={150} x2={270} y2={150} />
+      <Label x={231} y={128} size={11} tone="plum">XLA SPMD</Label>
+      <Label x={231} y={142} size={11} tone="plum">partitioner</Label>
+
+      {Array.from({ length: 8 }).map((_, i) => {
+        const x = 280 + (i % 4) * 94, y = 46 + Math.floor(i / 4) * 68;
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={88} height={60} rx={8} fill={palette.card} stroke={palette.clay} strokeWidth={1.3} />
+            <Label x={x + 44} y={y + 17} size={11} tone="ink" bold>chip {i}</Label>
+            <Mono x={x + 44} y={y + 35} anchor="middle" size={11}>x·W[:, s]</Mono>
+            <Mono x={x + 44} y={y + 51} anchor="middle" size={11}>→ y[:, s]</Mono>
+            {i >= 4 && <line x1={x + 44} y1={y + 60} x2={x + 44} y2={188} stroke={palette.ochre} strokeWidth={1.5} />}
+          </g>
+        );
+      })}
+      <Label x={280} y={34} anchor="start" size={11}>s = that chip&apos;s 32 columns</Label>
+      <rect x={280} y={188} width={370} height={26} rx={6} fill={palette.ochre} fillOpacity={0.2} stroke={palette.ochre} strokeWidth={1.4} />
+      <Label x={465} y={205} size={11.5} tone="ink">all-gather (inserted by the compiler)</Label>
+      <Arrow x1={465} y1={214} x2={465} y2={238} />
+      <rect x={370} y={240} width={190} height={26} rx={6} fill={palette.clay} fillOpacity={0.15} stroke={palette.clay} strokeWidth={1.4} />
+      <Label x={465} y={257} size={11.5} tone="ink">full y [8, 256]</Label>
+      <Label x={465} y={290} size={11} tone="plum">compiler wrote: 8 programs + the collective</Label>
+    </Svg>
+  );
+}
+
+function ComputeSchedule() {
+  const cards = [
+    { chip: "CPU", lines: ["32 × 32 tiles", "parallel i", "vectorize j (AVX-512)"] },
+    { chip: "GPU", lines: ["128 × 128 blocks", "bind to threads", "stage in shared memory"] },
+    { chip: "phone NPU", lines: ["tiles sized to", "its 1 MB SRAM"] },
+  ];
+  const loop = ["propose schedules", "predict (cost model)", "measure on device", "update the model"];
+  return (
+    <Svg w={660} h={282} label="One compute definition fans out to three schedules for CPU, GPU and phone NPU, beside the tuning loop propose, predict, measure, update">
+      <Box x={110} y={12} w={280} h={52} tone="blue" fill />
+      <Mono x={250} y={36} anchor="middle" size={12.5}>C[i,j] = Σk A[i,k] · B[k,j]</Mono>
+      <Label x={250} y={55} size={11}>what: written once</Label>
+      {cards.map((c, i) => {
+        const x = 10 + i * 165;
+        return (
+          <g key={c.chip}>
+            <Arrow x1={250} y1={64} x2={x + 78} y2={104} />
+            <rect x={x} y={106} width={155} height={92} rx={10} fill={palette.ochre} fillOpacity={0.1} stroke={palette.ochre} strokeWidth={1.5} />
+            <Label x={x + 12} y={126} anchor="start" size={12} tone="ochre" bold>how: {c.chip}</Label>
+            {c.lines.map((l, k) => <Label key={l} x={x + 12} y={148 + k * 17} anchor="start" size={11.5} tone="ink">{l}</Label>)}
+            <line x1={x + 78} y1={198} x2={x + 78} y2={214} stroke={palette.muted} strokeWidth={1.2} />
+            <Chip x={x + 33} y={222} w={90} label={c.chip} />
+          </g>
+        );
+      })}
+      <Label x={577} y={98} size={12} tone="ink" bold>search per chip</Label>
+      {loop.map((l, i) => (
+        <g key={l}>
+          <rect x={512} y={108 + i * 40} width={130} height={26} rx={6} fill={palette.card} stroke={palette.plum} strokeWidth={1.3} />
+          <Label x={577} y={125 + i * 40} size={11} tone="ink">{l}</Label>
+          {i < 3 && <Arrow x1={577} y1={134 + i * 40} x2={577} y2={146 + i * 40} />}
+        </g>
+      ))}
+      <path d="M642,241 L652,241 L652,121 L646,121" fill="none" stroke={palette.plum} strokeWidth={1.4} markerEnd="url(#arrow)" />
+      <Label x={577} y={268} size={11} tone="plum">best schedule saved in a log</Label>
+    </Svg>
+  );
+}
+
+function MlirDialects() {
+  const main = [
+    { y: 20, label: "stablehlo / torch", sub: "graph", tone: "blue" as Tone },
+    { y: 96, label: "linalg on tensors", tone: "ochre" as Tone },
+    { y: 172, label: "scf.for + linalg on slices", tone: "ochre" as Tone },
+    { y: 248, label: "memref", sub: "buffers", tone: "ochre" as Tone },
+  ];
+  const passes = ["convert", "tile", "bufferize"];
+  return (
+    <Svg w={660} h={470} label="MLIR dialects from stablehlo down to linalg, scf, memref, then vector to llvm for CPU or gpu to nvvm for GPU; IREE, StableHLO, torch-mlir and Triton enter at different points">
+      {main.map((m, i) => (
+        <g key={m.label}>
+          <Box x={160} y={m.y} w={200} h={42} label={m.label} sub={m.sub} tone={m.tone} size={12.5} />
+          {i < 3 && <><Arrow x1={260} y1={m.y + 42} x2={260} y2={m.y + 74} /><Label x={268} y={m.y + 62} anchor="start" size={11} tone="plum">{passes[i]}</Label></>}
+        </g>
+      ))}
+      <Arrow x1={230} y1={290} x2={150} y2={324} />
+      <Arrow x1={290} y1={290} x2={370} y2={324} />
+      <Box x={60} y={326} w={170} h={42} label="vector → llvm" sub="CPU" tone="ochre" size={12.5} />
+      <Box x={290} y={326} w={170} h={42} label="gpu → nvvm / rocdl" sub="GPU" tone="ochre" size={12.5} />
+      <Arrow x1={145} y1={368} x2={145} y2={398} />
+      <Arrow x1={375} y1={368} x2={375} y2={398} />
+      <Box x={70} y={400} w={150} h={36} label="machine code" tone="clay" fill size={12} />
+      <Box x={300} y={400} w={150} h={36} label="machine code" tone="clay" fill size={12} />
+
+      <line x1={480} y1={20} x2={480} y2={436} stroke={palette.teal} strokeWidth={2} />
+      <line x1={474} y1={20} x2={486} y2={20} stroke={palette.teal} strokeWidth={2} />
+      <line x1={474} y1={436} x2={486} y2={436} stroke={palette.teal} strokeWidth={2} />
+      <Label x={492} y={200} anchor="start" size={12} tone="teal" bold>IREE</Label>
+      <Label x={492} y={216} anchor="start" size={11}>uses the whole road</Label>
+      <Arrow x1={496} y1={41} x2={364} y2={41} />
+      <Label x={500} y={36} anchor="start" size={11.5} tone="teal" bold>StableHLO,</Label>
+      <Label x={500} y={52} anchor="start" size={11.5} tone="teal" bold>torch-mlir</Label>
+      <Box x={500} y={300} w={150} h={42} label="Triton" sub="own tt / ttg dialects" tone="teal" size={12.5} />
+      <Arrow x1={500} y1={330} x2={464} y2={344} />
+      <Label x={575} y={362} size={11}>joins at llvm / nvvm</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -181,13 +390,9 @@ export default function Chapter() {
         for every chip. A compiler <em>generates</em> the fused kernel for whatever chain it finds. That is the job XLA, TVM and MLIR-based compilers share.
       </p>
 
-      <ImageSlot
-        id="n-by-m"
-        title="N × M bridges versus N + M through a shared IR"
-        brief={<>Two panels side by side. Left, &ldquo;without a shared IR&rdquo;: four framework boxes on the left (PyTorch, JAX, TensorFlow, ONNX, blue) and six chip boxes on the right (NVIDIA GPU, AMD GPU, TPU, CPU, phone NPU, WebGPU, clay),
-          with all 24 lines crossing between them, drawn thin and tangled, labelled &ldquo;24 bridges&rdquo;. Right, &ldquo;with a shared IR&rdquo;: the same boxes, but every line goes to one central box &ldquo;shared IR + optimizations&rdquo; (plum),
-          labelled &ldquo;4 + 6 = 10 bridges&rdquo;. The reader should notice how the middle box turns a product into a sum.</>}
-      />
+      <Figure caption="Count the lines in each panel. Notice that the shared IR in the middle turns a product (4 × 6 = 24 bridges) into a sum (4 + 6 = 10), and every optimization on the shared IR helps all 24 pairs.">
+        <NByM />
+      </Figure>
 
       <h2>XLA: compile the whole program</h2>
       <p>
@@ -215,14 +420,9 @@ export default function Chapter() {
         elementwise kind of fusion. On a GPU, the output differs: XLA may fold the bias and relu into the matmul call itself. The exact text varies between versions; the shape of the idea does not.
       </p>
 
-      <ImageSlot
-        id="xla-pipeline"
-        title="XLA's pipeline"
-        brief={<>A horizontal flow of six boxes: &ldquo;Python function&rdquo; → &ldquo;trace (jaxpr)&rdquo; → &ldquo;StableHLO&rdquo; → &ldquo;HLO passes&rdquo; → &ldquo;backend&rdquo; → three small chip icons (CPU, GPU, TPU).
-          Under &ldquo;HLO passes&rdquo;, a short vertical list: simplify, fuse, layout, shard (SPMD), assign buffers. Under &ldquo;backend&rdquo;: &ldquo;LLVM / cuBLAS / Triton&rdquo; and &ldquo;TPU codegen&rdquo;.
-          A cache box above the arrow from StableHLO, labelled &ldquo;key: function + shapes + dtypes&rdquo;, with a curved arrow showing a second call with the same shapes skipping straight to the compiled program.
-          The reader should notice that compilation happens once per distinct shape.</>}
-      />
+      <Figure caption="Follow a first call left to right, then the green dashed path of a second call. Notice that compilation happens once per distinct shape: same shapes hit the cache, a new shape compiles again.">
+        <XlaPipeline />
+      </Figure>
 
       <h3>The price of seeing everything: static shapes</h3>
       <p>
@@ -251,13 +451,9 @@ export default function Chapter() {
         This is the same column split as in <em>Tensor parallelism</em>, but you did not write the all-gather or the all-reduce; the compiler did, because it could see every operator that consumes <code>y</code>.
       </p>
 
-      <ImageSlot
-        id="spmd-annotation"
-        title="One annotation, a whole parallel program"
-        brief={<>Left: the matrix W (512 × 256, blue) cut into 8 vertical stripes, each labelled &ldquo;chip 0&rdquo; … &ldquo;chip 7&rdquo;, with the code line <code>P(None, &quot;model&quot;)</code> above it.
-          Middle: an arrow labelled &ldquo;XLA SPMD partitioner&rdquo;. Right: 8 small identical program boxes, one per chip, each showing &ldquo;x · W[:, slice] → y[:, slice]&rdquo;, and below them a horizontal bar
-          labelled &ldquo;all-gather (inserted by the compiler)&rdquo; joining the slices into full y. The reader should notice that the user wrote only the annotation; the communication was derived.</>}
-      />
+      <Figure caption="Notice that the user wrote only the one-line annotation on W; the eight per-chip programs and the all-gather that rebuilds y were derived by the compiler.">
+        <SpmdAnnotation />
+      </Figure>
 
       <h2>TVM: separate what from how, then search</h2>
       <p>
@@ -285,13 +481,9 @@ export default function Chapter() {
         operator and shape is saved in a log so it never needs tuning again. You will see this measure-and-keep loop again, in miniature, in Triton&rsquo;s autotuner in the next chapter.
       </p>
 
-      <ImageSlot
-        id="compute-schedule"
-        title="One algorithm, many schedules, many chips"
-        brief={<>Top centre: a single box with the one-line compute definition C[i, j] = Σk A[i, k] · B[k, j] (blue, labelled &ldquo;what: written once&rdquo;). Three arrows fan down to three schedule cards (ochre,
-          labelled &ldquo;how&rdquo;): &ldquo;CPU: 32 × 32 tiles, parallel i, vectorize j (AVX-512)&rdquo;, &ldquo;GPU: 128 × 128 blocks, bind to threads, stage in shared memory&rdquo;, &ldquo;phone NPU: tiles sized to its 1 MB SRAM&rdquo;.
-          Under each card, a chip icon. Beside the fan, a small loop diagram: &ldquo;propose → predict (cost model) → measure → update&rdquo; circling back. The reader should notice that only the schedule changes per chip, never the math.</>}
-      />
+      <Figure caption="Notice that the blue definition of C never changes; only the ochre schedule is rewritten per chip, and the loop on the right searches for the best one by measuring.">
+        <ComputeSchedule />
+      </Figure>
 
       <p>
         TVM&rsquo;s strength is breadth. Because the same algorithm can be scheduled for anything with a code generator, it reaches devices that have no cuDNN: Arm CPUs, mobile GPUs, Vulkan, Metal, WebGPU,
@@ -333,14 +525,9 @@ export default function Chapter() {
         or <code>gpu</code> kernels, and finally everything into the <code>llvm</code> or <code>nvvm</code> dialect, which becomes machine code. Each pass is small, testable and reusable by every project that uses those dialects.
       </p>
 
-      <ImageSlot
-        id="mlir-dialects"
-        title="Progressive lowering through MLIR dialects"
-        brief={<>A top-to-bottom flow of dialect boxes, with arrows labelled by the pass that converts them: &ldquo;stablehlo / torch&rdquo; (blue, graph) → &ldquo;linalg on tensors&rdquo; (ochre) —tile→ &ldquo;scf.for + linalg on slices&rdquo; —bufferize→
-          &ldquo;memref&rdquo; → splits into two branches: &ldquo;vector → llvm&rdquo; (CPU) and &ldquo;gpu → nvvm / rocdl&rdquo; (GPU), both ending in clay boxes &ldquo;machine code&rdquo;. Beside the flow, a side column of project
-          names with small arrows showing where each enters: StableHLO and torch-mlir at the top, IREE spanning the whole flow, Triton entering at its own &ldquo;tt / ttg&rdquo; dialects and joining at llvm.
-          The reader should notice that many projects share the lower half of the same road.</>}
-      />
+      <Figure caption="Follow the flow from top to bottom. Notice that many projects enter at different points but share the lower half of the same road of dialects and passes.">
+        <MlirDialects />
+      </Figure>
 
       <p>
         Because the parts are shared, a lot of the ecosystem now runs on MLIR: <strong>StableHLO</strong> is an MLIR dialect; <strong>IREE</strong> is an end-to-end MLIR compiler and runtime targeting CPUs, GPUs and

@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Tex, Code, DataTable, ImageSlot,
-  Analogy, Picture, Recap, Quiz,
+  Callout, Figure, Slider, Stats, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -100,6 +99,246 @@ function FillDrain() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures. One small helper for the repeated PE square.
+ * ------------------------------------------------------------------------- */
+function PeSquare({ x, y, s, tone, text, sub, dim }: { x: number; y: number; s: number; tone?: Tone; text?: string; sub?: string; dim?: boolean }) {
+  return (
+    <g opacity={dim ? 0.55 : 1}>
+      <rect x={x} y={y} width={s} height={s} rx={6} fill={tone ? palette[tone] : palette.sunken} fillOpacity={tone ? 0.3 : 1}
+        stroke={tone ? palette[tone] : palette.line} strokeWidth={1.3} />
+      {text && <text x={x + s / 2} y={y + s / 2 + (sub ? -1 : 4)} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>{text}</text>}
+      {sub && <text x={x + s / 2} y={y + s / 2 + 14} textAnchor="middle" fontSize={11} fill={palette.muted}>{sub}</text>}
+    </g>
+  );
+}
+
+function Pin({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <line x1={x} y1={y} x2={x} y2={y + 8} stroke={palette.ink} strokeWidth={1.4} />
+      <circle cx={x} cy={y} r={3.5} fill={palette.blue} stroke={palette.ink} strokeWidth={1} />
+    </g>
+  );
+}
+
+/** pe-anatomy: one PE, drawn large. */
+function PeAnatomy() {
+  const wire = { stroke: palette.muted, strokeWidth: 1.8, fill: "none" } as const;
+  return (
+    <Svg w={640} h={390} label="Inside one processing element: registers a and b, a multiplier, an adder and an accumulator register c">
+      <rect x={150} y={50} width={340} height={262} rx={14} fill={palette.card} stroke={palette.clay} strokeWidth={1.8} />
+      <Label x={160} y={68} anchor="start" size={11} tone="muted">one PE</Label>
+      {/* a: in from the left, through register a, out on the right */}
+      <Arrow x1={70} y1={120} x2={168} y2={120} tone="clay" />
+      <Label x={100} y={110} tone="clay" bold>a in</Label>
+      <Box x={170} y={103} w={44} h={34} label="a" tone="clay" fill />
+      <line x1={214} y1={120} x2={490} y2={120} stroke={palette.clay} strokeWidth={1.8} />
+      <Arrow x1={490} y1={120} x2={548} y2={120} tone="clay" />
+      <Label x={556} y={116} anchor="start" tone="clay" bold>a out</Label>
+      <Label x={556} y={131} anchor="start" size={11}>→ next cell</Label>
+      {/* b: in from the top, through register b, out at the bottom (hops over a) */}
+      <Arrow x1={262} y1={12} x2={262} y2={63} tone="blue" />
+      <Label x={272} y={30} anchor="start" tone="blue" bold>b in</Label>
+      <Box x={240} y={65} w={44} h={34} label="b" tone="blue" fill />
+      <path d="M262 99 V114 A6 6 0 0 1 262 126 V312" stroke={palette.blue} strokeWidth={1.8} fill="none" />
+      <Arrow x1={262} y1={312} x2={262} y2={350} tone="blue" />
+      <Label x={272} y={343} anchor="start" tone="blue" bold>b out → cell below</Label>
+      {/* taps into the multiplier */}
+      <circle cx={370} cy={120} r={3} fill={palette.clay} />
+      <Arrow x1={370} y1={120} x2={370} y2={168} tone="clay" />
+      <circle cx={262} cy={190} r={3} fill={palette.blue} />
+      <Arrow x1={262} y1={190} x2={348} y2={190} tone="blue" />
+      <circle cx={370} cy={190} r={19} fill={palette.card} stroke={palette.ink} strokeWidth={1.5} />
+      <Label x={370} y={196} size={17} tone="ink" bold>×</Label>
+      <Arrow x1={370} y1={209} x2={370} y2={234} />
+      <circle cx={370} cy={254} r={19} fill={palette.card} stroke={palette.ink} strokeWidth={1.5} />
+      <Label x={370} y={260} size={17} tone="ink" bold>+</Label>
+      {/* accumulator c and its feedback loop */}
+      <Arrow x1={389} y1={254} x2={398} y2={254} />
+      <Box x={400} y={232} w={82} h={44} label="c" sub="running sum" tone="sage" fill />
+      <path d="M441 276 V296 H370 V275" {...wire} markerEnd="url(#arrow)" />
+      {/* clock */}
+      <path d="M432 72 h8 v-10 h10 v10 h10 v-10 h8" stroke={palette.plum} strokeWidth={1.5} fill="none" />
+      <Label x={450} y={88} size={11} tone="plum">clock</Label>
+      <Label x={320} y={380} size={13} tone="ink" bold>every tick: c ← c + a·b, pass a right, pass b down</Label>
+    </Svg>
+  );
+}
+
+/** skewed-inputs: the 3×3 array with its input staircases. */
+function SkewedInputs() {
+  const X0 = 250, Y0 = 178, S = 56, G = 66, SL = 30;
+  return (
+    <Svg w={600} h={390} label="A 3 by 3 array of PEs with the rows of A queued on the left and the columns of B queued on top, each shifted by one slot per row or column">
+      {[0, 1, 2].map((i) => [0, 1, 2].map((j) => <PeSquare key={`${i}${j}`} x={X0 + j * G} y={Y0 + i * G} s={S} text="Σ = 0" />))}
+      {/* A queues: slot 0 is nearest the grid */}
+      {[0, 1, 2].map((i) => [0, 1, 2, 3, 4].slice(0, 3 + i).map((s) => {
+        const x = X0 - 14 - (s + 1) * SL + SL / 2, y = Y0 + i * G + S / 2 + 5;
+        const v = s < i ? "·" : String(A[i][s - i]);
+        return <Label key={`a${i}${s}`} x={x} y={y} size={14} tone={s < i ? "muted" : "clay"} bold>{v}</Label>;
+      }))}
+      {/* B queues: slot 0 is nearest the grid */}
+      {[0, 1, 2].map((j) => [0, 1, 2, 3, 4].slice(0, 3 + j).map((s) => {
+        const x = X0 + j * G + S / 2, y = Y0 - 14 - s * 26;
+        const v = s < j ? "·" : String(B[s - j][j]);
+        return <Label key={`b${j}${s}`} x={x} y={y} size={14} tone={s < j ? "muted" : "blue"} bold>{v}</Label>;
+      }))}
+      <Arrow x1={36} y1={Y0 + 3 * G + 14} x2={110} y2={Y0 + 3 * G + 14} tone="clay" />
+      <Label x={36} y={Y0 + 3 * G + 2} anchor="start" size={12} tone="clay" bold>A moves right</Label>
+      <Arrow x1={X0 + 3 * G + 20} y1={30} x2={X0 + 3 * G + 20} y2={90} tone="blue" />
+      <Label x={X0 + 3 * G + 30} y={50} anchor="start" size={12} tone="blue" bold>B moves</Label>
+      <Label x={X0 + 3 * G + 30} y={65} anchor="start" size={12} tone="blue" bold>down</Label>
+      <Label x={40} y={Y0 - 10} anchor="start" size={11}>row i of A waits i slots</Label>
+      <Label x={X0 + 3 * G + 30} y={130} anchor="start" size={11}>column j of B</Label>
+      <Label x={X0 + 3 * G + 30} y={144} anchor="start" size={11}>waits j slots</Label>
+    </Svg>
+  );
+}
+
+/** wavefront-snapshots: which PEs fire on ticks 1–7. */
+function WavefrontSnapshots() {
+  const C = 38, GW = 3 * C;
+  const C_FINAL = [[7, 5, 4], [16, 11, 13], [25, 17, 22]];
+  return (
+    <Svg w={600} h={380} label="Seven snapshots of the 3 by 3 array, ticks 1 to 7, showing a diagonal band of busy cells sweeping from top-left to bottom-right">
+      {Array.from({ length: 7 }).map((_, t) => {
+        const row = t < 4 ? 0 : 1;
+        const col = t < 4 ? t : t - 4;
+        const ox = (row === 0 ? 24 : 24 + 75) + col * 150, oy = 30 + row * 180;
+        let busy = 0;
+        const cells = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => {
+          const k = t - i - j;
+          const firing = k >= 0 && k < 3;
+          const done = t - i - j > 2;
+          if (firing) busy++;
+          const tone: Tone | undefined = firing ? "clay" : done ? "sage" : undefined;
+          const text = firing ? `${A[i][k]}×${B[k][j]}` : done ? String(C_FINAL[i][j]) : "";
+          return (
+            <g key={`${i}${j}`}>
+              <rect x={ox + j * C} y={oy + i * C} width={C - 3} height={C - 3} rx={5} fill={tone ? palette[tone] : palette.sunken}
+                fillOpacity={tone ? (firing ? 0.45 : 0.3) : 1} stroke={tone ? palette[tone] : palette.line} strokeWidth={1} />
+              {text && <text x={ox + j * C + (C - 3) / 2} y={oy + i * C + C / 2 + 3} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={palette.ink}>{text}</text>}
+            </g>
+          );
+        }));
+        return (
+          <g key={t}>
+            <Label x={ox + GW / 2} y={oy - 10} size={12} tone="ink" bold>tick {t + 1}</Label>
+            {cells}
+            <Label x={ox + GW / 2} y={oy + GW + 16} size={12} tone="clay">{busy} busy</Label>
+          </g>
+        );
+      })}
+      <g transform="translate(150 368)">
+        <rect width={12} height={12} rx={2} y={-10} fill={palette.clay} fillOpacity={0.45} /><Label x={18} y={0} anchor="start" size={11}>fires (shows A × B)</Label>
+        <rect x={150} width={12} height={12} rx={2} y={-10} fill={palette.sage} fillOpacity={0.3} /><Label x={168} y={0} anchor="start" size={11}>finished (final C)</Label>
+        <rect x={290} width={12} height={12} rx={2} y={-10} fill={palette.sunken} stroke={palette.line} /><Label x={308} y={0} anchor="start" size={11}>idle</Label>
+      </g>
+    </Svg>
+  );
+}
+
+/** edge-vs-area: 4×4 vs 8×8 at the same cell size. */
+function EdgeAreaGrids() {
+  const C = 22;
+  const grid = (ox: number, oy: number, n: number) => (
+    <g>
+      {Array.from({ length: n }).flatMap((_, i) => Array.from({ length: n }).map((__, j) => (
+        <rect key={`${i}-${j}`} x={ox + j * C} y={oy + i * C} width={C - 3} height={C - 3} rx={3} fill={palette.clay} fillOpacity={0.22} stroke={palette.clay} strokeWidth={0.8} />
+      )))}
+      {Array.from({ length: n }).map((_, i) => <Arrow key={`l${i}`} x1={ox - 24} y1={oy + i * C + 9.5} x2={ox - 5} y2={oy + i * C + 9.5} tone="clay" />)}
+      {Array.from({ length: n }).map((_, j) => <Arrow key={`t${j}`} x1={ox + j * C + 9.5} y1={oy - 24} x2={ox + j * C + 9.5} y2={oy - 5} tone="blue" />)}
+    </g>
+  );
+  return (
+    <Svg w={600} h={330} label="A 4 by 4 and an 8 by 8 array at the same cell size, with input arrows on the left and top edges">
+      {grid(110, 108, 4)}
+      <Label x={154} y={220} size={12} tone="ink" bold>4 × 4</Label>
+      <Label x={154} y={238} size={12}>8 inputs per tick, 16 MACs</Label>
+      {grid(360, 64, 8)}
+      <Label x={448} y={262} size={12} tone="ink" bold>8 × 8</Label>
+      <Label x={448} y={280} size={12}>16 inputs per tick, 64 MACs</Label>
+      <Label x={300} y={318} size={13} tone="clay" bold>double the side → 2× the feeding, 4× the work</Label>
+    </Svg>
+  );
+}
+
+/** weight-stationary-flow: weights pinned, x moves right, partial sums move down. */
+function WeightStationaryFlow() {
+  const X0 = 250, Y0 = 60, S = 58, G = 84, SL = 34;
+  const x = [1, 2, 3];
+  const ps = [[1, 0, 2], [1, 2, 4], [7, 5, 4]]; // running sums leaving rows 0, 1, 2 in each column
+  return (
+    <Svg w={620} h={360} label="Weight-stationary 3 by 3 array: each PE holds a fixed weight, activations enter from the left and move right, partial sums move down to the outputs">
+      {[0, 1, 2].map((k) => [0, 1, 2].map((j) => (
+        <g key={`${k}${j}`}>
+          <rect x={X0 + j * G} y={Y0 + k * G} width={S} height={S} rx={8} fill={palette.blue} fillOpacity={0.14} stroke={palette.blue} strokeWidth={1.4} />
+          <Pin x={X0 + j * G + S - 10} y={Y0 + k * G + 8} />
+          <text x={X0 + j * G + S / 2 - 4} y={Y0 + k * G + S / 2 + 7} textAnchor="middle" fontSize={18} fontWeight={600} fill={palette.blue}>{B[k][j]}</text>
+          {/* partial sum arrow below this PE */}
+          <Arrow x1={X0 + j * G + S / 2} y1={Y0 + k * G + S + 1} x2={X0 + j * G + S / 2} y2={Y0 + (k + 1) * G - 3} tone="sage" />
+          <Label x={X0 + j * G + S / 2 + 8} y={Y0 + k * G + S + 18} anchor="start" size={12} tone="sage" bold>{ps[k][j]}</Label>
+        </g>
+      )))}
+      {/* activations: row k waits k slots */}
+      {[0, 1, 2].map((k) => (
+        <g key={`x${k}`}>
+          {Array.from({ length: k }).map((_, s) => <Label key={s} x={X0 - 22 - s * SL} y={Y0 + k * G + S / 2 + 5} size={14}>·</Label>)}
+          <circle cx={X0 - 22 - k * SL} cy={Y0 + k * G + S / 2} r={13} fill={palette.clay} fillOpacity={0.2} stroke={palette.clay} />
+          <Label x={X0 - 22 - k * SL} y={Y0 + k * G + S / 2 + 5} size={13} tone="ink" bold>{x[k]}</Label>
+          <g opacity={0.4}>
+            <circle cx={X0 - 22 - (k + 1) * SL} cy={Y0 + k * G + S / 2} r={12} fill="none" stroke={palette.clay} strokeDasharray="3 2" />
+            <Label x={X0 - 22 - (k + 1) * SL} y={Y0 + k * G + S / 2 + 4} size={11} tone="clay">x{["₀", "₁", "₂"][k]}′</Label>
+          </g>
+          {[0, 1, 2].map((j) => (
+            <line key={j} x1={X0 + j * G - (j === 0 ? 8 : 25)} y1={Y0 + k * G + S / 2} x2={X0 + j * G - 3} y2={Y0 + k * G + S / 2}
+              stroke={palette.clay} strokeWidth={1.8} markerEnd="url(#arrow)" />
+          ))}
+        </g>
+      ))}
+      <Label x={X0 - 60} y={Y0 - 22} size={12} tone="clay" bold>token x = [1, 2, 3] →</Label>
+      <Label x={20} y={Y0 + 3 * G + 10} anchor="start" size={11}>faint: the next token, one tick behind</Label>
+      <Label x={X0 + G + S / 2} y={Y0 - 22} size={12} tone="blue" bold>weights from B, loaded once</Label>
+      {[7, 5, 4].map((v, j) => (
+        <Box key={j} x={X0 + j * G + 1} y={Y0 + 3 * G} w={S - 2} h={32} label={`y${["₀", "₁", "₂"][j]} = ${v}`} tone="sage" fill size={12} />
+      ))}
+      <Label x={X0 + 3 * G + 2} y={Y0 + G + 20} anchor="start" size={11} tone="sage">partial sums</Label>
+      <Label x={X0 + 3 * G + 2} y={Y0 + G + 35} anchor="start" size={11} tone="sage">flow down</Label>
+    </Svg>
+  );
+}
+
+/** tiling-onto-array: a 4096×4096 W cut into 1024 tiles of 128×128. */
+function TilingOntoArray() {
+  const WX = 20, WY = 44, T = 8; // 32 tiles × 8 px = 256 px
+  return (
+    <Svg w={640} h={350} label="A 4096 by 4096 weight matrix cut into a 32 by 32 grid of 128 by 128 tiles; one tile is loaded into a 128 by 128 systolic array while token rows stream through it">
+      <rect x={WX} y={WY} width={256} height={256} fill={palette.blue} fillOpacity={0.05} stroke={palette.blue} strokeWidth={1.4} />
+      {Array.from({ length: 31 }).map((_, i) => (
+        <g key={i} stroke={palette.line} strokeWidth={0.5} opacity={0.6}>
+          <line x1={WX + (i + 1) * T} y1={WY} x2={WX + (i + 1) * T} y2={WY + 256} />
+          <line x1={WX} y1={WY + (i + 1) * T} x2={WX + 256} y2={WY + (i + 1) * T} />
+        </g>
+      ))}
+      <rect x={WX + 29 * T} y={WY + 1 * T} width={T} height={T} fill={palette.blue} fillOpacity={0.85} stroke={palette.blue} />
+      <Label x={WX + 128} y={WY - 12} size={13} tone="ink" bold>W, 4096 × 4096</Label>
+      <path d={`M${WX + 30 * T} ${WY + 1.5 * T} H520 V96`} stroke={palette.blue} strokeWidth={1.6} fill="none" strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <Label x={330} y={WY + 4} anchor="start" size={12} tone="blue" bold>one 128×128 tile</Label>
+      <rect x={465} y={98} width={110} height={110} rx={8} fill={palette.clay} fillOpacity={0.12} stroke={palette.clay} strokeWidth={1.6} />
+      <Label x={520} y={150} size={12} tone="ink" bold>systolic array</Label>
+      <Label x={520} y={166} size={12}>128 × 128</Label>
+      <rect x={396} y={98} width={24} height={110} rx={4} fill={palette.clay} fillOpacity={0.4} stroke={palette.clay} />
+      <Arrow x1={422} y1={153} x2={462} y2={153} tone="clay" />
+      <Label x={408} y={226} size={12} tone="clay" bold>X rows</Label>
+      <Label x={408} y={241} size={11}>(M tokens)</Label>
+      <Arrow x1={520} y1={209} x2={520} y2={246} />
+      <Box x={450} y={248} w={170} h={44} label="accumulators" sub="add 32 tiles along K" tone="ochre" fill size={12} />
+      <Label x={320} y={334} size={12} tone="ink" bold>1024 tiles; each loaded once, reused by all M tokens</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -164,16 +403,9 @@ export default function Chapter() {
         cells touching it, so the wires are short, which keeps them fast and cheap in energy. All the cleverness lies in <em>when</em> each
         number enters the grid.
       </p>
-      <ImageSlot
-        id="pe-anatomy"
-        title="Inside one processing element"
-        brief={<>A single square cell, drawn large. Inside: a multiplier circle (×) feeding an adder circle (+), whose output loops back into
-          a register box labelled &ldquo;c (running sum)&rdquo;. An input arrow enters from the left labelled &ldquo;a in&rdquo; into a small register
-          box &ldquo;a&rdquo;, which feeds the multiplier and also exits on the right as &ldquo;a out → next cell&rdquo;. Same from the top: &ldquo;b in&rdquo;
-          → register &ldquo;b&rdquo; → multiplier, and exits at the bottom &ldquo;b out → cell below&rdquo;. A small clock symbol in a corner. Caption line
-          inside the picture: &ldquo;every tick: c ← c + a·b, pass a right, pass b down&rdquo;. The reader should notice that the cell only touches its
-          four neighbours, never memory.</>}
-      />
+      <Figure caption="One PE. Notice that every wire goes to a neighbouring cell; the PE never touches memory.">
+        <PeAnatomy />
+      </Figure>
 
       <h2>A 3×3 multiply, by hand</h2>
       <p>Here are the two matrices we will multiply:</p>
@@ -198,16 +430,9 @@ export default function Chapter() {
         enters <Tex>{"B"}</Tex>&rsquo;s third column, 2, 1, 0, starting on tick 3. The input matrices look like they have been pushed over into a
         parallelogram, which is why diagrams of systolic arrays always show slanted staircases of numbers waiting at the edges.
       </p>
-      <ImageSlot
-        id="skewed-inputs"
-        title="The 3×3 array with its skewed inputs waiting at the edges"
-        brief={<>A 3×3 grid of square PEs, each showing &ldquo;Σ = 0&rdquo;. To the left of each grid row, the elements of that row of A queue up
-          horizontally, right-to-left in the order they will enter, shifted further left by one slot per row: row 0 shows &ldquo;3 2 1&rdquo; touching the grid,
-          row 1 shows &ldquo;6 5 4 ·&rdquo; (one empty slot nearest the grid), row 2 shows &ldquo;9 8 7 · ·&rdquo;. Above each grid column, B&rsquo;s column queues
-          vertically the same way: column 0 &ldquo;1 0 2&rdquo; (2 on top, 1 nearest the grid), column 1 &ldquo;0 1 1&rdquo; with one empty slot, column 2
-          &ldquo;2 1 0&rdquo; with two empty slots. A-values in clay, B-values in blue. Small arrows: A moves right, B moves down. The reader should notice the
-          staircase (parallelogram) shape of the queues.</>}
-      />
+      <Figure caption="The array before tick 1. Notice the staircase: row i of A and column j of B each wait i or j extra slots, so the right pairs meet.">
+        <SkewedInputs />
+      </Figure>
       <p>
         Now follow the arithmetic. With this skew, element <Tex>{"A_{ik}"}</Tex> reaches PE <Tex>{"(i,j)"}</Tex> after entering at tick <Tex>{"i + k"}</Tex>
         and hopping <Tex>{"j"}</Tex> cells to the right, so it arrives on tick <Tex>{"i + j + k"}</Tex>. Element <Tex>{"B_{kj}"}</Tex> enters at tick
@@ -233,15 +458,9 @@ export default function Chapter() {
       </ul>
       <p>The final accumulators hold the answer, which you can check with ordinary row-times-column arithmetic:</p>
       <Tex block>{"C = AB = \\begin{bmatrix}7&5&4\\\\16&11&13\\\\25&17&22\\end{bmatrix}"}</Tex>
-      <ImageSlot
-        id="wavefront-snapshots"
-        title="The diagonal wave of activity, ticks 1 to 7"
-        brief={<>Seven small 3×3 grids in a row (or two rows on a phone), labelled &ldquo;tick 1&rdquo; … &ldquo;tick 7&rdquo;. In each, the PEs that fire are
-          filled clay and show their product, using the exact pairs from the trace table (tick 3: (0,0) &ldquo;3×2&rdquo;, (0,1) &ldquo;2×1&rdquo;,
-          (0,2) &ldquo;1×2&rdquo;, (1,0) &ldquo;5×0&rdquo;, (1,1) &ldquo;4×0&rdquo;, (2,0) &ldquo;7×1&rdquo;). Finished PEs are filled sage with their final value; idle PEs
-          are pale grey. Under each grid, the number of busy cells: 1, 3, 6, 7, 6, 3, 1. The reader should notice a diagonal band sweeping from the
-          top-left to the bottom-right, thick in the middle and thin at both ends. Each PE fires exactly 3 times in total.</>}
-      />
+      <Figure caption="Notice the diagonal band that sweeps from top-left to bottom-right, thin at both ends (1, 3, 6, 7, 6, 3, 1 busy cells). Each PE fires exactly 3 times.">
+        <WavefrontSnapshots />
+      </Figure>
       <Callout title="Count the memory reads">
         <p>
           The array did 27 multiply-accumulates. It read 9 numbers of <Tex>{"A"}</Tex> and 9 numbers of <Tex>{"B"}</Tex> from memory, 18 reads in all,
@@ -266,14 +485,9 @@ export default function Chapter() {
         efficient: compared with fetching operands per MAC, most of the energy that would go into moving data is saved by the short
         neighbour-to-neighbour wires.
       </p>
-      <ImageSlot
-        id="edge-vs-area"
-        title="Feeding happens at the edges, work happens in the area"
-        brief={<>Two grids side by side: a 4×4 and an 8×8, drawn at the same cell size. In both, the cells on the left and top edges have small clay/blue
-          arrows entering; the interior cells are filled light clay to show they are all working. Under the 4×4: &ldquo;8 inputs per tick, 16 MACs&rdquo;.
-          Under the 8×8: &ldquo;16 inputs per tick, 64 MACs&rdquo;. A single line under both: &ldquo;double the side → 2× the feeding, 4× the work&rdquo;. The reader
-          should notice that the number of arrows doubles while the number of busy cells quadruples.</>}
-      />
+      <Figure caption="Notice that doubling the side doubles the arrows at the edges but quadruples the busy cells inside.">
+        <EdgeAreaGrids />
+      </Figure>
       <Picture>
         <p>
           A systolic array is a square of tiny calculators fed only along its edges. Numbers march in from the left and the top, one step per clock
@@ -339,15 +553,9 @@ export default function Chapter() {
         the first, then a third, one per tick. The weights never move. With <Tex>{"M"}</Tex> tokens streaming through, every weight that was loaded once is used
         <Tex>{"M"}</Tex> times.
       </p>
-      <ImageSlot
-        id="weight-stationary-flow"
-        title="Weight-stationary array: weights stay, activations go right, partial sums go down"
-        brief={<>A 3×3 grid. Each PE shows a fixed weight from B in blue (row 0: 1 0 2, row 1: 0 1 1, row 2: 2 1 0), with a small pin icon to show it stays.
-          Activations x₀=1, x₁=2, x₂=3 enter from the left, skewed by one slot per row, in clay, arrows pointing right. Partial sums flow downward in each
-          column (sage arrows), with running values written on the arrows between rows for column 0: &ldquo;1&rdquo; after row 0, &ldquo;1&rdquo; after row 1,
-          &ldquo;7&rdquo; leaving the bottom. Under the grid, three output boxes y₀=7, y₁=5, y₂=4. A faint second token waiting behind the first on the left.
-          The reader should notice that only activations and partial sums move; weights are loaded once and reused by every token.</>}
-      />
+      <Figure caption="Notice that only activations (right) and partial sums (down) move. The weights are loaded once and reused by every token that streams through.">
+        <WeightStationaryFlow />
+      </Figure>
       <p>
         That one sentence explains a lot about inference. During prefill, a prompt of thousands of tokens streams through each loaded weight block, and the
         array is busy. During decode, each sequence contributes one token per step, so a weight block is loaded, used for one row, and replaced. The
@@ -392,15 +600,9 @@ for n0 in range(0, N, P):                 # which 128 output columns
         Count the weight loads: each of the 16.8 million weights is loaded into the array exactly once per pass over <Tex>{"X"}</Tex>, and then used
         <Tex>{"M"}</Tex> times. With a 2,048-token prompt, each weight load pays for 2,048 MACs. With one decode token, it pays for one.
       </p>
-      <ImageSlot
-        id="tiling-onto-array"
-        title="A 4096×4096 weight matrix cut into 128×128 tiles"
-        brief={<>Left: a large square labelled &ldquo;W, 4096 × 4096&rdquo;, divided into a faint 32×32 grid, with one tile highlighted in blue labelled
-          &ldquo;one 128×128 tile&rdquo;. An arrow from that tile to a small square on the right labelled &ldquo;systolic array, 128×128&rdquo;. A tall thin
-          clay rectangle &ldquo;X rows (M tokens)&rdquo; streams into the array from the left. Below the array, an ochre box &ldquo;accumulators: add 32 tiles
-          along K&rdquo;. Note under the picture: &ldquo;1024 tiles; each loaded once, reused by all M tokens&rdquo;. The reader should notice the tile is the unit
-          that is loaded and the token rows are what streams.</>}
-      />
+      <Figure caption="Notice that the tile is the unit that gets loaded, and the token rows are what streams through it.">
+        <TilingOntoArray />
+      </Figure>
 
       <h2>What a systolic array cannot do</h2>
       <p>

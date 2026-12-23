@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Code, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Svg, Box, Arrow, Label, MatrixGrid, palette,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -77,6 +78,188 @@ function TileExplorer() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures: loop order and what stays, tile reuse, nested tiles, spatial vs temporal.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+/** A 4×4 operand grid: `sweep` cells are walked by the inner loop, `pin` stays in a register. */
+function Operand({ x, y, name, sweep, pin }: { x: number; y: number; name: string; sweep: (r: number, c: number) => boolean; pin?: [number, number] }) {
+  const cell = 15;
+  return (
+    <g>
+      <MatrixGrid x={x} y={y} rows={4} cols={4} cell={cell} label={name}
+        hl={(r, c) => (pin && pin[0] === r && pin[1] === c ? "clay" : sweep(r, c) ? "blue" : undefined)} />
+      {pin && (
+        <g>
+          <rect x={x + pin[1] * cell - 2} y={y + pin[0] * cell - 2} width={cell + 2} height={cell + 2} rx={4} fill="none" stroke={palette.clay} strokeWidth={2.6} />
+          <line x1={x + pin[1] * cell + cell - 3} y1={y + pin[0] * cell - 1} x2={x + pin[1] * cell + cell + 3} y2={y + pin[0] * cell - 9} stroke={palette.clay} strokeWidth={1.6} />
+          <circle cx={x + pin[1] * cell + cell + 4} cy={y + pin[0] * cell - 10} r={3.5} fill={palette.clay} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+const ORDERS: { order: string; inner: string; name: string; pinned: string; a: (r: number, c: number) => boolean; b: (r: number, c: number) => boolean; cc: (r: number, c: number) => boolean; pin: "A" | "B" | "C" }[] = [
+  // m = 1, n = 2, k = 1
+  { order: "m, n, k", inner: "k", name: "output stationary", pinned: "C[m][n]", a: (r) => r === 1, b: (_, c) => c === 2, cc: () => false, pin: "C" },
+  { order: "m, k, n", inner: "n", name: "input stationary", pinned: "A[m][k]", a: () => false, b: (r) => r === 1, cc: (r) => r === 1, pin: "A" },
+  { order: "k, n, m", inner: "m", name: "weight stationary", pinned: "B[k][n]", a: (_, c) => c === 1, b: () => false, cc: (_, c) => c === 2, pin: "B" },
+];
+
+function LoopOrders() {
+  return (
+    <Svg w={660} h={214} label="Three loop orders: in each, the inner loop sweeps a row or column of two matrices while one value of the third stays in a register">
+      {ORDERS.map((o, i) => {
+        const x0 = 14 + i * 218;
+        return (
+          <g key={o.order}>
+            <rect x={x0} y={6} width={206} height={200} rx={12} fill="none" stroke={palette.line} strokeWidth={1} />
+            <Label x={x0 + 103} y={28} size={13} tone="ink" bold>{o.name}</Label>
+            <Label x={x0 + 103} y={46} size={12}>loops {o.order} · inner loop: {o.inner}</Label>
+            <Operand x={x0 + 12} y={84} name="A" sweep={o.a} pin={o.pin === "A" ? [1, 1] : undefined} />
+            <Operand x={x0 + 76} y={84} name="B" sweep={o.b} pin={o.pin === "B" ? [1, 2] : undefined} />
+            <Operand x={x0 + 140} y={84} name="C" sweep={o.cc} pin={o.pin === "C" ? [1, 2] : undefined} />
+            <Label x={x0 + 103} y={168} size={12} tone="clay" bold>stays in a register: {o.pinned}</Label>
+            <Label x={x0 + 103} y={186} size={11}>no {o.inner} in its indices</Label>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/** A, B and C of a tiled GEMM with one C tile shaded and its A and B strips. `across` = C tiles per row. */
+function TileScene({ x, y, s, across }: { x: number; y: number; s: number; across: number }) {
+  const K = 100 * s, M = 160 * s, N = 160 * s, g = 10 * s;
+  const tm = M / 4, tn = N / across, tk = K / 4;
+  const ax = x, cx = x + K + g, by = y, cy = y + K + g;
+  const row = 1, col = Math.min(across - 1, Math.floor(across / 2));
+  const R = (v: number) => r1(v);
+  return (
+    <g>
+      {/* B */}
+      <rect x={R(cx)} y={R(by)} width={R(N)} height={R(K)} fill={palette.sunken} stroke={palette.line} />
+      <rect x={R(cx + col * tn)} y={R(by)} width={R(tn)} height={R(K)} fill={palette.blue} fillOpacity={0.25} stroke={palette.blue} />
+      <rect x={R(cx + col * tn)} y={R(by)} width={R(tn)} height={R(tk)} fill={palette.blue} fillOpacity={0.55} />
+      {/* A */}
+      <rect x={R(ax)} y={R(cy)} width={R(K)} height={R(M)} fill={palette.sunken} stroke={palette.line} />
+      <rect x={R(ax)} y={R(cy + row * tm)} width={R(K)} height={R(tm)} fill={palette.blue} fillOpacity={0.25} stroke={palette.blue} />
+      <rect x={R(ax)} y={R(cy + row * tm)} width={R(tk)} height={R(tm)} fill={palette.blue} fillOpacity={0.55} />
+      {/* C with tile grid */}
+      <rect x={R(cx)} y={R(cy)} width={R(N)} height={R(M)} fill={palette.sunken} stroke={palette.line} />
+      {Array.from({ length: across - 1 }).map((_, i) => <line key={`v${i}`} x1={R(cx + (i + 1) * tn)} y1={R(cy)} x2={R(cx + (i + 1) * tn)} y2={R(cy + M)} stroke={palette.line} strokeWidth={0.8} />)}
+      {[1, 2, 3].map((i) => <line key={`h${i}`} x1={R(cx)} y1={R(cy + i * tm)} x2={R(cx + N)} y2={R(cy + i * tm)} stroke={palette.line} strokeWidth={0.8} />)}
+      <rect x={R(cx + col * tn)} y={R(cy + row * tm)} width={R(tn)} height={R(tm)} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} strokeWidth={1.5} />
+      {/* names */}
+      <Label x={R(ax + K / 2)} y={R(cy + M + 16)} size={12} tone="ink" bold>A</Label>
+      <Label x={R(cx + N / 2)} y={R(cy + M + 16)} size={12} tone="ink" bold>C</Label>
+      <Label x={R(cx - 8)} y={R(by + K / 2 + 4)} anchor="end" size={12} tone="ink" bold>B</Label>
+    </g>
+  );
+}
+
+function TileReuse() {
+  return (
+    <Svg w={660} h={372} label="A tiled GEMM: one C tile, the A strip and B strip it needs, and an inset with a tile twice as wide">
+      <TileScene x={60} y={20} s={1} across={4} />
+      {/* Tk slide arrows */}
+      <Arrow x1={60} y1={232} x2={150} y2={232} tone="blue" />
+      <Label x={105} y={226} size={11} tone="blue">slides by Tk</Label>
+      <Arrow x1={286} y1={20} x2={286} y2={112} tone="blue" />
+      <Label x={292} y={70} anchor="start" size={11} tone="blue">slides by Tk</Label>
+      <Label x={60} y={322} anchor="start" size={12} tone="ink">A strip (blue) is reused for Tn columns; B strip for Tm rows.</Label>
+      <Label x={60} y={340} anchor="start" size={12} tone="ink">4 tiles across C → each A strip is loaded 4 times.</Label>
+      <Label x={60} y={358} anchor="start" size={11}>Dark blue: the Tk chunk in the buffer right now.</Label>
+      {/* inset */}
+      <rect x={400} y={12} width={252} height={262} rx={12} fill="none" stroke={palette.line} strokeDasharray="5 4" />
+      <Label x={526} y={32} size={12} tone="ink" bold>inset: tile twice as wide</Label>
+      <TileScene x={440} y={48} s={0.68} across={2} />
+      <Label x={526} y={300} size={12} tone="ink">2 tiles across → each A strip</Label>
+      <Label x={526} y={316} size={12} tone="ink">is loaded half as often.</Label>
+      <Label x={526} y={334} size={11}>Tk changes neither count.</Label>
+    </Svg>
+  );
+}
+
+const NEST: { title: string; lines: string[]; grid: [number, number]; hl: [number, number, number, number] }[] = [
+  { title: "C: 4096 × 4096", lines: ["in HBM", "80 GB"], grid: [4, 4], hl: [1, 1, 1, 1] },
+  { title: "8 × 8 block tiles", lines: ["shared through L2", "50 MB"], grid: [8, 8], hl: [3, 4, 1, 1] },
+  { title: "one 128 × 128 tile", lines: ["smem 228 KiB / SM", "regs 256 KiB / SM"], grid: [8, 16], hl: [2, 5, 1, 1] },
+  { title: "16 × 8 fragment", lines: ["one tensor-core op", "in registers"], grid: [16, 8], hl: [-1, -1, 0, 0] },
+];
+
+function NestedTiles() {
+  const pw = 132, gap = 34, x0 = 16, y0 = 20;
+  return (
+    <Svg w={660} h={262} label="Nested tiles: the whole C in HBM, a group of block tiles sharing L2, one block tile in shared memory and registers, and one tensor-core fragment">
+      {NEST.map((p, i) => {
+        const x = x0 + i * (pw + gap);
+        const [rows, cols] = p.grid;
+        const ph = pw;
+        const fw = i === 3 ? pw / 2 : pw; // fragment is 16 tall × 8 wide
+        const fx = i === 3 ? x + pw / 4 : x;
+        const cw = fw / cols, ch = ph / rows;
+        const [hr, hc] = p.hl;
+        const next = i < 3 ? x + pw + gap : 0;
+        const nfx = i === 2 ? next + pw / 4 : next, nfw = i === 2 ? pw / 2 : pw;
+        return (
+          <g key={p.title}>
+            <rect x={r1(fx)} y={y0} width={r1(fw)} height={ph} fill={i === 3 ? palette.clay : palette.sunken} fillOpacity={i === 3 ? 0.35 : 1} stroke={i === 3 ? palette.clay : palette.line} strokeWidth={1.3} />
+            {Array.from({ length: cols - 1 }).map((_, k) => <line key={`c${k}`} x1={r1(fx + (k + 1) * cw)} y1={y0} x2={r1(fx + (k + 1) * cw)} y2={y0 + ph} stroke={palette.line} strokeWidth={0.6} />)}
+            {Array.from({ length: rows - 1 }).map((_, k) => <line key={`r${k}`} x1={r1(fx)} y1={r1(y0 + (k + 1) * ch)} x2={r1(fx + fw)} y2={r1(y0 + (k + 1) * ch)} stroke={palette.line} strokeWidth={0.6} />)}
+            {hr >= 0 && (
+              <>
+                <rect x={r1(fx + hc * cw)} y={r1(y0 + hr * ch)} width={r1(cw)} height={r1(ch)} fill={palette.clay} fillOpacity={0.55} stroke={palette.clay} strokeWidth={1.6} />
+                <line x1={r1(fx + (hc + 1) * cw)} y1={r1(y0 + hr * ch)} x2={r1(nfx)} y2={y0} stroke={palette.clay} strokeWidth={1} strokeDasharray="3 3" />
+                <line x1={r1(fx + (hc + 1) * cw)} y1={r1(y0 + (hr + 1) * ch)} x2={r1(nfx)} y2={y0 + ph} stroke={palette.clay} strokeWidth={1} strokeDasharray="3 3" />
+                {nfw && null}
+              </>
+            )}
+            <Label x={r1(x + pw / 2)} y={y0 + ph + 22} size={12} tone="ink" bold>{p.title}</Label>
+            <Label x={r1(x + pw / 2)} y={y0 + ph + 40} size={11}>{p.lines[0]}</Label>
+            <Label x={r1(x + pw / 2)} y={y0 + ph + 56} size={11} tone="ochre" bold>{p.lines[1]}</Label>
+          </g>
+        );
+      })}
+      <Label x={330} y={252} size={11}>not to scale: each panel zooms into the clay square of the one before</Label>
+    </Svg>
+  );
+}
+
+function SpatialTemporal() {
+  const xs = [180, 300, 420, 540];
+  return (
+    <Svg w={660} h={340} label="The same four iterations of a loop: run one after another on one PE over four cycles, or side by side on four PEs in one cycle with the A value broadcast">
+      <Label x={20} y={22} anchor="start" size={13} tone="ink" bold>temporal: one PE, four cycles</Label>
+      <Box x={24} y={48} w={80} h={50} label="PE" sub="holds A[m][k]" tone="clay" fill size={13} />
+      <line x1={130} y1={112} x2={630} y2={112} stroke={palette.muted} strokeWidth={1.5} markerEnd="url(#arrow)" />
+      <Label x={636} y={130} anchor="end" size={11}>time</Label>
+      <Arrow x1={106} y1={73} x2={136} y2={73} />
+      {xs.map((x, i) => (
+        <g key={x}>
+          <Box x={x - 46} y={50} w={92} h={44} label={`n = ${i}`} tone="line" size={12} />
+          <line x1={x} y1={106} x2={x} y2={118} stroke={palette.muted} strokeWidth={1.5} />
+          <Label x={x} y={134} size={11}>t = {i}</Label>
+        </g>
+      ))}
+      <line x1={20} y1={156} x2={640} y2={156} stroke={palette.line} strokeDasharray="4 4" />
+      <Label x={20} y={182} anchor="start" size={13} tone="ink" bold>spatial: four PEs, one cycle</Label>
+      <Box x={24} y={220} w={80} h={40} label="A[m][k]" tone="blue" fill size={12} />
+      <path d={`M104 240 H136 V214 H${xs[3]}`} fill="none" stroke={palette.blue} strokeWidth={1.8} />
+      {xs.map((x, i) => (
+        <g key={x}>
+          <Arrow x1={x} y1={214} x2={x} y2={244} tone="blue" />
+          <Box x={x - 46} y={246} w={92} h={50} label="PE" sub={`n = ${i}`} tone="clay" fill size={13} />
+        </g>
+      ))}
+      <Label x={360} y={206} size={11} tone="blue">one read, broadcast to all four</Label>
+      <Label x={360} y={322} size={11}>all at t = 0</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -118,13 +301,9 @@ for m in range(M):          # rows of C
         You met these names in <em>Weight, output, input and row stationary</em>. Now you can see where they come from: <strong>the operand whose indices do not appear in the innermost loop stays put</strong>.
         A loop order <em>is</em> a dataflow.
       </p>
-      <ImageSlot
-        id="loop-order-what-stays"
-        title="Three loop orders, three things that stay put"
-        brief={<>Three columns, one per loop order (m,n,k / m,k,n / k,n,m). In each column draw small A, B and C grids (4×4). Highlight with an arrow the row or column
-          the innermost loop sweeps through in each matrix, and draw one cell with a thick border and a pin icon labelled &ldquo;stays in a register&rdquo; (C[m][n], A[m][k],
-          B[k][n] respectively). Title each column with its stationary name. The reader should notice that the pinned operand is the one whose indices are missing from the inner loop.</>}
-      />
+      <Figure caption={<>Notice that the pinned value (clay) belongs to the one operand whose indices do not include the inner loop variable; the blue rows and columns are what the inner loop sweeps through.</>}>
+        <LoopOrders />
+      </Figure>
 
       <h2>A tiny example you can count by hand</h2>
       <p>
@@ -196,13 +375,9 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         That is a lovely result. The intensity of a tiled GEMM, which you met in <em>The roofline model</em>, does not depend on the matrix size at all. It depends only on the <strong>tile size</strong>.
         Notice that <Tex>{"T_k"}</Tex>, the tile length along the reduction, does not appear: it changes how big each load is, not how many times a number is loaded.
       </p>
-      <ImageSlot
-        id="tile-reuse-strip"
-        title="Why a bigger output tile means fewer loads"
-        brief={<>Draw C as a large grid with one Tm × Tn tile shaded. To its left, A with the matching Tm-tall horizontal strip shaded; above C, B with the matching Tn-wide vertical strip shaded.
-          Arrows show the strips sliding along K in Tk steps. Label: &ldquo;the A strip is reused for Tn columns&rdquo;, &ldquo;the B strip is reused for Tm rows&rdquo;. Inset: the same with a tile twice as wide,
-          showing half as many tiles across C, so each A strip is loaded half as often. The reader should notice that reuse grows with the C tile's width and height, not with Tk.</>}
-      />
+      <Figure caption={<>Notice that the A strip is shared by every column of the C tile, so making the tile twice as wide halves how often each A strip is loaded. Changing Tk only changes the size of each load, not how many there are.</>}>
+        <TileReuse />
+      </Figure>
 
       <h2>Scale it up: one SM of an H100</h2>
       <p>
@@ -228,13 +403,9 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         Every level of the memory hierarchy gets its own tile. The registers hold a tile of the shared-memory tile, shared memory holds a tile of what L2 holds, and L2 holds a tile of HBM.
         At each level, reuse is set by the tile size and the loop order, and capped by that level&rsquo;s capacity.
       </Callout>
-      <ImageSlot
-        id="multilevel-tiling-nest"
-        title="Nested tiles across the memory hierarchy"
-        brief={<>A set of nested rectangles, like Russian dolls, over a big C matrix: the whole C (in HBM, 4096 × 4096), a group of 8 × 8 block tiles sharing data through L2 (outlined),
-          one 128 × 128 block tile in shared memory / registers (shaded), and inside it one 16 × 8 tensor-core fragment (tiny, highlighted). Next to each, its memory level and capacity:
-          HBM 80 GB, L2 50 MB, shared memory 228 KiB per SM, registers 256 KiB per SM. The reader should notice that each level tiles the level above it.</>}
-      />
+      <Figure caption={<>Notice that each level holds a tile of the level above it, from the whole matrix in HBM down to one tensor-core fragment in registers, and that capacity shrinks at every step.</>}>
+        <NestedTiles />
+      </Figure>
 
       <h2>Splitting a loop, in three languages</h2>
       <p>
@@ -309,13 +480,9 @@ for m0 in range(0, M, 4):              # temporal, DRAM -> buffer
         The choice of which loops go spatial decides which operand is shared across the array, and what fraction of PEs have work. A 4 × 4 array running a problem with <Tex>{"N = 2"}</Tex> leaves half the PEs idle,
         a waste called low <strong>utilisation</strong>.
       </p>
-      <ImageSlot
-        id="spatial-vs-temporal"
-        title="The same loop, unrolled in time or spread in space"
-        brief={<>Top half, &ldquo;temporal&rdquo;: one PE box and a timeline with four ticks t=0..3, each tick labelled with the iteration it runs (n=0, n=1, n=2, n=3).
-          Bottom half, &ldquo;spatial&rdquo;: four PE boxes side by side all at t=0, each labelled n=0..3, with one A value broadcast to all four by a forked arrow.
-          The reader should notice that both do the same four iterations; one uses time, the other uses hardware, and the spatial version shares the A value.</>}
-      />
+      <Figure caption={<>Notice that both versions run the same four iterations: one spends time, the other spends hardware, and the spatial version reads A[m][k] once and shares it with all four PEs.</>}>
+        <SpatialTemporal />
+      </Figure>
 
       <h2>Convolutions and attention are loop nests too</h2>
       <p>

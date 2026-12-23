@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, ImageSlot,
-  Analogy, Picture, Recap, Quiz,
+  Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -87,6 +86,221 @@ function Padding() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures. Block helper with up to three centred lines.
+ * ------------------------------------------------------------------------- */
+function Blk({ x, y, w, h, tone, lines, dim }: { x: number; y: number; w: number; h: number; tone: Tone; lines: string[]; dim?: boolean }) {
+  const top = y + h / 2 - ((lines.length - 1) * 15) / 2 + 4;
+  return (
+    <g opacity={dim ? 0.45 : 1}>
+      <rect x={x} y={y} width={w} height={h} rx={9} fill={palette[tone]} fillOpacity={0.14} stroke={palette[tone]} strokeWidth={1.5} />
+      {lines.map((l, i) => (
+        <text key={i} x={x + w / 2} y={top + i * 15} textAnchor="middle" fontSize={i === 0 ? 12.5 : 11} fontWeight={i === 0 ? 600 : 400}
+          fill={i === 0 ? palette.ink : palette.muted}>{l}</text>
+      ))}
+    </g>
+  );
+}
+
+/** tpu-v1-block-diagram */
+function TpuV1Blocks() {
+  return (
+    <Svg w={680} h={430} label="TPU v1 block diagram: host, PCIe, DDR3 weight memory, weight FIFO, matrix multiply unit, unified buffer, accumulators and activation unit">
+      <Blk x={8} y={40} w={84} h={50} tone="line" lines={["Host CPU", "off-card"]} />
+      <rect x={150} y={14} width={520} height={406} rx={16} fill="none" stroke={palette.line} strokeWidth={1.4} strokeDasharray="6 4" />
+      <Label x={660} y={34} anchor="end" size={11}>TPU v1 card</Label>
+      <Arrow x1={92} y1={62} x2={162} y2={62} />
+      <Label x={124} y={106} size={11}>PCIe Gen3</Label>
+      <Label x={124} y={120} size={11}>x16</Label>
+      <Blk x={164} y={42} w={112} h={40} tone="line" lines={["Instruction buffer"]} />
+      <path d="M276 62 H350 V185 H376" fill="none" stroke={palette.muted} strokeWidth={1.2} strokeDasharray="3 3" markerEnd="url(#arrow)" />
+      <Label x={312} y={54} size={11}>control</Label>
+      <Blk x={380} y={30} w={200} h={50} tone="blue" lines={["DDR3 weight memory", "8 GiB, 34 GB/s"]} />
+      <Arrow x1={480} y1={80} x2={480} y2={98} tone="blue" />
+      <Blk x={420} y={100} w={120} h={34} tone="blue" lines={["Weight FIFO (4 tiles)"]} />
+      <Arrow x1={480} y1={134} x2={480} y2={154} tone="blue" />
+      <Label x={490} y={149} anchor="start" size={11} tone="blue">weights</Label>
+      <Blk x={380} y={156} w={200} h={140} tone="clay" lines={["Matrix Multiply Unit", "256 × 256 INT8", "65,536 MACs"]} />
+      <Blk x={164} y={112} w={112} h={226} tone="ochre" lines={["Unified Buffer", "24 MiB SRAM"]} />
+      <Arrow x1={276} y1={250} x2={377} y2={250} tone="ochre" />
+      <Label x={326} y={228} size={11} tone="ochre">activations,</Label>
+      <Label x={326} y={242} size={11} tone="ochre">256 per tick</Label>
+      <Arrow x1={480} y1={296} x2={480} y2={312} />
+      <Blk x={380} y={314} w={200} h={38} tone="plum" lines={["Accumulators", "4 MiB (32-bit)"]} />
+      <Arrow x1={480} y1={352} x2={480} y2={366} />
+      <Blk x={380} y={368} w={200} h={42} tone="sage" lines={["Activation unit", "ReLU, sigmoid, pooling"]} />
+      <path d="M380 389 H220 V341" fill="none" stroke={palette.sage} strokeWidth={1.8} markerEnd="url(#arrow)" />
+      <Label x={300} y={381} size={11} tone="sage">next layer&rsquo;s input</Label>
+    </Svg>
+  );
+}
+
+/** cache-vs-scratchpad */
+function CacheVsScratchpad() {
+  const T0 = 430, U = 56; // right timeline origin and one step
+  return (
+    <Svg w={680} h={300} label="Left: a cache, where each access may hit or miss with very different timing. Right: a scratchpad, where the compiler schedules every copy ahead of the compute that needs it">
+      <line x1={340} y1={20} x2={340} y2={285} stroke={palette.line} strokeWidth={1} />
+      <Label x={170} y={24} size={13} tone="ink" bold>Cache (CPU/GPU)</Label>
+      <Label x={510} y={24} size={13} tone="ink" bold>Scratchpad (TPU)</Label>
+      {/* left */}
+      <Blk x={16} y={52} w={70} h={44} tone="clay" lines={["core"]} />
+      <Arrow x1={86} y1={74} x2={152} y2={74} />
+      <Label x={119} y={66} size={11}>load X</Label>
+      <Blk x={154} y={48} w={150} h={52} tone="plum" lines={["cache", "hit? miss?"]} />
+      <circle cx={290} cy={60} r={10} fill={palette.card} stroke={palette.ochre} />
+      <Label x={290} y={65} size={13} tone="ochre" bold>?</Label>
+      <Arrow x1={229} y1={100} x2={229} y2={128} dashed />
+      <Label x={238} y={118} anchor="start" size={11}>on a miss</Label>
+      <Blk x={174} y={130} w={110} h={34} tone="blue" lines={["DRAM"]} />
+      <Label x={16} y={196} anchor="start" size={11}>same instruction, two possible times:</Label>
+      <rect x={16} y={208} width={22} height={18} rx={4} fill={palette.sage} fillOpacity={0.6} />
+      <Label x={46} y={221} anchor="start" size={12} tone="sage" bold>hit: few ns</Label>
+      <rect x={16} y={240} width={300} height={18} rx={4} fill={palette.ochre} fillOpacity={0.55} />
+      <Label x={24} y={253} anchor="start" size={12} tone="ink" bold>miss: ~100 ns</Label>
+      {/* right */}
+      <Blk x={440} y={44} w={150} h={36} tone="plum" lines={["compiler’s plan"]} />
+      <Arrow x1={515} y1={80} x2={515} y2={112} dashed />
+      <Label x={T0 - 8} y={146} anchor="end" size={11}>DMA copy</Label>
+      <Label x={T0 - 8} y={186} anchor="end" size={11}>compute</Label>
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <rect x={T0 + i * U} y={130} width={U - 4} height={24} rx={4} fill={palette.ochre} fillOpacity={0.5} stroke={palette.ochre} />
+          <Label x={T0 + i * U + (U - 4) / 2} y={147} size={12} tone="ink" bold>{i + 1}</Label>
+          <rect x={T0 + (i + 1) * U} y={170} width={U - 4} height={24} rx={4} fill={palette.clay} fillOpacity={0.45} stroke={palette.clay} />
+          <Label x={T0 + (i + 1) * U + (U - 4) / 2} y={187} size={12} tone="ink" bold>{i + 1}</Label>
+        </g>
+      ))}
+      <Arrow x1={T0} y1={214} x2={T0 + 4 * U + 6} y2={214} />
+      <Label x={T0 + 4 * U} y={232} anchor="end" size={11}>time</Label>
+      <Label x={510} y={258} size={12} tone="sage" bold>every bar has a known length;</Label>
+      <Label x={510} y={274} size={12} tone="sage" bold>each copy lands before it is needed</Label>
+    </Svg>
+  );
+}
+
+/** modern-tensorcore */
+function ModernTensorCore() {
+  const ici = (x: number, y: number) => (
+    <g key={`${x}-${y}`}>
+      <rect x={x} y={y} width={44} height={22} rx={5} fill={palette.teal} fillOpacity={0.18} stroke={palette.teal} />
+      <Label x={x + 22} y={y + 15} size={11} tone="teal" bold>ICI</Label>
+    </g>
+  );
+  return (
+    <Svg w={700} h={440} label="A modern TPU chip: one TensorCore with two MXUs, a vector unit, a scalar unit, VMEM and DMA; ICI links and a SparseCore on the chip; HBM off-chip">
+      <rect x={112} y={22} width={566} height={394} rx={18} fill={palette.sunken} fillOpacity={0.5} stroke={palette.line} strokeWidth={1.5} />
+      <Label x={126} y={44} anchor="start" size={12} tone="ink" bold>TPU chip</Label>
+      {[ici(378, 11), ici(378, 405), ici(90, 90), ici(656, 90)]}
+      <Label x={432} y={38} anchor="start" size={11} tone="teal">ICI links to neighbour chips</Label>
+      <rect x={132} y={56} width={440} height={340} rx={14} fill={palette.card} stroke={palette.ink} strokeWidth={1.3} />
+      <Label x={146} y={78} anchor="start" size={13} tone="ink" bold>TensorCore</Label>
+      <Blk x={144} y={96} w={120} h={70} tone="plum" lines={["Scalar unit", "control +", "VLIW issue"]} />
+      <Blk x={292} y={88} w={122} h={122} tone="clay" lines={["MXU", "256 × 256"]} />
+      <Blk x={434} y={88} w={122} h={122} tone="clay" lines={["MXU", "256 × 256"]} />
+      <Blk x={292} y={232} w={264} h={38} tone="ochre" lines={["VMEM (software-managed SRAM)"]} />
+      <Blk x={160} y={232} w={88} h={38} tone="ochre" lines={["DMA"]} />
+      <Blk x={292} y={300} w={264} h={70} tone="sage" lines={["Vector unit (VPU)", "128 lanes × 8 sublanes"]} />
+      {/* VMEM feeds the MXUs and the VPU */}
+      <Arrow x1={353} y1={232} x2={353} y2={212} tone="ochre" />
+      <Arrow x1={495} y1={232} x2={495} y2={212} tone="ochre" />
+      <Arrow x1={424} y1={270} x2={424} y2={298} tone="ochre" />
+      <Arrow x1={248} y1={251} x2={290} y2={251} tone="ochre" />
+      {/* scalar unit control lines */}
+      <path d="M264 120 H289" stroke={palette.plum} strokeWidth={1.2} strokeDasharray="3 3" markerEnd="url(#arrow)" />
+      <path d="M204 166 V229" stroke={palette.plum} strokeWidth={1.2} strokeDasharray="3 3" markerEnd="url(#arrow)" />
+      <path d="M264 150 H274 V335 H289" fill="none" stroke={palette.plum} strokeWidth={1.2} strokeDasharray="3 3" markerEnd="url(#arrow)" />
+      <Blk x={588} y={290} w={80} h={50} tone="teal" lines={["SparseCore", "(embeddings)"]} />
+      {/* HBM, off chip */}
+      {[0, 1].map((s) => (
+        <g key={s}>
+          {[0, 1, 2, 3].map((l) => (
+            <rect key={l} x={14} y={170 + s * 110 + l * 9} width={62} height={14} rx={3} fill={palette.blue} fillOpacity={0.2 + l * 0.08} stroke={palette.blue} strokeWidth={1} />
+          ))}
+          <Label x={45} y={170 + s * 110 + 62} size={12} tone="blue" bold>HBM</Label>
+        </g>
+      ))}
+      <path d="M78 196 C 120 196, 120 251, 157 251" fill="none" stroke={palette.blue} strokeWidth={4} markerEnd="url(#arrow)" />
+      <path d="M78 306 C 120 306, 120 251, 157 251" fill="none" stroke={palette.blue} strokeWidth={4} />
+      <Label x={100} y={238} size={12} tone="blue" bold>DMA</Label>
+    </Svg>
+  );
+}
+
+/** tpu-torus */
+function TpuTorus() {
+  const OX = 50, OY = 46, SP = 60, CH = 28;
+  const r2 = (v: number) => +v.toFixed(1);
+  // isometric cube
+  const CX = 432, CY = 126, S = 24;
+  const iso = (i: number, j: number, k: number): [number, number] => [r2(CX + (i - j) * S * 0.866), r2(CY + (i + j) * S * 0.5 - k * S)];
+  const links: [[number, number], [number, number], boolean][] = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) {
+    const front = i === 3 || j === 3 || k === 3;
+    if (i < 3) links.push([iso(i, j, k), iso(i + 1, j, k), front]);
+    if (j < 3) links.push([iso(i, j, k), iso(i, j + 1, k), front]);
+    if (k < 3) links.push([iso(i, j, k), iso(i, j, k + 1), front]);
+  }
+  const faint = (x: number, y: number, s: number) => {
+    const p = (i: number, j: number, k: number) => `${r2(x + (i - j) * s * 0.866)},${r2(y + (i + j) * s * 0.5 - k * s)}`;
+    return (
+      <g opacity={0.4} fill="none" stroke={palette.teal} strokeWidth={1.2}>
+        <polygon points={`${p(0, 0, 1)} ${p(1, 0, 1)} ${p(1, 1, 1)} ${p(0, 1, 1)}`} />
+        <polygon points={`${p(1, 0, 1)} ${p(1, 1, 1)} ${p(1, 1, 0)} ${p(1, 0, 0)}`} />
+        <polygon points={`${p(0, 1, 1)} ${p(1, 1, 1)} ${p(1, 1, 0)} ${p(0, 1, 0)}`} />
+      </g>
+    );
+  };
+  return (
+    <Svg w={690} h={346} label="Left: 16 TPU chips in a 4 by 4 two-dimensional torus with wrap-around links. Right: a 4 by 4 by 4 cube of 64 chips linked in three directions, connected through an optical circuit switch to other cubes">
+      {/* 2D torus: wrap-around stubs on every edge; each right/bottom stub joins the matching left/top stub */}
+      {[0, 1, 2, 3].map((r) => {
+        const yc = OY + r * SP + CH / 2, xc = OX + r * SP + CH / 2, xR = OX + 3 * SP + CH, yB = OY + 3 * SP + CH;
+        const st = { fill: "none", stroke: palette.teal, strokeWidth: 1.6, strokeDasharray: "4 3" } as const;
+        return (
+          <g key={`w${r}`}>
+            <path d={`M${xR} ${yc} C ${xR + 22} ${yc}, ${xR + 22} ${yc - 20}, ${xR + 8} ${yc - 24}`} {...st} />
+            <path d={`M${OX} ${yc} C ${OX - 22} ${yc}, ${OX - 22} ${yc - 20}, ${OX - 8} ${yc - 24}`} {...st} />
+            <path d={`M${xc} ${yB} C ${xc} ${yB + 22}, ${xc + 20} ${yB + 22}, ${xc + 24} ${yB + 8}`} {...st} />
+            <path d={`M${xc} ${OY} C ${xc} ${OY - 22}, ${xc + 20} ${OY - 22}, ${xc + 24} ${OY - 8}`} {...st} />
+          </g>
+        );
+      })}
+      {[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => (
+        <g key={`${r}${c}`}>
+          {c < 3 && <line x1={OX + c * SP + CH} y1={OY + r * SP + CH / 2} x2={OX + (c + 1) * SP} y2={OY + r * SP + CH / 2} stroke={palette.teal} strokeWidth={2} />}
+          {r < 3 && <line x1={OX + c * SP + CH / 2} y1={OY + r * SP + CH} x2={OX + c * SP + CH / 2} y2={OY + (r + 1) * SP} stroke={palette.teal} strokeWidth={2} />}
+          <rect x={OX + c * SP} y={OY + r * SP} width={CH} height={CH} rx={4} fill={palette.clay} fillOpacity={0.25} stroke={palette.clay} />
+        </g>
+      )))}
+      <Label x={OX + 104} y={296} size={11} tone="teal">dashed: wrap-around link to the opposite edge</Label>
+      <Label x={OX + 104} y={318} size={12} tone="ink" bold>2D torus (v5e, v6e)</Label>
+      <Label x={OX + 104} y={334} size={12}>4 links per chip</Label>
+      {/* 3D cube */}
+      {links.map(([a, b, f], n) => (
+        <line key={n} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={palette.teal} strokeWidth={f ? 1.4 : 0.8} opacity={f ? 0.9 : 0.35} />
+      ))}
+      {[0, 1, 2, 3].flatMap((i) => [0, 1, 2, 3].flatMap((j) => [0, 1, 2, 3].map((k) => {
+        const [x, y] = iso(i, j, k);
+        const front = i === 3 || j === 3 || k === 3;
+        return <circle key={`${i}${j}${k}`} cx={x} cy={y} r={3.6} fill={palette.clay} fillOpacity={front ? 0.9 : 0.35} />;
+      })))}
+      <Label x={CX} y={CY + 6 * S * 0.5 + 34} size={12} tone="ink" bold>one 4×4×4 cube = 64 chips</Label>
+      {/* optical circuit switch */}
+      <Blk x={584} y={160} w={98} h={48} tone="plum" lines={["optical", "circuit switch"]} />
+      {[[iso(3, 0, 3), 164], [iso(3, 1, 1), 184], [iso(3, 2, 0), 204]].map(([p, y], n) => (
+        <path key={n} d={`M${(p as number[])[0]} ${(p as number[])[1]} L582 ${y as number}`} stroke={palette.plum} strokeWidth={3} opacity={0.85} />
+      ))}
+      {faint(615, 60, 30)}
+      {faint(615, 262, 30)}
+      <line x1={633} y1={92} x2={633} y2={158} stroke={palette.plum} strokeWidth={3} opacity={0.35} />
+      <line x1={633} y1={210} x2={633} y2={250} stroke={palette.plum} strokeWidth={3} opacity={0.35} />
+      <Label x={CX + 60} y={318} size={12} tone="ink" bold>3D torus (v4, v5p, Ironwood)</Label>
+      <Label x={CX + 60} y={334} size={12}>6 links per chip</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -142,18 +356,9 @@ export default function Chapter() {
         <li><strong>Unified Buffer: 24 MiB of SRAM.</strong> On-chip memory for activations. The output of one layer is written here and becomes the input
           of the next, without leaving the chip.</li>
       </ul>
-      <ImageSlot
-        id="tpu-v1-block-diagram"
-        title="TPU v1 block diagram"
-        brief={<>Left to right. A grey box &ldquo;Host CPU&rdquo; off-card, arrow &ldquo;PCIe Gen3 x16&rdquo; into the card outline. On the card: a blue box
-          &ldquo;DDR3 weight memory 8 GiB, 34 GB/s&rdquo; at the top-left, arrow down into a narrow blue box &ldquo;Weight FIFO (4 tiles)&rdquo;, arrow down into
-          the large clay square &ldquo;Matrix Multiply Unit 256×256 INT8 (65,536 MACs)&rdquo; in the centre. To the left of the MXU, a tall ochre box
-          &ldquo;Unified Buffer 24 MiB SRAM&rdquo; with an arrow into the MXU&rsquo;s left side labelled &ldquo;activations, 256 per tick&rdquo;. Below the MXU, a plum box
-          &ldquo;Accumulators 4 MiB (32-bit)&rdquo;, then a sage box &ldquo;Activation unit (ReLU, sigmoid, pooling)&rdquo;, then an arrow looping back up into the
-          Unified Buffer labelled &ldquo;next layer&rsquo;s input&rdquo;. A small grey box &ldquo;Instruction buffer&rdquo; near the PCIe input with thin dashed control
-          lines. Make the MXU and the Unified Buffer visibly the largest blocks. The reader should notice the loop: buffer → MXU → accumulators →
-          activation → buffer, with weights entering from above, from slow DRAM.</>}
-      />
+      <Figure caption="Notice the loop: Unified Buffer → MXU → accumulators → activation unit → back to the buffer. Only the weights come in from slow off-chip DRAM, from above.">
+        <TpuV1Blocks />
+      </Figure>
       <p>
         The instruction set is tiny, about a dozen instructions, and each one does a lot of work. The five that matter are <code>Read_Host_Memory</code>
         (copy inputs into the Unified Buffer), <code>Read_Weights</code> (start weight tiles flowing into the FIFO), <code>MatrixMultiply</code> (stream
@@ -220,14 +425,9 @@ export default function Chapter() {
         layer in advance, overlap weight loading with computing, and know how long it will take. This idea, &ldquo;make the hardware simple and predictable,
         and move the intelligence into the compiler&rdquo;, runs through every TPU since, and through Groq&rsquo;s chips in <em>SambaNova, Cerebras and Groq</em>.
       </p>
-      <ImageSlot
-        id="cache-vs-scratchpad"
-        title="Cache versus scratchpad: who decides what is on chip"
-        brief={<>Two panels. Left, &ldquo;Cache (CPU/GPU)&rdquo;: a core asks for address X, a box &ldquo;cache: hit? miss?&rdquo; with a coin-flip-style question mark,
-          and two timing bars below: a short sage bar &ldquo;hit: few ns&rdquo; and a long ochre bar &ldquo;miss: ~100 ns&rdquo;. Right, &ldquo;Scratchpad (TPU)&rdquo;: a
-          box &ldquo;compiler&rsquo;s plan&rdquo; with three numbered DMA copies arranged on a timeline, overlapping with three compute bars, all bars the same
-          known length. The reader should notice that the right side has no surprises: every copy is scheduled before it is needed.</>}
-      />
+      <Figure caption="Notice that the right side has no surprises: every copy is scheduled by the compiler before the compute that needs it, and every bar has a known length.">
+        <CacheVsScratchpad />
+      </Figure>
 
       <h2>From inference chip to training pods</h2>
       <p>
@@ -276,16 +476,9 @@ export default function Chapter() {
         <li><strong>HBM</strong> outside the core, and since v4 <strong>SparseCores</strong>: small dataflow processors that speed up the huge embedding
           lookups of recommendation models.</li>
       </ul>
-      <ImageSlot
-        id="modern-tensorcore"
-        title="A modern TPU chip and its TensorCore"
-        brief={<>A chip outline. Inside, one large rounded box &ldquo;TensorCore&rdquo; containing: two clay squares &ldquo;MXU 256×256&rdquo; side by side at the top;
-          below them a wide sage rectangle &ldquo;Vector unit (VPU) 128 lanes × 8 sublanes&rdquo;; to the left a small plum box &ldquo;Scalar unit: control +
-          VLIW issue&rdquo; with thin arrows to the MXUs, VPU and a DMA box; an ochre band &ldquo;VMEM (software-managed SRAM)&rdquo; feeding both MXUs and the
-          VPU. Outside the TensorCore but on the chip: four small teal boxes &ldquo;ICI links&rdquo; on the edges, and a box &ldquo;SparseCore (embeddings)&rdquo;.
-          Off-chip: two blue stacks &ldquo;HBM&rdquo; connected by a thick arrow &ldquo;DMA&rdquo; into VMEM. The reader should notice the hierarchy HBM → VMEM →
-          MXU/VPU, all moves planned by the compiler, and that the MXUs dwarf everything else.</>}
-      />
+      <Figure caption="Notice the hierarchy HBM → VMEM → MXUs and VPU, with every copy planned by the compiler, and how the two MXUs dwarf the other units.">
+        <ModernTensorCore />
+      </Figure>
       <p>
         The split between the MXU and the VPU matters for performance. In a transformer layer, the matrix multiplies are big and run on the MXUs at nearly full
         speed; the element-wise work is small in FLOPs but runs on the much slower VPU. If the compiler leaves softmax or normalisation as separate passes over HBM,
@@ -378,16 +571,9 @@ def matmul(x, w, bm=512, bn=512):
         torus (a grid whose edges wrap around) or, on v4, v5p and Ironwood, a 3D torus built from 4×4×4 cubes. From v4 onwards, <strong>optical circuit switches</strong>
         rewire which cubes connect to which, so a pod can be carved into slices of different shapes and a failed cube can be routed around.
       </p>
-      <ImageSlot
-        id="tpu-torus"
-        title="TPU chips in a 2D torus and a 3D cube"
-        brief={<>Left: a 4×4 grid of small chip squares connected to their four neighbours by teal lines; on the right and bottom edges, curved
-          wrap-around lines connect back to the opposite edge, labelled &ldquo;wrap-around link&rdquo;. Caption &ldquo;2D torus (v5e, v6e): 4 links per chip&rdquo;.
-          Right: an isometric 4×4×4 cube of chips with neighbours linked in three directions, labelled &ldquo;one 4×4×4 cube = 64 chips&rdquo;, and a few
-          thick plum lines leaving its faces into a box &ldquo;optical circuit switch&rdquo; that also connects to two other faint cubes. Caption &ldquo;3D torus
-          (v4, v5p, Ironwood): 6 links per chip&rdquo;. The reader should notice that every chip talks directly to its neighbours, which is what collectives
-          like all-reduce run over.</>}
-      />
+      <Figure caption="Notice that every chip has a direct link to each neighbour, including across the wrapped edges. Collectives such as all-reduce run over these links.">
+        <TpuTorus />
+      </Figure>
       <p>
         In JAX you describe the chips as a named mesh and say how each array is split across it; XLA inserts the collectives (from <em>Collectives and NCCL</em>)
         over ICI:

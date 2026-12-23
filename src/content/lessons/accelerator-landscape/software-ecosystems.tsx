@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Code, Figure, Slider, Stats, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Code, Figure, Slider, Stats, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
+  Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* Widget: peak speed versus the long tail of operators (Amdahl's law). */
@@ -30,6 +31,171 @@ function LongTail() {
         {speedup < 1 ? "The faster chip is slower in practice: the long tail ate the hardware advantage." : "The new chip wins, but by less than its peak suggests."}
       </p>
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Figures: the stack on three chips, one matmul's three paths, the flywheel, escape hatches.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+/** One labelled bar of a software stack. */
+function Bar({ x, y, w, h = 30, text, tone = "line", fill = false, strong = false, size = 11 }: {
+  x: number; y: number; w: number; h?: number; text: string; tone?: Tone; fill?: boolean; strong?: boolean; size?: number;
+}) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={7} fill={fill ? palette[tone] : palette.card} fillOpacity={fill ? 0.18 : 1}
+        stroke={palette[tone]} strokeWidth={strong ? 2.6 : 1.3} />
+      <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" fontSize={size} fontWeight={600} fill={palette.ink}>{text}</text>
+    </g>
+  );
+}
+
+const LAYERS3: { cat: string; cells: [string, string, string] }[] = [
+  { cat: "Graph compiler", cells: ["torch.compile, XLA, TensorRT", "torch.compile, XLA", "XLA (mandatory)"] },
+  { cat: "Kernel languages", cells: ["CUDA C++, Triton, CUTLASS", "HIP C++, Triton, CK", "Pallas"] },
+  { cat: "Libraries", cells: ["cuBLAS, cuDNN, NCCL", "hipBLASLt, rocBLAS, RCCL", "inside XLA and libtpu"] },
+  { cat: "Runtime / driver", cells: ["CUDA runtime + driver", "HIP runtime, amdgpu", "libtpu via PJRT"] },
+];
+
+function StackLayers() {
+  const lx = 122, cw = 170, gx = 8, top = 62, rh = 30, gap = 10;
+  const colX = (i: number) => lx + i * (cw + gx);
+  const heads: [string, string][] = [["NVIDIA", "CUDA since 2007"], ["AMD", "ROCm since 2016"], ["Google TPU", "XLA + libtpu"]];
+  const silicon = ["H100", "MI300X", "TPU"];
+  const yOf = (row: number) => top + row * (rh + gap);
+  return (
+    <Svg w={660} h={yOf(6) + 4} label="The inference software stack on NVIDIA, AMD and Google TPU: only the framework row is shared, every row below exists once per chip">
+      {heads.map(([h, s], i) => (
+        <g key={h}>
+          <Label x={colX(i) + cw / 2} y={22} size={13} tone="ink" bold>{h}</Label>
+          <Label x={colX(i) + cw / 2} y={40} size={11}>{s}</Label>
+        </g>
+      ))}
+      <Label x={lx - 10} y={yOf(0) + 19} anchor="end" size={11}>Framework</Label>
+      <Bar x={lx} y={yOf(0)} w={3 * cw + 2 * gx} text="PyTorch · JAX: one shared layer" tone="sage" fill size={12} />
+      {LAYERS3.map((r, k) => (
+        <g key={r.cat}>
+          <Label x={lx - 10} y={yOf(k + 1) + 19} anchor="end" size={11}>{r.cat}</Label>
+          {r.cells.map((c, i) => <Bar key={i} x={colX(i)} y={yOf(k + 1)} w={cw} text={c} strong={i === 0} />)}
+        </g>
+      ))}
+      <Label x={lx - 10} y={yOf(5) + 19} anchor="end" size={11}>Silicon</Label>
+      {silicon.map((c, i) => <Bar key={c} x={colX(i)} y={yOf(5)} w={cw} text={c} tone="clay" fill strong={i === 0} size={12} />)}
+    </Svg>
+  );
+}
+
+const PATHS: { head: string; steps: string[]; hot: number }[] = [
+  { head: "NVIDIA H100", steps: ["dispatcher", "aten::matmul (CUDA)", "cuBLASLt kernel", "CUDA driver", "H100 tensor cores"], hot: 2 },
+  { head: "AMD MI300X", steps: ["dispatcher", "aten::matmul (ROCm)", "hipBLASLt kernel", "HIP runtime", "MI300X matrix cores"], hot: 2 },
+  { head: "Google TPU", steps: ["jit trace", "StableHLO", "XLA (fuse + tile)", "PJRT", "TPU MXU"], hot: 2 },
+];
+
+function ThreePaths() {
+  const cw = 184, gx = 24, x0 = 330 - (3 * cw + 2 * gx) / 2, y0 = 112, bh = 32, gap = 16;
+  return (
+    <Svg w={660} h={y0 + 5 * (bh + gap) + 24} label="One line of Python, torch.matmul, splits into three paths to silicon: cuBLASLt on NVIDIA, hipBLASLt on AMD, and XLA on TPU">
+      <rect x={220} y={8} width={220} height={36} rx={8} fill={palette.sunken} stroke={palette.line} strokeWidth={1.3} />
+      <text x={330} y={31} textAnchor="middle" fontSize={13} fontFamily="var(--font-mono)" fill={palette.ink}>torch.matmul(q, k.T)</text>
+      {PATHS.map((p, i) => {
+        const x = x0 + i * (cw + gx), cx = x + cw / 2;
+        return (
+          <g key={p.head}>
+            <Arrow x1={330} y1={46} x2={r1(cx)} y2={74} />
+            <Label x={r1(cx)} y={94} size={12} tone="ink" bold>{p.head}</Label>
+            {p.steps.map((s, k) => {
+              const y = y0 + k * (bh + gap);
+              const hot = k === p.hot, hw = k === p.steps.length - 1;
+              return (
+                <g key={k}>
+                  {k > 0 && <Arrow x1={r1(cx)} y1={y - gap + 1} x2={r1(cx)} y2={y - 2} />}
+                  <Bar x={r1(x)} y={y} w={cw} h={bh} text={s} tone={hot ? "clay" : hw ? "blue" : "line"} fill={hot || hw} strong={hot} size={12} />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+      <rect x={x0} y={y0 + 5 * (bh + gap) + 2} width={14} height={12} rx={3} fill={palette.clay} fillOpacity={0.18} stroke={palette.clay} strokeWidth={2} />
+      <Label x={x0 + 20} y={y0 + 5 * (bh + gap) + 12} anchor="start" size={11}>where the speed is decided: a tuned library kernel or the compiler</Label>
+    </Svg>
+  );
+}
+
+function Flywheel() {
+  const cx = 330, cy = 196, rx = 210, ry = 140;
+  const pt = (deg: number): [number, number] => [r1(cx + rx * Math.cos((deg * Math.PI) / 180)), r1(cy + ry * Math.sin((deg * Math.PI) / 180))];
+  const arc = (a: number, b: number) => {
+    const n = 12, pts = Array.from({ length: n + 1 }, (_, i) => pt(a + ((b - a) * i) / n));
+    return "M" + pts.map((p) => p.join(" ")).join(" L");
+  };
+  const boxes: { deg: number; l: string; s: string }[] = [
+    { deg: -90, l: "more developers", s: "and researchers" },
+    { deg: 0, l: "new models and kernels", s: "ship here first" },
+    { deg: 90, l: "more customers", s: "buy this platform" },
+    { deg: 180, l: "vendor invests more", s: "in libraries and tools" },
+  ];
+  const arcs: [number, number][] = [[-60, -24], [24, 60], [120, 156], [204, 240]];
+  const brakes: { x: number; y: number; tx: number; ty: number; lines: string[]; anchor: "start" | "end" }[] = [
+    { x: 18, y: 40, tx: 174, ty: 102, lines: ["portable compilers", "(Triton, XLA)"], anchor: "start" },
+    { x: 642, y: 40, tx: 486, ty: 102, lines: ["multi-backend engines", "(vLLM, SGLang)"], anchor: "end" },
+    { x: 642, y: 346, tx: 486, ty: 290, lines: ["framework-level code", "(PyTorch, JAX)"], anchor: "end" },
+  ];
+  return (
+    <Svg w={660} h={390} label="The ecosystem flywheel: developers, first-to-ship models, customers and vendor investment reinforce each other in a loop, while portable compilers, multi-backend engines and framework-level code act as brakes">
+      {arcs.map(([a, b], i) => <path key={i} d={arc(a, b)} fill="none" stroke={palette.plum} strokeWidth={2} markerEnd="url(#arrow)" />)}
+      {boxes.map((b) => {
+        const [x, y] = pt(b.deg);
+        return <Box key={b.l} x={r1(x - 92)} y={r1(y - 24)} w={184} h={48} label={b.l} sub={b.s} tone="plum" size={12} />;
+      })}
+      <Label x={cx} y={cy - 2} size={14} tone="plum" bold>network effect</Label>
+      <Label x={cx} y={cy + 16} size={11}>each turn makes the next easier</Label>
+      {brakes.map((b) => (
+        <g key={b.lines[0]}>
+          <Label x={b.x} y={b.y} anchor={b.anchor} size={11} tone="teal" bold>{b.lines[0]}</Label>
+          <Label x={b.x} y={b.y + 15} anchor={b.anchor} size={11} tone="teal">{b.lines[1]}</Label>
+          <line x1={b.anchor === "start" ? b.x + 60 : b.x - 60} y1={b.y > 200 ? b.y - 14 : b.y + 22} x2={b.tx} y2={b.ty} stroke={palette.teal} strokeWidth={2.4} />
+          <circle cx={b.tx} cy={b.ty} r={4} fill={palette.teal} />
+        </g>
+      ))}
+      <Label x={18} y={376} anchor="start" size={11}>teal: brakes that make the top of the stack portable</Label>
+    </Svg>
+  );
+}
+
+const HATCHES: [string, string][] = [
+  ["Serving engine", "vLLM / SGLang backends"],
+  ["Framework + graph compiler", "torch.compile, XLA + StableHLO + PJRT"],
+  ["Kernel language", "Triton (NVIDIA, AMD)"],
+  ["CUDA source code", "HIP + hipify"],
+  ["CUDA binaries", "translation layers (ZLUDA)"],
+];
+
+function Hatches() {
+  const top = 30, rh = 40, gap = 12;
+  const yOf = (i: number) => top + i * (rh + gap);
+  const bottom = yOf(HATCHES.length - 1) + rh;
+  return (
+    <Svg w={660} h={bottom + 20} label="Escape hatches at each layer of the stack, from serving engines at the top to binary translation at the bottom, with portability rising towards the top">
+      <Label x={110} y={18} size={12} tone="ink" bold>layer</Label>
+      <Label x={380} y={18} size={12} tone="ink" bold>escape hatch</Label>
+      {HATCHES.map(([l, h], i) => (
+        <g key={l}>
+          <Bar x={20} y={yOf(i)} w={180} h={rh} text={l} />
+          <Arrow x1={204} y1={yOf(i) + rh / 2} x2={238} y2={yOf(i) + rh / 2} tone="teal" />
+          <Bar x={242} y={yOf(i)} w={276} h={rh} text={h} tone="teal" fill size={12} />
+        </g>
+      ))}
+      <line x1={590} y1={top + 46} x2={590} y2={bottom - 46} stroke={palette.plum} strokeWidth={2} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+      <Label x={590} y={top + 6} size={11} tone="plum" bold>higher</Label>
+      <Label x={590} y={top + 21} size={11}>more portable,</Label>
+      <Label x={590} y={top + 34} size={11}>less control</Label>
+      <Label x={590} y={bottom - 30} size={11} tone="plum" bold>lower</Label>
+      <Label x={590} y={bottom - 15} size={11}>more control,</Label>
+      <Label x={590} y={bottom - 2} size={11}>more per-chip work</Label>
+    </Svg>
   );
 }
 
@@ -67,13 +233,9 @@ export default function Chapter() {
         Notice how many boxes there are. A new chip is not usable for inference when its first wafer comes back. It is usable when <em>every</em> row of this table has a fast, correct, well-documented entry for it.
         NVIDIA has been filling its column since CUDA&rsquo;s first release in 2007 and cuDNN in 2014. AMD&rsquo;s ROCm started in 2016. That gap of nearly a decade is the subject of this chapter.
       </p>
-      <ImageSlot
-        id="software-stack-layers"
-        title="The inference software stack, three chips side by side"
-        brief={<>Three vertical stacks of horizontal bars, one per platform (NVIDIA, AMD, Google TPU). From the top: Framework, Graph compiler, Kernel languages, Libraries, Runtime/driver, Silicon.
-          Fill each bar with the names from the table (for example CUDA / cuBLAS / NCCL on the NVIDIA stack). Make the top bar (PyTorch / JAX) one wide bar spanning all three stacks to show it is shared.
-          Shade the NVIDIA column's bars as thicker or denser to suggest maturity. The reader should notice that only the top is shared; everything below must be rebuilt for each chip.</>}
-      />
+      <Figure caption={<>Notice that only the top row (sage) is shared: every layer below it, down to the silicon, has to be built again for each chip. The thicker NVIDIA outlines stand for the decade-long head start of its column.</>}>
+        <StackLayers />
+      </Figure>
 
       <h2>Follow one matmul down the stack</h2>
       <p>Take one line from an attention layer and follow it on three chips:</p>
@@ -112,13 +274,9 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
       <p>
         The lesson of the three paths: the line of Python is portable; what it turns into is not. Each platform needs its own library kernels or its own compiler backend, and the speed you get depends on how good those are <em>for your exact shapes</em>.
       </p>
-      <ImageSlot
-        id="one-matmul-three-paths"
-        title="One line of Python, three paths to silicon"
-        brief={<>At the top, a code box with <code>torch.matmul(q, k.T)</code>. Three arrows fan out downward. Left path: &ldquo;dispatcher → aten::matmul (CUDA) → cuBLASLt kernel → CUDA driver → H100 tensor cores&rdquo;.
-          Middle: &ldquo;dispatcher → aten::matmul (ROCm) → hipBLASLt kernel → HIP runtime → MI300X matrix cores&rdquo;. Right: &ldquo;jit trace → StableHLO → XLA (fuse + tile) → PJRT → TPU MXU&rdquo;.
-          Mark the one box on each path where speed is decided (the kernel library or the compiler) with a highlight. The reader should notice that the paths split immediately below the Python line.</>}
-      />
+      <Figure caption={<>Notice that the three paths split right below the Python line, and that on each one a single box (clay), the library kernel or the compiler, decides how fast the matmul runs.</>}>
+        <ThreePaths />
+      </Figure>
 
       <h2>Why software can matter more than silicon: the long tail</h2>
       <p>
@@ -174,14 +332,9 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
           and a missing fused kernel is a real performance hole, not an unfamiliar key.
         </p>
       </Analogy>
-      <ImageSlot
-        id="ecosystem-flywheel"
-        title="The ecosystem flywheel"
-        brief={<>A circle of four boxes connected by clockwise arrows: &ldquo;more developers and researchers&rdquo; → &ldquo;new models and kernels ship here first&rdquo; → &ldquo;more customers buy this platform&rdquo; →
-          &ldquo;vendor invests more in libraries and tools&rdquo; → back to the first. In the centre: &ldquo;network effect&rdquo;. Outside the circle, three small &ldquo;brake&rdquo; arrows pushing against it,
-          labelled &ldquo;portable compilers (Triton, XLA)&rdquo;, &ldquo;multi-backend engines (vLLM, SGLang)&rdquo;, &ldquo;framework-level code (PyTorch, JAX)&rdquo;.
-          The reader should notice that lock-in is a loop, and that the escape hatches work by making the top of the stack portable.</>}
-      />
+      <Figure caption={<>Notice that lock-in is a loop: each step feeds the next. The brakes (teal) all work the same way, by making the top of the stack portable so the chip underneath becomes a choice.</>}>
+        <Flywheel />
+      </Figure>
 
       <h2>Escape hatches</h2>
       <p>
@@ -238,14 +391,9 @@ y = fast_mlp(x, w1, w3, w2)                # silu * mul -> one generated Triton 
         For inference specifically, the most practical escape hatch is often the serving engine. vLLM, for example, runs on NVIDIA and AMD GPUs, Google TPUs, Intel Gaudi, AWS Neuron and CPUs, with hardware vendors contributing and maintaining their backends.
         If your service is written against the engine&rsquo;s OpenAI-compatible API, moving chips can be closer to a configuration change than a rewrite, provided the backend supports the features you depend on (quantisation formats, speculative decoding, LoRA, long context).
       </p>
-      <ImageSlot
-        id="escape-hatches-by-layer"
-        title="Escape hatches, layer by layer"
-        brief={<>Reuse the stack from the first picture as a narrow column on the left (framework, graph compiler, kernel language, libraries, runtime). To the right of each layer, a labelled &ldquo;hatch&rdquo;:
-          serving engine → &ldquo;vLLM / SGLang backends&rdquo;; framework/compiler → &ldquo;torch.compile, XLA + StableHLO + PJRT&rdquo;; kernel language → &ldquo;Triton (NVIDIA, AMD)&rdquo;; CUDA source → &ldquo;HIP + hipify&rdquo;;
-          CUDA binaries → &ldquo;translation layers (ZLUDA)&rdquo;. Add a vertical arrow on the far right: &ldquo;higher = more portable, less control; lower = more control, more per-chip work&rdquo;.
-          The reader should notice the trade-off between portability and control.</>}
-      />
+      <Figure caption={<>Notice the trade-off: the higher the hatch, the more chips your code can move to, and the less control you keep over what runs on each of them.</>}>
+        <Hatches />
+      </Figure>
       <Picture>
         <p>
           Picture the stack as a tree upside down. Your model sits at a single point at the top; below it, branches split off for each chip. <strong>Lock-in is the height at which your code commits to one branch.</strong>

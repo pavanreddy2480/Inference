@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Box, Arrow, Label, palette,
+  type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -89,6 +90,241 @@ function LevelViewer() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Static figures. Mono = one line of code-like text inside an SVG.
+ * ------------------------------------------------------------------------- */
+function Mono({ x, y, children, tone = "ink", size = 12, anchor = "start" }: {
+  x: number; y: number; children: ReactNode; tone?: Tone; size?: number; anchor?: "start" | "middle" | "end";
+}) {
+  return <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={palette[tone]} fontFamily="var(--font-code)" style={{ whiteSpace: "pre" }}>{children}</text>;
+}
+
+/** One rung of the ladder: a tinted band with a title on the left and "decides" text on the right. */
+function Rung({ y, h, tone, title, decides }: { y: number; h: number; tone: Tone; title: string; decides: string[] }) {
+  return (
+    <g>
+      <rect x={60} y={y} width={590} height={h} rx={12} fill={palette[tone]} fillOpacity={0.08} stroke={palette[tone]} strokeWidth={1.5} />
+      <Label x={76} y={y + 20} anchor="start" size={13} tone={tone} bold>{title}</Label>
+      <Label x={498} y={y + 20} anchor="start" size={11} tone="muted">decides here</Label>
+      {decides.map((d, i) => <Label key={i} x={498} y={y + 44 + i * 18} anchor="start" size={12} tone="ink" bold>{d}</Label>)}
+    </g>
+  );
+}
+
+function IrLadder() {
+  return (
+    <Svg w={660} h={478} label="The same layer seen at three IR levels: graph, loops and instructions, from top to bottom">
+      <Mono x={355} y={24} anchor="middle" size={13}>y = relu(x @ W + b)</Mono>
+      <line x1={36} y1={42} x2={36} y2={410} stroke={palette.muted} strokeWidth={1.8} markerEnd="url(#arrow)" />
+      <text x={24} y={226} transform="rotate(-90 24 226)" textAnchor="middle" fontSize={12} fill={palette.muted}>lowering: less abstract, more control</text>
+
+      <Rung y={40} h={125} tone="blue" title="Graph IR" decides={["fuse", "fold constants", "choose layout"]} />
+      <Label x={130} y={84} size={11}>x [8,512] · W [512,256]</Label>
+      <Box x={80} y={96} w={100} h={36} label="matmul" tone="clay" />
+      <Arrow x1={180} y1={114} x2={248} y2={114} />
+      <Label x={214} y={106} size={11}>[8,256]</Label>
+      <Label x={282} y={84} size={11}>+ b [256]</Label>
+      <Box x={250} y={96} w={64} h={36} label="add" tone="clay" />
+      <Arrow x1={314} y1={114} x2={380} y2={114} />
+      <Label x={347} y={106} size={11}>[8,256]</Label>
+      <Box x={382} y={96} w={64} h={36} label="relu" tone="clay" />
+      <Label x={265} y={154} size={11}>three named operators on whole tensors</Label>
+
+      <Rung y={175} h={118} tone="ochre" title="Loop IR" decides={["tile", "order loops", "parallelize"]} />
+      {["for j0 in 0..256 step 32:", "  for k in 0..512:", "    acc += x[i,k]·W[k,j]", "  y = max(acc, 0)"].map((l, i) => (
+        <Mono key={i} x={76} y={218 + i * 18} size={11}>{l}</Mono>
+      ))}
+      {Array.from({ length: 8 }).map((_, i) => (
+        <rect key={i} x={286 + i * 24} y={210} width={22} height={40} rx={3}
+          fill={i === 2 ? palette.clay : palette.sunken} fillOpacity={i === 2 ? 0.45 : 1} stroke={palette.line} strokeWidth={0.8} />
+      ))}
+      <Label x={381} y={268} size={11}>y [8,256] in 8 tiles of 8 × 32</Label>
+      <Label x={381} y={284} size={11} tone="clay">one tile = one thread block</Label>
+
+      <Rung y={303} h={112} tone="clay" title="Hardware IR (PTX)" decides={["pick instructions", "assign registers"]} />
+      {[["ld.global.f32", "%f1, [x + k]"], ["fma.rn.f32", "%f3, %f1, %f2, %f3"], ["max.f32", "%f9, %f3, 0"], ["st.global.f32", "[y + j], %f9"]].map(([op, args], i) => (
+        <g key={i}>
+          <Mono x={76} y={346 + i * 18} size={11} tone="clay">{op}</Mono>
+          <Mono x={196} y={346 + i * 18} size={11}>{args}</Mono>
+        </g>
+      ))}
+
+      <rect x={325} y={428} width={60} height={40} rx={5} fill={palette.card} stroke={palette.ink} strokeWidth={1.4} />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} stroke={palette.ink} strokeWidth={1.2}>
+          <line x1={333 + i * 14} y1={422} x2={333 + i * 14} y2={428} />
+          <line x1={333 + i * 14} y1={468} x2={333 + i * 14} y2={474} />
+        </g>
+      ))}
+      <Label x={355} y={452} size={12} tone="ink" bold>GPU</Label>
+      <line x1={355} y1={415} x2={355} y2={426} stroke={palette.muted} strokeWidth={1.5} />
+    </Svg>
+  );
+}
+
+function SsaGraph() {
+  const lines = ["%0 = matmul(%x, %W)", "%1 = add(%0, %b)", "%2 = relu(%1)"];
+  const boxes = [
+    { x: 380, y: 90, label: "matmul", sub: "defines %0" },
+    { x: 470, y: 160, label: "add", sub: "defines %1" },
+    { x: 380, y: 230, label: "relu", sub: "defines %2" },
+  ];
+  return (
+    <Svg w={660} h={290} label="The three SSA lines on the left and the graph they describe on the right, joined by dotted lines">
+      <Label x={20} y={40} anchor="start" size={12} tone="ink" bold>SSA text</Label>
+      <Label x={380} y={20} anchor="start" size={12} tone="ink" bold>the same program as a graph</Label>
+      {lines.map((l, i) => <Mono key={i} x={20} y={115 + i * 70} size={12}>{l}</Mono>)}
+      {boxes.map((b, i) => (
+        <line key={i} x1={172} y1={111 + i * 70} x2={b.x - 4} y2={b.y + 21} stroke={palette.muted} strokeWidth={1.2} strokeDasharray="2 4" />
+      ))}
+      {[{ x: 395, n: "%x" }, { x: 485, n: "%W" }].map((e) => (
+        <g key={e.n}>
+          <ellipse cx={e.x} cy={48} rx={30} ry={16} fill={palette.blue} fillOpacity={0.15} stroke={palette.blue} strokeWidth={1.5} />
+          <Mono x={e.x} y={52} anchor="middle" size={12}>{e.n}</Mono>
+        </g>
+      ))}
+      <ellipse cx={610} cy={110} rx={30} ry={16} fill={palette.blue} fillOpacity={0.15} stroke={palette.blue} strokeWidth={1.5} />
+      <Mono x={610} y={114} anchor="middle" size={12}>%b</Mono>
+      <Arrow x1={400} y1={64} x2={420} y2={88} />
+      <Arrow x1={480} y1={64} x2={460} y2={88} />
+      {boxes.map((b) => <Box key={b.label} x={b.x} y={b.y} w={100} h={42} label={b.label} sub={b.sub} tone="clay" size={13} />)}
+      <Arrow x1={450} y1={132} x2={500} y2={158} />
+      <Arrow x1={600} y1={126} x2={565} y2={158} />
+      <Label x={608} y={150} anchor="start" size={11} tone="ochre">a use</Label>
+      <Arrow x1={500} y1={202} x2={455} y2={228} />
+      <Label x={490} y={256} anchor="start" size={11} tone="ochre">← a definition</Label>
+    </Svg>
+  );
+}
+
+function BnFolding() {
+  return (
+    <Svg w={660} h={292} label="Linear plus batch norm before folding, with an HBM round trip, and one folded linear layer after">
+      <Label x={20} y={28} anchor="start" size={12} tone="ink" bold>before: two operators</Label>
+      <Box x={20} y={44} w={50} h={44} label="x" tone="blue" fill />
+      <Arrow x1={70} y1={66} x2={106} y2={66} />
+      <Box x={108} y={44} w={130} h={44} label="linear" sub="W, b" tone="clay" />
+      <Box x={330} y={44} w={150} h={44} label="batch norm" sub="μ σ γ β" tone="clay" />
+      <Arrow x1={480} y1={66} x2={556} y2={66} />
+      <Box x={558} y={44} w={60} h={44} label="y" />
+      <rect x={160} y={118} width={270} height={24} rx={6} fill={palette.ochre} fillOpacity={0.18} stroke={palette.ochre} strokeWidth={1.2} />
+      <Label x={295} y={134} size={11} tone="ink">HBM: write activations, read them back</Label>
+      <line x1={200} y1={88} x2={200} y2={114} stroke={palette.ochre} strokeWidth={1.8} markerEnd="url(#arrow)" />
+      <line x1={390} y1={118} x2={390} y2={92} stroke={palette.ochre} strokeWidth={1.8} markerEnd="url(#arrow)" />
+
+      <line x1={20} y1={162} x2={640} y2={162} stroke={palette.line} strokeDasharray="4 4" />
+      <Label x={20} y={188} anchor="start" size={12} tone="ink" bold>after: one operator, no round trip</Label>
+      <Box x={20} y={204} w={50} h={44} label="x" tone="blue" fill />
+      <Arrow x1={70} y1={226} x2={106} y2={226} />
+      <Box x={108} y={204} w={250} h={44} label="linear W′, b′" sub="W′ = (γ/σ)·W" tone="clay" fill />
+      <Arrow x1={358} y1={226} x2={556} y2={226} />
+      <Box x={558} y={204} w={60} h={44} label="y" />
+      <Label x={456} y={218} size={11} tone="sage">BN kernel gone</Label>
+      <Label x={20} y={276} anchor="start" size={12} tone="ink">W = [2, 4] → W′ = [0.5, 1]</Label>
+      <Label x={228} y={276} anchor="start" size={12} tone="ink">b = 1 → b′ = 0.5</Label>
+      <Label x={378} y={276} anchor="start" size={12} tone="ink">x = [1, 1] → y = 2 in both</Label>
+    </Svg>
+  );
+}
+
+function LoopTiling() {
+  const tile = 2, X0 = 180, TW = 32;
+  return (
+    <Svg w={660} h={322} label="The output y split into 8 column tiles; one tile pairs with all of x and a 512 by 32 slice of W">
+      <Label x={X0} y={60} anchor="start" size={12} tone="ink" bold>W [512, 256]</Label>
+      <rect x={X0} y={70} width={256} height={140} rx={4} fill={palette.sunken} stroke={palette.line} />
+      <rect x={X0 + tile * TW} y={70} width={TW} height={140} fill={palette.blue} fillOpacity={0.4} stroke={palette.blue} strokeWidth={1.5} />
+      <Label x={X0 + (tile + 1) * TW + 8} y={128} anchor="start" size={11} tone="ink">← slice 512 × 32</Label>
+      <Label x={X0 + (tile + 1) * TW + 8} y={146} anchor="start" size={11} tone="ink">64 KiB, staged in</Label>
+      <Label x={X0 + (tile + 1) * TW + 8} y={162} anchor="start" size={11} tone="ink">shared memory</Label>
+
+      <Label x={90} y={222} size={12} tone="ink" bold>x [8, 512]</Label>
+      <rect x={20} y={230} width={140} height={40} rx={4} fill={palette.blue} fillOpacity={0.25} stroke={palette.blue} strokeWidth={1.5} />
+      <Label x={90} y={288} size={11}>all of x, used</Label>
+      <Label x={90} y={303} size={11}>by every tile</Label>
+
+      {Array.from({ length: 8 }).map((_, i) => (
+        <rect key={i} x={X0 + i * TW} y={230} width={TW} height={40} fill={i === tile ? palette.clay : palette.card}
+          fillOpacity={i === tile ? 0.45 : 1} stroke={palette.ochre} strokeWidth={1.2} />
+      ))}
+      <Label x={X0 + 128} y={222} size={12} tone="ink" bold>y [8, 256]</Label>
+      <line x1={X0 + tile * TW + 16} y1={272} x2={X0 + tile * TW + 16} y2={282} stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={X0 + tile * TW + 6} y={296} anchor="start" size={11} tone="clay">one 8 × 32 tile = one thread block</Label>
+      <Label x={X0 + tile * TW + 6} y={312} anchor="start" size={11} tone="ink">accumulator: 1 KiB, in registers</Label>
+
+      <Label x={462} y={60} anchor="start" size={12} tone="ink" bold>tiled loop nest</Label>
+      {[
+        ["for i0 in par(0, 8, 8):", "clay"], ["  for j0 in par(0, 256, 32):", "clay"], ["    acc = local[8, 32]", "ink"],
+        ["    for k in range(512):", "ink"], ["      acc += x[i,k]·W[k,j]", "ink"], ["    y = max(acc, 0)", "ink"],
+      ].map(([l, t], i) => <Mono key={i} x={462} y={88 + i * 20} size={11} tone={t as Tone}>{l}</Mono>)}
+      <Label x={462} y={222} anchor="start" size={11} tone="clay">clay lines: the two tile loops</Label>
+    </Svg>
+  );
+}
+
+function LoweringFunnel() {
+  // deterministic "instruction" bar widths
+  const widths = Array.from({ length: 20 }, (_, i) => 60 + ((i * 37) % 70));
+  return (
+    <Svg w={660} h={372} label="A funnel: one matmul box becomes a triple loop, then about twenty instruction lines. Lowering is easy, raising is hard">
+      <path d="M140,20 L460,20 L390,360 L210,360 Z" fill={palette.sunken} fillOpacity={0.6} stroke={palette.line} strokeWidth={1.2} />
+      <Box x={250} y={34} w={100} h={40} label="matmul" tone="blue" fill />
+      {["for i in 0..8:", "  for j in 0..256:", "    for k in 0..512:", "      y += x·W"].map((l, i) => (
+        <Mono key={i} x={236} y={122 + i * 17} size={11}>{l}</Mono>
+      ))}
+      {widths.map((w, i) => (
+        <rect key={i} x={238} y={+(216 + i * 6.6).toFixed(1)} width={w} height={3.4} rx={1.5} fill={palette.muted} fillOpacity={0.7} />
+      ))}
+      <Label x={300} y={356} size={11} tone="ink">≈ 20 unrolled instructions</Label>
+
+      <line x1={80} y1={30} x2={80} y2={350} stroke={palette.sage} strokeWidth={2.2} markerEnd="url(#arrow)" />
+      <text x={66} y={190} transform="rotate(-90 66 190)" textAnchor="middle" fontSize={12} fill={palette.sage} fontWeight={600}>lowering: easy</text>
+      <line x1={620} y1={350} x2={620} y2={30} stroke={palette.clay} strokeWidth={2.2} strokeDasharray="6 5" markerEnd="url(#arrow)" />
+      <text x={640} y={190} transform="rotate(-90 640 190)" textAnchor="middle" fontSize={12} fill={palette.clay} fontWeight={600}>raising: hard ?</text>
+
+      <line x1={438} y1={140} x2={468} y2={140} stroke={palette.plum} strokeWidth={1.2} />
+      {["linalg.matmul or", "TensorIR block:", "still knows it", "is a matmul"].map((l, i) => (
+        <Label key={i} x={474} y={126 + i * 16} anchor="start" size={11} tone="plum">{l}</Label>
+      ))}
+    </Svg>
+  );
+}
+
+const STACKS: { name: string; cells: string[][] }[] = [
+  { name: "PyTorch", cells: [["FX graph", "(TorchDynamo)"], ["Inductor loop IR", "Triton tile IR"], ["LLVM IR", "PTX → SASS"]] },
+  { name: "JAX / XLA", cells: [["jaxpr", "StableHLO → HLO"], ["fused HLO", "MLIR emitters"], ["LLVM IR → PTX", "or TPU code"]] },
+  { name: "TVM", cells: [["Relax"], ["TensorIR"], ["LLVM IR, CUDA C", "Metal, Vulkan…"]] },
+  { name: "IREE (MLIR)", cells: [["StableHLO / torch"], ["linalg", "scf / vector"], ["LLVM, SPIR-V", "vendor NPU code"]] },
+];
+function RealStacks() {
+  const bands: { name: string; tone: Tone }[] = [{ name: "graph", tone: "blue" }, { name: "loops / tiles", tone: "ochre" }, { name: "hardware", tone: "clay" }];
+  const BY = 40, BH = 92;
+  return (
+    <Svg w={660} h={330} label="PyTorch, JAX/XLA, TVM and IREE drawn as columns of IR names that line up on graph, loop and hardware bands">
+      {bands.map((b, i) => (
+        <g key={b.name}>
+          <rect x={6} y={BY + i * (BH + 4)} width={648} height={BH} rx={10} fill={palette[b.tone]} fillOpacity={0.09} />
+          <Label x={14} y={BY + i * (BH + 4) + BH / 2 + 4} anchor="start" size={12} tone={b.tone} bold>{b.name}</Label>
+        </g>
+      ))}
+      {STACKS.map((s, c) => {
+        const x = 104 + c * 138;
+        return (
+          <g key={s.name}>
+            <Label x={x + 63} y={26} size={13} tone="ink" bold>{s.name}</Label>
+            {s.cells.map((cell, r) => {
+              const top = BY + r * (BH + 4) + (BH - (cell.length * 32 + (cell.length - 1) * 8)) / 2;
+              return cell.map((t, k) => (
+                <Box key={`${r}-${k}`} x={x} y={top + k * 40} w={126} h={32} label={t} tone={bands[r].tone} size={11.5} />
+              ));
+            })}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -128,15 +364,9 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <ImageSlot
-        id="ir-ladder"
-        title="The IR ladder: one layer at three levels"
-        brief={<>A vertical ladder with three wide rungs, top to bottom: &ldquo;Graph IR&rdquo; (blue), &ldquo;Loop IR&rdquo; (ochre), &ldquo;Hardware IR&rdquo; (clay). Above the top rung, the Python line
-          <code> y = relu(x @ W + b)</code>; below the bottom rung, a small GPU chip icon. On each rung draw the same layer as that level sees it: top, three boxes matmul → add → relu joined by arrows
-          with shapes [8,512]·[512,256] written on the edges; middle, a nested loop sketch with a 32 × 32 tile highlighted on an output grid; bottom, four instruction lines (ld, fma, max, st).
-          A downward arrow on the left labelled &ldquo;lowering: less abstract, more control&rdquo;. On the right of each rung, one short line of what is decided there: &ldquo;fuse, fold, layout&rdquo;,
-          &ldquo;tile, order, parallelize&rdquo;, &ldquo;pick instructions, assign registers&rdquo;. The reader should notice the same computation getting more detailed at each step down.</>}
-      />
+      <Figure caption="Read the same layer from top to bottom. Notice that nothing new is computed on the way down: each rung only adds detail and fixes decisions the rung above left open.">
+        <IrLadder />
+      </Figure>
 
       <h2>What an IR actually is</h2>
       <p>
@@ -161,13 +391,9 @@ export default function Chapter() {
         <strong> lowering</strong>. A compiler is a long list of passes: some rewrite within one level, some lower to the next.
       </p>
 
-      <ImageSlot
-        id="ssa-graph"
-        title="SSA text and the graph it describes are the same thing"
-        brief={<>Left half: the three SSA lines above in monospace. Right half: the same program as a graph, with input ovals %x, %W, %b (blue) at the top, operation boxes matmul, add, relu (clay)
-          below, and arrows for each use. Draw a thin dotted line from each SSA name (%0, %1, %2) on the left to its box on the right. Annotate one arrow &ldquo;a use&rdquo; and one box &ldquo;a definition&rdquo;.
-          The reader should notice that &ldquo;assigned exactly once&rdquo; is what lets text and graph match one to one.</>}
-      />
+      <Figure caption="Follow each dotted line from an SSA name to its box. Notice that because every name is defined exactly once, each line of text is exactly one node, and each use of a name is exactly one edge.">
+        <SsaGraph />
+      </Figure>
 
       <Figure caption="Pick a level. The same layer, relu(x·W + b), is shown at each one, with what that level knows, what it decides, and what it hides. Listings are real formats, lightly abridged.">
         <LevelViewer />
@@ -211,13 +437,9 @@ export default function Chapter() {
         normalization with constant parameters.
       </p>
 
-      <ImageSlot
-        id="bn-folding"
-        title="Folding batch norm into the weights"
-        brief={<>Two rows. Top row, &ldquo;before&rdquo;: input x (blue) → box &ldquo;linear W, b&rdquo; → box &ldquo;batch norm μ σ γ β&rdquo; → output y, with an HBM round trip (ochre arrows down and up) drawn between the two boxes.
-          Bottom row, &ldquo;after&rdquo;: x → one box &ldquo;linear W&prime; = (γ/σ)W, b&prime;&rdquo; → y, no round trip. Beside the bottom row, the worked numbers: W = [2, 4] → W&prime; = [0.5, 1], b = 1 → b&prime; = 0.5,
-          and &ldquo;x = [1, 1] → y = 2 in both&rdquo;. The reader should notice the whole second operator vanishes because its parameters are constants known at compile time.</>}
-      />
+      <Figure caption="Compare the two rows. Notice that the whole batch-norm operator, and its trip through HBM, disappears because μ, σ, γ and β are constants the compiler can fold into W and b ahead of time.">
+        <BnFolding />
+      </Figure>
 
       <p>
         What the graph level cannot do is talk about <em>how</em> a matmul runs. To it, <code>dot_general</code> is one indivisible node. Tile sizes, thread blocks and shared memory do not exist yet.
@@ -248,14 +470,9 @@ export default function Chapter() {
         <li><strong>Loop fusion</strong>: the bias add and the relu become statements inside the same loop nest, so their data never leaves registers. This is how a fusion decided at the graph level is actually carried out.</li>
       </ul>
 
-      <ImageSlot
-        id="loop-tiling"
-        title="From the triple loop to tiles on the output"
-        brief={<>Left: the 8 × 256 output matrix y drawn as a long flat grid (ochre outline), cut into 8 column tiles of 8 × 32, one tile highlighted in clay and labelled &ldquo;one thread block&rdquo;.
-          Above it, the 512 × 256 matrix W with the matching 512 × 32 vertical slice highlighted (blue, labelled &ldquo;64 KiB, staged in shared memory&rdquo;); to its left, x as an 8 × 512 strip (blue, fully used by every tile).
-          Inside the highlighted output tile write &ldquo;accumulator: 1 KiB, registers&rdquo;. Right: the tiled loop nest from the level viewer with the two tile loops coloured to match.
-          The reader should notice that a tile pairs one output block with exactly the inputs it needs.</>}
-      />
+      <Figure caption="Notice that one clay output tile needs only all of x and one blue 512 × 32 slice of W, so each thread block can work on its tile without touching the others.">
+        <LoopTiling />
+      </Figure>
 
       <p>
         The loop level knows loops and memories, but it has started to forget meaning. After tiling and unrolling, the fact that this was &ldquo;a matrix multiply&rdquo; is buried in index arithmetic.
@@ -305,13 +522,9 @@ export default function Chapter() {
         ]}
       />
 
-      <ImageSlot
-        id="lowering-funnel"
-        title="Lowering is a one-way door"
-        brief={<>A funnel drawn top to bottom. At the wide top: a single box &ldquo;matmul&rdquo; (blue). In the middle: a neat triple loop i, j, k. At the narrow bottom: a dense block of about twenty unrolled instruction lines.
-          A green downward arrow labelled &ldquo;lowering: easy&rdquo; on the left; a red upward arrow with a question mark labelled &ldquo;raising: hard&rdquo; on the right. Next to the middle stage, a small tag
-          &ldquo;linalg.matmul / TensorIR block: still remembers its name&rdquo;. The reader should notice that structure is easy to lose and hard to recover.</>}
-      />
+      <Figure caption="Notice how the named matmul turns into anonymous loops and then a wall of instructions. Walking down the funnel is easy; working out from the bottom that it was a matmul is not.">
+        <LoweringFunnel />
+      </Figure>
 
       <Quiz
         q="A compiler has already lowered a model to fully unrolled, vectorized loops. Now someone wants it to replace the attention computation with a FlashAttention kernel. Why is this hard at this point?"
@@ -351,13 +564,9 @@ export default function Chapter() {
         ]}
       />
 
-      <ImageSlot
-        id="real-stacks"
-        title="Four real stacks on the same ladder"
-        brief={<>Four vertical columns side by side, titled PyTorch, JAX/XLA, TVM, IREE. Each column is a stack of small labelled boxes using the names from the table above, top to bottom.
-          Draw three faint horizontal bands behind all columns, labelled on the far left &ldquo;graph&rdquo; (blue band), &ldquo;loops / tiles&rdquo; (ochre band) and &ldquo;hardware&rdquo; (clay band), so each box sits in its band.
-          The reader should notice that very different projects line up on the same three levels.</>}
-      />
+      <Figure caption="Notice that four very different projects line up on the same three bands: a graph IR at the top, a loop or tile IR in the middle, and LLVM or vendor code at the bottom.">
+        <RealStacks />
+      </Figure>
 
       <Picture>
         <p>

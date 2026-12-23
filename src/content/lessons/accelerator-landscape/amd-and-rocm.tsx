@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
 import {
-  Analogy, Callout, Choice, Code, DataTable, Figure, ImageSlot, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  useState } from "react";
+import {
+  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term, Svg, Box, Label, palette,
 } from "@/components/kit";
 
 /* Vendor figures, dense (no sparsity):
@@ -47,6 +48,145 @@ function FitWidget() {
         ["Ideal batch-1 decode step", `${ms.toFixed(1)} ms`],
       ]} />
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Figures: MI300X package, ROCm vs CUDA stack, paper vs delivered advantage.
+ * ------------------------------------------------------------------------- */
+function HbmStack({ x, y, w, h, label, dim = false }: { x: number; y: number; w: number; h: number; label?: string; dim?: boolean }) {
+  return (
+    <g opacity={dim ? 0.3 : 1}>
+      {[0, 1, 2, 3].map((d) => (
+        <rect key={d} x={x} y={+(y + (d * h) / 4).toFixed(1)} width={w} height={+(h / 4 - 1).toFixed(1)} rx={2}
+          fill={palette.blue} fillOpacity={0.15 + d * 0.08} stroke={palette.blue} strokeWidth={0.8} />
+      ))}
+      {label && <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>{label}</text>}
+    </g>
+  );
+}
+
+function Chiplets() {
+  const iods = [[22, 74], [253, 74], [22, 168], [253, 168]];
+  const hbmX = [22, 139, 256, 373];
+  return (
+    <Svg w={680} h={340} label="MI300X package: four I/O dies in a 2 by 2 grid, two compute dies on each, eight HBM stacks around the edge; an H100 inset with one die and five active HBM stacks">
+      <rect x={10} y={10} width={470} height={300} rx={12} fill={palette.sunken} fillOpacity={0.5} stroke={palette.line} />
+      {hbmX.map((x) => <HbmStack key={"t" + x} x={x} y={20} w={95} h={42} label="HBM3 · 24 GB" />)}
+      {hbmX.map((x) => <HbmStack key={"b" + x} x={x} y={256} w={95} h={42} label="HBM3 · 24 GB" />)}
+      {/* Infinity Fabric links between I/O dies */}
+      <rect x={232} y={100} width={26} height={22} fill={palette.plum} fillOpacity={0.55} />
+      <rect x={232} y={194} width={26} height={22} fill={palette.plum} fillOpacity={0.55} />
+      <rect x={110} y={145} width={36} height={28} fill={palette.plum} fillOpacity={0.55} />
+      <rect x={345} y={145} width={36} height={28} fill={palette.plum} fillOpacity={0.55} />
+      {iods.map(([x, y], i) => (
+        <g key={i}>
+          <rect x={x} y={y} width={215} height={76} rx={8} fill={palette.plum} fillOpacity={0.16} stroke={palette.plum} strokeWidth={1.5} />
+          {[0, 1].map((k) => (
+            <g key={k}>
+              <rect x={x + 6 + k * 105} y={y + 6} width={98} height={46} rx={6} fill={palette.clay} fillOpacity={0.22} stroke={palette.clay} strokeWidth={1.3} />
+              <text x={x + 55 + k * 105} y={y + 25} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>XCD</text>
+              <text x={x + 55 + k * 105} y={y + 41} textAnchor="middle" fontSize={11} fill={palette.muted}>38 CUs · 4 MB L2</text>
+            </g>
+          ))}
+          <text x={x + 107} y={y + 68} textAnchor="middle" fontSize={11} fill={palette.plum} fontWeight={600}>I/O die</text>
+        </g>
+      ))}
+      <rect x={150} y={150} width={190} height={18} rx={9} fill={palette.card} stroke={palette.plum} />
+      <Label x={245} y={163} size={11} tone="ink" bold>256 MB Infinity Cache (shared)</Label>
+      <rect x={22} y={319} width={16} height={10} fill={palette.plum} fillOpacity={0.55} />
+      <Label x={44} y={328} anchor="start" size={11}>Infinity Fabric links between dies</Label>
+      <Label x={470} y={328} anchor="end" size={12} tone="ink" bold>MI300X: 304 CUs · 192 GB · 5.3 TB/s</Label>
+
+      {/* H100 inset */}
+      <rect x={496} y={70} width={176} height={210} rx={12} fill="none" stroke={palette.line} strokeDasharray="5 4" />
+      <Label x={584} y={92} size={12} tone="ink" bold>H100, for contrast</Label>
+      {[0, 1, 2].map((r) => <HbmStack key={"l" + r} x={504} y={110 + r * 40} w={34} h={34} />)}
+      {[0, 1, 2].map((r) => <HbmStack key={"r" + r} x={630} y={110 + r * 40} w={34} h={34} dim={r === 2} />)}
+      <Box x={546} y={110} w={76} h={114} label="one die" sub="132 SMs" tone="clay" fill size={12} />
+      <Label x={584} y={250} size={11}>5 active HBM3 stacks</Label>
+      <Label x={584} y={266} size={11}>80 GB · 3.35 TB/s</Label>
+    </Svg>
+  );
+}
+
+const STACK_ROWS: { cat: string; nv: string; amd?: string; shared?: boolean; hw?: boolean }[] = [
+  { cat: "Serving engine", nv: "vLLM, SGLang, TensorRT-LLM", amd: "vLLM, SGLang" },
+  { cat: "Framework", nv: "PyTorch, JAX · same code runs on both", shared: true },
+  { cat: "Kernel language", nv: "Triton · same code runs on both", shared: true },
+  { cat: "", nv: "CUDA C++, CUTLASS", amd: "HIP C++, Composable Kernel" },
+  { cat: "Libraries", nv: "cuBLAS, cuDNN, NCCL", amd: "hipBLASLt, rocBLAS, MIOpen, RCCL, AITER" },
+  { cat: "Compiler + runtime", nv: "nvcc, CUDA runtime", amd: "hipcc (Clang/LLVM), HIP runtime" },
+  { cat: "Driver", nv: "NVIDIA driver", amd: "amdgpu driver" },
+  { cat: "Hardware", nv: "H100 / B200", amd: "MI300X / MI355X", hw: true },
+];
+
+function StackCompare() {
+  const top = 40, rh = 34, gap = 7, lx = 128, cw = 258, gx = 8;
+  return (
+    <Svg w={660} h={top + STACK_ROWS.length * (rh + gap) + 10} label="The NVIDIA and AMD software stacks side by side; the framework and Triton rows are shared">
+      <Label x={lx + cw / 2} y={26} size={13} tone="ink" bold>NVIDIA (CUDA)</Label>
+      <Label x={lx + cw + gx + cw / 2} y={26} size={13} tone="ink" bold>AMD (ROCm)</Label>
+      {STACK_ROWS.map((r, i) => {
+        const y = top + i * (rh + gap);
+        const tone = r.shared ? "sage" : r.hw ? "clay" : "line";
+        return (
+          <g key={i}>
+            {r.cat && <Label x={lx - 10} y={r.cat === "Kernel language" ? y + rh + gap / 2 + 4 : y + rh / 2 + 4} anchor="end" size={11}>{r.cat}</Label>}
+            {r.shared
+              ? <Box x={lx} y={y} w={cw * 2 + gx} h={rh} label={r.nv} tone="sage" fill size={12} />
+              : <>
+                  <Box x={lx} y={y} w={cw} h={rh} label={r.nv} tone={tone} fill={r.hw} size={12} />
+                  <Box x={lx + cw + gx} y={y} w={cw} h={rh} label={r.amd} tone={tone} fill={r.hw} size={12} />
+                </>}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+function PaperVsDelivered() {
+  const x0 = 200, s = 170; // px per 1×
+  const X = (v: number) => +(x0 + v * s).toFixed(1);
+  const paper: [string, number][] = [["Memory capacity", 2.4], ["Bandwidth", 1.6], ["BF16 compute", 1.3]];
+  return (
+    <Svg w={660} h={290} label="Bars of the MI300X's paper advantage over the H100, and a fuzzy range for the delivered advantage">
+      <defs>
+        <linearGradient id="amd-delivered-fade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="var(--ochre)" stopOpacity={0.15} />
+          <stop offset="0.35" stopColor="var(--ochre)" stopOpacity={0.6} />
+          <stop offset="0.75" stopColor="var(--ochre)" stopOpacity={0.6} />
+          <stop offset="1" stopColor="var(--ochre)" stopOpacity={0.05} />
+        </linearGradient>
+      </defs>
+      <Label x={20} y={24} anchor="start" size={13} tone="ink" bold>MI300X relative to H100</Label>
+      {[0, 0.5, 1, 1.5, 2, 2.5].map((v) => (
+        <g key={v}>
+          <line x1={X(v)} x2={X(v)} y1={40} y2={236} stroke={palette.line} strokeOpacity={0.4} />
+          <Label x={X(v)} y={252} size={11}>{v}×</Label>
+        </g>
+      ))}
+      <Label x={20} y={54} anchor="start" size={12} tone="ink" bold>On paper</Label>
+      {paper.map(([n, v], i) => (
+        <g key={n}>
+          <Label x={x0 - 10} y={82 + i * 32} anchor="end" size={12}>{n}</Label>
+          <rect x={x0} y={66 + i * 32} width={+(v * s).toFixed(1)} height={22} rx={4} fill={palette.clay} fillOpacity={0.55} />
+          <Label x={X(v) + 8} y={82 + i * 32} anchor="start" size={12} tone="ink" bold>{v}×</Label>
+        </g>
+      ))}
+      <Label x={20} y={180} anchor="start" size={12} tone="ink" bold>Delivered (depends on software)</Label>
+      <Label x={x0 - 10} y={208} anchor="end" size={12}>Real workloads</Label>
+      <rect x={x0} y={192} width={+(0.8 * s).toFixed(1)} height={22} rx={4} fill={palette.ochre} fillOpacity={0.15} />
+      <rect x={X(0.7)} y={192} width={+(0.8 * s).toFixed(1)} height={22} rx={4} fill="url(#amd-delivered-fade)" />
+      <line x1={X(0.8)} x2={X(0.8)} y1={188} y2={218} stroke={palette.ochre} strokeDasharray="2 3" />
+      <line x1={X(1.4)} x2={X(1.4)} y1={188} y2={218} stroke={palette.ochre} strokeDasharray="2 3" />
+      <Label x={X(1.4) + 8} y={208} anchor="start" size={11}>≈ 0.8–1.4×: varies by model, engine</Label>
+      <Label x={X(1.4) + 8} y={224} anchor="start" size={11}>and kernel maturity</Label>
+      <line x1={X(1)} x2={X(1)} y1={40} y2={236} stroke={palette.ink} strokeDasharray="5 4" strokeWidth={1.3} />
+      <Label x={X(1)} y={36} size={11} tone="ink" bold>H100 = 1.0×</Label>
+      <Label x={640} y={278} anchor="end" size={11}>Illustrative range, not a benchmark.</Label>
+    </Svg>
   );
 }
 
@@ -105,15 +245,9 @@ export default function Chapter() {
         <li>The XCDs sit on top of <strong>4 IODs</strong> (I/O dies) that hold the memory controllers, the links between dies and a 256 MB <strong>Infinity Cache</strong>, a last-level cache shared by everything.</li>
         <li><strong>8 stacks of HBM3</strong> around the edge, 24 GB each, for 192 GB and 5.3 TB/s.</li>
       </ul>
-      <ImageSlot
-        id="mi300x-chiplets"
-        title="MI300X: eight compute chiplets on four I/O dies, ringed by HBM"
-        brief={<>Top-down package view. In the centre, 4 large rectangles (IODs, plum) in a 2×2 grid, joined by short thick links labelled &ldquo;Infinity Fabric&rdquo;. On
-          top of each IOD, 2 smaller rectangles (XCDs, clay) labelled &ldquo;XCD: 38 CUs + 4 MB L2&rdquo;, 8 in total. A label across the IODs: &ldquo;256 MB Infinity Cache
-          (shared)&rdquo;. Around the edge, 8 HBM3 stacks (blue), 4 on each long side, each labelled &ldquo;24 GB&rdquo;. A side legend: &ldquo;304 CUs · 192 GB · 5.3 TB/s&rdquo;.
-          A small inset to the right: one H100 drawn as a single big die with 5 active HBM stacks for contrast. The reader should notice that one MI300X is
-          really eight GPUs&apos; worth of compute glued onto a shared memory system.</>}
-      />
+      <Figure caption={<>Notice that one MI300X is really eight GPUs&apos; worth of compute dies (clay) sitting on a shared memory system: four I/O dies with one Infinity Cache, ringed by eight HBM stacks. The H100 is one big die.</>}>
+        <Chiplets />
+      </Figure>
       <p>
         Why chiplets? Small dies have better manufacturing <Term tip="Yield: the fraction of dies on a wafer that work. A defect ruins the die it lands on, so smaller dies lose less silicon per defect.">yield</Term> than one huge die, different
         parts can use different processes (the compute dies use a newer, more expensive process than the I/O dies), and the same chiplets can be reused
@@ -233,16 +367,9 @@ float warp_sum(float v) {
         communication libraries in the table above, profilers, and the integrations with frameworks. Its 7.x releases arrived in 2025 and 2026.
         From the top down, a model served on AMD usually passes through these layers:
       </p>
-      <ImageSlot
-        id="rocm-stack"
-        title="The ROCm stack next to the CUDA stack"
-        brief={<>Two tall columns of stacked boxes, same heights so rows line up. Left column &ldquo;NVIDIA&rdquo;, right column &ldquo;AMD&rdquo;. Rows from top: &ldquo;Serving engine:
-          vLLM, SGLang, TensorRT-LLM&rdquo; | &ldquo;vLLM, SGLang&rdquo;; &ldquo;Framework: PyTorch, JAX&rdquo; (spanning both columns); &ldquo;Kernel languages: Triton, CUDA C++,
-          CUTLASS&rdquo; | &ldquo;Triton, HIP C++, Composable Kernel&rdquo;; &ldquo;Libraries: cuBLAS, cuDNN, NCCL&rdquo; | &ldquo;hipBLASLt, rocBLAS, MIOpen, RCCL, AITER&rdquo;;
-          &ldquo;Compiler + runtime: nvcc, CUDA runtime&rdquo; | &ldquo;hipcc (Clang/LLVM), HIP runtime&rdquo;; &ldquo;Driver&rdquo; | &ldquo;amdgpu driver&rdquo;; bottom &ldquo;H100 / B200&rdquo; |
-          &ldquo;MI300X / MI355X&rdquo;. Shade the shared rows (PyTorch, Triton) in sage with a note &ldquo;same code runs on both&rdquo;. The reader should notice that the higher you
-          go, the more the two stacks converge.</>}
-      />
+      <Figure caption={<>Notice that the two stacks share their upper layers (sage: PyTorch, JAX, Triton) and split further down, where every library, compiler and driver exists twice.</>}>
+        <StackCompare />
+      </Figure>
       <ul>
         <li>
           <strong>Frameworks.</strong> PyTorch has official ROCm builds. Remarkably, they keep the <code>torch.cuda</code> API and the device name
@@ -310,14 +437,9 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
         ship tuned ROCm kernels. The gap now depends on the workload: well-trodden paths (standard dense and MoE models, FP8, popular engines) are
         close; new models, new data types and custom kernels often arrive on CUDA first.
       </p>
-      <ImageSlot
-        id="peak-vs-achieved"
-        title="Paper advantage versus delivered advantage"
-        brief={<>Two grouped horizontal bars for &ldquo;MI300X relative to H100&rdquo;. Group 1 &ldquo;On paper&rdquo;: bandwidth 1.6×, BF16 compute 1.3×, memory 2.4× (clay). Group 2
-          &ldquo;Delivered (depends on software)&rdquo;: a single bar drawn as a range from about 0.8× to about 1.4× with a fuzzy end, labelled &ldquo;varies by model, engine
-          and kernel maturity&rdquo;. A dashed vertical line at 1.0× labelled &ldquo;H100&rdquo;. Note: &ldquo;illustrative range, not a benchmark&rdquo;. The reader should
-          notice that the software gap can eat most of the hardware lead.</>}
-      />
+      <Figure caption={<>Notice that the software gap can eat most of the hardware lead: a 1.3–2.4× paper advantage becomes roughly 0.8–1.4× in practice, depending on the model, engine and kernels (illustrative range).</>}>
+        <PaperVsDelivered />
+      </Figure>
       <Callout kind="warn" title="Read benchmarks carefully">
         Compare the same model, precision, batch size, sequence lengths and software versions. A benchmark from three months ago may already be out of
         date on either side, and vendor-run results are tuned harder than what you will see on day one.

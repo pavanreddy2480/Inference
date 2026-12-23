@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Arrow, Label, Svg, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -66,6 +66,284 @@ function MixedBatchCost() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figure helpers. One colour per adapter, used in every figure below.
+ * ------------------------------------------------------------------------- */
+type Ad = "legal" | "shop" | "medical" | "travel" | "retail";
+const AD: Record<Ad, Tone> = { legal: "clay", shop: "blue", medical: "sage", travel: "plum", retail: "teal" };
+const CYCLE: Ad[] = ["legal", "shop", "medical", "travel", "retail"];
+
+/** A small adapter card. */
+function Card({ x, y, ad, w = 14, h = 22 }: { x: number; y: number; ad: Ad; w?: number; h?: number }) {
+  return <rect x={x} y={y} width={w} height={h} rx={3} fill={palette[AD[ad]]} fillOpacity={0.55} stroke={palette[AD[ad]]} strokeWidth={1} />;
+}
+
+function NaiveVsShared() {
+  const gpuH = 200, top = 52, scale = gpuH / 80; // px per GB
+  return (
+    <Svg w={660} h={318} label="Left: four GPUs each holding four 16 GB full fine-tunes, times 50 GPUs. Right: one GPU with a 16 GB base, thin adapters and a large free KV cache area">
+      <Label x={150} y={22} size={13} tone="ink" bold>Full fine-tunes</Label>
+      {[0, 1, 2, 3].map((g) => {
+        const x = 14 + g * 64;
+        return (
+          <g key={g}>
+            <rect x={x} y={top} width={56} height={gpuH} rx={6} fill="none" stroke={palette.line} strokeWidth={1.4} />
+            {[0, 1, 2, 3].map((k) => {
+              const c = g * 4 + k + 1, busy = k === 0;
+              return (
+                <g key={k} opacity={busy ? 1 : 0.35}>
+                  <rect x={x + 4} y={top + gpuH - (k + 1) * 16 * scale + 2} width={48} height={16 * scale - 4} rx={4} fill={palette.clay} fillOpacity={0.22} stroke={palette.clay} />
+                  <Label x={x + 28} y={top + gpuH - (k + 0.5) * 16 * scale} size={11} tone="ink" bold>16 GB</Label>
+                  <Label x={x + 28} y={top + gpuH - (k + 0.5) * 16 * scale + 13} size={11}>cust {c}</Label>
+                </g>
+              );
+            })}
+            <Label x={x + 28} y={top + 22} size={11}>{g === 0 ? "GPU 1" : `GPU ${g + 1}`}</Label>
+          </g>
+        );
+      })}
+      <Label x={286} y={top + gpuH / 2} size={16} tone="muted" bold>…</Label>
+      <Label x={150} y={top + gpuH + 22} size={12} tone="ink" bold>× 50 GPUs = 3.2 TB of weights</Label>
+      <Label x={150} y={top + gpuH + 40} size={11}>faded = idle most of the time</Label>
+      <line x1={318} y1={30} x2={318} y2={300} stroke={palette.line} strokeWidth={1} strokeDasharray="4 4" />
+      <Label x={490} y={22} size={13} tone="ink" bold>LoRA</Label>
+      <rect x={350} y={top} width={160} height={gpuH} rx={6} fill="none" stroke={palette.line} strokeWidth={1.4} />
+      <Label x={430} y={top + 22} size={11}>one GPU, 80 GB</Label>
+      <rect x={354} y={top + gpuH - 16 * scale + 2} width={152} height={16 * scale - 4} rx={4} fill={palette.clay} fillOpacity={0.22} stroke={palette.clay} />
+      <Label x={430} y={top + gpuH - 8 * scale + 4} size={12} tone="ink" bold>base model 16 GB</Label>
+      {Array.from({ length: 10 }).map((_, i) => (
+        <rect key={i} x={354 + i * 15.2} y={top + gpuH - (16 + 5.4) * scale} width={14} height={5.4 * scale - 2} rx={2}
+          fill={palette[AD[CYCLE[i % 5]]]} fillOpacity={0.6} />
+      ))}
+      <rect x={354} y={top + 30} width={152} height={gpuH - (16 + 5.4) * scale - 34} rx={4} fill={palette.blue} fillOpacity={0.08} stroke={palette.blue} strokeDasharray="4 3" />
+      <Label x={430} y={top + 90} size={12} tone="blue" bold>free for KV cache</Label>
+      <Label x={430} y={top + 106} size={11}>about 55 GB</Label>
+      <line x1={510} y1={top + gpuH - 18.7 * scale} x2={528} y2={top + gpuH - 18.7 * scale} stroke={palette.muted} />
+      <Label x={532} y={top + gpuH - 18.7 * scale - 4} anchor="start" size={11} tone="ink" bold>200 adapters,</Label>
+      <Label x={532} y={top + gpuH - 18.7 * scale + 10} anchor="start" size={11}>~27 MB each</Label>
+      <Label x={490} y={top + gpuH + 22} size={12} tone="ink" bold>16 GB + 5.4 GB</Label>
+      <Label x={490} y={top + gpuH + 40} size={11}>heights drawn to scale</Label>
+    </Svg>
+  );
+}
+
+function LowRankShape() {
+  const S = 200, y = 40;
+  return (
+    <Svg w={620} h={320} label="A 4096 by 4096 frozen matrix W next to the LoRA factors A (4096 by 16) and B (16 by 4096), drawn to scale">
+      <rect x={30} y={y} width={S} height={S} rx={4} fill={palette.sunken} stroke={palette.muted} strokeWidth={1.5} />
+      <Label x={130} y={y + S / 2 - 4} size={13} tone="ink" bold>W</Label>
+      <Label x={130} y={y + S / 2 + 14} size={11}>4096 × 4096, frozen</Label>
+      <Label x={130} y={y + S + 26} size={12} tone="ink" bold>16.8 M numbers</Label>
+      <Label x={268} y={y + S / 2 + 8} size={26} tone="muted">+</Label>
+      <rect x={306} y={y} width={2.5} height={S} fill={palette.clay} />
+      <rect x={316} y={y - 10} width={S} height={2.5} fill={palette.clay} />
+      <rect x={316} y={y} width={S} height={S} rx={4} fill="none" stroke={palette.clay} strokeWidth={1} strokeDasharray="5 4" />
+      <Label x={322} y={y + 24} anchor="start" size={12} tone="clay" bold>B (16 × 4096)</Label>
+      <Label x={322} y={y + 40} anchor="start" size={11}>the thin line on top</Label>
+      <Label x={322} y={y + 70} anchor="start" size={12} tone="clay" bold>A (4096 × 16)</Label>
+      <Label x={322} y={y + 86} anchor="start" size={11}>the thin line on the left</Label>
+      <Label x={416} y={y + 140} size={11}>A·B fills this dashed square:</Label>
+      <Label x={416} y={y + 156} size={11}>the same 4096 × 4096 shape as W</Label>
+      <Label x={416} y={y + S + 26} size={12} tone="clay" bold>A·B: 131 K numbers</Label>
+      <Label x={540} y={y + 90} anchor="start" size={11}>16 / 4096 of</Label>
+      <Label x={540} y={y + 104} anchor="start" size={11}>the width:</Label>
+      <Label x={540} y={y + 118} anchor="start" size={11}>to scale</Label>
+      <Label x={310} y={y + S + 52} size={11}>128 times fewer numbers for the same shape (rank r = 16)</Label>
+    </Svg>
+  );
+}
+
+function MixedBatch() {
+  const rows: { ad: Ad; name: string; y: number }[] = [
+    { ad: "legal", name: "x₁ legal", y: 168 }, { ad: "shop", name: "x₂ shop", y: 222 }, { ad: "legal", name: "x₃ legal", y: 276 },
+  ];
+  const plusX = 486;
+  return (
+    <Svg w={640} h={316} label="Three requests share one base matrix multiply; each also passes through its own small A and B adapter matrices, and the two paths are added">
+      <rect x={170} y={24} width={250} height={84} rx={10} fill={palette.sunken} stroke={palette.muted} strokeWidth={1.5} />
+      <Label x={295} y={60} size={14} tone="ink" bold>x · W</Label>
+      <Label x={295} y={80} size={11}>shared GEMM, W read once</Label>
+      {rows.map((r) => {
+        const c = palette[AD[r.ad]];
+        return (
+          <g key={r.name}>
+            <rect x={14} y={r.y - 16} width={84} height={32} rx={6} fill={c} fillOpacity={0.2} stroke={c} />
+            <Label x={56} y={r.y + 4} size={12} tone="ink" bold>{r.name}</Label>
+            <Arrow x1={98} y1={r.y - 8} x2={176} y2={104} />
+            <Arrow x1={98} y1={r.y} x2={190} y2={r.y} />
+            <rect x={192} y={r.y - 15} width={62} height={30} rx={6} fill={c} fillOpacity={0.15} stroke={c} />
+            <Label x={223} y={r.y + 4} size={11} tone="ink" bold>A_{r.ad}</Label>
+            <Arrow x1={254} y1={r.y} x2={330} y2={r.y} />
+            <Label x={292} y={r.y - 6} size={11}>16 numbers</Label>
+            <rect x={332} y={r.y - 15} width={62} height={30} rx={6} fill={c} fillOpacity={0.15} stroke={c} />
+            <Label x={363} y={r.y + 4} size={11} tone="ink" bold>B_{r.ad}</Label>
+            <Arrow x1={394} y1={r.y} x2={plusX - 14} y2={r.y} />
+            <Arrow x1={420} y1={66 + (r.y - 222) / 6} x2={plusX - 6} y2={r.y - 12} />
+            <circle cx={plusX} cy={r.y} r={12} fill={palette.card} stroke={palette.ink} strokeWidth={1.4} />
+            <Label x={plusX} y={r.y + 5} size={14} tone="ink" bold>+</Label>
+            <Arrow x1={plusX + 12} y1={r.y} x2={548} y2={r.y} />
+            <rect x={550} y={r.y - 16} width={78} height={32} rx={6} fill={c} fillOpacity={0.2} stroke={c} />
+            <Label x={589} y={r.y + 4} size={12} tone="ink" bold>{r.name.replace("x", "y")}</Label>
+          </g>
+        );
+      })}
+      <Label x={20} y={128} anchor="start" size={11}>one batch, three rows</Label>
+      <Label x={292} y={140} size={11} tone="clay">small, per request</Label>
+    </Svg>
+  );
+}
+
+function AdapterTiers() {
+  const shelf = (x: number, y: number, w: number, h: number, title: string, n: number, sub: string) => (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={10} fill={palette.card} stroke={palette.line} strokeWidth={1.4} />
+      <Label x={x + 12} y={y + 18} anchor="start" size={12} tone="ink" bold>{title}</Label>
+      <Label x={x + w - 12} y={y + 18} anchor="end" size={11}>{sub}</Label>
+      {Array.from({ length: n }).map((_, i) => <Card key={i} x={x + 14 + i * 18} y={y + 28} ad={CYCLE[(i * 3 + 1) % 5]} />)}
+      <Label x={x + 26 + n * 18} y={y + 44} anchor="start" size={14} bold>…</Label>
+    </g>
+  );
+  return (
+    <Svg w={660} h={306} label="Three tiers of adapter storage: four GPU slots, a CPU LRU cache of 32, and all 200 adapters on disk or object storage, with load times between them">
+      <rect x={150} y={10} width={360} height={96} rx={10} fill={palette.card} stroke={palette.clay} strokeWidth={1.6} />
+      <Label x={162} y={28} anchor="start" size={12} tone="ink" bold>GPU: 4 slots (max_loras)</Label>
+      {(["legal", "shop", "medical", "travel"] as Ad[]).map((a, i) => <Card key={a} x={164 + i * 20} y={40} ad={a} w={16} h={26} />)}
+      <Label x={202} y={86} size={11}>4 slots</Label>
+      <rect x={260} y={38} width={110} height={56} rx={6} fill={palette.clay} fillOpacity={0.18} stroke={palette.clay} />
+      <Label x={315} y={70} size={12} tone="ink" bold>base model</Label>
+      <rect x={378} y={38} width={122} height={56} rx={6} fill={palette.blue} fillOpacity={0.1} stroke={palette.blue} />
+      <Label x={439} y={70} size={12} tone="ink" bold>KV cache</Label>
+      {shelf(80, 130, 500, 66, "CPU RAM: LRU cache (max_cpu_loras = 32)", 14, "")}
+      {shelf(14, 228, 632, 66, "disk / object store: all 200 adapters", 22, "")}
+      {/* upward loads on the right */}
+      <Arrow x1={590} y1={226} x2={560} y2={200} tone="ochre" />
+      <Label x={646} y={214} anchor="end" size={11} tone="ochre" bold>~4 ms (NVMe)</Label>
+      <Arrow x1={540} y1={128} x2={505} y2={108} tone="ochre" />
+      <Label x={548} y={118} anchor="start" size={11} tone="ochre" bold>~0.5–1 ms (PCIe)</Label>
+      {/* a card moving up from CPU to GPU */}
+      <rect x={470} y={112} width={14} height={14} rx={3} fill={palette[AD.retail]} fillOpacity={0.55} stroke={palette[AD.retail]} strokeDasharray="2 2" />
+      {/* eviction down on the left */}
+      <Arrow x1={170} y1={70} x2={120} y2={128} tone="muted" dashed />
+      <rect x={118} y={78} width={14} height={20} rx={3} fill={palette[AD.travel]} fillOpacity={0.3} stroke={palette[AD.travel]} strokeDasharray="2 2" />
+      <Label x={14} y={84} anchor="start" size={11} tone="ink" bold>evict the least</Label>
+      <Label x={14} y={98} anchor="start" size={11} tone="ink" bold>recently used</Label>
+    </Svg>
+  );
+}
+
+function SchedulerTimeline() {
+  const x0 = 150, cw = 96, h = 24;
+  const sx = (s: number) => x0 + (s - 1) * cw;
+  const rows: { name: string; ad: Ad; wait?: [number, number]; run: [number, number] }[] = [
+    { name: "R1 legal", ad: "legal", run: [1, 5] },
+    { name: "R2 shop", ad: "shop", run: [1, 2] },
+    { name: "R3 legal", ad: "legal", run: [1, 5] },
+    { name: "R4 medical", ad: "medical", wait: [2, 3], run: [4, 5] },
+  ];
+  const bar = (s0: number, s1: number, y: number, ad: Ad, op = 0.55) => (
+    <rect x={sx(s0) + 2} y={y} width={(s1 - s0 + 1) * cw - 4} height={h} rx={5} fill={palette[AD[ad]]} fillOpacity={op} stroke={palette[AD[ad]]} />
+  );
+  return (
+    <Svg w={640} h={300} label="Timeline of five scheduler steps: R4 waits two steps for a free adapter slot while slot 2 switches from shop to medical">
+      <defs>
+        <pattern id="lora-hatch" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1={0} y1={0} x2={0} y2={7} stroke={palette.sage} strokeWidth={2} />
+        </pattern>
+      </defs>
+      {[1, 2, 3, 4, 5].map((s) => (
+        <g key={s}>
+          <line x1={sx(s)} y1={28} x2={sx(s)} y2={286} stroke={palette.line} strokeWidth={0.6} opacity={0.7} />
+          <Label x={sx(s) + cw / 2} y={20} size={12} tone="ink" bold>step {s}</Label>
+        </g>
+      ))}
+      <line x1={sx(6)} y1={28} x2={sx(6)} y2={286} stroke={palette.line} strokeWidth={0.6} opacity={0.7} />
+      {rows.map((r, i) => {
+        const y = 36 + i * 34;
+        return (
+          <g key={r.name}>
+            <Label x={14} y={y + 16} anchor="start" size={12} tone="ink" bold>{r.name}</Label>
+            {r.wait && (
+              <g>
+                <rect x={sx(r.wait[0]) + 2} y={y} width={(r.wait[1] - r.wait[0] + 1) * cw - 4} height={h} rx={5} fill="url(#lora-hatch)" stroke={palette.sage} strokeDasharray="4 3" />
+                <rect x={sx(r.wait[0]) + 40} y={y + 4} width={112} height={16} rx={4} fill={palette.card} />
+                <Label x={sx(r.wait[0]) + cw} y={y + 16} size={11} tone="ink" bold>waiting for slot</Label>
+              </g>
+            )}
+            {bar(r.run[0], r.run[1], y, r.ad)}
+          </g>
+        );
+      })}
+      <line x1={14} y1={180} x2={626} y2={180} stroke={palette.line} strokeWidth={1} />
+      <Label x={14} y={202} anchor="start" size={11}>adapter slots on the GPU</Label>
+      <Label x={14} y={234} anchor="start" size={12} tone="ink" bold>GPU slot 1</Label>
+      {bar(1, 5, 218, "legal", 0.3)}
+      <Label x={sx(3)} y={234} size={11} tone="ink">legal</Label>
+      <Label x={14} y={270} anchor="start" size={12} tone="ink" bold>GPU slot 2</Label>
+      {bar(1, 2, 254, "shop", 0.3)}
+      <Label x={sx(2)} y={270} size={11} tone="ink">shop</Label>
+      <rect x={sx(3) + 2} y={254} width={cw - 4} height={h} rx={5} fill={palette.ochre} fillOpacity={0.15} stroke={palette.ochre} strokeDasharray="4 3" />
+      <Label x={sx(3) + cw / 2} y={270} size={11} tone="ochre" bold>load medical</Label>
+      <Label x={sx(3) + cw / 2} y={294} size={11} tone="ochre">(~1 ms)</Label>
+      {bar(4, 5, 254, "medical", 0.3)}
+      <Label x={sx(5)} y={270} size={11} tone="ink">medical</Label>
+    </Svg>
+  );
+}
+
+function AdapterRouting() {
+  const env: Ad[] = ["legal", "shop", "medical", "travel", "legal", "retail"];
+  const reps: { name: string; slots: Ad[]; load: number; y: number }[] = [
+    { name: "replica 1", slots: ["legal", "shop"], load: 0.8, y: 20 },
+    { name: "replica 2", slots: ["medical", "travel"], load: 0.7, y: 122 },
+    { name: "replica 3", slots: ["legal", "medical"], load: 0.3, y: 224 },
+  ];
+  const target = (a: Ad, i: number): [number, number, boolean] => {
+    if (a === "retail") return [2, 1, true];
+    if (a === "legal") return i === 0 ? [0, 0, false] : [2, 0, false];
+    const r = reps.findIndex((q) => q.slots.includes(a));
+    return [r, reps[r].slots.indexOf(a), false];
+  };
+  return (
+    <Svg w={660} h={326} label="Requests coloured by adapter go through a router that sends each one to a replica already holding that adapter; a new retail adapter goes to the least-loaded replica as a cold load">
+      {env.map((a, i) => {
+        const y = 30 + i * 46;
+        return (
+          <g key={i}>
+            <rect x={14} y={y} width={44} height={28} rx={3} fill={palette[AD[a]]} fillOpacity={0.22} stroke={palette[AD[a]]} strokeWidth={1.3} />
+            <path d={`M14 ${y} L36 ${y + 15} L58 ${y}`} fill="none" stroke={palette[AD[a]]} strokeWidth={1.2} />
+            <Label x={64} y={y + 18} anchor="start" size={11} tone="ink">{a}</Label>
+            <Arrow x1={110} y1={y + 14} x2={156} y2={160} />
+          </g>
+        );
+      })}
+      <rect x={160} y={116} width={150} height={88} rx={10} fill={palette.plum} fillOpacity={0.1} stroke={palette.plum} strokeWidth={1.5} />
+      <Label x={235} y={146} size={13} tone="ink" bold>router</Label>
+      <Label x={235} y={164} size={11}>knows which replica</Label>
+      <Label x={235} y={178} size={11}>holds which adapter</Label>
+      {reps.map((r) => (
+        <g key={r.name}>
+          <rect x={440} y={r.y} width={206} height={80} rx={10} fill={palette.card} stroke={palette.line} strokeWidth={1.4} />
+          <Label x={452} y={r.y + 20} anchor="start" size={12} tone="ink" bold>{r.name}</Label>
+          <Label x={634} y={r.y + 20} anchor="end" size={11}>busy {Math.round(r.load * 100)}%</Label>
+          {r.slots.map((a, k) => (
+            <g key={a}>
+              <rect x={452 + k * 92} y={r.y + 32} width={84} height={34} rx={6} fill={palette[AD[a]]} fillOpacity={0.22} stroke={palette[AD[a]]} />
+              <Label x={494 + k * 92} y={r.y + 54} size={11} tone="ink" bold>{a}</Label>
+            </g>
+          ))}
+        </g>
+      ))}
+      {env.map((a, i) => {
+        const [r, k, cold] = target(a, i);
+        const ty = reps[r].y + 49;
+        return <Arrow key={i} x1={310} y1={140 + i * 8} x2={cold ? 436 : 448 + k * 0} y2={cold ? ty + 22 : ty} tone={AD[a]} dashed={cold} />;
+      })}
+      <Label x={646} y={318} anchor="end" size={11} tone="teal" bold>retail: new adapter → cold load on the least-busy replica</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -92,14 +370,9 @@ export default function Chapter() {
       <p>
         You could also keep one GPU and swap models in and out on demand. But loading 16 GB from a fast NVMe drive at about 7 GB/s takes over two seconds, far too slow to do for each request.
       </p>
-      <ImageSlot
-        id="lora-naive-vs-shared"
-        title="200 full copies versus one base and 200 small adapters"
-        brief={<>Two panels side by side. Left, &ldquo;Full fine-tunes&rdquo;: a row of GPU outlines, each holding four large blocks labelled &ldquo;16 GB&rdquo; (customer 1, 2, 3, 4 …), with
-          &ldquo;× 50 GPUs&rdquo; underneath and most blocks greyed to show they are idle. Right, &ldquo;LoRA&rdquo;: one GPU holding one large block &ldquo;base model 16 GB&rdquo; and a neat
-          stack of thin slices beside it labelled &ldquo;adapters, ~27 MB each&rdquo;, plus a large free area &ldquo;KV cache&rdquo;. Total memory labels: left &ldquo;3.2 TB&rdquo;, right
-          &ldquo;16 GB + 5.4 GB&rdquo;. The reader should notice how small the adapters are next to the base.</>}
-      />
+      <Figure caption={<>Notice how small the adapters are next to the base: two hundred of them take a third of the space of one full copy, and most of the GPU stays free for KV cache.</>}>
+        <NaiveVsShared />
+      </Figure>
 
       <h2>LoRA in one page</h2>
       <p>
@@ -130,13 +403,9 @@ export default function Chapter() {
       <Figure caption="Change the rank and which layers get an adapter. Notice that even a rank-128 adapter on every linear layer stays a few percent of the base model. That is the whole economic case for multi-LoRA serving.">
         <AdapterSize />
       </Figure>
-      <ImageSlot
-        id="lora-low-rank-shape"
-        title="The shape of a LoRA update"
-        brief={<>A big square labelled &ldquo;W (4096 × 4096), frozen&rdquo; in grey. Next to it a plus sign, then a tall thin rectangle &ldquo;A (4096 × 16)&rdquo; times a short wide rectangle
-          &ldquo;B (16 × 4096)&rdquo;, both in the highlight colour. Draw A and B to scale against W so the reader sees how thin they are. Under W: &ldquo;16.8 M numbers&rdquo;; under A·B: &ldquo;131 K numbers&rdquo;.
-          The reader should notice that A·B has the same shape as W but is described by far fewer numbers.</>}
-      />
+      <Figure caption={<>Notice that A and B are drawn to scale and are barely visible lines, yet their product A·B fills the same 4096 × 4096 square as W.</>}>
+        <LowRankShape />
+      </Figure>
 
       <h2>The trick: share the base, add the small part</h2>
       <p>
@@ -167,14 +436,9 @@ export default function Chapter() {
         The arithmetic of the extra part is tiny. Per token, the base multiply costs <Tex>{"2 \\times 4096 \\times 4096 \\approx 33.6"}</Tex> MFLOP and the rank-16 adapter costs
         <Tex>{"2 \\times 16 \\times (4096 + 4096) \\approx 0.26"}</Tex> MFLOP, under 1% more.
       </p>
-      <ImageSlot
-        id="mixed-adapter-batch"
-        title="One forward pass, three requests, two adapters"
-        brief={<>Three input rows on the left, coloured by adapter: row 1 and row 3 in colour &ldquo;legal&rdquo;, row 2 in colour &ldquo;shop&rdquo;. All three arrows go into one big grey box
-          &ldquo;x · W (shared GEMM, read once)&rdquo;. In parallel, a lower path: rows 1 and 3 go through small boxes &ldquo;A_legal&rdquo; → &ldquo;B_legal&rdquo;, row 2 through &ldquo;A_shop&rdquo; →
-          &ldquo;B_shop&rdquo;. Thin middle arrows labelled &ldquo;16 numbers&rdquo; between A and B. The upper and lower paths meet at three &ldquo;+&rdquo; circles giving three output rows.
-          The reader should notice that the expensive box is shared and only the small boxes differ per request.</>}
-      />
+      <Figure caption={<>Notice that the expensive grey box is shared by all three rows; only the small A and B boxes differ per request, and the two paths meet at the + circles.</>}>
+        <MixedBatch />
+      </Figure>
       <Analogy title="One printing press, many stamps">
         <p>
           Think of a print shop that prints the same newsletter for two hundred companies. The big press prints the shared pages for everyone in one run. Afterwards, each copy gets a small
@@ -231,14 +495,9 @@ export default function Chapter() {
         Compare these times with swapping a whole 16 GB model, which took over two seconds from disk. Adapters are small enough that loading one on demand costs about as much as a few decode steps.
         Popular adapters stay in GPU slots, the long tail waits in CPU memory, and a cold adapter costs one load and then stays cached.
       </p>
-      <ImageSlot
-        id="adapter-memory-tiers"
-        title="The adapter hierarchy: GPU slots, CPU cache, disk"
-        brief={<>A three-level pyramid or three stacked shelves. Top, small: &ldquo;GPU: 4 slots (max_loras)&rdquo; holding four coloured adapter cards, next to a big block &ldquo;base model&rdquo;
-          and a big block &ldquo;KV cache&rdquo;. Middle: &ldquo;CPU RAM: LRU cache (max_cpu_loras = 32)&rdquo; holding more cards. Bottom, wide: &ldquo;disk / object store: all 200 adapters&rdquo;.
-          Arrows upward labelled with times: disk → CPU &ldquo;~4 ms (NVMe)&rdquo;, CPU → GPU &ldquo;~0.5–1 ms (PCIe)&rdquo;. One card moving up, one card being evicted down from the GPU row with the label
-          &ldquo;least recently used&rdquo;. The reader should notice it is the same idea as a CPU cache hierarchy, with adapters as cache lines.</>}
-      />
+      <Figure caption={<>Notice that this is a cache hierarchy, with adapters in place of cache lines: a few on the GPU, more in CPU RAM, all of them on disk, and the least recently used one evicted.</>}>
+        <AdapterTiers />
+      </Figure>
       <p>
         S-LoRA added one more idea: <strong>unified paging</strong>. Instead of a separate fixed region for adapters, it cuts adapter weights into the same kind of pages as the KV cache and keeps both in one pool.
         When traffic uses few adapters, the KV cache gets nearly all the memory; when it uses many, adapters take more. It is PagedAttention&rsquo;s idea (<em>Fragmentation and PagedAttention</em>) applied to a second kind of data.
@@ -258,13 +517,9 @@ export default function Chapter() {
           ["4", "R4 (medical)", "legal, medical", "R4 joins the batch. Its wait was one or two steps, not seconds."],
         ]}
       />
-      <ImageSlot
-        id="lora-scheduler-timeline"
-        title="Requests waiting for a free adapter slot"
-        brief={<>A timeline with steps 1–5 across the top. Rows: R1 legal, R2 shop, R3 legal, R4 medical, each a coloured bar showing when it runs. R4&rsquo;s bar starts with a hatched &ldquo;waiting for slot&rdquo;
-          section during steps 2–3, then a solid section from step 4. Under the timeline, two lanes &ldquo;GPU slot 1&rdquo; and &ldquo;GPU slot 2&rdquo;: slot 1 is legal all the way; slot 2 is shop for steps 1–2,
-          then a small &ldquo;load medical (~1 ms)&rdquo; marker at step 3, then medical. The reader should notice that the wait is caused by slot count, not by GPU compute.</>}
-      />
+      <Figure caption={<>Notice that R4 waits because both adapter slots are taken, not because the GPU is out of compute. The load itself takes about a millisecond.</>}>
+        <SchedulerTimeline />
+      </Figure>
       <p>
         This creates real trade-offs. A larger <code>max_loras</code> means fewer waits but bigger buffers, more padding work and less KV memory. A scheduler that always picks the oldest request can thrash,
         loading and evicting adapters every step; one that groups requests by adapter batches better but can starve a rare adapter. Production systems add fairness rules, like the per-customer
@@ -295,14 +550,9 @@ export default function Chapter() {
         The same idea reaches the cluster layer from <em>The engine landscape</em>. With many replicas, it pays to send requests for the same adapter to the same replicas, where the adapter is already in a GPU slot
         and its prefixes are already cached. Kubernetes-based stacks such as llm-d and the Gateway API Inference Extension include this kind of <strong>adapter-affinity routing</strong>. You will see routing in detail in <em>Request routing and load balancing</em>.
       </p>
-      <ImageSlot
-        id="adapter-aware-routing"
-        title="Adapter-aware routing across replicas"
-        brief={<>Left: incoming requests drawn as small envelopes, each coloured by adapter (legal, shop, medical, travel). Middle: a router box &ldquo;knows which replica holds which adapter&rdquo;.
-          Right: three replica boxes, each showing its loaded adapter slots (replica 1: legal, shop; replica 2: medical, travel; replica 3: legal, medical). Arrows send each envelope to a replica
-          that already has its colour loaded. One envelope of a new colour (&ldquo;retail&rdquo;) goes to the least-loaded replica with a small label &ldquo;cold load&rdquo;. The reader should notice that
-          matching colours avoids loads and reuses cached prefixes.</>}
-      />
+      <Figure caption={<>Notice that each request goes to a replica that already holds its colour, so no load is needed; only the new retail adapter pays a cold load, on the least-busy replica.</>}>
+        <AdapterRouting />
+      </Figure>
 
       <h2>In practice</h2>
       <p>

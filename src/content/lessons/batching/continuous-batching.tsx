@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Callout, Choice, Code, DataTable, Figure, ImageSlot, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Analogy, Arrow, Box, Callout, Choice, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -55,6 +55,255 @@ function StaticWaste() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures for the worked example: slot grids, flattening, the loop, CPU/GPU overlap.
+ * ------------------------------------------------------------------------- */
+const REQ_TONE: Record<string, Tone> = { A: "clay", B: "blue", C: "sage", D: "plum", E: "teal", F: "ochre", G: "blue", H: "sage" };
+type Run = { r: string; from: number; len: number }; // from = first step (1-based)
+
+/** One slot per row, one step per column. Cells not covered by a run are drawn as dashed idle boxes. */
+function SlotGrid({ x, y, rows, steps, cw, ch, gap = 4, faint = false, idleText = true, joins = false }: {
+  x: number; y: number; rows: Run[][]; steps: number; cw: number; ch: number; gap?: number; faint?: boolean; idleText?: boolean; joins?: boolean;
+}) {
+  return (
+    <g opacity={faint ? 0.45 : 1}>
+      {rows.map((runs, r) => Array.from({ length: steps }).map((_, c) => {
+        const run = runs.find((q) => c + 1 >= q.from && c + 1 < q.from + q.len);
+        const cx = x + c * cw, cy = y + r * (ch + gap);
+        if (!run) return (
+          <g key={`${r}-${c}`}>
+            <rect x={cx} y={cy} width={cw - 3} height={ch} rx={4} fill={palette.sunken} stroke={palette.line} strokeDasharray="3 3" />
+            {idleText && <text x={cx + (cw - 3) / 2} y={cy + ch / 2 + 4} textAnchor="middle" fontSize={11} fill={palette.muted}>idle</text>}
+          </g>
+        );
+        const first = c + 1 === run.from;
+        return (
+          <g key={`${r}-${c}`}>
+            <rect x={cx} y={cy} width={cw - 3} height={ch} rx={4} fill={palette[REQ_TONE[run.r]]} fillOpacity={0.5} stroke={palette[REQ_TONE[run.r]]} />
+            {joins && first && run.from > 1 && <rect x={cx} y={cy} width={4} height={ch} rx={1.5} fill={palette.ink} />}
+            {(!faint || first) && <text x={cx + (cw - 3) / 2} y={cy + ch / 2 + 4} textAnchor="middle" fontSize={faint ? 11 : 12} fontWeight={600} fill={palette.ink}>{run.r}</text>}
+          </g>
+        );
+      }))}
+    </g>
+  );
+}
+
+const STATIC_ROWS: Run[][] = [
+  [{ r: "A", from: 1, len: 8 }, { r: "E", from: 9, len: 4 }],
+  [{ r: "B", from: 1, len: 2 }, { r: "F", from: 9, len: 6 }],
+  [{ r: "C", from: 1, len: 5 }, { r: "G", from: 9, len: 2 }],
+  [{ r: "D", from: 1, len: 3 }, { r: "H", from: 9, len: 3 }],
+];
+const CONT_ROWS: Run[][] = [
+  [{ r: "A", from: 1, len: 8 }],
+  [{ r: "B", from: 1, len: 2 }, { r: "E", from: 3, len: 4 }, { r: "H", from: 7, len: 3 }],
+  [{ r: "C", from: 1, len: 5 }, { r: "G", from: 6, len: 2 }],
+  [{ r: "D", from: 1, len: 3 }, { r: "F", from: 4, len: 6 }],
+];
+
+function StaticGrid() {
+  const X0 = 70, CW = 39, CH = 32, Y0 = 44;
+  const cut = X0 + 8 * CW - 1.5;
+  return (
+    <Svg w={640} h={232} label="Static batching grid: 4 slots by 14 steps; batch 1 (A to D) runs 8 steps, batch 2 (E to H) runs 6 steps, short requests leave idle cells">
+      <Label x={X0 + 4 * CW} y={14} size={12} tone="ink" bold>batch 1: A B C D</Label>
+      <Label x={X0 + 11 * CW} y={14} size={12} tone="ink" bold>batch 2: E F G H</Label>
+      {Array.from({ length: 14 }).map((_, c) => <Label key={c} x={X0 + c * CW + 18} y={36} size={11}>{c + 1}</Label>)}
+      <Label x={X0 - 10} y={36} anchor="end" size={11}>step</Label>
+      {[0, 1, 2, 3].map((r) => <Label key={r} x={X0 - 10} y={Y0 + r * 36 + 20} anchor="end" size={12}>slot {r + 1}</Label>)}
+      <SlotGrid x={X0} y={Y0} rows={STATIC_ROWS} steps={14} cw={CW} ch={CH} />
+      <line x1={cut} y1={22} x2={cut} y2={Y0 + 4 * 36 + 4} stroke={palette.ink} strokeWidth={3} />
+      <Label x={cut} y={Y0 + 4 * 36 + 18} size={11} tone="ink" bold>batch ends</Label>
+      <Label x={320} y={224} size={12} tone="ink">56 slot-steps offered · 33 used · 23 idle (41%)</Label>
+    </Svg>
+  );
+}
+
+function ContinuousGrid() {
+  const X0 = 150, CW = 35, CH = 28;
+  const joins = [["E", "slot 2", 3], ["F", "slot 4", 4], ["G", "slot 3", 6], ["H", "slot 2", 7]] as const;
+  return (
+    <Svg w={660} h={348} label="Continuous batching grid: the same 8 requests finish in 9 steps; each freed slot is refilled from the queue the next step, shown under a faint copy of the 14-step static grid">
+      <Label x={X0} y={16} anchor="start" size={12} tone="muted" bold>static, for comparison</Label>
+      <SlotGrid x={X0} y={24} rows={STATIC_ROWS} steps={14} cw={CW} ch={14} gap={3} faint idleText={false} />
+      <path d={`M${X0} 100 v6 H${X0 + 14 * CW - 3} v-6`} fill="none" stroke={palette.muted} strokeWidth={1.3} />
+      <Label x={X0 + 7 * CW} y={122} size={12} tone="muted" bold>14 steps</Label>
+
+      <Label x={X0} y={146} anchor="start" size={12} tone="ink" bold>continuous</Label>
+      {Array.from({ length: 9 }).map((_, c) => <Label key={c} x={X0 + c * CW + 16} y={164} size={11}>{c + 1}</Label>)}
+      {[0, 1, 2, 3].map((r) => <Label key={r} x={X0 + 9 * CW + 8} y={172 + r * 32 + 18} anchor="start" size={11}>slot {r + 1}</Label>)}
+      <SlotGrid x={X0} y={172} rows={CONT_ROWS} steps={9} cw={CW} ch={CH} joins idleText={false} />
+      <path d={`M${X0} 304 v6 H${X0 + 9 * CW - 3} v-6`} fill="none" stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={X0 + 4.5 * CW} y={326} size={12} tone="clay" bold>9 steps</Label>
+      <Label x={X0 + 9 * CW + 8} y={326} anchor="start" size={12} tone="ink">36 offered · 33 used (92%)</Label>
+
+      <Label x={12} y={146} anchor="start" size={12} tone="ink" bold>queue</Label>
+      {joins.map(([r, s, st], k) => (
+        <g key={r}>
+          <rect x={12} y={160 + k * 36} width={118} height={28} rx={6} fill={palette[REQ_TONE[r]]} fillOpacity={0.18} stroke={palette[REQ_TONE[r]]} />
+          <text x={22} y={179 + k * 36} fontSize={12} fontWeight={600} fill={palette.ink}>{r}</text>
+          <text x={36} y={179 + k * 36} fontSize={11} fill={palette.ink}>→ {s}, step {st}</text>
+        </g>
+      ))}
+      <rect x={12} y={312} width={4} height={14} rx={1.5} fill={palette.ink} />
+      <Label x={22} y={324} anchor="start" size={11}>= joins here</Label>
+    </Svg>
+  );
+}
+
+function FlattenFig() {
+  const reqs = [
+    { r: "A", pos: "pos 412", n: 1 }, { r: "C", pos: "pos 88", n: 1 }, { r: "D", pos: "pos 1,530", n: 1 }, { r: "E", pos: "pos 0–599", n: 600 },
+  ];
+  const COLX = 262, COLW = 30, CY = 46;
+  const seg = [12, 12, 12, 176]; // drawn heights (A, C, D are 1 row each, exaggerated)
+  const segY = seg.map((_, i) => CY + seg.slice(0, i).reduce((a, b) => a + b, 0));
+  const offs = [0, 1, 2, 3, 603];
+  return (
+    <Svg w={680} h={300} label="Four requests' new tokens are concatenated into one 603-row matrix with boundaries 0, 1, 2, 3, 603; linear layers use all rows in one GEMM, attention splits by request">
+      <Label x={10} y={22} anchor="start" size={12} tone="ink" bold>new tokens this pass</Label>
+      {reqs.map((q, i) => {
+        const y = 40 + i * 44;
+        const tone = REQ_TONE[q.r];
+        return (
+          <g key={q.r}>
+            <Label x={10} y={y + 19} anchor="start" size={12} tone="ink" bold>{q.r}</Label>
+            {q.n === 1
+              ? <rect x={28} y={y + 4} width={20} height={22} rx={3} fill={palette[tone]} fillOpacity={0.55} stroke={palette[tone]} />
+              : <g>
+                  {Array.from({ length: 6 }).map((_, k) => <rect key={k} x={28 + k * 16} y={y + 4} width={14} height={22} rx={3} fill={palette[tone]} fillOpacity={0.55} stroke={palette[tone]} />)}
+                  <Label x={134} y={y + 19} size={12} tone="ink">…</Label>
+                  {[0, 1].map((k) => <rect key={k} x={146 + k * 16} y={y + 4} width={14} height={22} rx={3} fill={palette[tone]} fillOpacity={0.55} stroke={palette[tone]} />)}
+                </g>}
+            <Label x={q.n === 1 ? 56 : 28} y={y + 40} anchor="start" size={11}>{q.n === 1 ? `1 decode token, ${q.pos}` : `600 prompt tokens, ${q.pos}`}</Label>
+            <Arrow x1={q.n === 1 ? 212 : 184} y1={y + 15} x2={COLX - 4} y2={+(segY[i] + seg[i] / 2).toFixed(1)} />
+          </g>
+        );
+      })}
+      {reqs.map((q, i) => (
+        <rect key={q.r} x={COLX} y={segY[i]} width={COLW} height={seg[i]} fill={palette[REQ_TONE[q.r]]} fillOpacity={0.55} stroke={palette[REQ_TONE[q.r]]} />
+      ))}
+      {offs.map((o, i) => {
+        const yy = i < 4 ? segY[i] : CY + 212;
+        return <g key={o}><line x1={COLX + COLW} y1={yy} x2={COLX + COLW + 6} y2={yy} stroke={palette.ink} /><Label x={COLX + COLW + 9} y={yy + 4} anchor="start" size={11} tone="ink">{o}</Label></g>;
+      })}
+      <Label x={COLX + 15} y={CY - 10} size={12} tone="ink" bold>603 rows</Label>
+      <Label x={10} y={238} anchor="start" size={12} tone="ink">one 603 × 4096 matrix, no padding</Label>
+      <Label x={10} y={256} anchor="start" size={12} tone="plum" bold>cu_seqlens = [0, 1, 2, 3, 603]</Label>
+
+      <Arrow x1={COLX + COLW + 34} y1={110} x2={372} y2={84} />
+      <Arrow x1={COLX + COLW + 34} y1={180} x2={372} y2={204} />
+      <rect x={376} y={30} width={296} height={104} rx={10} fill={palette.card} stroke={palette.blue} strokeWidth={1.5} />
+      <Label x={388} y={50} anchor="start" size={12} tone="ink" bold>Linear layers + MLP: one big GEMM</Label>
+      <rect x={392} y={60} width={14} height={52} rx={2} fill={palette.clay} fillOpacity={0.45} stroke={palette.clay} />
+      <Label x={410} y={126} size={11}>603 rows</Label>
+      <Label x={424} y={99} size={14} tone="ink">×</Label>
+      <rect x={442} y={66} width={56} height={56} rx={3} fill={palette.blue} fillOpacity={0.25} stroke={palette.blue} />
+      <Label x={470} y={98} size={11} tone="ink">W</Label>
+      <Label x={510} y={86} anchor="start" size={11} tone="ink">all rows together,</Label>
+      <Label x={510} y={102} anchor="start" size={11} tone="ink">weights read once</Label>
+
+      <rect x={376} y={150} width={296} height={140} rx={10} fill={palette.card} stroke={palette.plum} strokeWidth={1.5} />
+      <Label x={388} y={170} anchor="start" size={12} tone="ink" bold>Attention: split at the boundaries</Label>
+      {[["A", 413], ["C", 89], ["D", 1531], ["E", 600]].map(([r, n], i) => {
+        const h = Math.max(6, +(58 * (n as number) / 1531).toFixed(1));
+        const x = 400 + i * 66;
+        return (
+          <g key={r as string}>
+            <rect x={x} y={260 - h} width={40} height={h} rx={3} fill={palette[REQ_TONE[r as string]]} fillOpacity={0.3} stroke={palette[REQ_TONE[r as string]]} />
+            <Label x={x + 20} y={276} size={11} tone="ink">{r} · {(n as number).toLocaleString("en-US")}</Label>
+          </g>
+        );
+      })}
+      <Label x={524} y={190} anchor="middle" size={11}>each reads only its own KV cache</Label>
+    </Svg>
+  );
+}
+
+function LoopFig() {
+  const C = [330, 160], RX = 150, RY = 100;
+  const steps = [
+    { n: "1 Retire", s: "finished seqs, free KV", ang: -90, gpu: false },
+    { n: "2 Admit", s: "slots, token budget, KV", ang: 198, gpu: false },
+    { n: "3 Flatten", s: "one batch of tokens", ang: 126, gpu: false },
+    { n: "4 Forward + sample", s: "one pass on the GPU", ang: 54, gpu: true },
+    { n: "5 Stream", s: "new tokens to users", ang: -18, gpu: false },
+  ].map((b) => ({ ...b, x: +(C[0] + RX * Math.cos(b.ang * Math.PI / 180)).toFixed(1), y: +(C[1] + RY * Math.sin(b.ang * Math.PI / 180)).toFixed(1) }));
+  const BW = 140, BH = 46;
+  const edge = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+    const t = Math.min(BW / 2 / Math.abs(dx || 1e-9), BH / 2 / Math.abs(dy || 1e-9)) + 6 / L;
+    return [+(a.x + dx * t).toFixed(1), +(a.y + dy * t).toFixed(1), +(b.x - dx * t).toFixed(1), +(b.y - dy * t).toFixed(1)];
+  };
+  return (
+    <Svg w={660} h={320} label="The engine loop: retire, admit from the queue, flatten, GPU forward pass, stream tokens to users, then back to retire">
+      {steps.map((b, i) => {
+        const [x1, y1, x2, y2] = edge(b, steps[(i + 1) % 5]);
+        return <Arrow key={i} x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+      {steps.map((b) => (
+        <g key={b.n}>
+          <Box x={b.x - BW / 2} y={b.y - BH / 2} w={BW} h={BH} label={b.n} sub={b.s} tone={b.gpu ? "clay" : "plum"} fill={b.gpu} size={13} />
+          <Label x={b.n.startsWith("2") ? b.x - BW / 2 + 4 : b.x + BW / 2 - 4} y={b.y - BH / 2 - 4} anchor={b.n.startsWith("2") ? "start" : "end"} size={11} tone={b.gpu ? "clay" : "plum"} bold>{b.gpu ? "GPU" : "CPU"}</Label>
+        </g>
+      ))}
+      <Label x={C[0]} y={C[1] - 4} size={12} tone="ink" bold>whole loop ≈ 5–50 ms</Label>
+      <Label x={C[0]} y={C[1] + 14} size={11}>the CPU part must be</Label>
+      <Label x={C[0]} y={C[1] + 28} size={11}>a small fraction of it</Label>
+      <Label x={44} y={78} size={12} tone="ink" bold>waiting</Label>
+      {[0, 1, 2].map((k) => <rect key={k} x={16} y={88 + k * 30} width={56} height={24} rx={5} fill={palette.blue} fillOpacity={0.15} stroke={palette.blue} />)}
+      {["req 9", "req 10", "req 11"].map((t, k) => <Label key={t} x={44} y={104 + k * 30} size={11} tone="ink">{t}</Label>)}
+      <Arrow x1={74} y1={140} x2={steps[1].x - BW / 2 - 4} y2={steps[1].y} />
+      <Label x={614} y={78} size={12} tone="ink" bold>users</Label>
+      {["…the", "…42", "…and"].map((t, k) => (
+        <g key={t}><rect x={584} y={88 + k * 30} width={60} height={24} rx={12} fill={palette.sage} fillOpacity={0.15} stroke={palette.sage} /><Label x={614} y={104 + k * 30} size={11} tone="ink">{t}</Label></g>
+      ))}
+      <Arrow x1={steps[4].x + BW / 2 + 4} y1={steps[4].y} x2={580} y2={130} />
+    </Svg>
+  );
+}
+
+function OverlapFig() {
+  const X0 = 96, S = 17.5; // px per ms
+  const px = (t: number) => +(X0 + t * S).toFixed(1);
+  const blk = (y: number, a: number, b: number, tone: Tone, txt: string, key: string) => (
+    <g key={key}>
+      <rect x={px(a)} y={y} width={+((b - a) * S - 2).toFixed(1)} height={22} rx={4} fill={palette[tone]} fillOpacity={0.4} stroke={palette[tone]} />
+      <text x={+((px(a) + px(b)) / 2 - 1).toFixed(1)} y={y + 15} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>{txt}</text>
+    </g>
+  );
+  const idle = (y: number, a: number, b: number, key: string) => (
+    <rect key={key} x={px(a)} y={y} width={+((b - a) * S - 2).toFixed(1)} height={22} rx={4} fill={palette.ochre} fillOpacity={0.12} stroke={palette.ochre} strokeDasharray="3 2" />
+  );
+  const lanes = (y: number, title: string) => (
+    <g>
+      <Label x={10} y={y - 8} anchor="start" size={12} tone="ink" bold>{title}</Label>
+      <Label x={X0 - 8} y={y + 15} anchor="end" size={11}>CPU</Label>
+      <Label x={X0 - 8} y={y + 43} anchor="end" size={11}>GPU</Label>
+    </g>
+  );
+  const nm = ["n", "n+1", "n+2", "n+3"];
+  return (
+    <Svg w={640} h={250} label="Timeline from 0 to 30 ms: serially, the GPU idles 2 ms out of every 9 while the CPU schedules; overlapped, the CPU schedules the next step during the current forward pass and the GPU never idles">
+      {lanes(30, "serial")}
+      {[0, 9, 18, 27].map((t, k) => blk(30, t, t + 2, "plum", nm[k], `sc${k}`))}
+      {[0, 9, 18, 27].map((t, k) => idle(58, t, t + 2, `si${k}`))}
+      {[2, 11, 20].map((t, k) => blk(58, t, t + 7, "clay", `forward ${nm[k]}`, `sg${k}`))}
+      {blk(58, 29, 30, "clay", "", "sg3")}
+      <Label x={px(1)} y={96} size={11} tone="ochre" bold>idle</Label>
+
+      {lanes(128, "overlapped")}
+      {[[0, "n"], [2, "n+1"], [9, "n+2"], [16, "n+3"], [23, "n+4"]].map(([t, s], k) => blk(128, t as number, (t as number) + 2, "plum", s as string, `oc${k}`))}
+      {[2, 9, 16, 23].map((t, k) => blk(156, t, t + 7, "clay", `forward ${nm[k]}`, `og${k}`))}
+
+      <line x1={px(0)} y1={190} x2={px(30)} y2={190} stroke={palette.line} />
+      {[0, 5, 10, 15, 20, 25, 30].map((t) => <g key={t}><line x1={px(t)} y1={190} x2={px(t)} y2={195} stroke={palette.line} /><Label x={px(t)} y={208} size={11}>{t} ms</Label></g>)}
+      <Label x={320} y={238} size={12} tone="ink" bold>GPU idle: ~22% (2 of every 9 ms) → ~0%</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -102,14 +351,7 @@ export default function Chapter() {
         Count the work. The batches offered 4 slots × 14 steps = 56 slot-steps, and the requests needed 8 + 2 + 5 + 3 + 4 + 6 + 2 + 3 = 33 tokens. So 23 slot-steps,
         about 41% of the GPU&apos;s capacity, produced nothing. Worse, E, F, G and H could not even start until step 8.
       </p>
-      <ImageSlot
-        id="static-batch-grid"
-        title="Static batching: 4 slots × 14 steps, with idle holes"
-        brief={<>A grid with 4 rows (slot 1–4) and 14 columns (step 1–14). Batch 1 occupies steps 1–8: row 1 is A for 8 cells, row 2 is B for 2 cells, row 3 is C for 5 cells,
-          row 4 is D for 3 cells; the remaining cells in steps 1–8 are drawn as dashed empty boxes labelled &ldquo;idle&rdquo;. A thick vertical line after step 8 marked
-          &ldquo;batch ends&rdquo;. Batch 2 occupies steps 9–14: E 4 cells, F 6 cells, G 2 cells, H 3 cells, again with dashed idle cells. Under the grid: &ldquo;56 slot-steps offered,
-          33 used, 23 idle (41%)&rdquo;. One colour per request; idle cells grey. The reader should notice the staircase of holes after each short request.</>}
-      />
+      <Figure caption="Notice the staircase of idle cells after each short request: 23 of the 56 slot-steps do nothing, and E to H cannot start until step 9."><StaticGrid /></Figure>
 
       <h2>The fix: decide the batch at every step</h2>
       <p>
@@ -140,14 +382,7 @@ export default function Chapter() {
         The same 33 tokens now take <strong>9 steps</strong> instead of 14: 36 slot-steps offered, 33 used, about 92%. The only idle slots are at the very end,
         when the queue is empty. And the late requests start much sooner: E waits 2 steps instead of 8, F waits 3, G 5 and H 6.
       </p>
-      <ImageSlot
-        id="continuous-batch-grid"
-        title="Continuous batching: the same 8 requests in 9 steps"
-        brief={<>Same grid style and request colours as the static picture, but only 9 columns. Row 1: A for steps 1–8. Row 2: B steps 1–2, then E steps 3–6, then H steps 7–9.
-          Row 3: C steps 1–5, then G steps 6–7, then idle. Row 4: D steps 1–3, then F steps 4–9. Small arrows from the queue (a column of waiting request labels on the left)
-          into each freed slot, labelled with the step at which they join. Under it: &ldquo;36 slot-steps offered, 33 used (92%)&rdquo;. Place the static grid faintly above
-          for comparison, with a bracket showing 14 vs 9 steps. The reader should notice that every hole is filled the step after it appears.</>}
-      />
+      <Figure caption="Notice that every hole is filled the step after it appears, so the same 33 tokens finish in 9 steps instead of 14."><ContinuousGrid /></Figure>
       <Analogy title="A restaurant, not a bus">
         <p>
           Static batching is a tour bus: it leaves with a full load, and nobody new boards until everyone has come back from the last stop. Continuous batching is a
@@ -213,16 +448,7 @@ export default function Chapter() {
         matrix for Llama 3 8B, and every weight matrix is read once and multiplied by all 603 rows. For attention, it passes a small table of where each request&apos;s
         tokens start and end, and the attention kernel treats each request separately.
       </p>
-      <ImageSlot
-        id="flattened-batch"
-        title="Flattening a mixed iteration into one token list"
-        brief={<>Left: four requests as separate horizontal strips of token boxes: A (1 decode token, at position 412), C (1 token, position 88), D (1 token, position 1,530),
-          E (600 prompt tokens, positions 0–599, drawn as a long strip with &ldquo;…&rdquo;). Middle: they are concatenated into one long strip of 603 rows labelled
-          &ldquo;one 603 × 4096 matrix, no padding&rdquo;, with small tick marks at the boundaries and a table underneath: cu_seqlens = [0, 1, 2, 3, 603]. Right: two paths.
-          Top path &ldquo;Linear layers and MLP: one big GEMM, weights read once&rdquo; (all rows together, blue weight block). Bottom path &ldquo;Attention: split by the
-          boundaries, each request reads only its own KV cache&rdquo;, with four separate small KV-cache stacks of different heights. The reader should notice that only
-          attention needs the boundaries.</>}
-      />
+      <Figure caption="Notice that only attention needs the request boundaries; every linear layer sees one 603-row matrix and reads its weights once."><FlattenFig /></Figure>
       <p>
         This &ldquo;ragged&rdquo; or &ldquo;variable-length&rdquo; layout is built into the kernels you met in <em>FlashAttention</em>. Its variable-length entry point
         takes the flattened queries and a cumulative-lengths array instead of a padded batch:
@@ -281,14 +507,7 @@ out = flash_attn_varlen_func(
 
     # 5. Stream the new tokens to users; append them to each sequence.
     stream(next_tokens)`}</Code>
-      <ImageSlot
-        id="scheduler-loop"
-        title="The engine loop, once per forward pass"
-        brief={<>A circular loop of five boxes with arrows: &ldquo;1 Retire finished sequences (free KV)&rdquo; → &ldquo;2 Admit from waiting queue (slots, token budget, KV memory)&rdquo;
-          → &ldquo;3 Flatten into one batch&rdquo; → &ldquo;4 GPU forward pass + sample&rdquo; → &ldquo;5 Stream tokens to users&rdquo; → back to 1. To the left, a waiting queue of
-          request cards feeding box 2; to the right, user chat bubbles receiving tokens from box 5. Mark boxes 1, 2, 3, 5 as CPU and box 4 as GPU, with a note
-          &ldquo;whole loop ≈ 5–50 ms; the CPU part must be a small fraction of it&rdquo;.</>}
-      />
+      <Figure caption="Notice that only step 4 runs on the GPU; the other four steps are CPU bookkeeping that must fit inside a few milliseconds."><LoopFig /></Figure>
       <p>Three limits decide whether a request <code>fits</code>, and you will see all three as settings in every engine:</p>
       <DataTable
         head={["Limit", "vLLM setting", "What it protects"]}
@@ -314,13 +533,7 @@ out = flash_attn_varlen_func(
         batch sizes (for example 1, 2, 4, 8, 16, … up to a limit) and pad each iteration up to the nearest captured size. Newer engines also prepare iteration
         <Tex>{"n+1"}</Tex> on the CPU while the GPU runs iteration <Tex>{"n"}</Tex>, so the two overlap.
       </p>
-      <ImageSlot
-        id="cpu-gpu-overlap"
-        title="CPU scheduling overlapped with GPU execution"
-        brief={<>Two horizontal lanes on a time axis (0–30 ms). Top version &ldquo;serial&rdquo;: CPU lane has a 2 ms block &ldquo;schedule n&rdquo;, then the GPU lane has a 7 ms block
-          &ldquo;forward n&rdquo;, then CPU 2 ms &ldquo;schedule n+1&rdquo;, GPU 7 ms, and so on; gaps in the GPU lane are shaded as &ldquo;GPU idle&rdquo;. Bottom version
-          &ldquo;overlapped&rdquo;: CPU &ldquo;schedule n+1&rdquo; runs underneath GPU &ldquo;forward n&rdquo;, so the GPU lane is solid. Label: &ldquo;~22% idle → ~0% idle&rdquo;.</>}
-      />
+      <Figure caption="Notice the dashed gaps in the serial GPU lane: preparing step n+1 while step n runs closes them."><OverlapFig /></Figure>
 
       <h3>2. Memory runs out mid-flight</h3>
       <p>

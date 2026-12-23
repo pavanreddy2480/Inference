@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Callout, Code, DataTable, Figure, ImageSlot, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Analogy, Arrow, Box, Callout, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -56,6 +56,147 @@ function Littles() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figures: one request's latency anatomy, the hockey stick, the scheduler's levers.
+ * ------------------------------------------------------------------------- */
+function Bracket({ x1, x2, y, text, tone = "ink", up = true }: { x1: number; x2: number; y: number; text: string; tone?: Tone; up?: boolean }) {
+  const d = up ? 6 : -6;
+  return (
+    <g>
+      <path d={`M${x1} ${y + d} V${y} H${x2} V${y + d}`} fill="none" stroke={palette[tone]} strokeWidth={1.5} />
+      <Label x={+((x1 + x2) / 2).toFixed(1)} y={up ? y - 6 : y + 16} size={12} tone={tone} bold>{text}</Label>
+    </g>
+  );
+}
+
+function LatencyAnatomy() {
+  // 0–1 s drawn wide, then a break, then 1–9.4 s compressed.
+  const A = 40, PA = 260, B = 330, PB = (620 - B) / 8.4;
+  const t2x = (t: number) => +(t <= 1 ? A + t * PA : B + (t - 1) * PB).toFixed(1);
+  const ticks: number[] = [];
+  for (let t = 0.43; t < 1.0; t += 0.03) if (t < 0.7 || t > 0.82) ticks.push(t);
+  const RY = 112, RH = 28;
+  return (
+    <Svg w={640} h={214} label="One request from 0 to 9.4 s: 250 ms queued, 150 ms prefill, then a token every 30 ms; TTFT 400 ms, TPOT 30 ms, end-to-end about 9.4 s, and one wider gap marked as an ITL spike">
+      <Bracket x1={A} x2={620} y={22} text="end-to-end ≈ 9.4 s" />
+      <Bracket x1={A} x2={t2x(0.4)} y={70} text="TTFT = 400 ms" tone="clay" />
+      <rect x={t2x(0)} y={RY} width={+(t2x(0.25) - t2x(0) - 1).toFixed(1)} height={RH} rx={3} fill={palette.sunken} stroke={palette.muted} strokeDasharray="4 3" />
+      {Array.from({ length: 8 }).map((_, k) => <line key={k} x1={A + 6 + k * 8} y1={RY + RH - 2} x2={A + 14 + k * 8} y2={RY + 2} stroke={palette.muted} strokeOpacity={0.6} />)}
+      <rect x={t2x(0.25)} y={RY} width={+(t2x(0.4) - t2x(0.25) - 1).toFixed(1)} height={RH} rx={3} fill={palette.ochre} fillOpacity={0.5} stroke={palette.ochre} />
+      <line x1={t2x(0.4)} y1={RY - 4} x2={t2x(0.4)} y2={RY + RH + 4} stroke={palette.clay} strokeWidth={3} />
+      {ticks.map((t) => <line key={t.toFixed(2)} x1={t2x(t)} y1={RY + 4} x2={t2x(t)} y2={RY + RH - 4} stroke={palette.clay} strokeWidth={1.6} />)}
+      <rect x={t2x(0.7)} y={RY} width={+(t2x(0.82) - t2x(0.7)).toFixed(1)} height={RH} rx={3} fill="none" stroke={palette.clay} strokeDasharray="3 2" />
+      {/* break */}
+      <path d={`M${t2x(1) + 4} ${RY - 4} l8 ${RH + 8} M${t2x(1) + 12} ${RY - 4} l8 ${RH + 8}`} stroke={palette.muted} strokeWidth={1.5} />
+      {Array.from({ length: 48 }).map((_, k) => <line key={k} x1={B + 2 + k * 6} y1={RY + 4} x2={B + 2 + k * 6} y2={RY + RH - 4} stroke={palette.clay} strokeWidth={1.2} strokeOpacity={0.8} />)}
+      <line x1={620} y1={RY - 4} x2={620} y2={RY + RH + 4} stroke={palette.ink} strokeWidth={2.5} />
+      {/* TPOT inset */}
+      <rect x={250} y={46} width={120} height={46} rx={6} fill={palette.card} stroke={palette.line} />
+      <line x1={278} y1={56} x2={278} y2={84} stroke={palette.clay} strokeWidth={2} />
+      <line x1={342} y1={56} x2={342} y2={84} stroke={palette.clay} strokeWidth={2} />
+      <line x1={282} y1={70} x2={338} y2={70} stroke={palette.ink} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+      <Label x={310} y={64} size={11} tone="ink" bold>TPOT = 30 ms</Label>
+      <line x1={278} y1={92} x2={t2x(0.46)} y2={RY + 2} stroke={palette.line} strokeDasharray="2 2" />
+      <line x1={342} y1={92} x2={t2x(0.49)} y2={RY + 2} stroke={palette.line} strokeDasharray="2 2" />
+      {/* labels under the row */}
+      <Label x={t2x(0.125)} y={RY + RH + 18} size={11}>queued 250 ms</Label>
+      <line x1={t2x(0.325)} y1={RY + RH + 2} x2={t2x(0.325)} y2={RY + RH + 26} stroke={palette.ochre} />
+      <Label x={t2x(0.325)} y={RY + RH + 38} size={11} tone="ochre">prefill 150 ms</Label>
+      <Label x={t2x(0.76)} y={RY + RH + 18} size={11} tone="clay">ITL spike (a prefill stall)</Label>
+      <Label x={(B + 620) / 2} y={RY + RH + 18} size={11}>… 299 more tokens, one every 30 ms</Label>
+      {[[0, "0"], [0.25, "0.25"], [0.4, "0.4"], [1, "1 s"], [9.4, "9.4 s"]].map(([t, s]) => (
+        <Label key={s as string} x={t2x(t as number)} y={RY + RH + 62} size={11}>{s as string}</Label>
+      ))}
+      <line x1={A} y1={RY + RH + 48} x2={620} y2={RY + RH + 48} stroke={palette.line} />
+    </Svg>
+  );
+}
+
+function HockeyStick() {
+  const X0 = 60, X1 = 610, Y0 = 240, Y1 = 24;
+  const sx = (r: number) => +(X0 + r * (X1 - X0)).toFixed(1);
+  const sy = (v: number) => +(Y0 - (Math.min(v, 60) / 60) * (Y0 - Y1)).toFixed(1);
+  const curve = (k: number) => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 196; i++) {
+      const r = i / 200, v = k * 2 / (1 - r);
+      pts.push(`${i ? "L" : "M"}${sx(r)} ${sy(v)}`);
+      if (v >= 60) break;
+    }
+    return pts.join(" ");
+  };
+  const marks = [[0.5, 4], [0.9, 20], [0.95, 40]];
+  return (
+    <Svg w={640} h={290} label="Latency against utilization for an M/M/1 queue with a 2 s service time: the mean and p99 curves stay flat until about 70% and then shoot up; 80 to 100% is shaded as the danger zone">
+      <rect x={sx(0.8)} y={Y1} width={+(sx(1) - sx(0.8)).toFixed(1)} height={Y0 - Y1} fill={palette.clay} fillOpacity={0.08} />
+      <Label x={sx(0.9)} y={Y1 + 16} size={11} tone="clay" bold>danger zone</Label>
+      {[0, 15, 30, 45, 60].map((v) => <g key={v}><line x1={X0} y1={sy(v)} x2={X1} y2={sy(v)} stroke={palette.line} strokeOpacity={0.4} /><Label x={X0 - 6} y={sy(v) + 4} anchor="end" size={11}>{v}</Label></g>)}
+      {[0, 0.2, 0.4, 0.6, 0.8, 1].map((r) => <Label key={r} x={sx(r)} y={Y0 + 16} size={11}>{`${r * 100}%`}</Label>)}
+      <line x1={X0} y1={Y0} x2={X1} y2={Y0} stroke={palette.muted} />
+      <line x1={X0} y1={Y0} x2={X0} y2={Y1} stroke={palette.muted} />
+      <Label x={(X0 + X1) / 2} y={Y0 + 36} size={12} tone="ink">utilization (arrival rate ÷ capacity)</Label>
+      <Label x={X0 - 6} y={Y1 - 10} anchor="start" size={12} tone="ink">latency (s)</Label>
+      <path d={curve(4.6)} fill="none" stroke={palette.plum} strokeWidth={2} strokeDasharray="6 4" />
+      <path d={curve(1)} fill="none" stroke={palette.clay} strokeWidth={2.4} />
+      <Label x={sx(0.66)} y={sy(4.6 * 2 / 0.34) - 8} anchor="end" size={12} tone="plum" bold>p99 = 4.6 × mean</Label>
+      <Label x={sx(0.62)} y={sy(2 / 0.38) + 20} size={12} tone="clay" bold>mean = 2 / (1 − ρ)</Label>
+      <Label x={sx(0.75) + 2} y={Y1 + 16} anchor="end" size={11} tone="plum">p99 leaves the chart at ≈ 85%</Label>
+      {marks.map(([r, v]) => (
+        <g key={r}>
+          <circle cx={sx(r)} cy={sy(v)} r={5} fill={palette.clay} stroke={palette.card} strokeWidth={1.5} />
+          <Label x={sx(r) - 8} y={sy(v) + 4} anchor="end" size={11} tone="ink" bold>{`${r * 100}% → ${v} s`}</Label>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+function SchedulerLevers() {
+  const cards = [["req 12", "prio 0 · t=0.4 s · 2,000 tok"], ["req 13", "prio 1 · t=0.5 s · 300 tok"], ["req 14", "prio 0 · t=0.7 s · 9,000 tok"]];
+  const RX = 440, RW = 200;
+  return (
+    <Svg w={660} h={330} label="The scheduler's three levers: admission from the waiting queue into the running set, the split of each iteration's token budget between decode and prefill, and preemption when KV memory is full">
+      <Box x={250} y={10} w={150} h={46} label="Scheduler" sub="decides every iteration" tone="plum" fill />
+      <Label x={12} y={98} anchor="start" size={12} tone="ink" bold>waiting queue</Label>
+      {cards.map(([n, t], k) => (
+        <g key={n}>
+          <rect x={12} y={108 + k * 46} width={176} height={38} rx={6} fill={palette.blue} fillOpacity={0.12} stroke={palette.blue} />
+          <Label x={22} y={124 + k * 46} anchor="start" size={12} tone="ink" bold>{n}</Label>
+          <Label x={22} y={139 + k * 46} anchor="start" size={11}>{t}</Label>
+        </g>
+      ))}
+      <Arrow x1={192} y1={150} x2={RX - 6} y2={150} tone="ink" />
+      <Label x={315} y={140} size={12} tone="ink" bold>① admission: who next?</Label>
+      <Label x={315} y={170} size={11} tone="clay">moves TTFT (queue wait)</Label>
+
+      <Label x={RX} y={36} anchor="start" size={12} tone="ink" bold>② budget split</Label>
+      <Label x={RX + RW} y={36} anchor="end" size={11}>this iteration&apos;s tokens</Label>
+      <rect x={RX} y={44} width={70} height={22} rx={3} fill={palette.blue} fillOpacity={0.45} stroke={palette.blue} />
+      <rect x={RX + 72} y={44} width={RW - 72} height={22} rx={3} fill={palette.ochre} fillOpacity={0.45} stroke={palette.ochre} />
+      <Label x={RX + 35} y={59} size={11} tone="ink">decode</Label>
+      <Label x={RX + 136} y={59} size={11} tone="ink">prefill chunks</Label>
+      <rect x={RX + 66} y={40} width={10} height={30} rx={3} fill={palette.card} stroke={palette.ink} strokeWidth={1.5} />
+      <Label x={RX + RW / 2} y={86} size={11} tone="clay">moves ITL ↔ newcomers&apos; TTFT</Label>
+
+      <rect x={RX} y={100} width={RW} height={100} rx={10} fill={palette.card} stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={RX + 12} y={120} anchor="start" size={12} tone="ink" bold>running set</Label>
+      {Array.from({ length: 8 }).map((_, k) => (
+        <rect key={k} x={RX + 12 + (k % 4) * 46} y={132 + Math.floor(k / 4) * 30} width={40} height={22} rx={4} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} />
+      ))}
+
+      <Label x={RX} y={226} anchor="start" size={12} tone="ink" bold>KV memory</Label>
+      <Label x={RX + RW} y={226} anchor="end" size={11} tone="ink">97% full</Label>
+      <rect x={RX} y={234} width={RW} height={20} rx={4} fill={palette.sunken} stroke={palette.line} />
+      <rect x={RX} y={234} width={RW * 0.97} height={20} rx={4} fill={palette.blue} fillOpacity={0.45} stroke={palette.blue} />
+      <path d={`M${RX + 12} 196 C ${RX - 60} 260, 200 270, 110 254`} fill="none" stroke={palette.clay} strokeWidth={1.8} strokeDasharray="5 4" markerEnd="url(#arrow)" />
+      <rect x={RX + 12} y={162} width={40} height={22} rx={4} fill="none" stroke={palette.ink} strokeWidth={2} strokeDasharray="3 2" />
+      <Label x={12} y={250} anchor="start" size={12} tone="ink" bold>back to the queue</Label>
+      <Label x={250} y={296} size={12} tone="ink" bold>③ preemption: who leaves?</Label>
+      <Label x={250} y={314} size={11} tone="clay">moves tail latency (the victims&apos;)</Label>
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -92,14 +233,7 @@ export default function Chapter() {
         people read. End-to-end latency is 0.4 s + 299 × 0.03 s ≈ <strong>9.4 s</strong>. For a chat user the first two numbers matter; for a program waiting for
         the full JSON answer, only the last.
       </p>
-      <ImageSlot
-        id="request-latency-anatomy"
-        title="One request on a timeline: where TTFT, TPOT and end-to-end come from"
-        brief={<>A single horizontal timeline from 0 to 9.4 s (with a break after the first second so the start is readable). Segments: &ldquo;queued 250 ms&rdquo; (grey, hatched),
-          &ldquo;prefill 150 ms&rdquo; (one solid block), then a long row of small evenly spaced token ticks, every 30 ms, labelled &ldquo;299 more tokens&rdquo;. Brackets above:
-          &ldquo;TTFT = 400 ms&rdquo; over queue + prefill; &ldquo;TPOT = 30 ms&rdquo; between two ticks (zoomed inset); &ldquo;end-to-end ≈ 9.4 s&rdquo; over everything. One tick gap
-          drawn wider and marked &ldquo;an ITL spike (a prefill stall)&rdquo; to show what ITL catches that TPOT averages away.</>}
-      />
+      <Figure caption="Notice that TTFT is all queue and prefill, while the long tail of ticks sets end-to-end time. TPOT averages the gaps, so only ITL catches the one wide spike."><LatencyAnatomy /></Figure>
 
       <h2>Percentiles, SLOs and goodput</h2>
       <p>
@@ -149,13 +283,7 @@ export default function Chapter() {
       <Figure caption="Drag the utilization. From 10% to 70% the wait barely moves; from 80% to 98% it explodes, and the p99 explodes 4.6 times faster than the mean. This is the simplest textbook model, used for its shape; real LLM traffic is burstier, which makes the tail worse.">
         <QueueLoad />
       </Figure>
-      <ImageSlot
-        id="hockey-stick"
-        title="The hockey stick: latency against utilization"
-        brief={<>A line chart. X axis: utilization 0% to 100%. Y axis: latency in seconds, 0 to 60. Two curves from the M/M/1 formulas with S = 2 s: &ldquo;mean&rdquo; (2 / (1 − ρ)) and
-          &ldquo;p99&rdquo; (4.6 × mean, clipped at the top). Both are nearly flat until about 70%, then shoot up. Shade the region 80–100% as &ldquo;danger zone&rdquo;. Mark three
-          points on the mean curve: 50% → 4 s, 90% → 20 s, 95% → 40 s. The reader should notice the knee and that p99 leaves the chart long before the mean.</>}
-      />
+      <Figure caption="Notice the knee near 70% and that the p99 curve leaves the chart long before the mean does."><HockeyStick /></Figure>
       <p>
         An LLM server is not one simple queue: it runs many sequences at once and its &ldquo;capacity&rdquo; shrinks as contexts grow. But the lesson carries over
         exactly. This is why operators plan for 60–80% of peak capacity, not 100%, and why <em>Capacity planning and cost</em> later starts from a latency SLO, not
@@ -189,14 +317,7 @@ export default function Chapter() {
           ["Preemption", "Memory is full: whose KV cache do we evict to make room?", "Tail latency of the victims, wasted work"],
         ]}
       />
-      <ImageSlot
-        id="scheduler-decisions"
-        title="The scheduler's three levers"
-        brief={<>Centre: a box &ldquo;Scheduler&rdquo;. Left: a &ldquo;waiting queue&rdquo; of request cards, each with a small tag (priority, arrival time, prompt length); an arrow
-          labelled &ldquo;1 admission: who next?&rdquo; into a &ldquo;running set&rdquo; box on the right. Above the running set: a horizontal bar &ldquo;this iteration&apos;s token budget&rdquo;
-          split into &ldquo;decode&rdquo; and &ldquo;prefill chunks&rdquo; with a slider handle, labelled &ldquo;2 budget split&rdquo;. Below the running set: a &ldquo;KV memory&rdquo; gauge near
-          full, with one sequence being pushed out back toward the queue, labelled &ldquo;3 preemption: who leaves?&rdquo;. Under each lever, the metric it moves: TTFT, ITL, tail latency.</>}
-      />
+      <Figure caption="Notice that each lever moves a different metric: admission sets the queue wait, the budget split trades ITL against TTFT, and preemption lands on the tail."><SchedulerLevers /></Figure>
 
       <h2>Admission policies: who goes first</h2>
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Analogy, Picture, Recap, Quiz, Term, ImageSlot,
+  Callout, Figure, Code, DataTable, Slider, Stats, Choice, Analogy, Picture, Recap, Quiz, Term, Arrow, Box, Label, Svg, palette, type Tone,
 } from "@/components/kit";
 
 /* ----------------------------------------------------------------------------
@@ -77,6 +77,180 @@ function Picker() {
   );
 }
 
+/* ----------------------------------------------------------------------------
+ * Figure helpers: multi-line nodes for diagrams.
+ * ------------------------------------------------------------------------- */
+function Node({ x, y, w, h, lines, tone = "line", fill = false, size = 12 }: {
+  x: number; y: number; w: number; h: number; lines: string[]; tone?: Tone; fill?: boolean; size?: number;
+}) {
+  const lh = size + 3;
+  const y0 = y + h / 2 - ((lines.length - 1) * lh) / 2 + size * 0.35;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={9} fill={fill ? palette[tone] : palette.card} fillOpacity={fill ? 0.16 : 1} stroke={palette[tone]} strokeWidth={1.5} />
+      {lines.map((l, i) => (
+        <text key={i} x={x + w / 2} y={+(y0 + i * lh).toFixed(1)} textAnchor="middle" fontSize={size} fontWeight={i === 0 ? 600 : 400} fill={i === 0 ? palette.ink : palette.muted}>{l}</text>
+      ))}
+    </g>
+  );
+}
+
+const LAYERS = ["API and frontend", "Scheduler", "KV cache manager", "Model runner and kernels", "Hardware backends"];
+const ENGINES: { name: string; strong: Record<number, string[]> }[] = [
+  { name: "vLLM", strong: { 1: ["continuous", "batching"], 2: ["PagedAttention"], 4: ["NVIDIA, AMD,", "TPU, more"] } },
+  { name: "SGLang", strong: { 0: ["frontend", "language"], 1: ["zero-overhead", "scheduler"], 2: ["RadixAttention"] } },
+  { name: "TensorRT-LLM", strong: { 3: ["FP8/FP4,", "NVIDIA only"] } },
+  { name: "llama.cpp", strong: { 3: ["GGUF", "quant kernels"], 4: ["CPU/Metal/", "Vulkan"] } },
+];
+
+function LayerStack() {
+  const top = 40, rh = 46, gap = 6, cx0 = 230, cw = 100, cg = 6;
+  return (
+    <Svg w={660} h={top + 5 * (rh + gap) + 8} label="Five engine layers on the left; four engine columns show where vLLM, SGLang, TensorRT-LLM and llama.cpp are strongest">
+      <Label x={12} y={24} anchor="start" size={12} tone="ink" bold>the same five layers</Label>
+      {ENGINES.map((e, j) => <Label key={e.name} x={cx0 + j * (cw + cg) + cw / 2} y={24} size={12} tone="clay" bold>{e.name}</Label>)}
+      {LAYERS.map((l, i) => {
+        const y = top + i * (rh + gap);
+        return (
+          <g key={l}>
+            <rect x={12} y={y} width={206} height={rh} rx={8} fill={palette.plum} fillOpacity={0.1} stroke={palette.plum} strokeWidth={1.2} />
+            <Label x={24} y={y + rh / 2 + 4} anchor="start" size={12} tone="ink" bold>{l}</Label>
+            {ENGINES.map((e, j) => {
+              const s = e.strong[i];
+              const x = cx0 + j * (cw + cg);
+              return (
+                <g key={e.name}>
+                  <rect x={x} y={y} width={cw} height={rh} rx={7} fill={s ? palette.clay : palette.sunken} fillOpacity={s ? 0.28 : 1}
+                    stroke={s ? palette.clay : palette.line} strokeWidth={s ? 1.5 : 0.8} />
+                  {s ? s.map((t, k) => <Label key={k} x={x + cw / 2} y={y + rh / 2 + 4 + (k - (s.length - 1) / 2) * 14} size={11} tone="ink" bold={k === 0}>{t}</Label>)
+                    : <Label x={x + cw / 2} y={y + rh / 2 + 4} size={11}>has it</Label>}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+function ClusterLayer() {
+  const reps = [
+    { x: 14, role: "prefill" }, { x: 166, role: "prefill" }, { x: 360, role: "decode" }, { x: 512, role: "decode" },
+  ];
+  const ry = 214, rw = 134, rh = 84;
+  return (
+    <Svg w={660} h={360} label="A router above a dashed line sends requests to four engine replicas below it; KV blocks move from a prefill replica to a decode replica">
+      <Label x={14} y={20} anchor="start" size={12} tone="ink" bold>cluster layer: many machines</Label>
+      {[60, 82, 104, 126].map((y, i) => <Arrow key={i} x1={24} y1={y} x2={150} y2={y} tone="blue" />)}
+      <Label x={86} y={148} size={11} tone="blue">user requests</Label>
+      <rect x={168} y={36} width={330} height={118} rx={12} fill={palette.plum} fillOpacity={0.1} stroke={palette.plum} strokeWidth={1.5} />
+      <Label x={333} y={58} size={13} tone="ink" bold>Router / gateway</Label>
+      <Label x={333} y={75} size={11}>(Dynamo, llm-d, KServe)</Label>
+      {[["prefix-aware", "routing"], ["autoscaling"], ["prefill/decode", "split"]].map((t, i) => (
+        <g key={i}>
+          <rect x={186 + i * 104} y={94} width={98} height={42} rx={7} fill={palette.card} stroke={palette.plum} strokeWidth={1} />
+          {t.map((w, k) => <Label key={w} x={235 + i * 104} y={119 + (k - (t.length - 1) / 2) * 14} size={11} tone="ink">{w}</Label>)}
+        </g>
+      ))}
+      <line x1={8} y1={180} x2={652} y2={180} stroke={palette.muted} strokeWidth={1.2} strokeDasharray="6 5" />
+      <Label x={14} y={348} anchor="start" size={12} tone="ink" bold>engine: one replica each</Label>
+      {reps.map((r) => <Arrow key={r.x} x1={333} y1={156} x2={r.x + rw / 2} y2={ry - 4} />)}
+      {reps.map((r) => (
+        <g key={r.x}>
+          <rect x={r.x} y={ry} width={rw} height={rh} rx={10} fill={palette.card} stroke={palette.clay} strokeWidth={1.5} />
+          <rect x={r.x + 8} y={ry + 8} width={60} height={18} rx={9} fill={palette[r.role === "prefill" ? "ochre" : "blue"]} fillOpacity={0.22} />
+          <Label x={r.x + 38} y={ry + 21} size={11} tone="ink" bold>{r.role}</Label>
+          <Label x={r.x + rw / 2} y={ry + 44} size={12} tone="ink" bold>engine</Label>
+          <Label x={r.x + rw / 2} y={ry + 58} size={11}>vLLM/SGLang/TRT-LLM</Label>
+          <rect x={r.x + 8} y={ry + 64} width={rw - 16} height={14} rx={4} fill={palette.sunken} stroke={palette.line} strokeWidth={0.8} />
+          <Label x={r.x + rw / 2} y={ry + 75} size={11}>GPUs</Label>
+        </g>
+      ))}
+      <line x1={302} y1={ry + 42} x2={342} y2={ry + 42} stroke={palette.ochre} strokeWidth={6} />
+      <path d={`M340 ${ry + 32} L356 ${ry + 42} L340 ${ry + 52} Z`} fill={palette.ochre} />
+      <Label x={652} y={ry + 108} anchor="end" size={11} tone="ochre" bold>KV blocks over NVLink/RDMA (NIXL)</Label>
+      <path d={`M327 ${ry + 50} V${ry + 98} H440`} fill="none" stroke={palette.ochre} strokeWidth={1} strokeDasharray="3 3" />
+    </Svg>
+  );
+}
+
+/* Illustrative throughput–latency curves for two engines. */
+const thrX = (t: number) => 3000 * (1 - Math.exp(-(t - 4) / 18));
+const thrY = (t: number) => 4400 * (1 - Math.exp(-(t - 8) / 55));
+function EqualLatencyChart() {
+  const X0 = 70, X1 = 620, Y0 = 280, Y1 = 30, TMAX = 120, VMAX = 4000;
+  const px = (t: number) => +(X0 + (t / TMAX) * (X1 - X0)).toFixed(1);
+  const py = (v: number) => +(Y0 - (Math.max(0, v) / VMAX) * (Y0 - Y1)).toFixed(1);
+  const path = (f: (t: number) => number, t0: number) => {
+    const pts: string[] = [];
+    for (let t = t0; t <= TMAX; t += 2) pts.push(`${px(t)},${py(f(t))}`);
+    return "M" + pts.join(" L");
+  };
+  const ax = thrX(50), ay = thrY(50);
+  return (
+    <Svg w={660} h={330} label="Throughput against time per output token for two engines; X wins at the 50 ms SLO, Y has the higher peak at huge batches">
+      {[0, 1000, 2000, 3000, 4000].map((v) => (
+        <g key={v}>
+          <line x1={X0} y1={py(v)} x2={X1} y2={py(v)} stroke={palette.line} strokeWidth={0.6} opacity={0.6} />
+          <Label x={X0 - 8} y={py(v) + 4} anchor="end" size={11}>{v.toLocaleString("en-US")}</Label>
+        </g>
+      ))}
+      {[0, 20, 40, 60, 80, 100, 120].map((t) => <Label key={t} x={px(t)} y={Y0 + 18} size={11}>{t}</Label>)}
+      <line x1={X0} y1={Y0} x2={X1} y2={Y0} stroke={palette.muted} strokeWidth={1.2} />
+      <line x1={X0} y1={Y0} x2={X0} y2={Y1} stroke={palette.muted} strokeWidth={1.2} />
+      <Label x={(X0 + X1) / 2} y={Y0 + 40} size={12}>time per output token (ms) → each user waits longer</Label>
+      <text x={18} y={(Y0 + Y1) / 2} transform={`rotate(-90 18 ${(Y0 + Y1) / 2})`} textAnchor="middle" fontSize={12} fill={palette.muted}>output tokens/s per GPU</text>
+      <path d={path(thrX, 5)} fill="none" stroke={palette.clay} strokeWidth={2.5} />
+      <path d={path(thrY, 9)} fill="none" stroke={palette.blue} strokeWidth={2.5} />
+      <Label x={px(26)} y={py(thrX(26)) - 10} anchor="end" size={12} tone="clay" bold>engine X</Label>
+      <Label x={px(96)} y={py(thrY(96)) + 22} size={12} tone="blue" bold>engine Y</Label>
+      <line x1={px(50)} y1={Y0} x2={px(50)} y2={Y1 - 4} stroke={palette.ink} strokeWidth={1.4} strokeDasharray="5 4" />
+      <Label x={px(50) + 6} y={Y1 + 6} anchor="start" size={12} tone="ink" bold>your SLO: 50 ms</Label>
+      <circle cx={px(50)} cy={py(ax)} r={6} fill={palette.clay} stroke={palette.card} strokeWidth={1.5} />
+      <circle cx={px(50)} cy={py(ay)} r={6} fill={palette.blue} stroke={palette.card} strokeWidth={1.5} />
+      <Label x={px(50) - 10} y={py(ax) - 8} anchor="end" size={11} tone="clay" bold>X ≈ {Math.round(ax / 50) * 50} ✓ wins here</Label>
+      <Label x={px(50) + 10} y={py(ay) + 16} anchor="start" size={11} tone="blue">Y ≈ {Math.round(ay / 50) * 50}</Label>
+      <circle cx={px(120)} cy={py(thrY(120))} r={6} fill={palette.blue} stroke={palette.card} strokeWidth={1.5} />
+      <Label x={px(120) - 4} y={py(thrY(120)) - 14} anchor="end" size={11} tone="blue" bold>the number in the press release</Label>
+      <Label x={X1} y={Y0 - 8} anchor="end" size={11}>illustrative data</Label>
+    </Svg>
+  );
+}
+
+function Edge({ x1, y1, x2, y2, label, lx, ly, anchor = "middle" }: { x1: number; y1: number; x2: number; y2: number; label?: string; lx?: number; ly?: number; anchor?: "start" | "middle" | "end" }) {
+  return (
+    <g>
+      <Arrow x1={x1} y1={y1} x2={x2} y2={y2} />
+      {label && <Label x={lx ?? (x1 + x2) / 2} y={ly ?? (y1 + y2) / 2} anchor={anchor} size={11} tone="ink" bold>{label}</Label>}
+    </g>
+  );
+}
+
+function DecisionTree() {
+  const tag = (cx: number, y: number) => <Label x={cx} y={y} size={11} tone="sage" bold>then: run your own load test</Label>;
+  return (
+    <Svg w={660} h={386} label="Decision tree: first ask where the model runs, then whether it is NVIDIA-only and cost-driven, then whether prompts share prefixes">
+      <Node x={230} y={10} w={200} h={40} lines={["Where does it run?"]} tone="plum" fill />
+      <Edge x1={290} y1={50} x2={140} y2={98} label="laptop / phone / CPU" lx={206} ly={70} anchor="end" />
+      <Edge x1={370} y1={50} x2={470} y2={98} label="datacenter GPUs" lx={428} ly={70} anchor="start" />
+      <Node x={16} y={100} w={210} h={52} lines={["llama.cpp, Ollama, MLX"]} tone="clay" fill />
+      <Node x={300} y={100} w={344} h={52} lines={["Only NVIDIA, one fixed model,", "cost is everything?"]} tone="plum" fill />
+      <Edge x1={420} y1={152} x2={300} y2={198} label="yes" lx={350} ly={178} anchor="end" />
+      <Edge x1={545} y1={152} x2={525} y2={198} label="no" lx={542} ly={180} anchor="start" />
+      <Node x={196} y={200} w={196} h={52} lines={["TensorRT-LLM", "(benchmark vs vLLM/SGLang)"]} tone="clay" fill />
+      {tag(294, 272)}
+      <Node x={404} y={200} w={244} h={52} lines={["Lots of shared prompt", "prefix (agents, RAG)?"]} tone="plum" fill />
+      <Edge x1={470} y1={252} x2={390} y2={298} label="yes" lx={420} ly={280} anchor="end" />
+      <Edge x1={585} y1={252} x2={578} y2={298} label="no" lx={588} ly={280} anchor="start" />
+      <Node x={290} y={300} w={196} h={52} lines={["SGLang, or vLLM", "with prefix caching"]} tone="clay" fill />
+      <Node x={506} y={300} w={144} h={52} lines={["vLLM"]} tone="clay" fill />
+      {tag(388, 372)}
+      {tag(576, 372)}
+    </Svg>
+  );
+}
+
 export default function Chapter() {
   return (
     <>
@@ -104,15 +278,9 @@ export default function Chapter() {
         A clever scheduler written in Python is easy to change but costs CPU time on every step. A single C++ binary runs anywhere but is harder to extend with new research ideas.
         So each engine picks a layer to be excellent at, and that choice explains most of its reputation.
       </p>
-      <ImageSlot
-        id="engine-layer-stack"
-        title="Five layers, four engines, four different hot spots"
-        brief={<>A vertical stack of five wide boxes, top to bottom: &ldquo;API and frontend&rdquo;, &ldquo;Scheduler&rdquo;, &ldquo;KV cache manager&rdquo;, &ldquo;Model runner and kernels&rdquo;,
-          &ldquo;Hardware backends&rdquo;. To the right, four narrow columns headed vLLM, SGLang, TensorRT-LLM, llama.cpp. In each column, fill the cells where that engine is strongest:
-          vLLM = scheduler, KV manager, hardware backends; SGLang = API/frontend, scheduler, KV manager (label &ldquo;RadixAttention&rdquo;); TensorRT-LLM = kernels (label &ldquo;FP8/FP4, NVIDIA only&rdquo;);
-          llama.cpp = kernels and hardware backends (label &ldquo;GGUF, CPU/Metal/Vulkan&rdquo;). Other cells pale, not empty: every engine has every layer. The reader should notice
-          that the columns light up in different places on the same skeleton.</>}
-      />
+      <Figure caption={<>Notice that all four columns sit on the same five layers, but each engine lights up in a different place. The pale cells still exist; they are just not where that engine invests.</>}>
+        <LayerStack />
+      </Figure>
       <Analogy title="Restaurants with the same kitchen layout">
         <p>
           Every restaurant kitchen has an order desk, a head chef, shelves and stoves. A fast-food chain invests in the order desk and shelving so it can serve
@@ -241,15 +409,9 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <li><strong>llm-d</strong> (launched May 2025 by Red Hat with Google, IBM, CoreWeave, NVIDIA and others): the same ideas built natively on Kubernetes, with vLLM as the engine.</li>
         <li><strong>KServe</strong>, <strong>AIBrix</strong> (from ByteDance) and vLLM&rsquo;s production stack: other Kubernetes-based options for routing, autoscaling and adapter management.</li>
       </ul>
-      <ImageSlot
-        id="cluster-layer-above-engines"
-        title="Where engines stop and the cluster layer begins"
-        brief={<>Left: a stream of user requests (small arrows). Middle: one box &ldquo;Router / gateway (Dynamo, llm-d, KServe)&rdquo; with three small labels inside:
-          &ldquo;prefix-aware routing&rdquo;, &ldquo;autoscaling&rdquo;, &ldquo;prefill/decode split&rdquo;. Right: four replica boxes, each labelled &ldquo;engine (vLLM / SGLang / TRT-LLM)&rdquo;
-          over &ldquo;GPUs&rdquo;; two of them marked &ldquo;prefill&rdquo;, two marked &ldquo;decode&rdquo;, with a thick arrow between a prefill and a decode replica labelled &ldquo;KV blocks over NVLink/RDMA (NIXL)&rdquo;.
-          A dashed horizontal line separates &ldquo;cluster layer: many machines&rdquo; (above) from &ldquo;engine: one replica&rdquo; (below). The reader should notice that the engine
-          is one box inside a bigger system.</>}
-      />
+      <Figure caption={<>Notice that the engine is one box inside a bigger system: routing, autoscaling and moving KV blocks between prefill and decode replicas all happen above the dashed line.</>}>
+        <ClusterLayer />
+      </Figure>
       <p>
         You will study what this layer does in the next lesson, <em>Operating inference in production</em>. For now, remember that &ldquo;which engine?&rdquo; and &ldquo;which cluster layer?&rdquo; are separate choices.
       </p>
@@ -269,14 +431,9 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <li><strong>The settings.</strong> Precision (BF16, FP8, FP4), tensor parallelism, batch caps, whether CUDA graphs and prefix caching are on. Comparing FP8 on one engine with BF16 on another measures the format, not the engine.</li>
         <li><strong>The latency target.</strong> Throughput is easy to raise by letting each user wait longer (bigger batches). The honest number is throughput <em>at a fixed latency limit</em>, such as &ldquo;time to first token under 500 ms and under 50 ms per output token for 99% of requests&rdquo; (recall <em>Scheduling, queues and SLOs</em>).</li>
       </ol>
-      <ImageSlot
-        id="throughput-at-equal-latency"
-        title="Compare engines at the same latency, not at their best throughput"
-        brief={<>A chart with &ldquo;time per output token (ms)&rdquo; on the x-axis (0–120) and &ldquo;throughput (output tokens/s per GPU)&rdquo; on the y-axis. Two rising curves that flatten out,
-          labelled &ldquo;engine X&rdquo; and &ldquo;engine Y&rdquo;; they cross: Y is higher at the far right (huge batches), X is higher on the left. A vertical dashed line at 50 ms labelled
-          &ldquo;your SLO&rdquo;. Mark the two points where the curves meet the line and show X winning there, and mark Y&rsquo;s peak at the far right with the label &ldquo;the number in the press release&rdquo;.
-          Data illustrative. The reader should notice that the winner depends on where the latency limit is.</>}
-      />
+      <Figure caption={<>Notice that engine Y has the bigger peak, but only at latencies no user would accept. At your 50 ms limit engine X delivers more; the winner depends on where the line sits.</>}>
+        <EqualLatencyChart />
+      </Figure>
       <p>
         The practical recipe is to run the same client against each engine with your own prompts. vLLM and SGLang both ship a load generator, and NVIDIA&rsquo;s AIPerf (formerly GenAI-Perf) works with any OpenAI-compatible server:
       </p>
@@ -317,14 +474,9 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
           ["llama.cpp", "Small machines", "Runs anywhere, GGUF 2–8-bit, one binary", "Fixed slots, not built for thousands of users"],
         ]}
       />
-      <ImageSlot
-        id="engine-decision-tree"
-        title="A first decision tree for picking an engine"
-        brief={<>A small flowchart. Start box: &ldquo;Where does it run?&rdquo;. Branch &ldquo;laptop / phone / CPU&rdquo; → leaf &ldquo;llama.cpp, Ollama, MLX&rdquo;. Branch &ldquo;datacenter GPUs&rdquo; → question
-          &ldquo;Only NVIDIA, one fixed model, cost is everything?&rdquo;; yes → leaf &ldquo;TensorRT-LLM (benchmark vs vLLM/SGLang)&rdquo;; no → question &ldquo;Lots of shared prompt prefix (agents, RAG)?&rdquo;;
-          yes → leaf &ldquo;SGLang or vLLM with prefix caching&rdquo;; no → leaf &ldquo;vLLM&rdquo;. Under every datacenter leaf, a small tag &ldquo;then: run your own load test&rdquo;.
-          The reader should notice that the first question is about hardware, the second about workload.</>}
-      />
+      <Figure caption={<>Notice that the first question is about hardware and the second about workload. Every datacenter answer still ends in your own load test.</>}>
+        <DecisionTree />
+      </Figure>
       <Callout>
         Every engine has the same skeleton. What differs is which layer it invests in: vLLM in breadth, SGLang in reuse, TensorRT-LLM in NVIDIA kernels, llama.cpp in small machines.
         Choose by matching that bet to your hardware and your workload, then confirm with a load test at your latency target.

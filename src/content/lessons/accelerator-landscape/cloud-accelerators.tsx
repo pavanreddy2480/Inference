@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import {
-  Analogy, Callout, Choice, Code, DataTable, Figure, ImageSlot, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
+  Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
 
 /* Per-chip vendor figures, dense peaks:
@@ -51,6 +52,173 @@ function ChipCompare() {
       {bytes === 1 && !c.fp8 && <p className="mt-2 text-center text-sm text-muted">No FP8 peak is listed for this chip; the BF16 peak is used.</p>}
       {bytes === 2 && !c.bf16 && <p className="mt-2 text-center text-sm text-muted">No BF16 peak is published for this chip; the MXFP8 peak is shown instead.</p>}
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Figures: the shared blueprint, the TPU 3D torus, inside a NeuronCore.
+ * ------------------------------------------------------------------------- */
+const r1 = (v: number) => +v.toFixed(1);
+
+/** A thick on-chip data path (SRAM <-> compute). */
+function Wire({ d, tone = "blue", w = 5 }: { d: string; tone?: Tone; w?: number }) {
+  return <path d={d} fill="none" stroke={palette[tone]} strokeOpacity={0.45} strokeWidth={w} strokeLinecap="round" />;
+}
+
+function Blueprint() {
+  const cx = [135, 237, 339];
+  return (
+    <Svg w={660} h={420} label="The common blueprint of a cloud AI accelerator: matrix engines, vector units, software-managed SRAM, DMA engines, HBM stacks and chip-to-chip links, all orchestrated by a compiler">
+      {/* compiler */}
+      <rect x={150} y={8} width={360} height={46} rx={10} fill={palette.plum} fillOpacity={0.08} stroke={palette.plum} strokeDasharray="5 4" strokeWidth={1.5} />
+      <Label x={330} y={28} size={13} tone="ink" bold>compiler: XLA / Neuron / Intel Gaudi software</Label>
+      <Label x={330} y={45} size={11} tone="plum">decides every tile and every copy, ahead of time</Label>
+      {[...cx.map((x) => x + 46), 487].map((x, i) => <Arrow key={i} x1={x} y1={56} x2={x} y2={106} dashed tone="plum" />)}
+      {/* chip outline */}
+      <rect x={120} y={76} width={428} height={262} rx={14} fill={palette.sunken} stroke={palette.line} strokeWidth={1.5} />
+      <Label x={128} y={93} anchor="start" size={11}>one chip</Label>
+      {/* SRAM paths first so blocks sit on top */}
+      {[...cx.map((x) => x + 46), 487].map((x, i) => <Wire key={i} d={`M${x} 200 V232`} />)}
+      {cx.map((x) => <Box key={x} x={x} y={110} w={92} h={88} label="matrix engine" sub="systolic array" tone="clay" fill size={12} />)}
+      <Box x={441} y={110} w={92} h={88} label="vector +" sub="scalar units" tone="sage" fill size={12} />
+      <Box x={180} y={232} w={308} h={48} label="software-managed SRAM" sub="tens to hundreds of MB" tone="blue" fill size={13} />
+      {/* DMA at both edges */}
+      <Box x={128} y={232} w={44} h={48} label="DMA" tone="ochre" fill size={11} />
+      <Box x={496} y={232} w={44} h={48} label="DMA" tone="ochre" fill size={11} />
+      <Label x={334} y={302} size={11}>DMA engines copy between HBM and SRAM</Label>
+      {/* HBM */}
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <Box x={36} y={96 + i * 78} w={64} h={62} label="HBM" tone="blue" size={12} />
+          <Box x={568} y={96 + i * 78} w={64} h={62} label="HBM" tone="blue" size={12} />
+          <line x1={100} y1={127 + i * 78} x2={120} y2={127 + i * 78} stroke={palette.ochre} strokeWidth={3} />
+          <line x1={548} y1={127 + i * 78} x2={568} y2={127 + i * 78} stroke={palette.ochre} strokeWidth={3} />
+        </g>
+      ))}
+      {/* chip-to-chip links */}
+      {[180, 250, 320, 390, 460].map((x) => <line key={x} x1={x} y1={338} x2={x} y2={372} stroke={palette.teal} strokeWidth={5} strokeLinecap="round" />)}
+      <Label x={334} y={392} size={12} tone="teal" bold>chip-to-chip network (ICI / NeuronLink / Ethernet)</Label>
+      <Label x={334} y={410} size={11}>to neighbouring chips</Label>
+    </Svg>
+  );
+}
+
+/* 3D torus: oblique projection of a 4×4×4 cube. */
+function TorusPod() {
+  const s = 38, X0 = 46, Y0 = 268;
+  const P = (x: number, y: number, z: number): [number, number] => [r1(X0 + x * s + z * s * 0.55), r1(Y0 - y * s - z * s * 0.45)];
+  const nodes: [number, number, number][] = [];
+  for (let z = 3; z >= 0; z--) for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) nodes.push([x, y, z]);
+  const links: [number, number, number, number][] = [];
+  for (const [x, y, z] of nodes) {
+    const a = P(x, y, z);
+    if (x < 3) { const b = P(x + 1, y, z); links.push([a[0], a[1], b[0], b[1]]); }
+    if (y < 3) { const b = P(x, y + 1, z); links.push([a[0], a[1], b[0], b[1]]); }
+    if (z < 3) { const b = P(x, y, z + 1); links.push([a[0], a[1], b[0], b[1]]); }
+  }
+  const [hx, hy] = P(3, 0, 0);
+  const [ax, ay] = P(0, 0, 0), [bx] = P(3, 0, 0);
+  const [, ty] = P(0, 3, 0);
+  // small cube icon for the pod view
+  const Mini = ({ x, y }: { x: number; y: number }) => (
+    <g>
+      <path d={`M${x} ${y} h18 v18 h-18 z`} fill={palette.clay} fillOpacity={0.18} stroke={palette.clay} />
+      <path d={`M${x} ${y} l8 -6 h18 l-8 6 z`} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} />
+      <path d={`M${x + 18} ${y} l8 -6 v18 l-8 6 z`} fill={palette.clay} fillOpacity={0.1} stroke={palette.clay} />
+    </g>
+  );
+  const top = [360, 404, 448, 528, 572, 616], ocsY = 150;
+  return (
+    <Svg w={660} h={420} label="A 4 by 4 by 4 cube of TPU chips wired as a 3D torus, and many cubes joined by optical circuit switches into a pod">
+      <Label x={150} y={22} size={13} tone="ink" bold>one cube: 4 × 4 × 4 = 64 chips</Label>
+      {links.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={palette.line} strokeWidth={1.2} />)}
+      {nodes.map(([x, y, z]) => {
+        const [px, py] = P(x, y, z);
+        const hl = x === 3 && y === 0 && z === 0;
+        return <rect key={`${x}${y}${z}`} x={px - 6} y={py - 6} width={12} height={12} rx={2} fill={hl ? palette.clay : palette.card}
+          stroke={palette.clay} strokeWidth={hl ? 1.5 : 1} fillOpacity={hl ? 0.9 : 1} opacity={hl ? 1 : 0.35 + 0.65 * (1 - z / 4)} />;
+      })}
+      {/* wrap-around links */}
+      <path d={`M${bx} ${ay + 8} C ${bx} ${ay + 40}, ${ax} ${ay + 40}, ${ax} ${ay + 8}`} fill="none" stroke={palette.clay} strokeWidth={1.6} strokeDasharray="4 3" markerEnd="url(#arrow)" />
+      <path d={`M${ax - 8} ${ay} C ${ax - 38} ${ay}, ${ax - 38} ${ty}, ${ax - 8} ${ty}`} fill="none" stroke={palette.clay} strokeWidth={1.6} strokeDasharray="4 3" markerEnd="url(#arrow)" />
+      <Label x={r1((ax + bx) / 2)} y={ay + 48} size={11} tone="clay">torus: edges wrap round to the far side</Label>
+      <Label x={150} y={344} size={11}>each chip links straight to its 6 neighbours</Label>
+      <Label x={150} y={360} size={11}>no central switch inside a cube</Label>
+      {/* pod */}
+      <Label x={496} y={22} size={13} tone="ink" bold>a pod: many cubes</Label>
+      {top.map((x) => <line key={`t${x}`} x1={x + 13} y1={72} x2={496} y2={ocsY - 20} stroke={palette.teal} strokeWidth={1.2} />)}
+      {top.map((x) => <line key={`b${x}`} x1={x + 13} y1={232} x2={496} y2={ocsY + 20} stroke={palette.teal} strokeWidth={1.2} />)}
+      {top.map((x) => <Mini key={`mt${x}`} x={x} y={52} />)}
+      {top.map((x) => <Mini key={`mb${x}`} x={x} y={218} />)}
+      <Label x={496} y={66} size={14} tone="muted" bold>…</Label>
+      <Label x={496} y={232} size={14} tone="muted" bold>…</Label>
+      <Box x={396} y={ocsY - 20} w={200} h={40} label="optical circuit switches" tone="teal" fill size={12} />
+      <Label x={496} y={270} size={12} tone="ink" bold>up to 144 cubes = 9,216 chips</Label>
+      <Label x={496} y={286} size={11}>(Ironwood)</Label>
+      {/* enlarged chip */}
+      <line x1={hx + 6} y1={hy} x2={360} y2={340} stroke={palette.clay} strokeWidth={1} strokeDasharray="3 3" />
+      <rect x={360} y={310} width={280} height={86} rx={12} fill={palette.clay} fillOpacity={0.08} stroke={palette.clay} strokeWidth={1.5} />
+      <Label x={376} y={332} anchor="start" size={12} tone="ink" bold>one Ironwood chip</Label>
+      <Label x={376} y={352} anchor="start" size={12}>2 TensorCores · 4 SparseCores</Label>
+      <Label x={376} y={370} anchor="start" size={12}>192 GiB HBM</Label>
+      <Label x={376} y={388} anchor="start" size={12}>6 ICI links: ±x, ±y, ±z</Label>
+    </Svg>
+  );
+}
+
+function NeuronCore() {
+  const sx = 80, sy = 56, sw = 240, sh = 170, stripes = 16;
+  const ax = 420, ay = 96, cell = 16;
+  return (
+    <Svg w={660} h={396} label="Inside a NeuronCore: the 128-partition SBUF feeds a 128 by 128 Tensor Engine that accumulates into PSUM, and three engines with 128 lanes or small CPUs read and write SBUF">
+      <Label x={sx + sw / 2} y={26} size={13} tone="ink" bold>SBUF (software-managed SRAM)</Label>
+      <Label x={sx + sw / 2} y={44} size={11}>128 partitions, one row each</Label>
+      <rect x={sx} y={sy} width={sw} height={sh} rx={8} fill={palette.blue} fillOpacity={0.08} stroke={palette.blue} strokeWidth={1.5} />
+      {Array.from({ length: stripes }).map((_, i) => i === 11 ? (
+        <Label key={i} x={sx + sw / 2} y={r1(sy + 8 + i * 10 + 8)} size={12} tone="blue" bold>⋮</Label>
+      ) : (
+        <rect key={i} x={sx + 8} y={r1(sy + 8 + i * 10)} width={sw - 16} height={7} rx={2} fill={palette.blue} fillOpacity={0.35} />
+      ))}
+      {/* DMA */}
+      <Box x={6} y={108} w={58} h={52} label="DMA" sub="↔ HBM" tone="ochre" fill size={12} />
+      <line x1={64} y1={134} x2={sx} y2={134} stroke={palette.ochre} strokeWidth={3} />
+      {/* tensor engine */}
+      <Label x={ax + 64} y={26} size={13} tone="ink" bold>Tensor Engine</Label>
+      <Label x={ax + 64} y={44} size={11}>128 × 128 systolic array</Label>
+      {Array.from({ length: 64 }).map((_, i) => (
+        <rect key={i} x={ax + (i % 8) * cell} y={ay + Math.floor(i / 8) * cell} width={cell - 2} height={cell - 2} rx={2} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} strokeWidth={0.6} />
+      ))}
+      {/* operands in */}
+      <path d={`M${sx + sw} ${sy + 12} H${ax + 64}`} fill="none" stroke={palette.muted} strokeWidth={1.8} />
+      <Arrow x1={ax + 64} y1={sy + 12} x2={ax + 64} y2={ay - 3} />
+      <Label x={370} y={sy + 6} size={11}>stationary tile</Label>
+      <Arrow x1={sx + sw} y1={ay + 64} x2={ax - 4} y2={ay + 64} />
+      <Label x={370} y={ay + 58} size={11}>moving tile</Label>
+      {/* 128 lines up */}
+      <path d={`M${ax + 134} ${ay} h6 V${ay + 126} h-6`} fill="none" stroke={palette.plum} strokeWidth={1.2} />
+      <Label x={ax + 146} y={ay + 60} anchor="start" size={11} tone="plum">128</Label>
+      <Label x={ax + 146} y={ay + 75} anchor="start" size={11} tone="plum">rows</Label>
+      <path d={`M${sx - 4} ${sy + 6} h-6 V${sy + sh - 6} h6`} fill="none" stroke={palette.plum} strokeWidth={1.2} />
+      {/* PSUM */}
+      <Arrow x1={ax + 63} y1={ay + 128} x2={ax + 63} y2={246} />
+      <Label x={ax + 70} y={238} anchor="start" size={11}>results</Label>
+      <Box x={ax - 6} y={248} w={140} h={44} label="PSUM" sub="accumulates · 2 MiB" tone="clay" size={12} />
+      <Arrow x1={ax - 8} y1={258} x2={sx + sw + 6} y2={204} dashed />
+      {/* engines */}
+      {[
+        { x: 60, top: 140, label: "Vector Engine", sub: "128 lanes" },
+        { x: 250, top: 220, label: "Scalar Engine", sub: "128 lanes · exp, GELU" },
+        { x: 440, top: 300, label: "GpSimd Engine", sub: "8 small CPUs" },
+      ].map((e) => {
+        const ex = e.x + 85, top = e.top;
+        return (
+          <g key={e.label}>
+            <line x1={top} y1={sy + sh + 3} x2={ex} y2={328} stroke={palette.sage} strokeWidth={1.8} markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+            <Box x={e.x} y={330} w={170} h={50} label={e.label} sub={e.sub} tone="sage" fill size={12} />
+          </g>
+        );
+      })}
+    </Svg>
   );
 }
 
@@ -105,15 +273,9 @@ export default function Chapter() {
         fewer, bigger units and no hardware scheduler juggling thousands of threads, much more of the performance depends on the compiler getting the
         tiling and data movement right ahead of time. This is the topic of the <em>ML compilers</em> lesson later in this part.
       </p>
-      <ImageSlot
-        id="accelerator-blueprint"
-        title="The common blueprint of a cloud AI accelerator"
-        brief={<>One chip outline. Inside: 2–4 big square blocks labelled &ldquo;matrix engine (systolic array)&rdquo; (clay); a narrower block beside them &ldquo;vector + scalar units&rdquo;
-          (sage); a wide block &ldquo;software-managed SRAM&rdquo; (blue) touching all compute blocks with thick arrows; a small &ldquo;DMA engines&rdquo; block between the SRAM and the edge.
-          Outside the chip: 4–8 HBM stacks (blue) on two sides, and 4–6 thick links leaving the chip labelled &ldquo;chip-to-chip network (ICI / NeuronLink / Ethernet)&rdquo;. A
-          dashed box above labelled &ldquo;compiler: XLA / Neuron / Intel Gaudi software&rdquo; with arrows pointing down into every block (&ldquo;decides every tile and every copy&rdquo;).
-          The reader should notice that the compiler, not hardware schedulers, orchestrates the chip.</>}
-      />
+      <Figure caption={<>Notice that the compiler (plum, dashed) sits above every block: it decides each tile and each copy ahead of time, where a GPU leaves that to hardware schedulers. Big matrix engines (clay) and the vector units (sage) all feed from one software-managed SRAM (blue).</>}>
+        <Blueprint />
+      </Figure>
       <Analogy title="A factory with a production planner">
         A GPU is like a big workshop full of independent craftspeople with a foreman who assigns jobs as they come up: very flexible, good at surprises.
         These accelerators are like a factory with a few huge machines and a production planner who writes the whole day&apos;s schedule the night before.
@@ -143,14 +305,9 @@ export default function Chapter() {
         Google&apos;s <strong>ICI</strong> (inter-chip interconnect) in a 3D torus: each chip links directly to its neighbours, 1.2 TB/s per chip, with cubes of 4×4×4 chips joined by
         optical switches into pods of up to 9,216.
       </p>
-      <ImageSlot
-        id="tpu-pod-torus"
-        title="TPU chips wired into a 3D torus"
-        brief={<>Left: a 4×4×4 cube of small chip squares, with short links between neighbours along x, y and z, and wrap-around links on the faces drawn as curved arrows
-          (&ldquo;torus: the edges connect back&rdquo;). Label &ldquo;one cube = 64 chips&rdquo;. Right: many such cubes (draw ~12 small cubes) connected through a box labelled
-          &ldquo;optical circuit switches&rdquo;, with a caption &ldquo;up to 144 cubes = 9,216 chips (Ironwood)&rdquo;. One chip enlarged in a bubble: &ldquo;2 TensorCores, 4 SparseCores,
-          192 GiB HBM, 6 ICI links&rdquo;. The reader should notice that every chip talks directly to its neighbours, without a central switch.</>}
-      />
+      <Figure caption={<>Notice that each chip talks straight to its neighbours, with the dashed edges wrapping round to the far side, so a cube needs no central switch. Only between cubes do optical switches join up to 144 cubes into one 9,216-chip pod.</>}>
+        <TorusPod />
+      </Figure>
       <p>
         You rarely write TPU code directly. You write JAX (or PyTorch through PyTorch/XLA), and XLA compiles the whole function into one program for the chips.
         To spread a model over several chips you describe a <em>mesh</em> and how each array is split, and XLA inserts the collectives from <em>Collectives</em> for you:
@@ -191,15 +348,9 @@ y = mlp_up(x, W)             # y stays sharded by columns across the 8 chips`}</
         Every tile you compute on must have at most 128 rows. This is the hardware shape showing through to the programmer, much like the 16×16 fragments
         of <em>Tensor cores</em>, and it is the first thing a kernel author for these chips learns.
       </p>
-      <ImageSlot
-        id="neuroncore"
-        title="Inside a NeuronCore"
-        brief={<>A large rectangle &ldquo;SBUF: 128 partitions&rdquo; drawn as 128 thin horizontal stripes (draw ~16 with an ellipsis), blue. To its right, a square grid labelled
-          &ldquo;Tensor Engine: 128 × 128 systolic array&rdquo; (clay) with arrows from SBUF (&ldquo;stationary&rdquo; and &ldquo;moving&rdquo; tiles) and an output arrow into a smaller
-          box &ldquo;PSUM: accumulates results (2 MiB)&rdquo;. Below the SBUF, three narrow boxes side by side: &ldquo;Vector Engine (128 lanes)&rdquo;, &ldquo;Scalar Engine (128 lanes,
-          exp/GELU)&rdquo;, &ldquo;GpSimd (8 small CPUs)&rdquo; (sage), each with arrows to and from SBUF. Left edge: &ldquo;DMA ↔ HBM&rdquo;. The reader should notice the number 128 lining up:
-          one partition per row of the array and per vector lane.</>}
-      />
+      <Figure caption={<>Notice the number 128 lining up: one SBUF partition for each row of the Tensor Engine and for each lane of the Vector and Scalar engines (plum brackets). Every engine reads from and writes back to the same SBUF.</>}>
+        <NeuronCore />
+      </Figure>
       <DataTable
         head={["Chip", "Peak BF16", "Peak FP8", "HBM", "Bandwidth", "Scale-up group"]}
         rows={[

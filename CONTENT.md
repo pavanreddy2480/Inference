@@ -31,7 +31,7 @@ The owner's goals, in his words and in order of importance:
 | D | Model optimization | ✅ Rewritten (13 chapters, including the new low-bit formats and quantized-kernels chapters) |
 | E | Serving systems | ✅ Rewritten (27 chapters), figures drawn |
 | F | Accelerators and co-design | ✅ Rewritten (16 chapters), figures drawn |
-| G | Systems at scale | ⏳ Old style |
+| G | Systems at scale | ✅ Rewritten (6 chapters), figures drawn |
 | H | Emerging paradigms | ⏳ Old style |
 
 **Why this order:** each part only uses ideas from earlier parts. You learn what a model computes (A, B), then the hardware it runs on (C),
@@ -41,7 +41,6 @@ Work one part at a time, in order.
 
 **Placeholder chapters (listed in `curriculum.ts`, no file yet, shown as "being written"):** write them when their part is rewritten.
 - B: *Beyond attention* lesson (state-space models/Mamba, hybrid and linear-attention models)
-- G: rack-scale systems (NVL72, pods); energy, power and total cost
 
 **Best reference chapters** (match their quality):
 - `src/content/lessons/what-is-inference/neural-networks-from-zero.tsx`: the original quality bar

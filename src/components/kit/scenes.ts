@@ -413,7 +413,7 @@ const all = {
       ["food", "Food", "Another group, far from the animals. Bread and rice are near each other."],
       ["places", "Places", "City and country names."],
       ["verbs", "Actions", "Words such as run, jump and walk."],
-      ["new", "Where does this one belong?", "It sits beside the animals. Even without its name, you can guess what kind of word it is."],
+      ["new", "An unknown word", "It sits beside the animals. Even without its name, you can guess what kind of word it is."],
     ],
   },
   heads: {

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { DiaryOrNotepad } from "@/components/figures/solids";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
 
@@ -265,6 +266,8 @@ export default function Chapter() {
         Recall from <em>Why decode is memory-bound</em> that each step reads all the weights and then everyone&apos;s KV cache. Batching shares the weights, but the cache part grows with both users and length. Remove the cache, and each step costs the same at token
         100,000 as at token 10.
       </p>
+
+      <Figure title="One memory grows, the other does not" caption="Drag to turn, and move the slider. Volumes are to scale."><DiaryOrNotepad /></Figure>
       <Figure title="Longer texts slow only the transformer" caption="Both models here have 16 GB of weights on one H100 (3.35 TB/s). Drag the length: the transformer slows down and then no longer fits, while the state-space model does not notice. The 50 MB state per request is an assumed round number. These are upper limits from bandwidth alone.">
         <DecodeRace />
       </Figure>

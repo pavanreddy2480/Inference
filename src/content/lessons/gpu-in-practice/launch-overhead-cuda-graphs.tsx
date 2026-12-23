@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Code, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
+import { FewerLaunches } from "@/components/figures/basics";
 
 const us = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} ms` : `${v.toFixed(v >= 100 ? 0 : 1)} µs`);
 
@@ -513,6 +514,8 @@ for t in range(max_tokens):
         through memory at the same time. Real engines do both. The extreme version, a single persistent &ldquo;megakernel&rdquo; that runs the whole forward
         pass, removes launches entirely, at the price of being very hard to write.
       </p>
+
+      <Figure title="Fewer kernels, fewer gaps" caption="Switch to the fused version. Two launches disappear."><FewerLaunches /></Figure>
       <Callout kind="warn" title="Common surprises">
         A graph captured before warm-up can record one-off work such as memory allocation or library autotuning, so warm up first. Random number generation,
         dynamic shapes (like a KV cache that grows by concatenation) and any <code>.item()</code> call break capture or force a fallback to eager mode. And a

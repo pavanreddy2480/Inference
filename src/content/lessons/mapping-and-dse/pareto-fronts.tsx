@@ -5,6 +5,8 @@ import {
   Svg, Box, Arrow, Label, palette,
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
+import { WorseOnBoth } from "@/components/figures/hardware";
 
 /* ----------------------------------------------------------------------------
  * Toy design-space model (illustrative constants, not a real chip):
@@ -317,6 +319,8 @@ export default function Chapter() {
         What you <em>can</em> say is that some designs are worse than others on every count, and those can be thrown away.
       </p>
 
+      <Figure title="C can go, but A and B both stay" caption="Pick a design. The shaded box holds everything that is faster and uses less energy."><WorseOnBoth /></Figure>
+
       <h2>Dominance, by hand</h2>
       <p>
         Design X <strong>dominates</strong> design Y if X is at least as good as Y on every goal and strictly better on at least one. If X dominates Y, nobody should ever pick Y: X is as fast or faster and uses as little energy or less.
@@ -427,6 +431,8 @@ export default function Chapter() {
         and memory <strong>capacity</strong> must fit the model and its KV cache. With three or four goals the front becomes a surface, but the definition of dominance is unchanged: at least as good on all, strictly better on one.
         Often the extra goals are applied as budgets (&ldquo;area under 600 mm²&rdquo;, &ldquo;power under 700 W&rdquo;) and the front is drawn for the remaining two.
       </p>
+
+      <Picture3D scene="tradeoff" title="With three goals the front is a surface" caption="Drag to turn. The best corner is where the three coloured lines meet. The designs are made up." />
       <p>
         The workload also matters. Our example optimised one layer. A real model has many layer shapes (attention projections, MLPs, the attention itself, the output head),
         run in both phases, at many batch sizes, with a traffic mix that changes over the day. A design chosen for one layer can be poor on the rest.

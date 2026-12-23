@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Analogy, Arrow, Box, Callout, Choice, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
+import { MixedPass } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * Small widget: how much of a static batch is wasted, for a given length mix.
@@ -420,6 +421,8 @@ export default function Chapter() {
         Early systems ran a prefill as its own iteration, pausing everyone else. Orca, and every engine since, instead runs it <em>in the same iteration</em> as the
         decode steps of the sequences already running. So one forward pass might contain:
       </p>
+
+      <Figure title="A long prompt and three short steps share a pass" caption="Three requests add one word each while a fourth brings its whole prompt."><MixedPass /></Figure>
       <ul>
         <li>A, C and D: <strong>1 token each</strong> (their next decode token),</li>
         <li>E: <strong>all 600 of its prompt tokens</strong> (its prefill).</li>

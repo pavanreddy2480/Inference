@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Box, Arrow, DataTable, palette, fmt, type Tone,
   Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { LaserOutside, TheRoad } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
@@ -379,6 +380,8 @@ export default function Chapter() {
       <p>
         If co-packaged optics is so much better, why did it take so long? Because putting optics next to a hot chip creates new problems:
       </p>
+
+      <Figure title="Bring the optics in, leave the laser out" caption="Switch between the two designs."><LaserOutside /></Figure>
       <ul>
         <li><strong>Lasers fail.</strong> They are the least reliable part of an optical link, and they dislike heat. A dead laser inside a package would mean replacing the whole switch, so CPO designs keep the lasers in an <Term tip="External laser source: the lasers sit in replaceable front-panel modules and feed light to the package through fibre.">external laser source</Term> and pipe light in by fibre.</li>
         <li><strong>Heat shifts wavelengths.</strong> Many CPO engines use microring modulators. As you saw in the last chapter, a ring drifts about 0.08 nm per degree, so it needs constant tuning beside a chip that runs hot.</li>
@@ -421,6 +424,8 @@ export default function Chapter() {
       <p>
         This is the last chapter of the course. Look how far you have come.
       </p>
+
+      <Figure title="The road you walked" caption="Drag back to the start, or tap a stop."><TheRoad /></Figure>
       <p>
         You began with one neuron: multiply, add, pass it on. You stacked neurons into a Transformer and watched it write an answer, one token at a time.
         You put that work on a CPU and a GPU, and learned to keep the next numbers close by. You made the model cheaper, with fewer bits, fewer weights and

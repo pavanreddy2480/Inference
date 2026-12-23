@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Arrow, Label, Svg, palette, type Tone,
 } from "@/components/kit";
+import { ThinStrips } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Llama 3 8B shapes: (d_in + d_out) for each linear layer LoRA can attach to.
@@ -382,6 +383,8 @@ export default function Chapter() {
         LoRA, short for <em>low-rank adaptation</em> (Hu et al., 2021), is a cheap way to fine-tune. Instead of changing a big weight matrix <Tex>{"W"}</Tex> directly, you freeze it and learn a small
         correction made of two thin matrices, <Tex>{"A"}</Tex> and <Tex>{"B"}</Tex>:
       </p>
+
+      <Figure title="The add-on is two thin strips" caption="Drag to turn. Lengths are to scale, but the thinnest strips are drawn slightly thicker so that you can see them."><ThinStrips /></Figure>
       <Tex block>{"W' = W + \\tfrac{\\alpha}{r}\\, A B, \\qquad W \\in \\mathbb{R}^{d_{in}\\times d_{out}},\\; A \\in \\mathbb{R}^{d_{in}\\times r},\\; B \\in \\mathbb{R}^{r\\times d_{out}}"}</Tex>
       <p>
         The number <Tex>{"r"}</Tex>, the <strong>rank</strong>, is small: typically 8 to 64. The factor <Tex>{"\\alpha/r"}</Tex> is a fixed scaling number chosen at training time.

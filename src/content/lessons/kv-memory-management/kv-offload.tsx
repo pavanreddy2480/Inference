@@ -4,6 +4,8 @@ import {
   Bars, Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
   Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
+import { CacheBox } from "@/components/figures/solids";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Models. kv = bytes of KV per token (BF16/FP16), active = parameters used per token,
@@ -250,6 +252,8 @@ export default function Chapter() {
         Take a realistic server: eight H100s serving Llama 3 70B. Recall from <em>The KV cache</em> that this model stores 320 KiB of keys and values per token.
         The weights take about 141 GB in BF16, so of the 640 GB of HBM roughly 450 GB is left for KV after activations and overheads. That is about 1.4 million tokens: 175 conversations of 8,000 tokens each, across the whole server.
       </p>
+
+      <Figure title="The cache is a box that grows sideways" caption="Drag to turn. The pale frame is a chat of 128K tokens with 32 heads. The volume is the memory that the cache needs."><CacheBox /></Figure>
       <p>
         Now look at what else is in the same box. An NVIDIA DGX H100 also has 2 TB of ordinary CPU memory (DRAM) and about 30 TB of NVMe flash storage. Measured in tokens of Llama 3 70B KV:
       </p>
@@ -351,6 +355,8 @@ with cuda.stream(compute_stream):               # tensor cores
         The tiers behave differently enough that systems use them for different jobs. One new word for the last row: <strong>RDMA</strong> lets one server read another server&rsquo;s memory
         directly over the network, through its network card (the NIC).
       </p>
+
+      <Picture3D scene="tiers" title="Cold blocks move down the steps" caption="Not to scale. Each step down has more room and takes longer to reach." />
       <DataTable
         head={["Tier", "Bandwidth per GPU (about)", "Good for"]}
         rows={[

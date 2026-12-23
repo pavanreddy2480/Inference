@@ -4,6 +4,8 @@ import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow,
   Label, palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
+import { SplitLimits } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * The one widget: decode step time of Llama 3 70B (BF16) on H100s under TP.
@@ -333,6 +335,8 @@ export default function Chapter() {
         Everything in a transformer layer is a matrix multiply, so start with one. Take a row vector <Tex>{"x"}</Tex> with four numbers (one token’s
         activations) and a 4 × 4 weight matrix <Tex>{"W"}</Tex>:
       </p>
+
+      <Picture3D scene="split" title="One matrix, four GPUs" caption="Follow one colour from the strip, through its GPU, to its piece of the answer." />
       <Tex block>{"x = [1,\\;2,\\;3,\\;4], \\qquad W = \\begin{bmatrix} 1 & 0 & 2 & 1 \\\\ 0 & 1 & 1 & 2 \\\\ 1 & 1 & 0 & 1 \\\\ 2 & 0 & 1 & 0 \\end{bmatrix}"}</Tex>
       <p>
         Each output number is <Tex>{"x"}</Tex> dotted with one column of <Tex>{"W"}</Tex>. The first column gives 1·1 + 2·0 + 3·1 + 4·2 = 12, and
@@ -521,6 +525,8 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
 
       <h2>Where tensor parallelism stops paying</h2>
       <p>Four limits decide how far you can push TP.</p>
+
+      <Figure title="The talking does not shrink" caption="Llama 3 70B in FP16, one user. One GPU could not hold it, so the first bar is only for comparison. Times are estimates."><SplitLimits /></Figure>
       <ul>
         <li>
           <strong>Communication does not shrink.</strong> Weight time falls as <Tex>{"1/N"}</Tex>; the all-reduce count stays at 160 and each one gets a bit slower

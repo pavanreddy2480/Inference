@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Bars, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code, Stepper,
 } from "@/components/kit";
+import { OneInstruction } from "@/components/figures/solids";
 
 const r1 = (v: number) => +v.toFixed(1);
 
@@ -367,6 +368,8 @@ export default function Chapter() {
         input is used <em>once</em>. Everything that makes a core expensive (fetching, decoding, scheduling, reading the register file) is paid for those 16
         multiply-adds. To go faster with vectors you need wider registers, more pipes, or both, and each of those grows the costly parts too.
       </p>
+
+      <Figure title="From one cell to a whole tower" caption="Drag to turn. Each small cell is one multiply-add. Switch between the three."><OneInstruction /></Figure>
       <p>
         Matrix multiplication offers far more reuse than that. Recall from <em>Matrix multiplication, the core operation</em> that every element of A meets a
         whole row of B. A hardware unit that exploits this inside one instruction can do far more arithmetic per value it reads. There are two shapes of such

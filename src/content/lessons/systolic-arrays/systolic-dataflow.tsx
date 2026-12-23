@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { FeedingBill } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
@@ -373,6 +374,8 @@ export default function Chapter() {
         inputs from memory, that would be 137 billion fetches. But the matrices only hold <Tex>{"3 \\times 4096^2 \\approx 50"}</Tex> million
         distinct numbers. Each element of <Tex>{"A"}</Tex> is used 4096 times, once for every column of <Tex>{"B"}</Tex>.
       </p>
+
+      <Figure title="Each number is needed thousands of times" caption="Multiplying two 4,096 × 4,096 matrices."><FeedingBill /></Figure>
       <p>
         You met this in <em>Matrix multiplication, the core operation</em>: there is enormous <strong>reuse</strong> available, and the game is to exploit it. A CPU
         exploits it with caches and registers; a GPU with shared memory, registers and tensor-core fragments, each level a programmer or

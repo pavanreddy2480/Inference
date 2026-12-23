@@ -4,6 +4,8 @@ import {
   Callout, Code, Figure, Slider, Stats, Choice, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term,
   Svg, Box, Arrow, Label, MatrixGrid, palette,
 } from "@/components/kit";
+import { LoopWalk } from "@/components/figures/solids";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Traffic model for a tiled GEMM (C = A·B, A is M×K, B is K×N), output-stationary
@@ -283,6 +285,8 @@ export default function Chapter() {
         Recall from <em>Matrix multiplication, the core operation</em> that each output <Tex>{"C[m][n]"}</Tex> is a dot product of row <Tex>{"m"}</Tex> of A with column <Tex>{"n"}</Tex> of B.
         Written as code, it is three loops:
       </p>
+
+      <Figure title="Same 64 blocks, different walk" caption="Drag the step slider, then switch the order. Green blocks are done and the red one is being done now."><LoopWalk /></Figure>
       <Code title="the specification: what to compute">{`
 for m in range(M):          # rows of C
     for n in range(N):      # columns of C
@@ -315,6 +319,8 @@ for m in range(M):          # rows of C
         to one multiplier. Every number the multiplier uses must first be copied into the buffer. We will count the copies, because each copy costs time and energy
         (recall from <em>Hardware cost of multipliers and MACs</em> that a DRAM read costs hundreds of times more energy than the multiply itself).
       </p>
+
+      <Picture3D scene="tiling" title="Eat the cube one box at a time" caption="Drag through the eight boxes. The total work never changes. Only the order does." />
       <p>Take 4 × 4 matrices, so <Tex>{"M = N = K = 4"}</Tex> and there are 64 multiplies.</p>
       <h3>No tiling: a buffer that holds three numbers</h3>
       <p>

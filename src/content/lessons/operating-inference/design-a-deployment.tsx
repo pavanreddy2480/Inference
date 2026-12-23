@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Analogy, Bars, Callout, Choice, DataTable, Figure, Quiz, Recap, Slider, Stats, Stepper, Tex, palette, type Tone,
 } from "@/components/kit";
+import { FeelTheSpeed, FindTheEdge, SlowSwitch } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * The worked example. Llama 3 70B on H100 SXM (80 GB, 3.35 TB/s, 989 TFLOP/s BF16, 1979 FP8).
@@ -89,6 +90,8 @@ export default function Chapter() {
         Both should hold for 99 of every 100 requests.
       </p>
 
+      <Figure title="Feel what 40 ms per token is like" caption="Press Play, then try 200 ms."><FeelTheSpeed /></Figure>
+
       <h2>Step 2: make the model fit</h2>
       <p>
         Llama 3 70B has 70.6 billion weights. In BF16 that is 2 bytes each, so 141 GB. One H100 has 80 GB, and we keep about a tenth of it free for the engine&apos;s own needs, which leaves 72 GB. So the BF16 model does not fit on one GPU, and on two it leaves almost nothing for the KV cache.
@@ -148,6 +151,8 @@ export default function Chapter() {
 
       <h2>Step 5: test it before anyone sees it</h2>
       <p>Everything so far was arithmetic. Two tests turn it into facts.</p>
+
+      <Figure title="Raise the traffic until a promise breaks" caption="Drag to the right. The wait grows slowly, and then very suddenly."><FindTheEdge /></Figure>
       <ol>
         <li><strong>Is the FP8 model still good?</strong> Run both versions on a few hundred real shop questions and compare them question by question, as in <em>Is the faster model still good?</em> Do this first. There is no point in measuring the speed of a model you cannot use.</li>
         <li><strong>Is one replica as fast as we think?</strong> Replay shop-like traffic at rising rates and find the highest rate that keeps both promises. Put that number back into Step 4. If the replica manages 1,500 tokens per second and not 2,000, you want to learn it today.</li>
@@ -157,6 +162,8 @@ export default function Chapter() {
       <p>
         Suppose the shop already has an older helper. Moving everyone to the new one in a single moment is risky, because tests never contain everything that real people type. So the change is made in small steps:
       </p>
+
+      <Figure title="Move people over in small steps" caption="Each dot is one customer in a hundred."><SlowSwitch /></Figure>
       <ol>
         <li><strong>Shadow.</strong> Copy real requests to the new system, but keep showing the old answers. Nobody is affected, and you see how the new one copes.</li>
         <li><strong>A small slice.</strong> Send 5% of customers to the new system. This is called a <strong>canary release</strong>, after the birds miners once carried to warn them of bad air.</li>

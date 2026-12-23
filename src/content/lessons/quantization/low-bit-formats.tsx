@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
 } from "@/components/kit";
+import { ScoreDrop } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * Helpers: seeded random numbers and a generic small-float rounder.
@@ -661,6 +662,8 @@ def quantize_nvfp4(x):
       <p>
         Three data points show where these formats stand today:
       </p>
+
+      <Figure title="About one point lost at half the size" caption="DeepSeek-R1-0528 on two hard tests, as reported by NVIDIA."><ScoreDrop /></Figure>
       <ul>
         <li><strong>FP8 (W8A8)</strong> with per-row and per-token scales is close to lossless on large language models; Meta shipped Llama 3.1 405B that way, and FP8 is the
           usual serving format on H100-class GPUs.</li>

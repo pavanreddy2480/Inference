@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars, Code, Term,
 } from "@/components/kit";
+import { SwapTheBroken } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 function Blk({ x, y, w, h, tone, lines, dim, size = 12.5 }: {
@@ -554,6 +555,8 @@ if step % ckpt_every == 0:
         Saving is half the story. The other half is how quickly the system notices a failure and gets going again, because restart time also counts as
         lost time. Of Meta&rsquo;s 419 interruptions, only three needed significant manual work; automation handled the rest. A typical loop:
       </p>
+
+      <Figure title="A spare is always waiting" caption="Step through one failure."><SwapTheBroken /></Figure>
       <ol>
         <li><strong>Detect.</strong> A process crashes, a GPU reports an error (for example an uncorrectable memory error), or a collective hangs. NCCL
           watchdogs time out a stuck collective, and flight recorders log which rank was last to arrive, which points at the faulty machine.</li>

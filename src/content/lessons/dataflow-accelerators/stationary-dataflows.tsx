@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Bars, Tex, Code, DataTable,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { ThreeReuses } from "@/components/figures/hardware";
 
 /* ----------------------------------------------------------------------------
  * Global-buffer traffic of one GEMM, O[M×N] = I[M×K] · W[K×N], on a P×P array,
@@ -332,6 +333,8 @@ export default function Chapter() {
       <p>
         Take one layer, <Tex>{"O = I \\cdot W"}</Tex>, with <Tex>{"M"}</Tex> tokens, <Tex>{"K"}</Tex> input features and <Tex>{"N"}</Tex> output features:
       </p>
+
+      <Figure title="Three numbers worth holding on to" caption="Pick a kind of reuse. The strongly coloured square stays while its partners pass by."><ThreeReuses /></Figure>
       <Tex block>{"O_{mn} = \\sum_{k=1}^{K} I_{mk}\\, W_{kn}"}</Tex>
       <p>Each of the three tensors can be reused, in a different way:</p>
       <ul>

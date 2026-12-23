@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
 
@@ -159,6 +160,8 @@ export default function Chapter() {
         So the MLP is the part to attack. Because it handles each token by itself, different tokens can go through <em>different</em> MLPs without disturbing each other. An MoE layer replaces the one MLP with many, called <strong>experts</strong>, and adds a small
         <strong> router</strong> that decides which ones each token visits. Attention stays as it was.
       </p>
+
+      <Picture3D scene="experts" title="Eight experts, two at work" caption="Step through five tokens. The chosen pair changes, but the number of busy experts does not." />
       <Analogy title="A hospital, not a committee">
         <p>
           A hospital has two hundred specialists. You do not see all of them. The front desk hears your problem and sends you to two, and a third doctor who sees everybody. The hospital&apos;s knowledge is that of two hundred people, but your visit costs the time of three. The

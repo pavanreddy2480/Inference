@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, usePlay,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, type Tone,
 } from "@/components/kit";
+import { ChanceField } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Shared toy data: the model has read "The cat sat on the" and scores 8 words.
@@ -585,6 +586,8 @@ export default function Chapter() {
       <p>
         <strong>Temperature</strong> <Tex>{"T"}</Tex> divides every logit before the softmax:
       </p>
+
+      <Figure title="Low temperature makes a peak, high makes a plain" caption="Drag to turn. Each row is one temperature for the same eight words. The scores are made up."><ChanceField /></Figure>
       <Tex block>{"p_i = \\frac{e^{z_i / T}}{\\sum_j e^{z_j / T}}"}</Tex>
       <p>
         Dividing by a small number (say <Tex>{"T = 0.5"}</Tex>) <em>doubles</em> every gap between scores, so the leader pulls

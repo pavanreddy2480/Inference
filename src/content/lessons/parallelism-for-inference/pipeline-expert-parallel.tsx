@@ -5,6 +5,7 @@ import {
   Callout, Figure, Stepper, Slider, Svg, Label, Box, Tex, Code, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const STAGE_TONES: Tone[] = ["blue", "clay", "sage", "plum", "ochre", "teal", "blue", "clay"];
 
@@ -351,6 +352,8 @@ export default function Chapter() {
         The fix is the one the assembly line already suggests: put several cars on the line. A serving engine splits its running requests into
         several <strong>groups</strong> (often called microbatches) and starts group B in stage 0 while group A moves to stage 1. In decode each group loops back to stage 0 after every token.
       </p>
+
+      <Picture3D scene="stages" title="Four batches on one assembly line" caption="Drag from step 0 to 6. In the middle, all four GPUs are busy." />
       <Figure title="More requests fill the pipeline" caption="Start with 1 group: each stage is busy 1/p of the time. Raise the groups to match the stages and the grid fills. Notice that the gap between one group's tokens stays p slots no matter what.">
         <PipelineSchedule />
       </Figure>

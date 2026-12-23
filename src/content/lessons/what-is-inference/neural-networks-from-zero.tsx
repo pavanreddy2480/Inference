@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import {
+import { Figure,
   Callout, Tex, Analogy, Picture, Recap, Quiz, Term,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, ink, sign, num, POS, NEG, LOOK,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
+import { TwoCosts } from "@/components/figures/basics";
 import { forward, PARAMS, TRAINED } from "@/lib/digit-net";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -370,6 +372,8 @@ export default function Chapter() {
         match known examples. That process is <strong>training</strong>, and it is the subject of the next chapter. For now, the important
         fact is that after training, the weights are <strong>frozen</strong>. Inference only reads them.
       </p>
+
+      <Picture3D scene="landscape" title="Training rolls the weights downhill" caption="Drag the slider to train. Only two weights are drawn. A real network has billions, but it learns the same way." />
       <p>
         The weights (and biases) together are called the model&apos;s <strong>parameters</strong>. When you hear "an 8-billion-parameter
         model", it means 8 billion of these numbers, which together <em>are</em> the model. The file you download is basically one long list of them.
@@ -393,6 +397,8 @@ export default function Chapter() {
 
       <h2>The two costs that this whole course is about</h2>
       <p>Everything you just saw boils down to two kinds of work, and every later chapter is about one or both:</p>
+
+      <Figure title="The fetching takes far longer than the math" caption="One word from an 8-billion-parameter model on an H100, at the chip's best possible speeds."><TwoCosts /></Figure>
       <ul>
         <li><strong>Arithmetic:</strong> doing the multiply-adds. Hardware measures this in operations per second.</li>
         <li><strong>Data movement:</strong> getting the weights (and inputs) from memory to where the arithmetic happens. Hardware measures this in bytes per second.</li>

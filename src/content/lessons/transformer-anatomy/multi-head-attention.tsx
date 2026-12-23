@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Shared helpers
@@ -377,6 +378,8 @@ export default function Chapter() {
         Take the sentence <em>&quot;The small cat chased the red ball.&quot;</em> To understand the word <strong>ball</strong>, the model wants
         to know several different things at the same time:
       </p>
+
+      <Picture3D scene="heads" title="Four heads, four ways to look" caption="Each row is a word that looks, and each column is a word it can look at. Taller means more attention. The patterns are simplified." />
       <ul>
         <li>Which word came just before it? (<em>red</em>: useful for grammar. To answer this one the model must also know where each word sits, which the next chapter adds.)</li>
         <li>What is it describing or being described by? (<em>red</em> again, as a property of the ball.)</li>

@@ -4,6 +4,7 @@ import {
   Callout, Choice, Code, DataTable, Figure, Slider, Stats, Tex, Term,
   Analogy, Picture, Recap, Quiz, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const EFF = 0.55 * 989e12; // achieved FLOP/s on an H100 for large compute-bound passes (assumption)
 const HBM = 3.35e12; // H100 SXM bandwidth
@@ -387,6 +388,8 @@ export default function Chapter() {
       <p>
         A language model only reads tokens. So a <strong>vision-language model</strong> (VLM) needs a translator that turns an image into something that looks like tokens. That translator is a <strong>vision encoder</strong>, almost always a <Term tip="Vision Transformer: a transformer that cuts an image into small square patches and treats each patch as one token.">ViT</Term>.
       </p>
+
+      <Picture3D scene="patches" title="A picture is cut into a row of tokens" caption="Drag the slider to take the picture apart. This one gives 16 tokens. A real photo gives hundreds or more." />
       <p>Follow one 1,000 × 1,000-pixel screenshot through Qwen2-VL, a widely used open VLM:</p>
       <ol>
         <li><strong>Cut into patches.</strong> The image is cut into 14 × 14-pixel squares. 1,000 ÷ 14 ≈ 72 per side, so about 5,200 patches. Each patch&rsquo;s 14 × 14 × 3 colour values are flattened and projected into a vector, like an embedding lookup for a word.</li>

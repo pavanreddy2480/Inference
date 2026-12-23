@@ -4,6 +4,7 @@ import {
   Analogy, Callout, Choice, Code, DataTable, Figure, Picture, Quiz, Recap, Slider, Stats, Tex, Term,
   Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
+import { BreakEven } from "@/components/figures/hardware";
 
 /* Per-chip vendor figures, dense peaks:
  * TPU v5e: 197 TFLOP/s BF16, 16 GB HBM2, 819 GB/s (Google Cloud docs).
@@ -256,6 +257,8 @@ export default function Chapter() {
         up front (a made-up but plausible order of magnitude for a leading-edge design), and each custom chip saves $5,000 compared with buying an
         equivalent GPU. The break-even point is
       </p>
+
+      <Figure title="Only large buyers get their money back" caption="Drag to choose how many chips you build. The dollar figures are illustrative."><BreakEven /></Figure>
       <Tex block>{"\\frac{\\$500\\text{M}}{\\$5{,}000\\ \\text{per chip}} = 100{,}000\\ \\text{chips}"}</Tex>
       <p>
         A startup buying a thousand GPUs is nowhere near that. A hyperscaler deploying hundreds of thousands of accelerators a year is well past it, and the savings repeat with every generation.

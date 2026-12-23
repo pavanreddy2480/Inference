@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { SpeedField } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Roofline model of one decode step for Llama 3 8B (BF16) on one H100 SXM.
@@ -366,6 +367,8 @@ export default function Chapter() {
         all the weights once, no matter how many requests are in the batch, plus each request&apos;s KV cache. Llama 3 8B stores 128 KiB of KV cache per
         token, so a request with 2,000 tokens of context adds about 262 MB to each step&apos;s reading.
       </p>
+
+      <Figure title="The whole landscape of one GPU" caption="Drag to turn. Llama 3 8B on an H100, at best possible speeds. Flat grey squares are cases that do not fit in memory."><SpeedField /></Figure>
       <Tex block>{"t_{\\text{step}} \\approx \\frac{\\text{weight bytes} + B \\times \\text{context} \\times \\text{KV bytes per token}}{\\text{bandwidth}}"}</Tex>
       <p>
         Each step produces one token for each of the <Tex>{"B"}</Tex> requests in the batch. So the GPU&apos;s total output is <Tex>{"B / t_{\\text{step}}"}</Tex>{" "}

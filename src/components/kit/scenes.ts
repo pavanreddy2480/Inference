@@ -56,6 +56,66 @@ import sizes from "@/figures/sizes.webp";
 import sizesAt from "@/figures/sizes.json";
 import defects from "@/figures/defects.webp";
 import defectsAt from "@/figures/defects.json";
+import landscape from "@/figures/landscape.webp";
+import landscapeAt from "@/figures/landscape.json";
+import landscapeFrames from "@/figures/landscape.frames.json";
+import wordmap from "@/figures/wordmap.webp";
+import wordmapAt from "@/figures/wordmap.json";
+import wordmapFrames from "@/figures/wordmap.frames.json";
+import heads from "@/figures/heads.webp";
+import headsAt from "@/figures/heads.json";
+import sharing from "@/figures/sharing.webp";
+import sharingAt from "@/figures/sharing.json";
+import experts from "@/figures/experts.webp";
+import expertsAt from "@/figures/experts.json";
+import expertsFrames from "@/figures/experts.frames.json";
+import tiers from "@/figures/tiers.webp";
+import tiersAt from "@/figures/tiers.json";
+import tiling from "@/figures/tiling.webp";
+import tilingAt from "@/figures/tiling.json";
+import tilingFrames from "@/figures/tiling.frames.json";
+import tradeoff from "@/figures/tradeoff.webp";
+import tradeoffAt from "@/figures/tradeoff.json";
+import tradeoffFrames from "@/figures/tradeoff.frames.json";
+import convolution from "@/figures/convolution.webp";
+import convolutionAt from "@/figures/convolution.json";
+import convolutionFrames from "@/figures/convolution.frames.json";
+import pairs from "@/figures/pairs.webp";
+import pairsAt from "@/figures/pairs.json";
+import sockets from "@/figures/sockets.webp";
+import socketsAt from "@/figures/sockets.json";
+import split from "@/figures/split.webp";
+import splitAt from "@/figures/split.json";
+import stages from "@/figures/stages.webp";
+import stagesAt from "@/figures/stages.json";
+import stagesFrames from "@/figures/stages.frames.json";
+import launch from "@/figures/launch.webp";
+import launchAt from "@/figures/launch.json";
+import turning from "@/figures/turning.webp";
+import turningAt from "@/figures/turning.json";
+import turningFrames from "@/figures/turning.frames.json";
+import patches from "@/figures/patches.webp";
+import patchesAt from "@/figures/patches.json";
+import patchesFrames from "@/figures/patches.frames.json";
+import denoise from "@/figures/denoise.webp";
+import denoiseAt from "@/figures/denoise.json";
+import denoiseFrames from "@/figures/denoise.frames.json";
+import scoretiles from "@/figures/scoretiles.webp";
+import scoretilesAt from "@/figures/scoretiles.json";
+import scoretilesFrames from "@/figures/scoretiles.frames.json";
+import threeways from "@/figures/threeways.webp";
+import threewaysAt from "@/figures/threeways.json";
+import devices from "@/figures/devices.webp";
+import devicesAt from "@/figures/devices.json";
+import spikes from "@/figures/spikes.webp";
+import spikesAt from "@/figures/spikes.json";
+import addertree from "@/figures/addertree.webp";
+import addertreeAt from "@/figures/addertree.json";
+import ringsum from "@/figures/ringsum.webp";
+import ringsumAt from "@/figures/ringsum.json";
+import ringsumFrames from "@/figures/ringsum.frames.json";
+import handover from "@/figures/handover.webp";
+import handoverAt from "@/figures/handover.json";
 
 /** A picture that moves: drag to turn it, or step it with a slider. `points` holds the marker places in every frame. */
 type Move = { how: "turn" | "slide"; first: number; label: string; show?: string[]; points: object[] };
@@ -333,6 +393,252 @@ const all = {
       ["bigbad", "A lost large chip", "One speck of dust ruins the whole chip. Here 7 of the 12 are lost, so only 5 work."],
       ["small", "Small chips", "The same wafer size, cut into chips a quarter as large. There are 68."],
       ["smallbad", "A lost small chip", "The specks are in the same places, but each one ruins less. 14 are lost and 54 work."],
+    ],
+  },
+  landscape: {
+    image: landscape, points: landscapeAt, move: move(landscapeFrames, "slide", 3, "Roll downhill", ["0", "1", "2", "3", "4", "5", "6", "7", "8"]),
+    alt: "A hilly landscape made of blocks, with a red ball rolling from a high corner into a green valley",
+    parts: [
+      ["start", "Random start", "Training begins with random weights, so the error is large. High ground means many mistakes."],
+      ["ball", "The network now", "One place on the map stands for one setting of the weights. The dots show where it has been."],
+      ["slope", "The slope", "Training feels which way is down and takes a small step that way. Then it does the same again."],
+      ["low", "The valley", "Here the error is small. The weights that belong to this place are kept, frozen, and used for inference."],
+    ],
+  },
+  wordmap: {
+    image: wordmap, points: wordmapAt, move: move(wordmapFrames, "turn", 6, "Turn the map"),
+    alt: "Coloured points floating in space in four groups, with one red point next to the green group",
+    parts: [
+      ["animals", "Animals", "Cat, dog, horse and others. The model met them in similar sentences, so they got similar numbers."],
+      ["food", "Food", "Another group, far from the animals. Bread and rice are near each other."],
+      ["places", "Places", "City and country names."],
+      ["verbs", "Actions", "Words such as run, jump and walk."],
+      ["new", "Where does this one belong?", "It sits beside the animals. Even without its name, you can guess what kind of word it is."],
+    ],
+  },
+  heads: {
+    image: heads, points: headsAt,
+    alt: "Four boards of towers, each with a different pattern",
+    parts: [
+      ["before", "The word before", "This head always looks one word back."],
+      ["first", "The first word", "This head keeps looking at the start of the text."],
+      ["spread", "Everyone equally", "This head takes a little from every earlier word."],
+      ["topic", "A few chosen words", "This head picks out the words that matter for the meaning."],
+      ["hidden", "Empty corner", "These words come later. A model that writes left to right may not look at them."],
+    ],
+  },
+  sharing: {
+    image: sharing, points: sharingAt,
+    alt: "Eight blue balls connected to eight, two or one pair of blocks",
+    parts: [
+      ["query", "Query heads", "Eight blue questions in every row. This number never changes."],
+      ["mha", "MHA: 8 sets", "Every query has its own keys (orange) and values (plum). The cache is at its largest."],
+      ["gqa", "GQA: 2 sets", "Four queries share one set. The cache is 4 times smaller."],
+      ["mqa", "MQA: 1 set", "All eight share a single set. The cache is 8 times smaller, at some cost in quality."],
+    ],
+  },
+  experts: {
+    image: experts, points: expertsAt, move: move(expertsFrames, "slide", 1, "Next token", ["1", "2", "3", "4", "5"]),
+    alt: "Eight towers behind a router, with two of them lit",
+    parts: [
+      ["token", "The token", "One token arrives. The green ones wait or are already done."],
+      ["router", "The router", "A very small layer. It scores the experts and picks two."],
+      ["on", "Chosen experts", "Only these two do any work for this token."],
+      ["off", "Resting experts", "They do nothing for this token, but their weights still take up memory."],
+    ],
+  },
+  tiers: {
+    image: tiers, points: tiersAt,
+    alt: "Three steps with blocks: a small high one, a larger middle one and a long low one",
+    parts: [
+      ["hbm", "GPU memory (HBM)", "The smallest and fastest place. A running request must keep its cache here."],
+      ["dram", "CPU memory (DRAM)", "Several times larger, but the data has to cross a much slower link to come back."],
+      ["ssd", "Storage (SSD)", "The largest and slowest place. Good for chats that may continue tomorrow."],
+      ["move", "Moving down", "Blocks that nobody has used for a while move down one step. They come back up when the chat continues."],
+    ],
+  },
+  tiling: {
+    image: tiling, points: tilingAt, move: move(tilingFrames, "slide", 3, "Box number", ["1", "2", "3", "4", "5", "6", "7", "8"]),
+    alt: "A large cube cut into eight smaller cubes, one of them lit, beside a small tray",
+    parts: [
+      ["now", "The box in work", "These 27 small blocks are the multiply-adds being done now."],
+      ["buffer", "The small fast memory", "It only has to hold the numbers for one box, so everything it needs is close by."],
+      ["next", "Still to do", "These boxes wait. Finished boxes turn to glass."],
+    ],
+  },
+  tradeoff: {
+    image: tradeoff, points: tradeoffAt, move: move(tradeoffFrames, "turn", 6, "Turn the space"),
+    alt: "Points floating above a floor with three coloured axes, some of them red",
+    parts: [
+      ["x", "Delay", "Further along the blue line means slower."],
+      ["y", "Energy", "Further along the green line means more energy."],
+      ["z", "Chip area", "Higher means a larger and more expensive chip."],
+      ["front", "Not beaten", "No other design is at least as good on all three. Together the red points form the front."],
+      ["beaten", "Beaten", "Some red point is better on every count, so nobody should build this one."],
+    ],
+  },
+  convolution: {
+    image: convolution, points: convolutionAt, move: move(convolutionFrames, "slide", 4, "Move the filter", ["1", "2", "3", "4", "5", "6", "7", "8", "9"]),
+    alt: "A grid with a ring drawn on it, a lit 3 by 3 window, and a second grid above",
+    parts: [
+      ["picture", "The picture", "Each square is one pixel. This one shows a ring."],
+      ["window", "The filter", "Nine weights that look at nine pixels at a time. The same nine weights are used everywhere."],
+      ["out", "One output", "Nine multiply-adds become one number. A tall block means that the filter found something."],
+      ["map", "The output map", "It is slightly smaller than the picture, because the filter must stay inside the edges."],
+    ],
+  },
+  pairs: {
+    image: pairs, points: pairsAt,
+    alt: "Rows of bars in groups of four with two grey ones each, and a tighter board with only the red bars",
+    parts: [
+      ["four", "A group of four", "The rule looks at every four weights in a row."],
+      ["gone", "Set to zero", "The two weights closest to zero in each group are removed."],
+      ["kept", "The survivors, packed", "Only half of the weights are stored, side by side."],
+      ["tag", "Address tags", "Two bits for each survivor say which of the four places it came from."],
+    ],
+  },
+  sockets: {
+    image: sockets, points: socketsAt,
+    alt: "A green board with two processors, each with its own memory sticks",
+    parts: [
+      ["core", "Cores", "Each red block is one core."],
+      ["cache", "Shared cache", "The cores of one processor share this blue strip."],
+      ["local", "Memory next door", "The left processor reads these sticks directly."],
+      ["link", "The link", "The only road between the two processors."],
+      ["far", "Memory of the other side", "The left processor can read these too, but every byte must cross the link. That is slower."],
+    ],
+  },
+  split: {
+    image: split, points: splitAt,
+    alt: "Four coloured strips of a grid, each above its own GPU, joined by a red line",
+    parts: [
+      ["strip", "One strip of the matrix", "The big weight matrix is cut into four strips, and each strip has a quarter of the weights."],
+      ["gpu", "One GPU", "It stores and reads only its own strip, so reading takes a quarter of the time."],
+      ["part", "A partial result", "Each GPU finishes with its own piece of the answer."],
+      ["join", "The exchange", "The pieces are joined over fast links. This happens in every layer."],
+    ],
+  },
+  stages: {
+    image: stages, points: stagesAt, move: move(stagesFrames, "slide", 3, "Time step", ["0", "1", "2", "3", "4", "5", "6"]),
+    alt: "Four GPUs in a row, each with a stack of layers, and coloured balls that move between them",
+    parts: [
+      ["first", "The first batch", "The red ball. Follow it: it visits every GPU, one after another."],
+      ["layers", "A group of layers", "Each GPU holds a quarter of the model's layers. They take the colour of the batch they work on."],
+      ["link", "The link", "Only one small result passes from GPU to GPU, so a slower link is enough."],
+      ["gpu", "A GPU", "It turns grey when it has nothing to do, which happens at the start and at the end."],
+    ],
+  },
+  launch: {
+    image: launch, points: launchAt,
+    alt: "A grid of small blue squares, with one square lifted out and enlarged",
+    parts: [
+      ["grid", "The grid", "All the blocks of one launch. Here there are 15."],
+      ["block", "A block", "A team of threads that runs on one core and shares fast memory. This is one square, enlarged."],
+      ["warp", "A warp", "The threads in this row move together. A real warp has 32 threads."],
+      ["thread", "A thread", "The smallest worker. It uses its block number and its thread number to find its own data."],
+    ],
+  },
+  turning: {
+    image: turning, points: turningAt, move: move(turningFrames, "turn", 6, "Turn it"),
+    alt: "Two rows of spokes along a line, one winding quickly and one slowly",
+    parts: [
+      ["fast", "A fast pair", "This pair turns a lot from word to word, so it can tell close neighbours apart."],
+      ["slow", "A slow pair", "This pair hardly turns, so it can tell far places apart."],
+      ["axis", "Along the text", "Every spoke is one position. The next word is one step to the right."],
+      ["a", "Position 8", "The red dots mark two words on both lines."],
+      ["b", "Position 12", "Four steps later. The angle between the two dots depends only on the gap, not on where the words are."],
+    ],
+  },
+  patches: {
+    image: patches, points: patchesAt, move: move(patchesFrames, "slide", 3, "Take it apart", ["whole", "", "", "", "", "row"]),
+    alt: "A small picture of a hill and a sun that splits into 16 square patches",
+    parts: [
+      ["patch", "One patch", "A small square of pixels. It becomes one token, just like a piece of a word."],
+      ["sun", "Part of the sun", "One patch rarely shows a whole thing. Attention joins the parts again later."],
+      ["order", "The last patch", "The patches are read row by row, and this one comes last."],
+    ],
+  },
+  denoise: {
+    image: denoise, points: denoiseAt, move: move(denoiseFrames, "slide", 4, "Steps done", ["0", "1", "2", "3", "4", "5", "6", "7", "8"]),
+    alt: "A field of bars that changes from random heights into a heart",
+    parts: [
+      ["on", "Inside the shape", "These bars settle high."],
+      ["off", "Outside", "These bars sink until they are almost flat."],
+      ["edge", "The edge", "Outlines get sharp last. Large shapes appear first."],
+    ],
+  },
+  scoretiles: {
+    image: scoretiles, points: scoretilesAt, move: move(scoretilesFrames, "slide", 7, "Tile", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]),
+    alt: "A large dark table with one lit tile, beside a small tray that holds the same tile",
+    parts: [
+      ["tile", "The tile in work", "Only this part of the table exists right now."],
+      ["sram", "Fast memory on the chip", "The tile fits here, so its scores never travel to the slow memory."],
+      ["q", "Queries", "One block of rows. It stays until its row of tiles is done."],
+      ["k", "Keys and values", "One block at a time is brought in."],
+      ["out", "The answer", "The only thing that is written back. It grows with every tile."],
+      ["never", "Never computed", "These tiles would look at later words, so they are skipped."],
+    ],
+  },
+  threeways: {
+    image: threeways, points: threewaysAt,
+    alt: "Twenty-four small GPUs in three floors, joined by blue, plum and orange lines",
+    parts: [
+      ["one", "One GPU", "It belongs to three groups at once, one for each colour of line."],
+      ["tensor", "Blue: split a layer", "The four GPUs in a row share the work of every layer. They talk all the time, so they need the fastest links."],
+      ["pipe", "Plum: split the layers", "Each floor holds a different third of the layers."],
+      ["data", "Orange: copy the model", "Front and back hold the same weights and read different texts. They compare notes once per step."],
+    ],
+  },
+  devices: {
+    image: devices, points: devicesAt,
+    alt: "A phone, a laptop, a graphics card and a large server box at the same scale",
+    parts: [
+      ["phone", "A phone", "A few watts, and a chip the size of a fingernail."],
+      ["laptop", "A laptop", "Tens of watts. The processor, the GPU and the AI unit often share one chip and one memory."],
+      ["card", "A graphics card", "Hundreds of watts, with its own fast memory and large coolers."],
+      ["server", "A server with eight GPUs", "Around 10,000 watts. It fills a good part of a rack and is as heavy as a motorbike."],
+    ],
+  },
+  spikes: {
+    image: spikes, points: spikesAt,
+    alt: "A grid of grey squares with four red ones, and two red paths between them",
+    parts: [
+      ["awake", "An active core", "Something reached its neurons, so it works for a moment."],
+      ["asleep", "A resting core", "Nothing arrived, so it uses very little energy."],
+      ["pulse", "A spike", "A tiny message that says only which neuron fired."],
+      ["wire", "The network", "Shared wires carry the messages between the cores."],
+    ],
+  },
+  addertree: {
+    image: addertree, points: addertreeAt,
+    alt: "Rows of green memory cells above a tree of orange blocks that joins into one",
+    parts: [
+      ["row", "Inputs", "One bit of each input runs along a blue wire, past all the weights in its row."],
+      ["cell", "A stored weight", "The weight stays in its memory cell."],
+      ["gate", "A tiny multiplier", "It sits right beside the cell. For single bits, multiplying is just one AND gate."],
+      ["tree", "Adders", "Every pair of sums is added, again and again."],
+      ["sum", "The total", "One number leaves, instead of 48 weights."],
+    ],
+  },
+  ringsum: {
+    image: ringsum, points: ringsumAt, move: move(ringsumFrames, "slide", 3, "Step", ["0", "1", "2", "3", "4", "5", "6"]),
+    alt: "Four boards in a ring, each with four stacks of coloured blocks",
+    parts: [
+      ["gpu", "A GPU", "Each one starts with its own numbers, cut into four pieces."],
+      ["piece", "A piece", "The height shows how many GPUs have added their part so far."],
+      ["full", "A finished piece", "Four high means that all four GPUs are in the sum. The first ones appear at step 3."],
+      ["ring", "The ring", "In every step, each GPU sends one piece to the next one. All links work at the same time."],
+    ],
+  },
+  handover: {
+    image: handover, points: handoverAt,
+    alt: "Two groups of four GPUs, with a block of cache travelling from one to the other",
+    parts: [
+      ["prompt", "Prompts arrive", "Long texts that must be read."],
+      ["prefill", "The reading group", "These GPUs only do prefill, so they are always doing heavy math."],
+      ["cache", "The cache travels", "The finished KV cache is sent across a fast network."],
+      ["decode", "The writing group", "These GPUs only do decode. No long prompt ever interrupts them."],
+      ["out", "Answers leave", "One word at a time, at a steady pace."],
     ],
   },
 } satisfies Record<string, Scene>;

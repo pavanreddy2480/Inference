@@ -5,6 +5,8 @@ import {
   Callout, Code, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
+import { BlockSizes } from "@/components/figures/basics";
 
 const BLOCK_TONES: Tone[] = ["blue", "sage", "plum", "ochre"];
 
@@ -441,6 +443,8 @@ int main() {
         into <strong>blocks</strong> (up to 1,024 threads each), and all the blocks of one launch form the <strong>grid</strong>. Inside the
         kernel, every thread can read three built-in variables:
       </p>
+
+      <Picture3D scene="launch" title="Grid, block, warp, thread" caption="The red lines show where the large square came from. Real blocks usually have 128 or 256 threads." />
       <ul>
         <li><code>threadIdx.x</code>: my position inside my block (0 to <code>blockDim.x − 1</code>);</li>
         <li><code>blockIdx.x</code>: which block I belong to (0 to <code>gridDim.x − 1</code>);</li>
@@ -560,6 +564,8 @@ __global__ void block_sum(const float* x, float* out) {
 
       <h2>Choosing a launch shape</h2>
       <p>Putting the pieces together gives a short checklist that works for most simple kernels:</p>
+
+      <Figure title="Fill every warp" caption="Try 100, then 128. Red places are lanes with nothing to do."><BlockSizes /></Figure>
       <ul>
         <li><strong>Block size a multiple of 32</strong>, so no warp is partly empty. 128 or 256 threads is a sensible first choice.</li>
         <li><strong><code>threadIdx.x</code> on the fastest-changing address</strong> (the column of a row-major matrix), so warps coalesce.</li>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
+import { AlmostAlways } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * Widget 1: a masked sampling step, step by step.
@@ -391,6 +392,8 @@ export default function Chapter() {
         probabilities, and the sampler draws one. Nothing in that process knows about JSON. A good prompt makes the right tokens very likely, but &ldquo;very likely&rdquo; is not &ldquo;always&rdquo;.
         At temperature 0.7, a token with 2% probability will be picked about once in fifty times it is offered, and an answer offers hundreds of such chances.
       </p>
+
+      <Figure title="Almost always right is often wrong" caption="Each square is a whole reply. One bad token is enough to break it."><AlmostAlways /></Figure>
       <p>
         The usual workarounds are all costly. Retrying a failed request pays for the whole generation again and adds latency. Repairing broken JSON with clever parsing works sometimes and silently
         changes meaning other times. Fine-tuning the model on the format makes failures rarer but never zero. What we want is a guarantee.

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, Code, DataTable, Box, Arrow, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { TeacherAndStudents } from "@/components/figures/solids";
 
 function softmax(z: number[], T = 1) {
   const m = Math.max(...z);
@@ -472,6 +473,8 @@ loss.backward()                       # gradients flow into the student only`}</
 
       <h2>Distillation in real models</h2>
       <p>Distillation is how most small open models are made today:</p>
+
+      <Figure title="A huge teacher and its small students" caption="Drag to turn. The volume is the number of parameters. These are DeepSeek-R1 and some of the models trained on its answers."><TeacherAndStudents /></Figure>
       <ul>
         <li>
           <strong>DistilBERT</strong> (Sanh et al., 2019): a 6-layer student of BERT-base, 40% smaller and 60% faster, keeping 97% of its language-understanding score on the

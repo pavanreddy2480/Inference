@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { TwoLaws, DarkSilicon } from "@/components/figures/basics";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
@@ -167,6 +168,8 @@ export default function Chapter() {
         A chip is made of <strong>transistors</strong>, the tiny switches you met in <em>How a computer works</em>. Every couple of years, engineers
         learned to make each switch smaller. Two different things followed, and they are easy to mix up:
       </p>
+
+      <Figure title="The count kept growing, the speed did not" caption="Follow the two lines past 2004."><TwoLaws /></Figure>
       <ul>
         <li><strong>Moore&apos;s law</strong> says that the <em>number</em> of transistors on a chip doubles about every two years. It is about counting.</li>
         <li><strong>Dennard scaling</strong> says that smaller transistors can also run <em>faster without making the chip hotter</em>. It is about heat, and it is named after Robert Dennard, whose team described it in 1974.</li>
@@ -257,6 +260,8 @@ export default function Chapter() {
         Pentium 4 as well, leaving 3.8 GHz as the top speed. From then on, its roadmap was about putting <em>two</em> processors on a chip instead of one faster one.
         This limit is called the <strong>power wall</strong>: a chip can only do as much work as the heat it can get rid of.
       </p>
+
+      <Figure title="More switches than the chip can turn on" caption="Move through four chip generations. The dark part grows."><DarkSilicon /></Figure>
       <Callout kind="note" title="Dark silicon">
         One strange result is that a modern chip often holds more transistors than it can switch on at once. The part that must stay idle, or run slowly, is
         called <strong>dark silicon</strong>. It changes what silicon is worth: if you cannot use all of it at the same moment, you might as well fill some of it with

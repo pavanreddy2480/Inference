@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, Code,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Stepper, Term,
 } from "@/components/kit";
+import { CutTheShort } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Seeded "random" numbers (no Math.random: the page is pre-rendered).
@@ -389,6 +390,8 @@ export default function Chapter() {
         Recall from <em>A neural network from zero</em> that a neuron computes a weighted sum <Tex>{"y = \\sum_i w_i x_i"}</Tex>. A weight of 0.001 multiplies its input by almost nothing, so
         setting it to exactly zero changes <Tex>{"y"}</Tex> very little. After training, the weights of a layer usually form a bell curve centred on zero: most weights are small and a few are large.
       </p>
+
+      <Figure title="Cut the short ones and little is lost" caption="Drag to turn. Each bar is one made-up weight, without its sign. Move the slider and watch the short bars disappear first."><CutTheShort /></Figure>
       <Figure title="Most weights are close to zero" caption="A synthetic layer of 4,000 weights shaped like a trained one. Drag the slider to zero the band of smallest weights. Notice that removing half of them removes less than 8% of the weight energy Σw².">
         <Histogram />
       </Figure>

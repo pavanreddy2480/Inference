@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, palette, Code,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Stepper, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Three patterns for 50% zeros on a 4×8 matrix.
@@ -360,6 +361,8 @@ export default function Chapter() {
         Because every group keeps exactly two values, the compressed layout has a fixed size: two values per group, plus a 2-bit index for each saying which of the four slots it came from.
         No pointers, no variable-length rows, nothing that depends on the data. That predictability is what makes it buildable in silicon.
       </p>
+
+      <Picture3D scene="pairs" title="Two stay, two go, and the rest move up" caption="Compare the left board with the right one. The red bars are the same." />
       <Figure title="Keep the survivors and their addresses" caption="Step through one row of eight weights. Watch the survivors slide into a compact array with their 2-bit indices, then see the indices pick out which activations get multiplied.">
         <Compress />
       </Figure>

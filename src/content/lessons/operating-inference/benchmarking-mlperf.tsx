@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Code, palette, type Tone, Analogy, Picture, Recap, Quiz, Stats, Choice } from "@/components/kit";
+import { QuestionBuilder } from "@/components/figures/serving";
 
 /** Why GPU timing needs synchronisation and warm-up. */
 function TimingDemo() {
@@ -211,6 +212,8 @@ export default function Chapter() {
         &ldquo;Which engine is faster?&rdquo; has no answer. &ldquo;How many requests per second can this engine serve on one H100, with our prompts, while 99% of users wait less than 500 ms for the first token?&rdquo; does.
         Before you run anything, fix four things and keep them the same for every candidate:
       </p>
+
+      <Figure title="Build a question that has an answer" caption="Pick one option in each row and read the question."><QuestionBuilder /></Figure>
       <ul>
         <li><strong>The traffic.</strong> Prompt and answer lengths, and how much of each prompt is shared. The best source is a sample of your own logs.</li>
         <li><strong>The settings.</strong> Same model, same number format, same GPUs.</li>

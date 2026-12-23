@@ -5,6 +5,8 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
+import { MemoryTowers } from "@/components/figures/solids";
+import { HowManyGpus } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
@@ -481,6 +483,8 @@ export default function Chapter() {
       <p>
         Every few years a new HBM generation raises the pin speed, and every so often it doubles the width. The bandwidth of one stack is always width × pin rate / 8:
       </p>
+
+      <Figure title="More towers give speed, more layers give room" caption="Drag to turn. Adding layers makes the towers taller but not faster. Real chips often run slightly below this speed."><MemoryTowers /></Figure>
       <DataTable
         head={["Generation", "Width", "Typical pin rate", "Per stack", "Max stack", "Example"]}
         rows={[
@@ -582,7 +586,7 @@ export default function Chapter() {
       <h2>What this means for inference</h2>
       <ul>
         <li><strong>Decode floor.</strong> Batch-1 decode time ≥ bytes read ÷ HBM bandwidth. For a model that fills memory, that is the sweep time, about 20–40 ms on recent GPUs.</li>
-        <li><strong>Capacity sets the GPU count.</strong> A 405B model in BF16 is 810 GB: at least 11 H100s or 5 Blackwell Ultras just to hold the weights, before any KV cache.</li>
+        <li><strong>Capacity sets the GPU count.</strong> A 405B model in BF16 is 810 GB: at least 11 H100s or 3 Blackwell Ultras just to hold the weights, before any KV cache.</li>
         <li><strong>Memory is a big share of power and cost.</strong> Roughly 100 W of an H100&apos;s 700 W goes to moving bytes at full bandwidth, and HBM is one of the most expensive parts on the bill of materials.</li>
         <li><strong>Packaging sets the ceiling.</strong> Interposer size limits how many stacks fit, which is why the largest chips now span more than one compute die, the subject of the next chapter.</li>
       </ul>
@@ -622,6 +626,8 @@ export default function Chapter() {
       <p>
         Next: <em>Chiplets and networks-on-chip</em>, because the compute die in the middle of all those towers has also grown too large to make in one piece.
       </p>
+
+      <Figure title="Memory size decides how many GPUs you need" caption="Pick a model and a GPU. The green level is the weights alone."><HowManyGpus /></Figure>
     </>
   );
 }

@@ -5,6 +5,7 @@ import {
   Callout, DataTable, Figure, Stepper, Svg, Arrow, Label, palette, type Tone, Tex,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Slider, Bars,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* A small labelled box with one bold line and optional grey lines. */
 function Blk({ x, y, w, h, tone, lines, size = 12.5, dim = false }: {
@@ -280,6 +281,8 @@ export default function Chapter() {
         an H100) and with batching, so each weight read is shared by many requests. Neuromorphic chips fight it differently,
         with four ideas:
       </p>
+
+      <Picture3D scene="spikes" title="Most of the chip is resting" caption="A simplified chip with 49 cores. Only four of them have something to do." />
       <ol>
         <li><strong>Many small cores, each with its own memory.</strong> A core holds the state of a few hundred or thousand neurons <em>and</em> the weights of the synapses coming into them, in SRAM right next to the logic. There is no big shared weight memory to stream from.</li>
         <li><strong>Event-driven operation.</strong> A core does nothing until a spike arrives. Many designs have no global clock in the cores at all (they are <em>asynchronous</em>), or tick slowly, so idle cores burn almost no dynamic power.</li>

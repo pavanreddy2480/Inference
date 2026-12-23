@@ -5,6 +5,7 @@ import {
   Callout, Code, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Tabs, Term,
 } from "@/components/kit";
+import { OneFusedKernel, FourWays } from "@/components/figures/basics";
 
 const PEAK = 989e12, BW = 3.35e12, SMS = 132; // H100 SXM
 
@@ -401,6 +402,8 @@ export default function Chapter() {
         interface is a <strong>graph API</strong>: you describe a small graph (say, matmul → scale → mask → softmax → matmul) and cuDNN finds an
         <em> engine</em> that runs the whole pattern as one fused kernel, if it has one for that pattern on your GPU.
       </p>
+
+      <Figure title="One kernel instead of five" caption="Switch between the two. When fused, results stay on the chip between the steps."><OneFusedKernel /></Figure>
       <p>
         For LLM inference you mostly meet cuDNN indirectly: PyTorch&apos;s <code>scaled_dot_product_attention</code> chooses between several
         backends (FlashAttention, a memory-efficient kernel, a cuDNN attention kernel and a plain math fallback) based on the GPU, data type, head
@@ -442,6 +445,8 @@ export default function Chapter() {
         decides how threads share the tile, stages it through shared memory, emits Tensor Core instructions and pipelines the loads. You lose some
         control, especially over the newest Hopper and Blackwell scheduling tricks, and gain enormous speed of development.
       </p>
+
+      <Figure title="More control means more work" caption="A rough comparison, not a measurement."><FourWays /></Figure>
       <p>
         Triton matters for inference far beyond hand-written kernels: <code>torch.compile</code> generates Triton code for the fused element-wise
         and reduction kernels it creates, and engines such as vLLM and SGLang carry Triton kernels for MoE, quantized GEMMs and attention variants.

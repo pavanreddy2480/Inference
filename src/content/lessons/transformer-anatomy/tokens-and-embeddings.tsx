@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Arrow, Label, Tex, palette, fmt,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Shared helpers
@@ -516,6 +517,8 @@ export default function Chapter() {
         falls out: tokens used in similar ways end up with <strong>similar vectors</strong>. “cat” and “kitten” appear in similar sentences, so their rows
         drift close together. “cat” and “Tokyo” do not, so they stay far apart.
       </p>
+
+      <Picture3D scene="wordmap" title="Similar words live close together" caption="Drag to turn the map. This is a made-up map with three directions. A real model uses thousands." />
       <p>
         You cannot draw 4,096 dimensions, but you can draw two. Think of each vector as a point on a map, where closeness means similarity.
       </p>

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Stepper, Svg, Label, Box, DataTable, Code, Slider, Choice, Stats, Tex, Term,
   Analogy, Picture, Recap, Quiz, palette, type Tone,
 } from "@/components/kit";
+import { LanesAndRow } from "@/components/figures/basics";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
@@ -487,6 +488,8 @@ __device__ float warp_sum(float v) {
         Recall from <em>Why decode is memory-bound</em> that this kind of kernel spends almost all its time waiting for weights to arrive from HBM, so it lives or
         dies by latency hiding: by having enough warps in flight, each with enough loads outstanding, to keep the memory system saturated.
       </p>
+
+      <Figure title="32 lanes share one row" caption="Drag the slider to add the partial sums in pairs."><LanesAndRow /></Figure>
       <p>
         Large matrix multiplications, by contrast, run on the <strong>tensor cores</strong>, the small matrix engines you saw in the SM floor plan (the last chapter of
         this lesson is about them). There the art is feeding them fast enough, and that needs the on-chip memory you have not met yet.

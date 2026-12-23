@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, palette, fmt, usePlay,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { ReadThenWrite } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Hardware and model numbers used throughout (approximate).
@@ -292,6 +293,8 @@ export default function Chapter() {
         <strong>Decode</strong> is the writing phase. Each pass handles exactly <em>one</em> new token: the one the sampler just
         picked. It cannot run ahead, because the next token does not exist yet.
       </p>
+
+      <Figure title="One wide pass, then many narrow ones" caption="Drag to turn. Each column is a token and each floor is a layer. Red is computed now, plum is remembered."><ReadThenWrite /></Figure>
       <p>
         You might worry that decode must re-read the whole prompt each time. It does not: during prefill, each layer saves the
         keys and values that attention needs for every token, and decode reuses them. That store is the <strong>KV cache</strong>,

@@ -4,6 +4,8 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Label, Arrow, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars,
 } from "@/components/kit";
+import { RackField } from "@/components/figures/solids";
+import { PowerPlant } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 function Blk({ x, y, w, h, tone, lines, size = 12.5 }: {
@@ -365,11 +367,15 @@ export default function Chapter() {
         Then 100,000 × 1.7 kW = 170 MW of IT load, and with a PUE of 1.2 the building draws about 200 MW. A large nuclear reactor produces about 1,000 MW.
         Running for a year, that cluster uses 200 MW × 8,760 h ≈ 1.75 TWh.
       </p>
+
+      <Figure title="A big cluster needs its own power station" caption="Drag to change the number of GPUs."><PowerPlant /></Figure>
       <p>
         For scale, the International Energy Agency estimated that all of the world&rsquo;s datacenters used about 415 TWh in 2024, around 1.5% of global
         electricity, and projected that this roughly doubles by 2030, with AI the main driver. Getting a new grid connection of hundreds of megawatts
         can take years, which is why sites are now chosen by where the power is, and why some operators build their own generation.
       </p>
+
+      <Figure title="What 100,000 GPUs look like" caption="Drag to turn. Each small box is one rack that is taller than a person. Cooling and power rooms are not drawn."><RackField /></Figure>
       <p>
         Training adds the headache from the last chapter: synchronous jobs pause all together for collectives and
         checkpoints, so the load can swing by tens of megawatts within seconds. Grids dislike that, so large sites add batteries, smooth the load in

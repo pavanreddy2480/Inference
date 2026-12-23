@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Label, DataTable, Tex, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Chip data. Bandwidth, memory and power from NVIDIA datasheets / product pages.
@@ -283,6 +284,8 @@ export default function Chapter() {
         The simplest difference is count. An H100 has 132 SMs. The Jetson Orin chips use the same Ampere-generation SM design as the A100 but have only 8 or 16 of them, and they
         clock lower to save power. Everything else scales down with them: fewer Tensor Cores, a smaller L2, a narrower memory bus.
       </p>
+
+      <Picture3D scene="devices" title="The same idea in four sizes" caption="All four are drawn at about the same scale." />
       <Figure title="A smaller chip has fewer cores and slower memory" caption="Pick a chip. Each square is one SM, the unit you met in How a GPU is built. Notice how the memory bandwidth tile shrinks even faster than the SM count.">
         <SmCount />
       </Figure>

@@ -5,6 +5,7 @@ import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Term, usePlay,
 } from "@/components/kit";
+import { PoolRunsOut } from "@/components/figures/serving";
 
 /* Shared numbers: Llama 3 8B on one H100 SXM. */
 const KV_PER_TOK = 131072; // 128 KiB per token in FP16 (32 layers x 8 KV heads x 128 x 2 (K,V) x 2 bytes)
@@ -489,6 +490,8 @@ out = acc / l`}</Code>
       <p>
         Paging removes waste, but it also removes the guarantee. A contiguous server reserved the worst case up front, so a running request could never run out of room. A paged server admits requests optimistically, and if they all keep growing, the free list can empty mid-generation.
       </p>
+
+      <Figure title="When memory is full, someone must wait" caption="Step through what happens."><PoolRunsOut /></Figure>
       <p>
         Then the scheduler has to <strong>preempt</strong> someone, as you saw in <em>Scheduling, queues and SLOs</em>. With paging, it frees all of the victim&rsquo;s blocks at once, since half a KV cache is useless.
         Later it swaps them back from CPU memory or recomputes them. The vLLM paper found the two comparable for blocks of 16&ndash;64 tokens; swapping suffers with small blocks because many tiny PCIe transfers are slow. Moving KV out of HBM on purpose, not only in emergencies, is the topic of <em>Offloading and compression</em>.

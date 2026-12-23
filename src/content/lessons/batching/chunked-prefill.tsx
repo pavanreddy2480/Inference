@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import {
   Analogy, Arrow, Callout, Choice, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
+import { RereadChunks } from "@/components/figures/serving";
 
 /* Llama 3 8B in BF16 on one H100 SXM, the same ideal model as "Why batching works":
  * step time = max(bytes / bandwidth, FLOPs / peak). Attention FLOPs ignored. */
@@ -440,6 +441,8 @@ llm = LLM(
 
       <h2>What chunking costs</h2>
       <p>Chunking is not entirely free. Three costs are worth knowing:</p>
+
+      <Figure title="Later chunks read the early ones again" caption="Add chunks and watch the triangle grow."><RereadChunks /></Figure>
       <ul>
         <li>
           <strong>Re-reading the prompt&apos;s KV.</strong> Chunk <Tex>{"k"}</Tex> attends to the keys and values of all <Tex>{"k-1"}</Tex> earlier chunks, so those

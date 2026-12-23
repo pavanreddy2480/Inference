@@ -5,6 +5,7 @@ import {
   Callout, Code, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, usePlay,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const PEAK = 989e12, BW = 3.35e12;
 
@@ -420,6 +421,8 @@ export default function Chapter() {
         and values. Their scores form a 128 × 128 tile, 32 KB, which fits on chip. Compute it, use it, throw it away, move to the next block
         of keys. Only the final output ever goes back to HBM.
       </p>
+
+      <Picture3D scene="scoretiles" title="Make a tile, use it, forget it" caption="Drag through the 15 tiles. The full table never exists in memory." />
       <p>
         There is one obstacle, and it is the softmax. To turn a row of scores into probabilities we need the row&apos;s maximum <Tex>{"m"}</Tex> and the sum
         of <Tex>{"e^{s - m}"}</Tex> over the row. Both the max and the sum need the whole row. If we only see one tile of keys at a

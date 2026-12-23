@@ -10,6 +10,7 @@ import math, os, random, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
+from ideas import IDEAS, IDEA_MOVES
 from lib import ball, box, grid, many, render, rod, slab, tube
 
 
@@ -362,10 +363,10 @@ def defects():
 
 
 SCENES = [computer, transistors, server, rack, hall, coldplate, mi300x, wafer, soc, dram, crossbar, photonic, optics, torus,
-          kvcache, rounding, systolic, matcube, core, layers, sizes, defects]
+          kvcache, rounding, systolic, matcube, core, layers, sizes, defects] + IDEAS
 # Pictures the reader can move: (how, number of frames, frame shown first, degrees each way for a turn)
 MOVES = dict(torus=('turn', 17, 8, 60), transistors=('turn', 13, 6, 42), matcube=('turn', 13, 6, 42), mi300x=('slide', 11, 10), rack=('slide', 9, 8),
-             kvcache=('slide', 11, 5), rounding=('slide', 5, 2), systolic=('slide', 11, 4))
+             kvcache=('slide', 11, 5), rounding=('slide', 5, 2), systolic=('slide', 11, 4)) | IDEA_MOVES
 
 
 def frames(s, out, width, samples):

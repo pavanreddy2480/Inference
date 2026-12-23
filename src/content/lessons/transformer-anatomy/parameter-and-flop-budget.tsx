@@ -5,6 +5,7 @@ import {
   Callout, Code, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice,
 } from "@/components/kit";
+import { FitsInside } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * Counting helpers
@@ -465,6 +466,8 @@ export default function Chapter() {
         <em> Numbers inside the machine</em> lesson. Llama 3 8B in BF16 is 8.03B × 2 bytes ≈ <strong>16 GB</strong>. Llama 3 70B in BF16 is about
         <strong> 141 GB</strong>: too big for one 80 GB H100.
       </p>
+
+      <Figure title="Will the model fit inside the GPU?" caption="Drag to turn. The grey cube is the 80 GB memory of one H100. All volumes are to scale."><FitsInside /></Figure>
       <Figure title="Halve the bits, halve the memory" caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part D).">
         <MemoryFormats />
       </Figure>

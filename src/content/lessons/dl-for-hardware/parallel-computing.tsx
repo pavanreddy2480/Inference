@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, usePlay, type Tone,
 } from "@/components/kit";
+import { ManyCores } from "@/components/figures/basics";
 
 const WORKER_TONES: Tone[] = ["clay", "blue", "sage", "ochre", "plum", "teal"];
 const wt = (i: number) => WORKER_TONES[i % WORKER_TONES.length];
@@ -369,6 +370,8 @@ export default function Chapter() {
         A <strong>core</strong> is a complete processor: its own control unit, registers and ALUs. Put several on one chip and each can run a different
         program, or a different piece of the same one. Desktop CPUs have about 8 to 24 cores, server CPUs up to around 192.
       </p>
+
+      <Figure title="More cores, more jobs at once" caption="Each colour is a different program, or a different piece of one."><ManyCores /></Figure>
 
       <h2>Way 4: a GPU, thousands of simple workers</h2>
       <p>

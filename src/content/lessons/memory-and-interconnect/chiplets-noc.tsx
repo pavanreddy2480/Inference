@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
+import { ReticleWall, SamePattern } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
@@ -393,6 +394,8 @@ export default function Chapter() {
         through a patterned mask onto a silicon wafer, one rectangle at a time, and the machine steps across the wafer printing the same rectangle again and again. The
         largest rectangle the optics can print sharply is called the <strong>reticle field</strong>: 26 × 33 mm, or 858 mm². No single die can be bigger than that.
       </p>
+
+      <Figure title="The H100 already fills the frame" caption="Drawn to scale."><ReticleWall /></Figure>
       <p>
         AI chips hit this wall first. The H100 die is 814 mm², 95% of the field. For years each GPU generation got faster partly by getting bigger, and that road
         has ended. To keep adding transistors, you have to use more than one die.
@@ -604,6 +607,8 @@ export default function Chapter() {
         You now know what is inside one big accelerator: towers of memory, several compute dies, and a small network joining it all. The next lesson steps
         outside the package and joins thousands of them.
       </p>
+
+      <Figure title="Split the work, then pay to connect it" caption="Zoom out one step at a time."><SamePattern /></Figure>
       <p>Next: <em>How big models are trained</em>, because training is the job that first needed thousands of chips to act as one machine.</p>
     </>
   );

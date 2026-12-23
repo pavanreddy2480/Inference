@@ -4,6 +4,7 @@ import {
   Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Quiz, Term, Svg, Box, Arrow, Label, palette,
   type Tone,
 } from "@/components/kit";
+import { OneBigInstruction, PadToFit } from "@/components/figures/hardware";
 
 /* ----------------------------------------------------------------------------
  * Widget: the same layer, y = relu(x @ W + b), shown at four levels.
@@ -488,6 +489,8 @@ export default function Chapter() {
         The last lowering turns loops into <strong>instructions</strong> for a specific chip. On CPUs this usually means <strong>LLVM IR</strong>, the language of LLVM, an open-source toolkit that many compilers share. LLVM then turns it into x86 or Arm machine code.
         On NVIDIA GPUs it means <strong>PTX</strong>, a virtual instruction set, which NVIDIA&rsquo;s assembler <code>ptxas</code> turns into the real machine code, <strong>SASS</strong>. Three jobs happen here:
       </p>
+
+      <Figure title="One instruction can do 2,048 small jobs" caption="Switch between the two. The result is the same."><OneBigInstruction /></Figure>
       <ul>
         <li><strong>Instruction selection</strong>: a 16 × 8 × 16 block of a BF16 matrix multiply becomes one tensor-core <code>mma</code> instruction issued by a warp, instead of 2,048 scalar <code>fma</code>s (recall <em>Tensor cores and mixed precision</em>).</li>
         <li><strong>Register allocation</strong>: map an unlimited number of virtual values onto the hardware&rsquo;s registers (at most 255 per thread on recent NVIDIA GPUs). Too many live values and some spill to slow local memory.</li>
@@ -553,6 +556,8 @@ export default function Chapter() {
         <code> tensor&lt;?x4096xf16&gt;</code> in MLIR, or <strong>symbolic</strong> ones, where the compiler tracks a name like <code>s0</code> and facts about it (&ldquo;s0 ≥ 1&rdquo;, &ldquo;s0 is a multiple of 16&rdquo;).
         The cost is that some decisions now have to be made at run time, or covered by a small set of pre-compiled variants. The next chapters show how two compilers, XLA and torch.compile, each deal with this.
       </p>
+
+      <Figure title="A few fixed sizes are a good compromise" caption="Try a prompt of 600 tokens with each choice."><PadToFit /></Figure>
 
       <h2>Real compiler stacks</h2>
       <p>

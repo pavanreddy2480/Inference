@@ -5,6 +5,9 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Box, Arrow,
   palette, fmt, type Tone,
 } from "@/components/kit";
+import { SplitGrid } from "@/components/figures/solids";
+import { Picture3D } from "@/components/kit/picture3d";
+import { OneStopsAll } from "@/components/figures/hardware";
 
 /* =============================================================================
  * Training state per parameter, mixed-precision Adam (bytes).
@@ -617,6 +620,8 @@ export default function Chapter() {
         Real runs combine the splits. People call this <em>4D parallelism</em>. Multiply them together and you get the number of GPUs: GPUs = TP × CP × PP × DP. The art is a matching problem between how chatty each split is
         and how fast each level of the hardware is:
       </p>
+
+      <Picture3D scene="threeways" title="Three splits at the same time" caption="4 × 3 × 2 = 24 GPUs. Pick one and follow its three lines." />
       <ol>
         <li><strong>TP inside the server</strong>, because it talks every layer and needs NVLink.</li>
         <li><strong>PP across servers</strong>, because it sends only activations at stage boundaries, so enough stages to make the model fit.</li>
@@ -627,6 +632,8 @@ export default function Chapter() {
         <Planner />
       </Figure>
       <p>Meta published the exact layouts used for Llama 3 405B:</p>
+
+      <Figure title="Multiply the three splits" caption="Drag to turn. The red and orange blocks together hold one copy of the model, and the blue ones hold the other copies."><SplitGrid /></Figure>
       <DataTable
         head={["GPUs", "TP", "CP", "PP", "DP", "Sequence", "TFLOP/s per GPU", "MFU"]}
         rows={[
@@ -660,6 +667,8 @@ export default function Chapter() {
         One more problem comes with scale: something is always broken. You saw in <em>HBM and 3D memory</em> that Meta counted 419 unexpected interruptions in 54 days of
         training Llama 3 405B. That is roughly one every three hours.
       </p>
+
+      <Figure title="One broken GPU stops everyone" caption="Drag to watch the stop spread through a small cluster of 32 GPUs."><OneStopsAll /></Figure>
       <p>
         Because the parallel splits are tightly coupled, one failed GPU stalls the whole job: its TP partners wait for its all-reduce, its pipeline neighbours wait for its activations,
         and every DP replica waits at the next gradient sync. The job must stop, swap out the bad server and restart from the last <strong>checkpoint</strong>, a saved copy of all the

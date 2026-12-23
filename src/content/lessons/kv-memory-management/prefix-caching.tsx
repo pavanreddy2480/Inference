@@ -4,6 +4,7 @@ import {
   Callout, Code, DataTable, Figure, Slider, Stats, Tex, Term,
   Analogy, Picture, Recap, Quiz, Stepper, Svg, Label, Arrow, palette, type Tone,
 } from "@/components/kit";
+import { WhichCopy } from "@/components/figures/serving";
 
 /* Shared numbers: Llama 3 8B on one H100 SXM (same as the previous chapter). */
 const PARAMS = 8.03e9;
@@ -587,6 +588,8 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-8B-Instruct   #
         A prefix cache lives in one engine&rsquo;s GPU memory. If a deployment runs ten copies of the model behind a load balancer that sends requests at random, a follow-up message lands on the replica holding its conversation only one time in ten.
         So large deployments route by cache: they send each request to the replica most likely to hold its prefix. That is <strong>cache-aware routing</strong>, covered in <em>Request routing and load balancing</em>; NVIDIA Dynamo, llm-d and the SGLang router all do a version of it.
       </p>
+
+      <Figure title="Go back to the copy that remembers you" caption="Four new messages arrive from one chat. Switch between the two ways of sending them."><WhichCopy /></Figure>
       <p>
         A second limit is size. GPU memory holds a few hundred thousand tokens of KV; popular system prompts, long documents and paused conversations would happily fill far more.
         The natural next step is to move cold blocks to CPU memory or SSD instead of evicting them, the subject of the next chapter.

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, DataTable, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { TeachThePicker, ScatteredReads } from "@/components/figures/basics";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
 
@@ -231,6 +232,8 @@ export default function Chapter() {
         &quot;Keep the top 2,048&quot; is a hard yes-or-no choice, and training works by small nudges. If a token was not picked, nothing in the output tells the indexer that it <em>should</em> have been. So DeepSeek gave the
         indexer its own teacher: the full attention it is trying to imitate.
       </p>
+
+      <Figure title="The indexer learns from full attention" caption="Step through. The scores are made up."><TeachThePicker /></Figure>
       <ol>
         <li><strong>Warm-up.</strong> Keep full attention running and freeze the rest of the model. Train only the indexer, so that its scores match where the real attention is looking. This took 1,000 steps and about 2 billion tokens.</li>
         <li><strong>Go sparse.</strong> Switch the top-k choice on and train the whole model, so that it adapts to reading only 2,048 tokens. This took 15,000 steps and about 944 billion tokens. The indexer goes on learning from the attention weights of the tokens it picked.</li>
@@ -277,6 +280,8 @@ export default function Chapter() {
         <li><strong>A fast top-k.</strong> Finding the 2,048 largest of 100,000 numbers, for every token, in every layer, is real work. NVIDIA&apos;s engineers wrote a special GPU version for TensorRT-LLM, their engine for running language models, that averaged about 7 times faster than PyTorch&apos;s standard one.</li>
         <li><strong>Scattered reads.</strong> The chosen tokens are spread all over memory. Memory chips are fastest at long, continuous runs, so the kernel must gather many small pieces efficiently. Remember coalescing from <em>GPU memory hierarchy</em>: scattered addresses waste much of HBM&apos;s bandwidth.</li>
       </ul>
+
+      <Figure title="Scattered tokens waste the trip" caption="Memory is fetched in blocks (green). Red tokens are the ones we want. Compare the two cases."><ScatteredReads /></Figure>
 
       <h2>The wider family</h2>
       <DataTable head={["Method", "How it chooses", "What it costs"]} rows={[

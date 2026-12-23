@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, DataTable, Box, Arrow, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
+import { LineSheetCube } from "@/components/figures/solids";
 
 const S = 2; // FP16 bytes
 const RIDGE = 295; // H100 SXM: ~989 TFLOP/s dense BF16 / 3.35 TB/s
@@ -272,6 +273,8 @@ export default function Chapter() {
         <li><strong>Level 2, matrix–vector</strong> (<strong>GEMV</strong>, general matrix-vector multiply): every matrix entry is loaded and used for exactly one multiply-add. Only the short vector gets reused.</li>
         <li><strong>Level 3, matrix–matrix</strong> (<strong>GEMM</strong>, general matrix-matrix multiply): each entry of A meets every column of B, and each entry of B meets every row of A.</li>
       </ul>
+
+      <Figure title="A line, a sheet and a cube of work" caption="Drag to turn. The red cells are the work, and the green and blue plates are the numbers you must fetch."><LineSheetCube /></Figure>
       <Figure title="Only level 3 does more work than reading" caption="Work grows faster than data only at level 3. That one difference decides whether a chip can be kept busy.">
         <Levels />
       </Figure>

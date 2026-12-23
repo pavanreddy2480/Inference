@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, Code,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const r1 = (v: number) => +v.toFixed(1);
 const TT: Tone[] = ["clay", "blue", "sage", "ochre", "plum", "teal", "clay", "blue"];
@@ -397,6 +398,8 @@ for (int r = 0; r < rows; r++) {
         the local channels. This is <strong>NUMA</strong>, non-uniform memory access. Intel calls the on-chip regions sub-NUMA clusters; AMD lets you split a
         socket into NUMA nodes with a setting called NPS.
       </p>
+
+      <Picture3D scene="sockets" title="Two processors, two memories" caption="A simplified server board. Pick a core and follow the way to both groups of memory." />
       <p>
         On Linux, a page of memory is placed on the node of the thread that <strong>first touches</strong> it. If one thread loads the whole model, all of it
         lands on that thread&apos;s socket, and the other socket&apos;s cores must pull every byte across the link.

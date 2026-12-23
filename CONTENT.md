@@ -128,12 +128,14 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 6. **Consistency across the course.** The same thing should look the same everywhere (see colour semantics).
 
 ### 3D pictures: what the real thing looks like
-Use one when the chapter talks about a physical object that the reader has probably never seen: a chip, a rack, a memory cell.
+Use one for a physical object that the reader has probably never seen (a chip, a rack, a memory cell), or for an idea that is easier to see
+in space (a loss valley, a map of words, a table worked on in tiles).
 `<Picture3D scene="rack" title="…" caption="…" />` (from `@/components/kit/picture3d`) shows an image with numbered markers.
 Tapping a marker, or its name, explains that part. The text stays outside the image, so it is readable on phones and by screen readers.
 
 - Images are made with Blender: `pip install bpy` (Python 3.13), then `python scripts/render3d/scenes.py <name>`. Each takes about two minutes.
-  Shared materials, light and camera live in `scripts/render3d/lib.py`, so every picture matches. `scripts/render3d/chip.py` makes the cut-open chip.
+  Shared materials, light and camera live in `scripts/render3d/lib.py`, so every picture matches. `scripts/render3d/chip.py` makes the cut-open chip, and `ideas.py` holds
+  the pictures of ideas. `scenes.py` runs those too.
 - For a new one: write a scene function, try it small first (`<name> 640 10 /tmp/preview`), render it into `src/figures`, then add its words to `src/components/kit/scenes.ts`.
 - Backgrounds are transparent, so one image works in light and dark. Nothing moves by itself. Four to seven markers, one or two short sentences each.
 - Colours mean the same as in the drawings: clay = compute, green = memory, blue = cache, plum = switches, ochre = control or wires.
@@ -141,6 +143,16 @@ Tapping a marker, or its name, explains that part. The text stays outside the im
   not live 3D, so they stay detailed. List the scene in `MOVES` in `scenes.py`, run `scenes.py <name> 1100 16 public/3d frames`, and add `move(…)` to its words.
   Do this only when turning or stepping teaches something a still cannot. A frame takes about 25 seconds to render.
 - Say when something is simplified or not to scale.
+
+### Small shared drawings
+`src/components/figures/{basics,serving,hardware}.tsx` holds about 50 short interactive drawings, one per section that had no picture.
+Look there for a pattern to copy. Say in the caption when numbers are made up.
+
+### Live 3D drawings in code
+`Solid` (`src/components/kit/solid.tsx`) draws blocks in 3D on a canvas, with no 3D library. The reader drags it, or uses the arrow keys, to turn it.
+Give it a list of blocks (corner, size, colour, optional cell lines) and short labels. `src/components/figures/solids.tsx` holds 17 of them.
+Use it when the shape itself changes with a slider, such as a cache that grows or volumes drawn to scale. For a detailed picture of a real object, use `Picture3D`.
+Keep it under about 600 blocks: draw a large grid as one block with `cells`.
 
 ### Plates: large hands-on drawings
 The first two chapters of Foundations use this for whole hands-on drawings. Every other `Figure` shares its look: a claim as the title,

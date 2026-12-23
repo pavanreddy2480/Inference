@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Code, DataTable, Figure, Stats, Choice, Tex, Analogy, Picture, Recap, Quiz, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
+import { LoopAroundModel } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * File size of one model in different packagings.
@@ -496,6 +497,8 @@ trtexec --loadEngine=model.plan`}</Code>
         If portable graphs are so convenient, why does nearly every LLM ship as safetensors or GGUF, and run in vLLM, SGLang, TensorRT-LLM or llama.cpp
         rather than in ONNX Runtime? Because an LLM in production is more than one forward pass:
       </p>
+
+      <Figure title="The model is one box in a bigger loop" caption="Follow the arrows. Everything outside the red box is the engine's job."><LoopAroundModel /></Figure>
       <ul>
         <li><strong>State between calls.</strong> The KV cache outlives each step, and serving engines manage it in pages (<em>Fragmentation and
           PagedAttention</em>), share it between requests (<em>Prefix and radix caching</em>) and move it around. A static graph has no natural place for that.</li>

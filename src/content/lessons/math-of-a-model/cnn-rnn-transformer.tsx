@@ -5,6 +5,7 @@ import {
   Callout, Figure, Tabs, Svg, Box, Arrow, Label, MatrixGrid, Slider, DataTable, Stepper, palette, fmt, Tex,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 0. The three shapes at a glance.
@@ -299,6 +300,8 @@ export default function Chapter() {
         it multiplies its 9 weights by the 9 pixels under it, adds them up, and writes one output number. The output is a new image, called a
         <strong> feature map</strong>, that lights up wherever the pattern the filter is tuned for appears.
       </p>
+
+      <Picture3D scene="convolution" title="Nine pixels in, one number out" caption="Drag to move the filter across the picture. The slider shows 9 of its 36 stops." />
       <Figure title="A small filter slides over the picture" caption="Press Slide, or drag the position. This filter detects vertical edges: bright on the left, dark on the right gives a big number.">
         <ConvSlide />
       </Figure>

@@ -5,6 +5,8 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
+import { SharedHeads } from "@/components/figures/basics";
 
 /* Shared model shapes (from the published configs). */
 type Shape = { name: string; L: number; q: number; kv: number; dh: number; params: number };
@@ -384,6 +386,8 @@ export default function Chapter() {
         them <em>one</em> key head and <em>one</em> value head, shared by everyone. The cache shrinks by a factor of <Tex>{"h"}</Tex>.
         For 64 heads that is 64× smaller.
       </p>
+
+      <Picture3D scene="sharing" title="Same questions, fewer things to remember" caption="Count the blocks at the bottom of each row. Only those blocks are saved in the cache." />
       <p>
         That turned out to cost some quality, and training could be less stable. <strong>Grouped-query attention (GQA)</strong>, from
         Ainslie and colleagues at Google in 2023, takes the middle road: split the query heads into <Tex>{"g"}</Tex> groups, and give each
@@ -475,6 +479,8 @@ export default function Chapter() {
         With 8 KV heads and 8 GPUs, each GPU holds exactly one KV head: perfect. With 16 GPUs there are not enough KV heads to go around,
         so each KV head must be <em>copied</em> onto two GPUs, and the savings partly disappear.
       </p>
+
+      <Figure title="More GPUs than heads means copies" caption="Go from 8 to 16 GPUs. Each head now exists twice, and the cache on each GPU stops shrinking."><SharedHeads /></Figure>
       <Callout kind="warn">
         The memory savings of GQA assume the number of GPUs splitting a layer does not exceed the number of KV heads. Past that point the
         KV heads are duplicated, and cache memory per GPU stops shrinking.

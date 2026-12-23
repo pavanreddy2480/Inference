@@ -6,6 +6,9 @@ import {
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
   Term,
 } from "@/components/kit";
+import { VideoBox } from "@/components/figures/solids";
+import { Picture3D } from "@/components/kit/picture3d";
+import { MemoryOverTime } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * Deterministic "random" numbers (no Math.random in render).
@@ -294,6 +297,8 @@ export default function Chapter() {
         sees, subtract some of it, and repeat. The piece of code that decides how much to subtract at each step is called the <strong>sampler</strong>{" "}
         (or scheduler).
       </p>
+
+      <Picture3D scene="denoise" title="A heart comes out of the noise" caption="Drag from 0 to 8. The height of a bar is the brightness of one pixel. Each step removes some of the noise." />
       <Figure title="Noise becomes a picture, step by step" caption="Step through a toy denoising run on a 12 × 12 canvas. Notice that every step sends the whole canvas through the network, so every step costs the same. The picture and noise are illustrative.">
         <Denoise />
       </Figure>
@@ -402,6 +407,8 @@ image = pipe(
         patches becomes 21 × 45 × 80 = 75,600 tokens per pass. Attention, growing with the square of that, now outweighs everything else. Run the numbers for the
         14B model (40 layers, hidden size 5120) with 50 steps and guidance, and a single clip needs hundreds of PFLOPs.
       </p>
+
+      <Figure title="A video is a thick block of tokens" caption="Drag to turn. Every small cell stands for several tokens. All of them go through the model in every step."><VideoBox /></Figure>
       <Figure title="Twice the length, four times the attention" caption="Change the length, resolution and number of GPUs. Notice that doubling the length roughly quadruples the attention work. Rough estimate: 50 steps, 2 passes each, half of H100 peak, a little efficiency lost per doubling of GPUs; real systems differ.">
         <Video />
       </Figure>
@@ -413,6 +420,8 @@ image = pipe(
 
       <h2>What this means for a serving system</h2>
       <p>Compare a diffusion service with the LLM services of the rest of this part:</p>
+
+      <Figure title="One grows, the other stays flat" caption="Memory use during one request, from left to right. Not to scale."><MemoryOverTime /></Figure>
       <ul>
         <li><strong>Known cost up front.</strong> Steps and resolution fix the work before the request starts; no request runs unexpectedly long, which makes scheduling and pricing simple (per image, per second of video).</li>
         <li><strong>No KV cache.</strong> Memory holds the weights and activations; nothing grows during a request, so PagedAttention and prefix caching have nothing to do.</li>

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable, Code, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { DoesItMatter } from "@/components/figures/serving";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
 
@@ -292,6 +293,8 @@ client.chat.completions.create(
         That ends the lesson on sharing one GPU. You now know why a batch is nearly free, how people join and leave it, how long prompts are cut up, who goes first, and why your
         neighbours can change your answer.
       </p>
+
+      <Figure title="Sometimes it matters, mostly it does not" caption="Four situations and what to do in each."><DoesItMatter /></Figure>
       <p>Next: <em>Fragmentation and PagedAttention</em>, because what limits the batch is room for everybody&apos;s KV cache, and that room is easy to waste.</p>
     </>
   );

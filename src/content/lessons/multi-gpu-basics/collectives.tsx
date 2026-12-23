@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Label, Stepper,
   palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 import { motion } from "motion/react";
 
 /* ----------------------------------------------------------------------------
@@ -513,6 +514,8 @@ export default function Chapter() {
         neighbour and receives only from its left. Then cut every vector into <Tex>{"N"}</Tex> chunks; with four GPUs that is four chunks of one number each.
         The algorithm has two phases, and you already know their names.
       </p>
+
+      <Picture3D scene="ringsum" title="Six steps until everyone has the sum" caption="Drag from step 0 to 6. The first three steps add up, and the last three hand out the results." />
       <h3>Phase 1: reduce-scatter</h3>
       <p>
         In every round, each GPU sends one chunk to its right neighbour, and the neighbour <em>adds</em> it to its own copy of that chunk. The trick is

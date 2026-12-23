@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { EnergyCubes } from "@/components/figures/solids";
 
 /* ----------------------------------------------------------------------------
  * 1. Adding by hand: the ripple-carry adder.
@@ -492,6 +493,8 @@ export default function Chapter() {
         far more than multiplying it. If the chip can keep the weight nearby and <strong>reuse</strong> it for many inputs (for example, many users&apos;
         requests at once), the fetch cost is shared and the arithmetic starts to matter.
       </p>
+
+      <Figure title="The memory trip dwarfs the math" caption="Drag to turn. The volume of each cube is its energy, with the smallest on the left. Rough numbers for an older 45 nm chip."><EnergyCubes /></Figure>
       <Figure title="Reuse makes the memory trip cheap" caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
         <MacEnergy />
       </Figure>

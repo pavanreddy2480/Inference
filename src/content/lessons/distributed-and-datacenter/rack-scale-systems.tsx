@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, DataTable, Svg, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Bars,
 } from "@/components/kit";
+import { TwoCircles, SpareTrays } from "@/components/figures/hardware";
 import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
@@ -516,6 +517,8 @@ export default function Chapter() {
         still have most of 13 TB of HBM free for KV cache and big batches. Large batches, as you saw in <em>Why decode is memory-bound</em>, are what turn
         memory-bound decode into efficient work.
       </p>
+
+      <Figure title="Keep the chatty work inside" caption="The inner circle is one rack. Each blue square is another rack."><TwoCircles /></Figure>
       <p>
         For <strong>training</strong>, the rack becomes the natural home for tensor and expert parallelism, while data and pipeline parallelism, which
         talk less often, cross the network between racks. The rack is the new building block: a 100,000-GPU cluster is about 1,400 NVL72 racks joined
@@ -580,6 +583,8 @@ export default function Chapter() {
       <p>
         A bigger fast zone is not free. Rack-scale systems trade some old comforts for speed:
       </p>
+
+      <Figure title="Holding some back can save the job" caption="Break a tray with and without spares."><SpareTrays /></Figure>
       <ul>
         <li><strong>Blast radius.</strong> If one compute tray fails in a job that spans the whole NVLink domain, the job loses part of its fabric.
           Operators keep spare trays and often run jobs on fewer than all 72 GPUs (for example 64) so a spare can be swapped in.</li>

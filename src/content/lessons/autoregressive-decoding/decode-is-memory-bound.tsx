@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, usePlay, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice,
 } from "@/components/kit";
+import { DecodeOnRoofline } from "@/components/figures/basics";
 
 /* ----------------------------------------------------------------------------
  * Numbers (approximate). H100 SXM: ~989 TFLOP/s dense BF16, ~3.35 TB/s, 80 GB.
@@ -386,6 +387,8 @@ export default function Chapter() {
         The H100&apos;s ridge point is about 295. Decode sits at the far bottom-left of the roofline, using about 0.3% of the chip&apos;s
         math. This is not a software bug; it is the arithmetic of one token per pass.
       </p>
+
+      <Figure title="Decode starts at the far left" caption="Raise the batch size and watch the dot climb. The time for reading the KV cache is left out."><DecodeOnRoofline /></Figure>
 
       <h2>Batching: share the read</h2>
       <p>

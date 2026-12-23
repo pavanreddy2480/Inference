@@ -5,6 +5,7 @@ import {
   Callout, DataTable, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, palette, fmt,
   Analogy, Picture, Recap, Quiz, Stats, Bars, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
  * Figure 1: an SRAM array, and an ordinary read of one row.
@@ -315,6 +316,8 @@ export default function Chapter() {
         (this is the <strong>weight-stationary</strong> idea from <em>How a systolic array computes</em>, now inside the memory). The inputs, which change every time, are fed in
         <strong> one bit at a time</strong> on the rows.
       </p>
+
+      <Picture3D scene="addertree" title="The adders come to the weights" caption="Follow the lines from the cells at the back to the one large block at the front." />
       <p>
         Multiplying a stored weight by a single input bit is easy: if the bit is 1 the answer is the weight, and if it is 0 the answer is 0. That is an AND gate.
         So each row gets a small AND (or NOR) gate next to its cell, an <strong>adder tree</strong> under the column adds up everything the gates let through, and a

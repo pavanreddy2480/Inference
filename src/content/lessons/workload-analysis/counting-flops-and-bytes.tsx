@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
+import { TwoBills, PairsGrow } from "@/components/figures/basics";
 
 /* ----------------------------------------------------------------------------
  * 1. A dot product, counted one pair at a time.
@@ -278,6 +279,8 @@ export default function Chapter() {
         </li>
       </ul>
       <p>Their ratio is the arithmetic intensity you met with matrix multiplication. Here is its exact form:</p>
+
+      <Figure title="Some jobs cook, some jobs deliver" caption="Switch between the three jobs and compare the two bars."><TwoBills /></Figure>
       <Tex block>{"\\text{arithmetic intensity } I = \\frac{\\text{FLOPs}}{\\text{bytes moved}} \\quad \\left[\\tfrac{\\text{FLOP}}{\\text{byte}}\\right]"}</Tex>
       <Picture>
         <p>
@@ -373,6 +376,8 @@ export default function Chapter() {
         others and takes a little from each. Part B shows how. To count the work, all we need is this: every token is described by a list of <Tex>{"d"}</Tex> numbers,
         and for every <em>pair</em> of tokens the model does two small jobs.
       </p>
+
+      <Figure title="Twice the text, four times the pairs" caption="Drag the slider. The whole square grows fast, but the last row grows slowly."><PairsGrow /></Figure>
       <ol>
         <li><strong>Compare.</strong> A dot product of two lists of length <Tex>{"d"}</Tex> says how well the pair matches: <Tex>{"2d"}</Tex> FLOPs.</li>
         <li><strong>Collect.</strong> One list is scaled by that match and added to a running total: another <Tex>{"2d"}</Tex> FLOPs.</li>

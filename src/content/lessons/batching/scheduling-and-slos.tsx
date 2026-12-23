@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Analogy, Arrow, Box, Callout, Code, DataTable, Figure, Label, Picture, Quiz, Recap, Slider, Stats, Svg, Tex, Term, palette, type Tone,
 } from "@/components/kit";
+import { DoorPolicy } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * 1. The simplest queue (M/M/1): waiting time explodes near full load.
@@ -399,6 +400,8 @@ client.chat.completions.create(
         elsewhere. Rejecting 5% of requests quickly often serves the other 95% far better than accepting them all slowly. Sending each request to the right
         replica (one of several copies of the model, each on its own GPUs) in the first place is the job of <em>Request routing and load balancing</em>.
       </p>
+
+      <Figure title="A short line serves more people in time" caption="Compare the two policies. Forty requests arrive, and ten can be answered in time."><DoorPolicy /></Figure>
 
       <h2>Measuring it yourself</h2>
       <p>

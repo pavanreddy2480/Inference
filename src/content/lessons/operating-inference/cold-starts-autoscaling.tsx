@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Stats, Choice, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone,
   Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { WarmOrNot } from "@/components/figures/serving";
 
 /* ----------------------------------------------------------------------------
  * 1. Weight-loading calculator: bytes ÷ the slowest link.
@@ -479,6 +480,8 @@ curl 'localhost:8000/is_sleeping'`}</Code>
         few minutes, and rarely for one that will live for days. Some platforms go further and snapshot a fully warmed-up process, GPU memory included, then
         restore that snapshot on a new machine instead of repeating the warm-up.
       </p>
+
+      <Figure title="A warm-up pays off within minutes" caption="Drag to choose how long the replica lives."><WarmOrNot /></Figure>
       <Analogy title="Opening an extra checkout lane">
         <p>
           A supermarket can open another till when the lines get long, but someone has to walk over, log in, and load the cash drawer first. An LLM replica is a

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, palette,
   Analogy, Picture, Recap, Quiz, Stats, Choice,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const f1 = (v: number) => v.toFixed(1);
 const f2 = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -421,6 +422,8 @@ export default function Chapter() {
         Most large language models today, including Llama, Qwen, Mistral and Gemma, use <strong>rotary position embedding</strong> (RoPE). It keeps the
         clock idea but changes where and how it is applied.
       </p>
+
+      <Picture3D scene="turning" title="Position is a twist" caption="Drag to look along the lines. Each step through the text turns every pair by its own fixed angle." />
       <p>
         Remember that the match between word A and word B is the dot product of A&apos;s <strong>query</strong> and B&apos;s <strong>key</strong>. That
         score is the place where position matters, so that is where RoPE puts it. RoPE does not touch the word vector at the bottom. Instead, inside every attention layer, it takes the query and the key, splits each

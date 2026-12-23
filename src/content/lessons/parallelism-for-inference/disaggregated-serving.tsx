@@ -4,6 +4,7 @@ import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Svg, Box, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Shared assumptions. Prefill runs at about half of an H100's dense BF16 peak.
@@ -455,6 +456,8 @@ export default function Chapter() {
 
       <h2>Splitting the work: one request’s journey</h2>
       <p>A disaggregated system has four parts: a router, a prefill pool, a decode pool, and a way to move KV caches between them. Follow one request:</p>
+
+      <Picture3D scene="handover" title="Readers on the left, writers on the right" caption="Tap 1 to 5 to follow one request." />
       <ol>
         <li>
           <strong>Route.</strong> The request arrives at a router, which picks a prefill worker (ideally one that already holds part of this prompt in its

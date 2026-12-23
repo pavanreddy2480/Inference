@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Code, Figure, Slider, Stats, Choice, Bars, Tex, DataTable, Analogy, Picture, Recap, Quiz, Term, Svg, Arrow, Label, palette, type Tone,
 } from "@/components/kit";
+import { PriceList } from "@/components/figures/hardware";
 
 /* ----------------------------------------------------------------------------
  * Energy per action, 16-bit data, 45 nm (Horowitz, ISSCC 2014), per 16-bit word:
@@ -409,6 +410,8 @@ mapping:
         <Term tip="Accelergy's estimators: CACTI models SRAMs and caches from their size and width; Aladdin and table-based plug-ins cover arithmetic units and other components."> plug-ins</Term>: a memory model such as CACTI for SRAMs of a given size and width,
         published tables for arithmetic units, or your own measured numbers. Timeloop multiplies its counts by this table.
       </p>
+
+      <Figure title="Count, then multiply by the price" caption="Switch the buffer size. The counts stay the same here, and only one price changes."><PriceList /></Figure>
       <p>
         A detail that matters: Accelergy distinguishes <em>kinds</em> of action, not only components. A read of a value that sits in the same SRAM row as the last one, or a MAC whose input is zero
         (which some hardware can gate off), can have a different price. That is how these tools model features like sparsity support. Keeping counting and pricing separate also lets you

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, palette, DataTable, Code, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
 } from "@/components/kit";
+import { GreenDashboard, SwapTheOrder } from "@/components/figures/serving";
 
 const tint = (t: Tone, p = 18) => `color-mix(in srgb, ${palette[t]} ${p}%, transparent)`;
 
@@ -176,6 +177,8 @@ export default function Chapter() {
       <p>
         If a web server breaks, you get an error. If a quantized model breaks, you get a polite paragraph with the wrong date in it. Speed dashboards stay green. In fact they look better than ever. The only way to notice is to measure quality on purpose, and to do it <em>before</em> the switch, while you still have the original to compare with.
       </p>
+
+      <Figure title="Everything is green and the answer is wrong" caption="Switch models. The numbers are made up, but the problem is real."><GreenDashboard /></Figure>
       <Analogy title="New glasses">
         <p>
           You try cheaper lenses. Looking at your hand, everything seems fine. The trouble shows only on the small letters at the bottom of the optician&apos;s chart. A few friendly chats with a model are looking at your hand. You need the chart, and it should have the letters <em>you</em> have to read every day.
@@ -266,6 +269,8 @@ export default function Chapter() {
         &quot;Write a friendly email&quot; has no single right answer. Then you compare instead of marking: show two replies side by side and ask which is better. People do this best. A strong language model can do it cheaply, with two precautions. Judges tend to favour the reply they see first, so <strong>show every pair in both orders</strong>.
         They also tend to favour longer replies, so check the lengths. If the new version wins about half the time, the two are as good as each other, and that is exactly the result you hope for.
       </p>
+
+      <Figure title="Show every pair in both orders" caption="This judge likes whatever it sees first. The percentages are made up."><SwapTheOrder /></Figure>
 
       <h2>Putting it together: a ladder of checks</h2>
       <p>Go from cheap to expensive, and stop at the first failure. There is no point in running a day of tests on a model whose predictions are already wrong.</p>

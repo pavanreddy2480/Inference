@@ -44,6 +44,7 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
   const color = partColor(l.part);
 
   const articleRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const [typographyOpen, setTypographyOpen] = useState(false);
   const [focusOutlineOpen, setFocusOutlineOpen] = useState(false);
   const [noteFocus, setNoteFocus] = useState(0);
@@ -171,6 +172,7 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
         <div ref={articleRef}>
           <div data-reader-markdown className="prose-lesson">{children}</div>
         </div>
+        <div ref={endRef} className="h-px" aria-hidden="true" />
 
         <ChapterVideos chapter={chapter} />
 
@@ -203,7 +205,7 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
           prev={prev ? { href: href(prev), title: prev.chapter.title } : undefined}
           next={next ? { href: href(next), title: next.chapter.title } : undefined}
           position={`${n} of ${l.chapters.length}`}
-          atEnd={progress >= 95}
+          endRef={endRef}
         />
       ) : null}
 
@@ -212,23 +214,40 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
   );
 }
 
-/** Focus reading hides the page's own navigation, so this small bar floats at the bottom instead. Faint until the end of the chapter. */
-function FocusChapterBar({ prev, next, position, atEnd }: {
-  prev?: { href: string; title: string }; next?: { href: string; title: string }; position: string; atEnd: boolean;
+/** Focus reading hides the page's own navigation, so this small bar appears once the end of the chapter is on screen. */
+function FocusChapterBar({ prev, next, position, endRef }: {
+  prev?: { href: string; title: string }; next?: { href: string; title: string }; position: string; endRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const item = "flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium no-underline";
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end) return;
+    // Also true once the end has scrolled off the top.
+    const measure = () => setAtEnd(end.getBoundingClientRect().top <= window.innerHeight);
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(document.body);
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      resized.disconnect();
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [endRef]);
+  const item = "flex h-10 items-center gap-2 rounded-full px-3 sm:px-4 text-[13px] font-medium leading-none no-underline";
   const link = cn(item, "text-ink hover:bg-hover");
   const off = cn(item, "text-muted opacity-40");
   return (
     <nav aria-label="Chapter navigation" className={cn(
-      "fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-[color-mix(in_srgb,var(--card)_92%,transparent)] p-1 font-sans shadow-md backdrop-blur-md transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100",
-      atEnd ? "opacity-100" : "opacity-40",
+      "fixed bottom-6 left-[calc(50%-1.5rem)] z-30 flex -translate-x-1/2 items-center gap-1 sm:left-1/2 sm:gap-2 whitespace-nowrap rounded-full border border-line bg-card p-1.5 font-sans shadow-lg transition-[opacity,translate,visibility] duration-200",
+      atEnd ? "visible opacity-100" : "invisible translate-y-3 opacity-0",
     )}>
-      {prev ? <Link href={prev.href} title={prev.title} className={link}><ArrowLeft size={14} /> Previous</Link>
-        : <span className={off}><ArrowLeft size={14} /> Previous</span>}
-      <span className="tabular border-x border-line px-3 text-[11.5px] text-muted">{position}</span>
-      {next ? <Link href={next.href} title={next.title} className={link}>Next <ArrowRight size={14} /></Link>
-        : <span className={off}>Next <ArrowRight size={14} /></span>}
+      {prev ? <Link href={prev.href} title={prev.title} className={link}><ArrowLeft size={15} /> Previous</Link>
+        : <span className={off}><ArrowLeft size={15} /> Previous</span>}
+      <span className="tabular px-2 text-[12.5px] leading-none text-muted">{position}</span>
+      {next ? <Link href={next.href} title={next.title} className={link}>Next <ArrowRight size={15} /></Link>
+        : <span className={off}>Next <ArrowRight size={15} /></span>}
     </nav>
   );
 }

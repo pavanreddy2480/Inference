@@ -1,5 +1,6 @@
 // Checks src/content/videos.ts: every key is a real chapter, ids look right, none is repeated.
-// With --online it also asks YouTube that each video still exists and prints its title and channel.
+// With --online it also asks YouTube that each video still exists and prints its title and channel
+// (behind a proxy, set NODE_USE_ENV_PROXY=1).
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/content/videos.ts", "utf8");

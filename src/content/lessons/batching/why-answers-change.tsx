@@ -143,7 +143,7 @@ export default function Chapter() {
       <p>
         In September 2025 a team at Thinking Machines Lab sent one prompt, &quot;Tell me about Richard Feynman&quot;, to a 235-billion-weight Qwen3 model 1,000 times at temperature 0. They got <strong>80 different answers</strong>.
       </p>
-      <Figure caption="All 1,000 answers agreed for the first 102 tokens. At token 103 they split over Feynman's birthplace, and after that they went their separate ways.">
+      <Figure title="1,000 runs agree, then split" caption="All 1,000 answers agreed for the first 102 tokens. At token 103 they split over Feynman's birthplace, and after that they went their separate ways.">
         <Fork />
       </Figure>
       <p>
@@ -160,13 +160,13 @@ export default function Chapter() {
       <p>
         In school, (a + b) + c equals a + (b + c). In a computer it may not. Recall from <em>Floating point</em> that a number keeps only a fixed count of digits, and the rest are rounded away after each step. Imagine a computer that keeps just three digits, and add 100 + 0.4 + 0.4 + 0.4:
       </p>
-      <Figure caption="Switch the order. Starting with 100, each 0.4 is rounded away and lost. Starting with the small numbers, they build up to 1.2 first and survive. Same numbers, two answers.">
+      <Figure title="The order of adding changes the total" caption="Switch the order. Starting with 100, each 0.4 is rounded away and lost. Starting with the small numbers, they build up to 1.2 first and survive. Same numbers, two answers.">
         <ThreeDigits />
       </Figure>
       <p>
         Real chips keep about 7 digits in FP32 and 3 in BF16, so the effect is smaller, but it never goes away. Here is a real sum, done in your browser in 32-bit numbers. A chip adds long lists in blocks: sum each block, then add up the block totals.
       </p>
-      <Figure caption="Drag the block size. Only the grouping changes. The first digits hold firm and the last ones move. Every result is a correct sum, rounded along a different path.">
+      <Figure title="Regroup a sum and the last digits move" caption="Drag the block size. Only the grouping changes. The first digits hold firm and the last ones move. Every result is a correct sum, rounded along a different path.">
         <RealSum />
       </Figure>
       <p>
@@ -178,7 +178,7 @@ export default function Chapter() {
         Your request does not run alone. Under continuous batching it shares each step with whoever else is there: 3 others now, 40 in a moment. And the batch size changes how the work is carried out. One request is a matrix times a vector. Several are a matrix times a matrix, which goes through a different routine, cut into
         different tiles, with the additions grouped differently. Recall the shapes in <em>Matrix times vector, or matrix times matrix?</em>
       </p>
-      <Figure caption="Add other people's requests to the step. Your own numbers never change, but the last digits of your score do. The link between batch size and block size is simplified; the sums are real.">
+      <Figure title="Your neighbours change your last digits" caption="Add other people's requests to the step. Your own numbers never change, but the last digits of your score do. The link between batch size and block size is simplified; the sums are real.">
         <Neighbours />
       </Figure>
       <p>
@@ -198,14 +198,14 @@ export default function Chapter() {
       <p>
         A change in the sixth digit sounds harmless, and for most tokens it is. The top word usually leads by a wide margin. But now and then two words are almost tied. &quot;Queens, New York&quot; and &quot;New York City&quot; are both good ways to say where Feynman was born. There, the sixth digit decides.
       </p>
-      <Figure caption="Set the real lead to zero and move the wobble: the winner changes with it. Now give 'Queens' a lead of 0.0008 or more, and no wobble of this size can flip it. The scores are illustrative.">
+      <Figure title="A tiny wobble decides a near tie" caption="Set the real lead to zero and move the wobble: the winner changes with it. Now give 'Queens' a lead of 0.0008 or more, and no wobble of this size can flip it. The scores are illustrative.">
         <Tie />
       </Figure>
       <p>
         After the flip there is no way back. The chosen word becomes part of the input for every later word, so the two answers now have different histories and drift apart in earnest. One near-tie is enough. And long answers meet more near-ties:
       </p>
       <Tex block>{"P(\\text{at least one flip}) = 1 - (1-p)^{n}"}</Tex>
-      <Figure caption="Even at 1 flip in 10,000 tokens, a 1,000-token answer has about a 10% chance of changing, and a 10,000-token chain of reasoning is more likely than not to change. The flip rates are illustrative.">
+      <Figure title="Tiny odds add up over a long answer" caption="Even at 1 flip in 10,000 tokens, a 1,000-token answer has about a 10% chance of changing, and a 10,000-token chain of reasoning is more likely than not to change. The flip rates are illustrative.">
         <Chain />
       </Figure>
       <Picture>
@@ -229,7 +229,7 @@ export default function Chapter() {
         Yes, at a price. Write the kernels so that each request&apos;s numbers are always grouped the same way, <em>whatever the batch size</em>. These are called <strong>batch-invariant</strong> kernels. With them, the team got 1,000 identical answers out of 1,000. The cost is speed, because you give up the freedom
         to pick the fastest grouping for each batch.
       </p>
-      <Figure caption="Time to finish the same set of requests with Qwen3 8B on one GPU, as reported for the experiment. The first version doubled the time. Better attention kernels won back a good part of it.">
+      <Figure title="Same answers every time costs speed" caption="Time to finish the same set of requests with Qwen3 8B on one GPU, as reported for the experiment. The first version doubled the time. Better attention kernels won back a good part of it.">
         <Bars format={(v) => `${v} s`} items={[
           { label: "Normal vLLM", value: 26, tone: "blue" },
           { label: "Repeatable, first version", value: 55, tone: "clay" },

@@ -54,7 +54,7 @@ function TwoRowLogic() {
   const [b, setB] = useState(1);
   const and = a & b, nor = a | b ? 0 : 1, xor = a ^ b;
   const btn = (v: number, set: (x: number) => void, n: string) => (
-    <button onClick={() => set(1 - v)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">
+    <button onClick={() => set(1 - v)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">
       cell {n} = <strong className="text-ink">{v}</strong>
     </button>
   );
@@ -261,7 +261,7 @@ export default function Chapter() {
         To read, both bitlines are first charged high. Then one wordline is raised. A cell holding 1 pulls BLB down a little; a cell holding 0 pulls BL down.
         The <strong>sense amplifier</strong> at the bottom of each column sees which line dropped and reports the bit.
       </p>
-      <Figure caption="Notice that raising one wordline (clay) reads the whole row at once: every column reports its bit in the same cycle. That built-in parallelism is what in-memory computing exploits.">
+      <Figure title="One wire reads a whole row" caption="Notice that raising one wordline (clay) reads the whole row at once: every column reports its bit in the same cycle. That built-in parallelism is what in-memory computing exploits.">
         <SramArray />
       </Figure>
 
@@ -278,7 +278,7 @@ export default function Chapter() {
         AND, NOR and XOR are enough to build an adder, and adders are enough to build a multiplier. So a plain memory read, done on two rows at once, has
         become a logic operation on every column of the array in parallel.
       </p>
-      <Figure caption="Click the two cells. BL stays high only when both are 1 (AND); BLB stays high only when both are 0 (NOR). Try all four combinations.">
+      <Figure title="Open two rows and the wire does logic" caption="Click the two cells. BL stays high only when both are 1 (AND); BLB stays high only when both are 0 (NOR). Try all four combinations.">
         <TwoRowLogic />
       </Figure>
       <Callout kind="note">
@@ -292,7 +292,7 @@ export default function Chapter() {
         would. Then one cycle can process one bit position of every number in the array at once. Adding two 4-bit numbers takes four cycles, one per bit,
         just like adding by hand from right to left, but every column does its own addition in the same four cycles.
       </p>
-      <Figure caption="Step through the cycles. Each cycle opens one row of A and the matching row of B (clay) and writes one sum bit (sage). Notice all four columns move together, and the carry waits in the latch.">
+      <Figure title="One bit per cycle, every column at once" caption="Step through the cycles. Each cycle opens one row of A and the matching row of B (clay) and writes one sum bit (sage). Notice all four columns move together, and the carry waits in the latch.">
         <BitSerialAdd />
       </Figure>
       <p>
@@ -305,7 +305,7 @@ export default function Chapter() {
         <Tex>{"n^2"}</Tex> cycles. The gift is flexibility: precision is a loop count. A 4-bit multiply takes roughly a quarter of the cycles of an 8-bit one, and any odd width is allowed,
         which fits well with the low-bit formats from <em>Training with rounding: QAT and below 4 bits</em>.
       </p>
-      <Figure caption="Drag the precision from 8 to 4 bits and notice the multiply time drop by more than half. Then drag the columns: parallelism, not speed per operation, is where the throughput comes from.">
+      <Figure title="Slow per sum, fast in bulk" caption="Drag the precision from 8 to 4 bits and notice the multiply time drop by more than half. Then drag the columns: parallelism, not speed per operation, is where the throughput comes from.">
         <Throughput />
       </Figure>
 
@@ -320,7 +320,7 @@ export default function Chapter() {
         So each row gets a small AND (or NOR) gate next to its cell, an <strong>adder tree</strong> under the column adds up everything the gates let through, and a
         <strong> shift-and-accumulate</strong> register combines the cycles, giving each input bit its place value (×1, ×2, ×4, …).
       </p>
-      <Figure caption="Step through a 4-row dot product. Notice that the weights (blue) never move: only the input bits change from cycle to cycle, and the accumulator ends at 15, the exact answer.">
+      <Figure title="The weights stay and the bits stream in" caption="Step through a 4-row dot product. Notice that the weights (blue) never move: only the input bits change from cycle to cycle, and the accumulator ends at 15, the exact answer.">
         <MacroSteps />
       </Figure>
       <p>
@@ -370,7 +370,7 @@ export default function Chapter() {
         before any KV cache. That is how d-Matrix pitches it: a rack of cards with the model spread across all of them (the same strategy Groq uses with 230 MB per chip, as you saw in
         <em> Cerebras, Groq and SambaNova</em>). Anything that does not fit is streamed in from LPDDR or HBM, and for those bytes the memory wall is back.
       </p>
-      <Figure caption="Log scale: each step to the right is ×10. Notice the gap between the blue bars (SRAM on one chip or card) and the clay bars (real model weights).">
+      <Figure title="Model weights are far bigger than on-chip memory" caption="Log scale: each step to the right is ×10. Notice the gap between the blue bars (SRAM on one chip or card) and the clay bars (real model weights).">
         <Capacity />
       </Figure>
       <Quiz

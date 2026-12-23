@@ -96,8 +96,8 @@ function ConvSlide() {
         <Label x={310} y={244} size={12} tone="ink" bold>{`position ${pos + 1} of 16: 9 multiply-adds → ${CONV[r][c]}`}</Label>
       </Svg>
       <div className="mt-2 flex items-center gap-4">
-        <button onClick={() => { if (pos >= 15) setPos(0); setPlaying(!playing); }} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">
-          {playing ? "Pause" : pos >= 15 ? "↻ Replay" : "▶ Slide"}
+        <button onClick={() => { if (pos >= 15) setPos(0); setPlaying(!playing); }} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">
+          {playing ? "Pause" : pos >= 15 ? "Play again" : "Slide"}
         </button>
         <div className="flex-1"><Slider label="Filter position" value={pos} min={0} max={15} onChange={(v) => { setPlaying(false); setPos(v); }} format={(v) => `${v + 1} / 16`} /></div>
       </div>
@@ -288,7 +288,7 @@ export default function Chapter() {
         <strong> how many times is each number reused after it is fetched from memory?</strong> High reuse keeps arithmetic units busy. Low reuse
         leaves them waiting for memory.
       </p>
-      <Figure caption="The three shapes at a glance. Switch tabs; each is explained in detail below.">
+      <Figure title="Three shapes of network" caption="The three shapes at a glance. Switch tabs; each is explained in detail below.">
         <Shapes />
       </Figure>
 
@@ -299,7 +299,7 @@ export default function Chapter() {
         it multiplies its 9 weights by the 9 pixels under it, adds them up, and writes one output number. The output is a new image, called a
         <strong> feature map</strong>, that lights up wherever the pattern the filter is tuned for appears.
       </p>
-      <Figure caption="Press Slide, or drag the position. This filter detects vertical edges: bright on the left, dark on the right gives a big number.">
+      <Figure title="A small filter slides over the picture" caption="Press Slide, or drag the position. This filter detects vertical edges: bright on the left, dark on the right gives a big number.">
         <ConvSlide />
       </Figure>
       <Analogy>
@@ -313,7 +313,7 @@ export default function Chapter() {
         <li><strong>Weight reuse.</strong> The same 9 weights are used at every one of the positions. A 56×56 feature map uses each weight 3,136 times per image.</li>
         <li><strong>Input reuse.</strong> Neighbouring windows overlap, so each pixel is read by up to 9 different positions.</li>
       </ul>
-      <Figure caption="How often each input pixel is read. Change the filter size and watch the reuse in the middle grow.">
+      <Figure title="Pixels in the middle are read the most" caption="How often each input pixel is read. Change the filter size and watch the reuse in the middle grow.">
         <InputReuse />
       </Figure>
       <p>
@@ -328,7 +328,7 @@ export default function Chapter() {
         keeping a running memory. That memory is a vector called the <strong>hidden state</strong>. At each step, a small network (the
         <strong> cell</strong>) combines the current word with the previous hidden state to produce a new hidden state.
       </p>
-      <Figure caption="Step through the sentence. The same cell is used at every step, and each step waits for the one before it.">
+      <Figure title="Each step waits for the last" caption="Step through the sentence. The same cell is used at every step, and each step waits for the one before it.">
         <RNNSteps />
       </Figure>
       <p>Two properties make RNNs awkward for modern hardware:</p>
@@ -336,7 +336,7 @@ export default function Chapter() {
         <li><strong>A chain of dependencies.</strong> Step 5 needs step 4&apos;s hidden state, which needs step 3&apos;s, and so on. The steps cannot run in parallel. A thousand-word document is a thousand steps in a row, no matter how many arithmetic units you have.</li>
         <li><strong>Little reuse.</strong> Each step is a matrix-<em>vector</em> multiply: every weight is fetched and used once (per sequence in the batch). The only reuse comes from batching different sequences together.</li>
       </ul>
-      <Figure caption="Toggle between the two. An RNN's work is a long thin line; a transformer reading a prompt is one wide block.">
+      <Figure title="One long line or one wide block" caption="Toggle between the two. An RNN's work is a long thin line; a transformer reading a prompt is one wide block.">
         <Timeline />
       </Figure>
 
@@ -346,7 +346,7 @@ export default function Chapter() {
         of the input goes through the same layers <em>at the same time</em>, so the layers become big matrix-<em>matrix</em> multiplies with
         excellent reuse, like a CNN. Instead of a hidden state carried along, tokens share information through <strong>attention</strong>: each token looks back at all earlier tokens and decides which ones matter for it. How it decides is the heart of Part B; here we only need the shape of the work.
       </p>
-      <Figure caption='Click a word. Lines show how strongly it attends to each earlier word. "it" should look mostly at "cat".'>
+      <Figure title="Each word looks back at the others" caption='Click a word. Lines show how strongly it attends to each earlier word. "it" should look mostly at "cat".'>
         <AttentionDemo />
       </Figure>
       <Analogy>
@@ -359,7 +359,7 @@ export default function Chapter() {
         The price of &quot;everyone looks at everyone&quot; is that the number of pairs grows with the <em>square</em> of the length. Double the
         context, and attention does four times the work. For 1,000 tokens that is about a million pairs; for 2,000 it is four million. This is why long context is expensive. Part D has a whole chapter on cures.
       </p>
-      <Figure caption="Tokens versus interacting pairs as the context grows (log scale).">
+      <Figure title="Pairs grow much faster than words" caption="Tokens versus interacting pairs as the context grows (log scale).">
         <AttentionGrowth />
       </Figure>
 
@@ -368,7 +368,7 @@ export default function Chapter() {
         When a transformer <em>reads</em> your prompt, all tokens go through together. That is the <strong>prefill</strong> phase you met in <em>Anatomy of a request</em>, and it has CNN-like reuse. But when it <em>writes</em> an answer, it must produce one token at a time, because each new token depends on the previous
         one. That is <strong>decode</strong>, and each step is again a matrix-vector multiply with almost no reuse, like an RNN.
       </p>
-      <Figure caption="Weight reuse for each pattern (log scale). Decode collapses to the batch size, exactly like an RNN.">
+      <Figure title="Decode reuses weights as little as an RNN" caption="Weight reuse for each pattern (log scale). Decode collapses to the batch size, exactly like an RNN.">
         <Reuse />
       </Figure>
 

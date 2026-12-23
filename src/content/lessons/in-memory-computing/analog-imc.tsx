@@ -262,7 +262,7 @@ function Drift() {
   return (
     <div>
       <div className="flex flex-wrap gap-2 font-sans">
-        <button onClick={() => setComp(!comp)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">
+        <button onClick={() => setComp(!comp)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">
           Global drift compensation: <strong className="text-ink">{comp ? "on" : "off"}</strong>
         </button>
       </div>
@@ -316,7 +316,7 @@ export default function Chapter() {
         So if a memory cell can hold a chosen conductance, and you apply a voltage to it, the current that flows out is the product of the two. Put the
         weight in the conductance and the input in the voltage, and the cell multiplies.
       </p>
-      <Figure caption="Drag either slider. Notice the current is always the product: 0.2 V across 30 µS gives 6 µA. In units (0.1 V, 10 µS, 1 µA) that is 2 × 3 = 6.">
+      <Figure title="Current is voltage times conductance" caption="Drag either slider. Notice the current is always the product: 0.2 V across 30 µS gives 6 µA. In units (0.1 V, 10 µS, 1 µA) that is 2 × 3 = 6.">
         <OhmCell />
       </Figure>
       <p>
@@ -336,13 +336,13 @@ export default function Chapter() {
         Let us compute a 2×2 example, with inputs <Tex>{"x = (2, 1)"}</Tex> and a weight matrix whose columns are <Tex>{"(3, 1)"}</Tex> and <Tex>{"(1, 4)"}</Tex>. Choose
         the scale 1 unit = 0.1 V for inputs and 1 unit = 10 µS for weights; then 1 unit of current is 0.1 V × 10 µS = 1 µA.
       </p>
-      <Figure caption="Step through. Notice that steps 3 and 4 happen at the same instant in real hardware: every cell multiplies and every column adds at once.">
+      <Figure title="One pulse does all the multiplies" caption="Step through. Notice that steps 3 and 4 happen at the same instant in real hardware: every cell multiplies and every column adds at once.">
         <Crossbar2x2 />
       </Figure>
       <p>
         A larger crossbar works in the same way. This one is drawn as the small structure it really is:
       </p>
-      <Picture3D scene="crossbar" caption="Six inputs, six outputs and 36 weights. Tap 1 to 5 to follow a number through the grid." />
+      <Picture3D scene="crossbar" title="Weights stored where wires cross" caption="Six inputs, six outputs and 36 weights. Tap 1 to 5 to follow a number through the grid." />
       <p>Written as a formula, each column <Tex>{"j"}</Tex> produces:</p>
       <Tex block>{"I_j = \\sum_i V_i \\, G_{ij}"}</Tex>
       <p>
@@ -366,7 +366,7 @@ export default function Chapter() {
         <li>An <strong>ADC</strong> (<Term tip="A circuit that measures a voltage or current and turns it into a digital number.">analog-to-digital converter</Term>) on each column measures the summed current and turns it back into a number.</li>
         <li>Conductance cannot be negative, so a signed weight uses <strong>two cells</strong>: <Tex>{"w \\propto G^+ - G^-"}</Tex>. The two column currents are subtracted before (or after) conversion.</li>
       </ul>
-      <Figure caption="Follow a number through the tile: DAC on the left, crossbar in the middle, ADC at the bottom, digital logic after. Notice each weight is a pair of cells on a pair of columns.">
+      <Figure title="Numbers go in and out through translators" caption="Follow a number through the tile: DAC on the left, crossbar in the middle, ADC at the bottom, digital logic after. Notice each weight is a pair of cells on a pair of columns.">
         <TileAnatomy />
       </Figure>
       <p>
@@ -394,7 +394,7 @@ export default function Chapter() {
         If every cell drifted by the same factor you could simply scale all the outputs back up, and real chips do apply such a global correction. But cells drift
         by slightly different amounts, and that spread cannot be undone by one factor.
       </p>
-      <Figure caption="Drag the time between 1 second and 1 year: every programmed conductance sinks, and the later you read, the lower it is. Then switch on global compensation, which fixes the common shrinkage (but not the cell-to-cell differences that real chips also have).">
+      <Figure title="Stored weights slowly fade" caption="Drag the time between 1 second and 1 year: every programmed conductance sinks, and the later you read, the lower it is. Then switch on global compensation, which fixes the common shrinkage (but not the cell-to-cell differences that real chips also have).">
         <Drift />
       </Figure>
 
@@ -412,14 +412,14 @@ export default function Chapter() {
         sum needs 8 more bits (because 256 = 2⁸), so 16 bits to be exact. ADCs that fast and that precise are far too large and power-hungry to put on every column. Real
         chips use roughly 6 to 8 bits, so the low bits of every sum are simply thrown away.
       </p>
-      <Figure caption="Raise the rows summed or the bits of the inputs and weights, and watch the bits needed to stay exact climb past what any practical ADC gives. The bars show why designers stop at about 8 bits.">
+      <Figure title="Exact sums need too many bits" caption="Raise the rows summed or the bits of the inputs and weights, and watch the bits needed to stay exact climb past what any practical ADC gives. The bars show why designers stop at about 8 bits.">
         <AdcBits />
       </Figure>
       <p>
         Now put it together on a small slice of a real-looking layer. Notice two things as you play: more rows give a bigger sum range for the same ADC, so each ADC step becomes
         coarser; and device error adds up across rows, like the error of many slightly wrong measurements added together.
       </p>
-      <Figure caption="Start at 6 bits with 5% weight error. Drop the ADC to 3 bits and the bars snap to a few coarse levels. Raise the weight error to 15% and they wander off even at high ADC resolution.">
+      <Figure title="Rough readings and wobbly weights add error" caption="Start at 6 bits with 5% weight error. Drop the ADC to 3 bits and the bars snap to a few coarse levels. Raise the weight error to 15% and they wander off even at high ADC resolution.">
         <NoiseDemo />
       </Figure>
       <Callout kind="idea">

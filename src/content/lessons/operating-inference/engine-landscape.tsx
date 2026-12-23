@@ -281,7 +281,7 @@ export default function Chapter() {
         A clever scheduler written in Python is easy to change but costs CPU time on every step. A single C++ binary runs anywhere but is harder to extend with new research ideas.
         So each engine picks a layer to be excellent at, and that choice explains most of its reputation.
       </p>
-      <Figure caption={<>Notice that all four columns sit on the same five layers, but each engine lights up in a different place. The pale cells still exist; they are just not where that engine invests.</>}>
+      <Figure title="Same five layers, different strengths" caption={<>Notice that all four columns sit on the same five layers, but each engine lights up in a different place. The pale cells still exist; they are just not where that engine invests.</>}>
         <LayerStack />
       </Figure>
       <Analogy title="Restaurants with the same kitchen layout">
@@ -339,7 +339,7 @@ python -m sglang.launch_server \\
       <p>
         How much does reuse matter? It depends entirely on how much of each prompt is shared. Try it.
       </p>
-      <Figure caption="Drag the shared share from 0% to 90%. Notice that with no sharing the prefix cache saves nothing, and with heavy sharing it removes almost all prefill work. A benchmark full of shared prefixes will flatter a reuse-focused engine; one with random prompts will not.">
+      <Figure title="Reuse only helps if requests share a start" caption="Drag the shared share from 0% to 90%. Notice that with no sharing the prefix cache saves nothing, and with heavy sharing it removes almost all prefill work. A benchmark full of shared prefixes will flatter a reuse-focused engine; one with random prompts will not.">
         <PrefixBenchmark />
       </Figure>
       <p>
@@ -410,7 +410,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <li><strong>The settings.</strong> Precision (BF16, FP8, FP4), tensor parallelism, batch caps, whether CUDA graphs and prefix caching are on. Comparing FP8 on one engine with BF16 on another measures the format, not the engine.</li>
         <li><strong>The latency target.</strong> Throughput is easy to raise by letting each user wait longer (bigger batches). The honest number is throughput <em>at a fixed latency limit</em>, such as &ldquo;time to first token under 500 ms and under 50 ms per output token for 99% of requests&rdquo; (recall <em>Scheduling, queues and SLOs</em>).</li>
       </ol>
-      <Figure caption={<>Notice that engine Y has the bigger peak, but only at latencies no user would accept. At your 50 ms limit engine X delivers more; the winner depends on where the line sits.</>}>
+      <Figure title="Compare engines at the same speed" caption={<>Notice that engine Y has the bigger peak, but only at latencies no user would accept. At your 50 ms limit engine X delivers more; the winner depends on where the line sits.</>}>
         <EqualLatencyChart />
       </Figure>
       <p>
@@ -432,7 +432,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
       <p>
         So here is where to start. Match the bet to your job, take two candidates, then measure them:
       </p>
-      <Figure caption="Pick the job that looks most like yours. Notice that the advice always names a second engine to benchmark against: the first pick is where to start, not the final answer.">
+      <Figure title="Match the engine to the job" caption="Pick the job that looks most like yours. Notice that the advice always names a second engine to benchmark against: the first pick is where to start, not the final answer.">
         <Picker />
       </Figure>
       <DataTable
@@ -444,7 +444,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
           ["llama.cpp", "Small machines", "Runs anywhere, GGUF 2–8-bit, one binary", "Fixed slots, not built for thousands of users"],
         ]}
       />
-      <Figure caption={<>Notice that the first question is about hardware and the second about workload. Every datacenter answer still ends in your own load test.</>}>
+      <Figure title="Two questions narrow the choice" caption={<>Notice that the first question is about hardware and the second about workload. Every datacenter answer still ends in your own load test.</>}>
         <DecisionTree />
       </Figure>
       <h2>What sits above the engine: the cluster layer</h2>
@@ -458,7 +458,7 @@ trtllm-serve meta-llama/Llama-3.1-8B-Instruct --port 8000`}</Code>
         <li><strong>llm-d</strong> (launched May 2025 by Red Hat with Google, IBM, CoreWeave, NVIDIA and others): the same ideas built on Kubernetes (the common system for starting, stopping and restarting programs across many machines), with vLLM as the engine.</li>
         <li><strong>KServe</strong>, <strong>AIBrix</strong> (from ByteDance) and vLLM&rsquo;s production stack: other Kubernetes-based options for routing, autoscaling and adapter management.</li>
       </ul>
-      <Figure caption={<>Notice that the engine is one box inside a bigger system: routing, autoscaling and moving KV blocks between prefill and decode replicas all happen above the dashed line.</>}>
+      <Figure title="The engine is one box in a larger system" caption={<>Notice that the engine is one box inside a bigger system: routing, autoscaling and moving KV blocks between prefill and decode replicas all happen above the dashed line.</>}>
         <ClusterLayer />
       </Figure>
       <p>

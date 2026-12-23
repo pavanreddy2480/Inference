@@ -473,7 +473,7 @@ export default function Chapter() {
           [<strong key="a2a">All-to-all</strong>, "A different piece from every GPU: A’s k-th number goes to the k-th GPU, and so on, like transposing a 4×4 table", "Expert parallelism: sending tokens to the GPUs that hold their experts, and back"],
         ]}
       />
-      <Figure caption={<>Notice that reduce-scatter leaves one finished quarter of the sum on each GPU, and that sharing those quarters (all-gather) produces exactly the all-reduce.</>}>
+      <Figure title="Five ways for GPUs to share" caption={<>Notice that reduce-scatter leaves one finished quarter of the sum on each GPU, and that sharing those quarters (all-gather) produces exactly the all-reduce.</>}>
         <FiveCollectives />
       </Figure>
       <p>
@@ -503,7 +503,7 @@ export default function Chapter() {
         in 7 GB, which takes about 15.6 ms, and then push out 7 GB, another 15.6 ms: about 31 ms in total. Meanwhile seven of the eight GPUs’ links sit almost idle.
         The bottleneck is not the wires in general; it is <em>one GPU’s</em> wires.
       </p>
-      <Figure caption={<>Notice that every arrow touches A: A’s link carries 7 GB each way while the links between the other GPUs sit idle.</>}>
+      <Figure title="One GPU in the middle becomes the jam" caption={<>Notice that every arrow touches A: A’s link carries 7 GB each way while the links between the other GPUs sit idle.</>}>
         <NaiveStar />
       </Figure>
 
@@ -553,7 +553,7 @@ export default function Chapter() {
         B sends 3333 to C, C sends 4444 to D, D sends 1111 to A. Two more rounds and every GPU holds <code>[1111, 2222, 3333, 4444]</code>. The all-reduce
         is done after <Tex>{"2(N-1) = 6"}</Tex> rounds.
       </p>
-      <Figure caption={<>Step through the six rounds. Notice that all four links carry one chunk in every round, and that after round 3 each GPU owns one finished (sage) chunk.</>}>
+      <Figure title="Pass one piece at a time around the ring" caption={<>Step through the six rounds. Notice that all four links carry one chunk in every round, and that after round 3 each GPU owns one finished (sage) chunk.</>}>
         <RingRounds />
       </Figure>
       <Analogy title="Four clerks tallying four columns">
@@ -608,10 +608,10 @@ export default function Chapter() {
         that is about 5 MB. Below it, making the link faster barely helps; you have to cut the number of steps or the cost of each step.
         Try it with different links and message sizes:
       </p>
-      <Figure caption="Start at 128 KiB (a decode step) on NVLink: latency is almost all of the time. Drag the size up to 1 GiB (a training gradient bucket) and watch bandwidth take over. Then raise the GPU count and notice that only the latency term grows.">
+      <Figure title="Small messages wait, big messages flow" caption="Start at 128 KiB (a decode step) on NVLink: latency is almost all of the time. Drag the size up to 1 GiB (a training gradient bucket) and watch bandwidth take over. Then raise the GPU count and notice that only the latency term grows.">
         <AlphaBeta />
       </Figure>
-      <Figure caption={<>Notice that the decode message sits on the flat, latency-bound floor, where a faster link would change nothing; only fewer steps lower that floor.</>}>
+      <Figure title="A faster link does not help a tiny message" caption={<>Notice that the decode message sits on the flat, latency-bound floor, where a faster link would change nothing; only fewer steps lower that floor.</>}>
         <TwoRegimes />
       </Figure>
       <Callout>
@@ -659,7 +659,7 @@ dist.all_reduce(partial_sums, op=dist.ReduceOp.SUM)     # in place, on the GPU`}
         <Tex>{"4N "}</Tex> to <Tex>{"2N+2"}</Tex>, roughly half, and quotes about 450 GB/s of reduction bandwidth for an 8-GPU H100 system. It also needs
         far fewer steps, which helps the small messages too.
       </p>
-      <Figure caption={<>Notice that the number of steps, the cost decode cares about, drops from 14 to about 6 to about 2 from left to right.</>}>
+      <Figure title="Fewer steps matter most for decode" caption={<>Notice that the number of steps, the cost decode cares about, drops from 14 to about 6 to about 2 from left to right.</>}>
         <RingTreeNvls />
       </Figure>
       <h3>Protocols: how a receiver knows data has arrived</h3>
@@ -731,7 +731,7 @@ $ NCCL_ALGO=Ring NCCL_PROTO=Simple ...    # force a choice, for experiments only
           half communicates while the other computes, as you will see in <em>Serving a mixture of experts</em>.
         </li>
       </ul>
-      <Figure caption={<>Notice that the ring’s time is almost all ochre latency; one-shot moves seven times the bytes and still finishes about six times sooner.</>}>
+      <Figure title="Send everything once and finish sooner" caption={<>Notice that the ring’s time is almost all ochre latency; one-shot moves seven times the bytes and still finishes about six times sooner.</>}>
         <OneShotVsRing />
       </Figure>
       <Picture>

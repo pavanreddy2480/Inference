@@ -165,7 +165,7 @@ export default function Chapter() {
       <p>
         How can one small table hold many facts? Try it. We store &quot;Ann → 5&quot; and &quot;Ben → 3&quot;. Ann&apos;s key is the direction (1, 0) and Ben&apos;s is (0, 1). The table becomes 5·(1, 0) + 3·(0, 1) = [5, 3]. Ask with Ann&apos;s key: (1, 0) · [5, 3] = 5. Correct.
       </p>
-      <Figure caption="At 90° both answers are perfect. Bring Ben's key closer to Ann's, and each answer picks up some of the other. This is how a fixed memory fails: it does not run out of room, it blurs.">
+      <Figure title="Similar keys mix up the memories" caption="At 90° both answers are perfect. Bring Ben's key closer to Ann's, and each answer picks up some of the other. This is how a fixed memory fails: it does not run out of room, it blurs.">
         <Table2x2 />
       </Figure>
       <p>
@@ -180,7 +180,7 @@ export default function Chapter() {
         The repair is to look first. Ask the table what it currently says for this key, and write only the <em>difference</em> between that and the new value. This is the <strong>delta rule</strong>:
       </p>
       <Tex block>{"S_{\\text{new}} = S + k\\,(v - \\underbrace{k \\cdot S}_{\\text{what it says now}})"}</Tex>
-      <Figure caption="Read the facts one by one with each rule. Adding piles the old answers up. The delta rule replaces them, so the memory always holds the latest one.">
+      <Figure title="Replace an old fact instead of piling on" caption="Read the facts one by one with each rule. Adding piles the old answers up. The delta rule replaces them, so the memory always holds the latest one.">
         <Overwrite />
       </Figure>
       <p>
@@ -199,7 +199,7 @@ export default function Chapter() {
           and what one of them finds is passed up to every layer above it.
         </p>
       </Analogy>
-      <Figure caption="Each block is one layer. Terracotta layers keep a growing KV cache, green layers keep a fixed state. Notice how little terracotta is left in the hybrids. The position of Jamba's attention layer inside each group of eight is drawn for illustration.">
+      <Figure title="Hybrid models keep only a few attention layers" caption="Each block is one layer. Terracotta layers keep a growing KV cache, green layers keep a fixed state. Notice how little terracotta is left in the hybrids. The position of Jamba's attention layer inside each group of eight is drawn for illustration.">
         <Stacks />
       </Figure>
       <DataTable head={["Model", "Fixed-memory layers", "Attention layers", "Ratio"]} rows={[
@@ -218,7 +218,7 @@ export default function Chapter() {
       <p>
         So the notepads are not free. In a very short chat they cost more than the cache they replace. At 128K tokens the hybrid holds about 3.3 GB, where attention in every layer would take 12.9 GB.
       </p>
-      <Figure caption="Start with a short chat and drag up. The green bar is a fixed entry fee, and it stops mattering at around a thousand tokens. After that, the attention share decides everything. BF16; the small convolution windows are left out.">
+      <Figure title="The fixed memory pays off in long chats" caption="Start with a short chat and drag up. The green bar is a fixed entry fee, and it stops mattering at around a thousand tokens. After that, the attention share decides everything. BF16; the small convolution windows are left out.">
         <Memory />
       </Figure>
       <Picture>
@@ -239,7 +239,7 @@ export default function Chapter() {
         <strong>Prefix caching</strong> shows the problem best. It means keeping the memory of an old prompt, so that a new prompt with the same opening does not have to read it again. Suppose a new prompt shares its first 22 blocks with an old one. In the attention layers, you keep the first 22 blocks and drop the rest. But the notepad now contains <em>everything</em> the old conversation went on to say, and you
         cannot subtract it. You can only return to a point where you saved a copy.
       </p>
-      <Figure caption="Drag how much two prompts have in common, and change how often a copy is saved. The solid part can be reused, the pale terracotta part must be computed again. More snapshots waste less work, but each one takes tens of megabytes.">
+      <Figure title="Reuse needs a saved snapshot" caption="Drag how much two prompts have in common, and change how often a copy is saved. The solid part can be reused, the pale terracotta part must be computed again. More snapshots waste less work, but each one takes tens of megabytes.">
         <Snapshots />
       </Figure>
       <p>The same trouble appears in other tricks that later chapters explain. Engines have an answer for each case:</p>

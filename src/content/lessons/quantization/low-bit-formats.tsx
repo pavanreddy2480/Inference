@@ -239,7 +239,7 @@ function Fp8Window() {
         <Slider label="Scale (× 2^k)" value={k} min={-6} max={20} onChange={setK} format={(v) => `2^${v}`} />
       </div>
       <div className="mt-2 flex justify-end">
-        <button onClick={() => setK(best)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">Set scale: largest value → {fmt.max.toLocaleString("en-US")}</button>
+        <button onClick={() => setK(best)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Set scale: largest value → {fmt.max.toLocaleString("en-US")}</button>
       </div>
       <Svg w={640} h={200} label="Histogram of activation magnitudes on a log axis, with the range a FP8 format can represent">
         <rect x={X(sub)} y={30} width={(X(nrm) - X(sub)).toFixed(1)} height={110} fill={palette.plum} fillOpacity={0.08} />
@@ -489,7 +489,7 @@ export default function Chapter() {
       <p>
         So which placement is better? It depends on where the data is. Try both on a few thousand weight-like numbers.
       </p>
-      <Figure caption="Start with 4-bit integer, then switch the grid to float. Notice the clay ticks crowd into the middle where the blue histogram is tall, and signal-to-noise rises by about 4 dB. Then add the outlier: the integer grid sends 90% of the weights to 0. Finally try 8-bit with and without the outlier. Data are synthetic.">
+      <Figure title="Float grids put values where the weights are" caption="Start with 4-bit integer, then switch the grid to float. Notice the clay ticks crowd into the middle where the blue histogram is tall, and signal-to-noise rises by about 4 dB. Then add the outlier: the integer grid sends 90% of the weights to 0. Finally try 8-bit with and without the outlier. Data are synthetic.">
         <FormatGrid />
       </Figure>
       <p>
@@ -503,7 +503,7 @@ export default function Chapter() {
         Here is the worksheet from <em>Quantization basics</em> again, with the integer grid swapped for E2M1. Only one thing changes: instead of rounding <Tex>{"w/s"}</Tex>
         to the nearest integer, you round it to the nearest of the eight FP4 magnitudes, and the scale maps the largest weight to 6 instead of 7.
       </p>
-      <Figure caption="Step through. Notice the plum grid ticks are uneven: fine near zero, coarse at the ends. The total error drops about 30% with no outlier, and about 4× with one.">
+      <Figure title="Eight weights in 4-bit floats" caption="Step through. Notice the plum grid ticks are uneven: fine near zero, coarse at the ends. The total error drops about 30% with no outlier, and about 4× with one.">
         <HandFP4 />
       </Figure>
 
@@ -520,7 +520,7 @@ export default function Chapter() {
         divide the tensor by <Tex>{"s"}</Tex> before rounding, multiply by <Tex>{"s"}</Tex> after. The difference is what the scale is for. For INT8 it sets the step size;
         for FP8 it only slides the tensor into the format&apos;s window. Once inside, every value gets the same relative precision, whatever its size.
       </p>
-      <Figure caption="Start with E4M3 and no scaling: about two thirds of the small activations fall off the left edge and become 0. Drag the scale up, or press the button, until the histogram sits in the green band. Then switch to E5M2: it fits almost without scaling, but the error of every value doubles. Data are synthetic.">
+      <Figure title="Slide the values into the window" caption="Start with E4M3 and no scaling: about two thirds of the small activations fall off the left edge and become 0. Drag the scale up, or press the button, until the histogram sits in the green band. Then switch to E5M2: it fits almost without scaling, but the error of every value doubles. Data are synthetic.">
         <Fp8Window />
       </Figure>
       <p>
@@ -545,7 +545,7 @@ export default function Chapter() {
         give a scale to every small <strong>block</strong> of neighbouring values along the row. A block of 16 or 32 values rarely spans much range, so 15 levels are enough
         within it.
       </p>
-      <Figure caption="Drag the block size down from a whole row to 8. Notice how the dark cells (large errors) shrink to the blocks that contain a purple outlier, and signal-to-noise climbs. Then read the price: an 8-bit scale every 16 values costs 0.5 extra bits per value. Weights are synthetic.">
+      <Figure title="Smaller blocks contain the damage" caption="Drag the block size down from a whole row to 8. Notice how the dark cells (large errors) shrink to the blocks that contain a purple outlier, and signal-to-noise climbs. Then read the price: an 8-bit scale every 16 values costs 0.5 extra bits per value. Weights are synthetic.">
         <BlockSize />
       </Figure>
       <p>
@@ -575,7 +575,7 @@ export default function Chapter() {
         above 6, it clips. NVIDIA&apos;s <strong>NVFP4</strong>, introduced with Blackwell, stores the scale in FP8 E4M3 instead, with 3 mantissa bits, so the block&apos;s largest value
         lands within a few percent of 6. It also halves the block to 16 values.
       </p>
-      <Figure caption="At 1.9 MXFP4 clips the largest value (orange) and loses about 6 dB to NVFP4. Drag slowly from 0.9 to 4. Notice the MXFP4 grid (clay) jumps at each power of two while the NVFP4 grid (green) stretches smoothly: just below a power of two MXFP4 clips, just above one it leaves the top ticks empty. Only near 1.5 and 3 do the two match.">
+      <Figure title="A finer scale loses less" caption="At 1.9 MXFP4 clips the largest value (orange) and loses about 6 dB to NVFP4. Drag slowly from 0.9 to 4. Notice the MXFP4 grid (clay) jumps at each power of two while the NVFP4 grid (green) stretches smoothly: just below a power of two MXFP4 clips, just above one it leaves the top ticks empty. Only near 1.5 and 3 do the two match.">
         <ScaleSnap />
       </Figure>
       <p>
@@ -615,7 +615,7 @@ def quantize_nvfp4(x):
         Blackwell&apos;s fifth-generation tensor cores, and AMD&apos;s CDNA 4 matrix cores in the MI355X, move that work inside the instruction. They take the two operands plus their block scales,
         and apply each scale to its own slice of the sum as part of the multiply.
       </p>
-      <Figure caption="Press Next to follow one dot product through a block-scaled instruction. Notice that the scales are applied per block, before the blocks are added together, and only the per-tensor scale waits until the end.">
+      <Figure title="Every block brings its own scale" caption="Press Next to follow one dot product through a block-scaled instruction. Notice that the scales are applied per block, before the blocks are added together, and only the per-tensor scale waits until the end.">
         <BlockMMA />
       </Figure>
       <Picture>
@@ -631,7 +631,7 @@ def quantize_nvfp4(x):
         A format only makes the <em>arithmetic</em> faster on hardware that multiplies it natively. Elsewhere it can still save memory and bandwidth (decode is memory-bound, so
         that alone is a large win), but the weights must be converted to a format the tensor core does accept before every multiply, as you will see in <em>Running quantized models fast</em>.
       </p>
-      <Figure caption="Pick a GPU. Notice that each generation adds a smaller format at twice the rate of the previous one: A100 stops at INT8, H100 adds FP8, B200 and MI355X add block-scaled FP4. Then compare B200 with B300: INT8 almost disappears.">
+      <Figure title="Each generation adds a smaller format" caption="Pick a GPU. Notice that each generation adds a smaller format at twice the rate of the previous one: A100 stops at INT8, H100 adds FP8, B200 and MI355X add block-scaled FP4. Then compare B200 with B300: INT8 almost disappears.">
         <HardwareFormats />
       </Figure>
       <DataTable

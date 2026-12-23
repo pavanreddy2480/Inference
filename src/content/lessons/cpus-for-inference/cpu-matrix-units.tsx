@@ -373,7 +373,7 @@ export default function Chapter() {
         instructions: an <strong>outer product</strong>, which takes two vectors and adds every pairwise product into a square tile (what SME does), and a
         <strong> tile multiply</strong>, which takes two small matrices and adds their full product into a third (what AMX does).
       </p>
-      <Figure caption="Switch between the three instruction types. Notice how the multiply-adds per value read jump from 0.5 to 8: the same input bandwidth feeds 16× more arithmetic.">
+      <Figure title="A tile does 16 times more per value read" caption="Switch between the three instruction types. Notice how the multiply-adds per value read jump from 0.5 to 8: the same input bandwidth feeds 16× more arithmetic.">
         <WorkPerInstr />
       </Figure>
       <Analogy title="Shaking hands">
@@ -399,7 +399,7 @@ export default function Chapter() {
         16 × 16 × 32 = <strong>8,192 multiply-adds</strong> in a single instruction. The TMUL completes 1,024 BF16 FLOPs (or 2,048 INT8 operations) per cycle
         per core, 16 times the 64 FP32 FLOPs per cycle of two AVX-512 FMA pipes.
       </p>
-      <Figure caption="Step through a typical AMX inner loop. Notice that the four C tiles never leave the tile registers until the very end, and each loaded A and B tile is used twice.">
+      <Figure title="The answer tiles stay in place" caption="Step through a typical AMX inner loop. Notice that the four C tiles never leave the tile registers until the very end, and each loaded A and B tile is used twice.">
         <Stepper
           steps={[
             { title: "Configure the tiles", text: "LDTILECFG reads a 64-byte description: for each of the eight tiles, how many rows (up to 16) and bytes per row (up to 64). It is done once per kernel." },
@@ -417,7 +417,7 @@ export default function Chapter() {
         BF16 values (or quadruples of INT8), exactly like the VNNI instructions in <em>SIMD: one instruction, many numbers</em>. So each row of a B tile must hold the pair{" "}
         <Tex>{"(B_{k,n}, B_{k+1,n})"}</Tex> side by side for every column <Tex>{"n"}</Tex>. A 32 × 16 BF16 block of B becomes 16 rows of 32 values.
       </p>
-      <Figure caption="Switch to the packed layout and watch the cells move. Notice that the two values each column needs for one pair step end up adjacent, so every 32-bit slot of a tile row feeds one output column.">
+      <Figure title="Pair the values before the multiply" caption="Switch to the packed layout and watch the cells move. Notice that the two values each column needs for one pair step end up adjacent, so every 32-bit slot of a tile row feeds one output column.">
         <VnniLayout />
       </Figure>
       <Code title="the core of an AMX BF16 kernel (C intrinsics, simplified)">{`
@@ -456,7 +456,7 @@ _tile_release();`}</Code>
         of <Tex>{"k"}</Tex>:
       </p>
       <Tex block>{"C = \\sum_{k} A_{:,k}\\, B_{k,:}"}</Tex>
-      <Figure caption="Step through three outer products on a small 4 × 4 example. Notice that each step adds a whole layer to every cell of C at once, and that C never leaves the accumulator until the end. The last step shows the real size on an M4.">
+      <Figure title="Each step adds a whole layer" caption="Step through three outer products on a small 4 × 4 example. Notice that each step adds a whole layer to every cell of C at once, and that C never leaves the accumulator until the end. The last step shows the real size on an M4.">
         <Stepper
           steps={[
             { title: "Start with ZA = 0", text: "A is 4 × 3, B is 3 × 4, so C is 4 × 4 and needs 3 outer products (one per k)." },
@@ -493,7 +493,7 @@ _tile_release();`}</Code>
       </p>
 
       <h2>How much faster, in one picture</h2>
-      <Figure caption="Operations per cycle for one core, by unit (log scale). Notice the two big jumps: from scalar to vector, and from vector to tile.">
+      <Figure title="Two big jumps: vectors, then tiles" caption="Operations per cycle for one core, by unit (log scale). Notice the two big jumps: from scalar to vector, and from vector to tile.">
         <Bars log format={(v) => v.toLocaleString("en-US")} items={[
           { label: "Scalar FP32 FMA (2 pipes)", value: 4, tone: "muted" as Tone, note: "2 pipes × 1 lane × 2 FLOP" },
           { label: "AVX-512 FP32 FMA (2 pipes)", value: 64, tone: "blue", note: "2 pipes × 16 lanes × 2 FLOP" },
@@ -514,7 +514,7 @@ _tile_release();`}</Code>
         262 TFLOP/s on paper. With MRDIMM-8800 (a faster kind of server memory), bandwidth is about 845 GB/s. The ridge moves from about 19 FLOP/byte to about 310, which is in the same
         place as an H100&apos;s (about 295). The CPU&apos;s roof now has a GPU-like shape, but a much lower memory slope.
       </p>
-      <Figure caption="Drag the batch size from 1 upwards. Notice that at batch 1 all three dots are pinned to their memory slopes (the two Xeon dots coincide), and AMX only pulls away from AVX-512 once the batch reaches the tens.">
+      <Figure title="AMX helps only with a batch" caption="Drag the batch size from 1 upwards. Notice that at batch 1 all three dots are pinned to their memory slopes (the two Xeon dots coincide), and AMX only pulls away from AVX-512 once the batch reaches the tens.">
         <CpuRoofline />
       </Figure>
       <Picture>
@@ -538,7 +538,7 @@ _tile_release();`}</Code>
         H100. It wins on <strong>capacity</strong> and <strong>availability</strong>: a socket can hold a terabyte or more of ordinary DRAM, it is already in
         every data centre and laptop, and it needs no separate device. With AMX or SME it is no longer hopeless at prefill.
       </p>
-      <Figure caption="Pick hardware, a model and a weight format. Notice that the H100 is fastest whenever the model fits, but DeepSeek-V3 does not fit in 80 GB, while a Xeon socket holds it and, because only 37B parameters are active per token, still decodes at a usable speed.">
+      <Figure title="The fastest chip is the one that fits the model" caption="Pick hardware, a model and a weight format. Notice that the H100 is fastest whenever the model fits, but DeepSeek-V3 does not fit in 80 GB, while a Xeon socket holds it and, because only 37B parameters are active per token, still decodes at a usable speed.">
         <WhereToRun />
       </Figure>
       <p>Putting it together, a CPU is a sensible home for inference when:</p>

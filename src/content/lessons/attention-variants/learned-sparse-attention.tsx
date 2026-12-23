@@ -181,7 +181,7 @@ export default function Chapter() {
       <p>
         So skipping is a good idea. The only question is how to choose. Windows and fixed patterns choose by <em>where</em> a token is. Learned sparse attention chooses by <em>what it says</em>.
       </p>
-      <Figure caption="Click along the top row to hide the important fact somewhere else. All three methods read 8 of the 32 tokens. Only one of them never loses it.">
+      <Figure title="The important word can hide anywhere" caption="Click along the top row to hide the important fact somewhere else. All three methods read 8 of the 32 tokens. Only one of them never loses it.">
         <Needle />
       </Figure>
       <p>
@@ -194,7 +194,7 @@ export default function Chapter() {
         DeepSeek Sparse Attention (DSA) splits attention into two passes. A small helper called the <strong>lightning indexer</strong> skims the entire history with tiny keys and gives each past
         token a rough score. The top 2,048 go through to full attention. The rest are not touched.
       </p>
-      <Figure caption="Step through one new token. The skim covers everything but handles very little data per token; the read is thorough but covers only a few tokens.">
+      <Figure title="Skim everything, then read a little" caption="Step through one new token. The skim covers everything but handles very little data per token; the read is thorough but covers only a few tokens.">
         <Pipeline />
       </Figure>
       <Analogy title="The index at the back of a book">
@@ -218,7 +218,7 @@ export default function Chapter() {
         Take the sentence &quot;The key is under the mat&quot;, and a new token that is asking <em>where?</em> Head 1 has query (2, 0) and weight 1. Head 2 has query (−1, 1) and weight 2. For &quot;mat&quot;, with key (1, 3): head 1 gives
         2·1 + 0·3 = 2, head 2 gives −1·1 + 1·3 = 2, and the score is 1·2 + 2·2 = <strong>6</strong>, the highest in the sentence.
       </p>
-      <Figure caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
+      <Figure title="Skim four tokens by hand" caption="Change k and see which tokens would be read. Struck-out numbers were negative and became zero. Keys and queries are made up so that you can check them in your head.">
         <ByHand />
       </Figure>
       <p>
@@ -249,7 +249,7 @@ export default function Chapter() {
         <li>Full: 131,072 × 139,264 ≈ 18.3 billion</li>
         <li>Sparse: 131,072 × 8,192 (skim) + 2,048 × 139,264 (read) ≈ 1.07 + 0.29 ≈ 1.36 billion, about <strong>13 times less</strong></li>
       </ul>
-      <Figure caption="Drag the context length. Up to 2K tokens nothing is skipped, so the indexer is pure extra work. As the context grows, reading stops growing and only the skim is left. Multiply-adds per new token and layer, computed from the published sizes.">
+      <Figure title="The skim pays off only for long texts" caption="Drag the context length. Up to 2K tokens nothing is skipped, so the indexer is pure extra work. As the context grows, reading stops growing and only the skim is left. Multiply-adds per new token and layer, computed from the published sizes.">
         <Cost />
       </Figure>
       <Picture>
@@ -264,7 +264,7 @@ export default function Chapter() {
         It would be easy to think that a model reading 2,048 tokens only needs to remember 2,048. It does not work that way. The next token may ask a different question and need a completely different set. So
         the whole cache has to stay, and the index keys come on top.
       </p>
-      <Figure caption="Switch between the two views for a 128K-token conversation on DeepSeek's 61 layers. The cache takes slightly more room, but each step reads about 8 times fewer bytes. Assumes BF16 cache entries and FP8 index keys.">
+      <Figure title="A slightly bigger cache, far fewer reads" caption="Switch between the two views for a 128K-token conversation on DeepSeek's 61 layers. The cache takes slightly more room, but each step reads about 8 times fewer bytes. Assumes BF16 cache entries and FP8 index keys.">
         <CacheView />
       </Figure>
       <Callout>

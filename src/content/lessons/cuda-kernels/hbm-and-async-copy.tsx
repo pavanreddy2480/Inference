@@ -357,7 +357,7 @@ export default function Chapter() {
         millimetres from the GPU on a shared slab of silicon, the <Term tip="A thin silicon base on which the GPU die and HBM stacks are mounted side by side, wired together with very fine traces.">interposer</Term>,
         where wires can be packed far denser than on a circuit board. Short wires also mean less energy per bit.
       </p>
-      <Figure caption="Pick a GPU. Watch the wire thickness and the bus width: the GDDR card has twelve thin 32-bit links, the HBM parts have five to eight 1,024-bit ones. Bandwidth is bus width × per-pin rate, and HBM wins on width while running each pin several times slower.">
+      <Figure title="Many wires beat fast wires" caption="Pick a GPU. Watch the wire thickness and the bus width: the GDDR card has twelve thin 32-bit links, the HBM parts have five to eight 1,024-bit ones. Bandwidth is bus width × per-pin rate, and HBM wins on width while running each pin several times slower.">
         <Package />
       </Figure>
       <p>
@@ -377,14 +377,14 @@ export default function Chapter() {
         <strong> opened</strong> (copied into a small buffer next to the bank) before any of it can be read, then <strong>closed</strong> before another
         row in the same bank can be opened. Once a row is open, reading consecutive bursts from it is fast. Jumping to a new row every time is slow.
       </p>
-      <Figure caption="Switch between the two patterns. With sequential addresses most of the time is spent actually sending data (green). With scattered addresses each read pays for opening and closing a row, and the bank is busy doing bookkeeping most of the time. Timings are illustrative; the controller hides some of this by juggling many banks at once.">
+      <Figure title="Reading in order avoids the reopening cost" caption="Switch between the two patterns. With sequential addresses most of the time is spent actually sending data (green). With scattered addresses each read pays for opening and closing a row, and the bank is busy doing bookkeeping most of the time. Timings are illustrative; the controller hides some of this by juggling many banks at once.">
         <RowBuffer />
       </Figure>
       <p>
         So the coalescing rule from <em>GPU memory hierarchy</em> has a second reason behind it. Scattered reads waste most of each 32-byte sector, <em>and</em> they
         make the memory open and close rows all the time. The figure puts a number on the first part.
       </p>
-      <Figure caption="Drag the stride. At stride 1 the warp's 128 bytes fill exactly 4 sectors: 100% useful. At stride 8 or more, every thread lands in its own sector and only 12.5% of the fetched bytes are used, so a 3.35 TB/s memory behaves like a 0.42 TB/s one.">
+      <Figure title="Spread-out reads waste most of each trip" caption="Drag the stride. At stride 1 the warp's 128 bytes fill exactly 4 sectors: 100% useful. At stride 8 or more, every thread lands in its own sector and only 12.5% of the fetched bytes are used, so a 3.35 TB/s memory behaves like a 0.42 TB/s one.">
         <Sectors />
       </Figure>
       <p>
@@ -407,7 +407,7 @@ export default function Chapter() {
           length is latency, and the trucks on the road are the bytes in flight.
         </p>
       </Analogy>
-      <Figure caption="Drag latency and bandwidth. The volume of the pipe is the data that must be requested but not yet delivered. On an H100 with a 500 ns wait it is about 13 KB per SM. If each warp can have only one 16-byte-per-lane load (512 B) outstanding, that needs about 25 warps per SM doing nothing but waiting.">
+      <Figure title="Keep enough requests in the pipe" caption="Drag latency and bandwidth. The volume of the pipe is the data that must be requested but not yet delivered. On an H100 with a 500 ns wait it is about 13 KB per SM. If each warp can have only one 16-byte-per-lane load (512 B) outstanding, that needs about 25 warps per SM doing nothing but waiting.">
         <Littles />
       </Figure>
       <p>
@@ -428,7 +428,7 @@ export default function Chapter() {
         (TMA)</strong>, a small copy engine in each SM. One thread gives it a description of a whole 2-D (up to 5-D) tile, and the TMA computes every
         address, moves the bytes, and signals a barrier in shared memory when they have arrived.
       </p>
-      <Figure caption="Switch between the three methods. Notice which boxes the data passes through and who is busy issuing the copy: all threads with registers in the way, all threads briefly, or one thread once.">
+      <Figure title="Who does the carrying?" caption="Switch between the three methods. Notice which boxes the data passes through and who is busy issuing the copy: all threads with registers in the way, all threads briefly, or one thread once.">
         <CopyPaths />
       </Figure>
       <Code title="Hopper: one thread asks the TMA for a whole tile (CUDA C++, simplified from the CUDA Programming Guide)">{`
@@ -454,7 +454,7 @@ bar.wait(std::move(tok));     // returns once all 8 KB have landed`}</Code>
         shared memory into several <strong>stages</strong>, a ring of buffers. While the tensor cores work on stage 0, copies are filling stages 1 and 2.
         When stage 0 is done, it is refilled with a tile further ahead. This is <strong>software pipelining</strong>.
       </p>
-      <Figure caption="Step through the ring. Watch each stage cycle loading (purple) → ready (green) → compute (red) → loading. From step 2 on, the tensor cores never wait: the next tile is always already there.">
+      <Figure title="Load one while computing another" caption="Step through the ring. Watch each stage cycle loading (purple) → ready (green) → compute (red) → loading. From step 2 on, the tensor cores never wait: the next tile is always already there.">
         <Ring />
       </Figure>
       <Code title="a 3-stage cp.async pipeline on Ampere (sketch; load_tile_async issues one 16-byte cp.async per thread per chunk)">{`
@@ -476,7 +476,7 @@ for (int k = 0; k < num_k_tiles; ++k) {
         enough only if the latency is shorter than the math. When latency is long, three or four stages keep several copies in flight at once, exactly as
         Little&apos;s law asked.
       </p>
-      <Figure caption="Choose the number of stages and drag the latency. With 1 stage the tensor cores (red) sit idle during every copy. With 2 stages short latencies are hidden, but long ones still leave gaps. With 3–4 stages the red bars run back to back and the run approaches 8 × math time. The dashed line marks the 1-stage finish.">
+      <Figure title="Two buffers hide the wait" caption="Choose the number of stages and drag the latency. With 1 stage the tensor cores (red) sit idle during every copy. With 2 stages short latencies are hidden, but long ones still leave gaps. With 3–4 stages the red bars run back to back and the run approaches 8 × math time. The dashed line marks the 1-stage finish.">
         <Timeline />
       </Figure>
       <Picture>

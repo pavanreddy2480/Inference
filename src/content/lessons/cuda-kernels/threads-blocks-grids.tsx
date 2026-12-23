@@ -403,7 +403,7 @@ export default function Chapter() {
         That function is called a <strong>kernel</strong>. It is marked <code>__global__</code>, it runs on the GPU, and it is launched with a
         special syntax, <code>name&lt;&lt;&lt;blocks, threads&gt;&gt;&gt;(arguments)</code>, that says how many copies to start.
       </p>
-      <Figure caption="Step through one complete CUDA program: allocate, copy in, launch, run, copy out. Notice that the launch does not wait (step 3), while the final copy does (step 5).">
+      <Figure title="Launch, carry on, then wait" caption="Step through one complete CUDA program: allocate, copy in, launch, run, copy out. Notice that the launch does not wait (step 3), while the final copy does (step 5).">
         <HostDevice />
       </Figure>
       <Code title="vector_add.cu: a complete program">{`
@@ -450,7 +450,7 @@ int main() {
         Combine them and every thread gets a unique global number, <Tex>{"i = \\text{blockIdx} \\times \\text{blockDim} + \\text{threadIdx}"}</Tex>,
         exactly like a seat number computed from a row number and a seat-in-row number.
       </p>
-      <Figure caption="Drag the sliders. Each colour is one block; each row of 32 squares is one warp. Set n to 100 and watch the last block stick out past the data: those dashed threads must do nothing, which is what the if (i < n) guard is for.">
+      <Figure title="Every thread finds its own number" caption="Drag the sliders. Each colour is one block; each row of 32 squares is one warp. Set n to 100 and watch the last block stick out past the data: those dashed threads must do nothing, which is what the if (i < n) guard is for.">
         <IndexDemo />
       </Figure>
       <p>
@@ -476,7 +476,7 @@ dim3 threads(16, 16);                                   // 256 threads per block
 dim3 blocks((N + 15) / 16, (M + 15) / 16);
 scale<<<blocks, threads>>>(A, M, N, 2.0f);
 `}</Code>
-      <Figure caption="Pick a block shape, then click any cell. Thick lines are block boundaries. Try 8 × 2: the grid must stretch to 16 columns to cover 12, so a whole strip of threads falls outside the matrix.">
+      <Figure title="Blocks tile a 2D grid" caption="Pick a block shape, then click any cell. Thick lines are block boundaries. Try 8 × 2: the grid must stretch to 16 columns to cover 12, so a whole strip of threads falls outside the matrix.">
         <Grid2D />
       </Figure>
       <Picture>
@@ -493,7 +493,7 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         hierarchy</em>: a warp that reads 32 neighbouring floats needs four 32-byte sectors; a warp that reads 32 floats from 32 different rows
         needs 32 sectors, and throws away seven-eighths of each. Your index line decides which of the two happens.
       </p>
-      <Figure caption="Toggle the mapping. With threadIdx.x on the column index, a warp reads one tidy run of a row (4 sectors). With it on the row index, the warp reads down a column and touches 32 sectors to use 128 bytes.">
+      <Figure title="Neighbours should read neighbours" caption="Toggle the mapping. With threadIdx.x on the column index, a warp reads one tidy run of a row (4 sectors). With it on the row index, the warp reads down a column and touches 32 sectors to use 128 bytes.">
         <Coalescing />
       </Figure>
       <p>
@@ -516,7 +516,7 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         That is where the <strong>waves</strong> and the <strong>tail effect</strong> of that chapter come from. With one block per SM, an H100 runs 132 blocks per wave.
         Launch 133 and the second wave is a single block, running alone while 131 SMs wait. The number of blocks is yours to choose, so the tail is yours to avoid.
       </p>
-      <Figure caption="Drag the block count. At 264 blocks (exactly two waves) nothing is wasted. Now try 300: the third wave runs only 36 blocks and the GPU is used 76% of the time. Big grids hide the tail; small ones, common in decode, cannot.">
+      <Figure title="A few extra blocks cost a whole wave" caption="Drag the block count. At 264 blocks (exactly two waves) nothing is wasted. Now try 300: the third wave runs only 36 blocks and the GPU is used 76% of the time. Big grids hide the tail; small ones, common in decode, cannot.">
         <Waves />
       </Figure>
 
@@ -530,7 +530,7 @@ scale<<<blocks, threads>>>(A, M, N, 2.0f);
         <code> __syncthreads()</code> is a <strong>barrier</strong>, as in the tiled matmul you saw earlier: every thread of the block stops there until all of them have arrived. The
         classic use is a <strong>reduction</strong>, adding up many numbers with many threads.
       </p>
-      <Figure caption="Step through a block of eight threads summing eight numbers. Each round, half the threads add a partner's value; the dashed bar is the barrier that stops anyone reading a value that is not yet written.">
+      <Figure title="Halve the threads, halve again, one sum" caption="Step through a block of eight threads summing eight numbers. Each round, half the threads add a partner's value; the dashed bar is the barrier that stops anyone reading a value that is not yet written.">
         <Reduction />
       </Figure>
       <Code title="block_sum.cu: one block sums blockDim.x numbers">{`
@@ -579,7 +579,7 @@ __global__ void block_sum(const float* x, float* out) {
         The CPU can therefore race ahead and queue the next kernels while the GPU is still busy. Anything that makes the CPU wait for the GPU,
         such as copying a result back or calling <code>cudaDeviceSynchronize()</code>, breaks that overlap.
       </p>
-      <Figure caption="Toggle the two styles. With asynchronous launches the GPU runs kernels back to back. Waiting after every kernel leaves the GPU idle for the launch and sync time each round.">
+      <Figure title="Do not wait after every launch" caption="Toggle the two styles. With asynchronous launches the GPU runs kernels back to back. Waiting after every kernel leaves the GPU idle for the launch and sync time each round.">
         <AsyncTimeline />
       </Figure>
       <p>

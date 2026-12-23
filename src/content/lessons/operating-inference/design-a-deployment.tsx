@@ -79,7 +79,7 @@ export default function Chapter() {
         Here is the job. An online shop wants a helper that answers customer questions. Every request starts with the same 2,000 tokens of shop rules. Then comes the customer&apos;s own text, about 500 tokens. The answer is about 300 tokens.
         The shop expects 10 requests per second on average, and twice that in the evening. It has chosen Llama 3 70B because smaller models gave weaker answers. How do we build it?
       </p>
-      <Figure caption="Step through the six decisions. Each one uses the answer from the step before, so the order matters.">
+      <Figure title="Five decisions, in order" caption="Step through the six decisions. Each one uses the answer from the step before, so the order matters.">
         <Path />
       </Figure>
 
@@ -139,7 +139,7 @@ export default function Chapter() {
       <p>
         Check the memory with Little&apos;s law. In the evening 20 requests arrive per second and each stays about 10 seconds (300 tokens × 32 ms, plus the wait for the first word). So about 200 are inside at once. Over 6 replicas that is about 34 each, well under the 79 that fit. Good.
       </p>
-      <Figure caption="The settings start at our design. Turn prefix caching off and watch the blue bar and the bill grow. Then compare the three kinds of replica. Prices assume $3 per GPU-hour and a fleet that never scales down.">
+      <Figure title="Change a choice, watch the bill" caption="The settings start at our design. Turn prefix caching off and watch the blue bar and the bill grow. Then compare the three kinds of replica. Prices assume $3 per GPU-hour and a fleet that never scales down.">
         <Designer />
       </Figure>
       <p>

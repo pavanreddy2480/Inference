@@ -325,7 +325,7 @@ export default function Chapter() {
         might pick any expert, so <strong>every expert must sit in GPU memory</strong>, ready. The FLOPs follow the experts a token uses; the memory follows
         the experts that exist.
       </p>
-      <Figure caption="Compare what each model must store with what one token reads. Switch between BF16 and FP8. Notice that DeepSeek-V3 stores 18× more than it uses per token, so it needs a multi-GPU deployment for memory alone.">
+      <Figure title="Holding is far more than using" caption="Compare what each model must store with what one token reads. Switch between BF16 and FP8. Notice that DeepSeek-V3 stores 18× more than it uses per token, so it needs a multi-GPU deployment for memory alone.">
         <HoldVsUse />
       </Figure>
       <p>
@@ -346,7 +346,7 @@ export default function Chapter() {
         With <Tex>{"B"}</Tex> tokens each picking <Tex>{"k"}</Tex> of <Tex>{"E"}</Tex> experts at random, the expected number of experts touched in a layer is
       </p>
       <Tex block>{"E\\left[1 - \\left(1 - \\tfrac{k}{E}\\right)^{B}\\right]"}</Tex>
-      <Figure caption="Drag the number of tokens in one decode step. Mixtral reads all of its experts by about 16 tokens. DeepSeek-V3 reads nearly all 256 by about 128 tokens, so the bytes per step jump from about 20 GB to over 600 GB.">
+      <Figure title="A batch soon needs every expert" caption="Drag the number of tokens in one decode step. Mixtral reads all of its experts by about 16 tokens. DeepSeek-V3 reads nearly all 256 by about 128 tokens, so the bytes per step jump from about 20 GB to over 600 GB.">
         <Coverage />
       </Figure>
       <p>
@@ -364,7 +364,7 @@ export default function Chapter() {
         For DeepSeek-V3, <Tex>{"k/E = 8/256 = 1/32"}</Tex>: every expert sees only one thirty-second of the batch. In FP8 each weight byte gives 2 FLOPs per
         token, and an H100&apos;s FP8 ridge is about 1,979 TFLOP/s ÷ 3.35 TB/s ≈ 590 FLOP/byte, so an expert needs about 295 tokens to stop being memory-bound.
       </p>
-      <Figure caption="Drag the batch. The green dense model reaches the ridge at about 295 tokens. The red expert crawls: it needs about 32× more tokens, around 9,400 in one step, to get there. Dense FP8 peak of an H100 SXM; expert weights only.">
+      <Figure title="Experts need a much bigger batch" caption="Drag the batch. The green dense model reaches the ridge at about 295 tokens. The red expert crawls: it needs about 32× more tokens, around 9,400 in one step, to get there. Dense FP8 peak of an H100 SXM; expert weights only.">
         <ExpertRoofline />
       </Figure>
       <Callout>
@@ -378,7 +378,7 @@ export default function Chapter() {
         Spread the experts over <Tex>{"N"}</Tex> GPUs, and run attention <strong>data parallel</strong> (each GPU owns its own requests and their KV cache).
         Then each GPU stores <Tex>{"1/N"}</Tex> of the experts and serves <Tex>{"1/N"}</Tex> of the 9,400 requests. Both shrink as <Tex>{"N"}</Tex> grows.
       </p>
-      <Figure caption="Pick how many GPUs share the experts, then drag the context length. With 8 or 32 GPUs, each would have to hold hundreds of requests' KV cache and does not fit; around 64–144 it does. DeepSeek-V3 MLA cache: (512 + 64) values × 61 layers × 2 bytes ≈ 69 KiB per token. Rough sizing, ignoring activations and buffers.">
+      <Figure title="Spread the experts over more GPUs" caption="Pick how many GPUs share the experts, then drag the context length. With 8 or 32 GPUs, each would have to hold hundreds of requests' KV cache and does not fit; around 64–144 it does. DeepSeek-V3 MLA cache: (512 + 64) values × 61 layers × 2 bytes ≈ 69 KiB per token. Rough sizing, ignoring activations and buffers.">
         <WideEP />
       </Figure>
       <p>
@@ -408,7 +408,7 @@ export default function Chapter() {
         4 servers, and sends the dispatch in FP8 to halve its bytes. And engines <strong>overlap</strong> communication with computation by splitting the
         batch in two: while one half is in flight on the network, the other half uses the GPU&apos;s compute.
       </p>
-      <Figure caption="Switch between one batch and two-batch overlap. Notice the network bars slide under the compute bars, and the total shrinks. Durations are illustrative; in reality half-batches run slightly less efficiently than a full batch.">
+      <Figure title="Hide the network behind the math" caption="Switch between one batch and two-batch overlap. Notice the network bars slide under the compute bars, and the total shrinks. Durations are illustrative; in reality half-batches run slightly less efficiently than a full batch.">
         <Overlap />
       </Figure>
       <p>
@@ -422,7 +422,7 @@ export default function Chapter() {
         Routing is not uniform. Some experts are popular, often depending on the topic or language of the traffic. The GPU holding the popular experts
         gets more tokens, and because every GPU must finish a layer before the next all-to-all, everyone waits for it, exactly like the slowest stage of a pipeline.
       </p>
-      <Figure caption="Raise the skew and watch the busiest GPU pull away from the line of perfect balance. Then switch on the balancer, which copies the 8 hottest experts and repacks experts onto GPUs by load.">
+      <Figure title="One popular expert holds up everyone" caption="Raise the skew and watch the busiest GPU pull away from the line of perfect balance. Then switch on the balancer, which copies the 8 hottest experts and repacks experts onto GPUs by load.">
         <LoadBalance />
       </Figure>
       <p>

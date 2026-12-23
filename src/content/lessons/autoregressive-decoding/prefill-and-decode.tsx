@@ -55,7 +55,7 @@ function Shapes() {
         <Label x={555} y={86} size={11}>{phase === "prefill" ? "(GEMM)" : "(GEMV)"}</Label>
         <Label x={555} y={114} size={12} tone="ink">each weight fetched once,</Label>
         <Label x={555} y={132} size={12} tone={phase === "prefill" ? "clay" : "sage"} bold>{phase === "prefill" ? "used 6 times" : "used 1 time"}</Label>
-        <Label x={555} y={158} size={11}>{phase === "prefill" ? "(2,000 times for a 2,000-token prompt)" : "(then thrown away)"}</Label>
+        <Label x={555} y={158} size={11}>{phase === "prefill" ? "(once per prompt token)" : "(then thrown away)"}</Label>
         <Label x={330} y={236} size={11}>{n > 0 ? "Orange: one column of weights, carried to every row that uses it." : "Press Play to follow one column of weights."}</Label>
       </Svg>
     </div>
@@ -310,7 +310,7 @@ export default function Chapter() {
         The weights are the same in both cases. What changes is how many times each weight gets used after it is fetched from
         memory.
       </p>
-      <Figure caption="Switch between prefill and decode, and press Play. In prefill, one fetched column of weights feeds every token's row; in decode it feeds just one.">
+      <Figure title="Prefill shares each weight, decode does not" caption="Switch between prefill and decode, and press Play. In prefill, one fetched column of weights feeds every token's row; in decode it feeds just one.">
         <Shapes />
       </Figure>
       <Analogy>
@@ -328,7 +328,7 @@ export default function Chapter() {
         realistic ~60% of the H100&apos;s 989 TFLOP/s, that takes about 55 ms. Then each decode step takes about 5 ms, for reasons
         we will unpack in a moment.
       </p>
-      <Figure caption="Press Play. A long block of reading, then the answer drips out one token at a time. The first token waits for the whole prefill.">
+      <Figure title="One long read, then a steady drip" caption="Press Play. A long block of reading, then the answer drips out one token at a time. The first token waits for the whole prefill.">
         <RequestTimeline />
       </Figure>
       <p>
@@ -353,7 +353,7 @@ export default function Chapter() {
         the ridge: <strong>compute-bound</strong>. A decode step has <Tex>{"n = 1"}</Tex>, intensity about 1:{" "}
         <strong>memory-bound</strong>, using well under 1% of the chip&apos;s math.
       </p>
-      <Figure caption="Drag the prompt length. Below about 300 tokens, even prefill is memory-bound; beyond that it climbs onto the flat compute roof. Decode stays stuck at the bottom left.">
+      <Figure title="Prefill reaches the roof, decode stays on the slope" caption="Drag the prompt length. Below about 300 tokens, even prefill is memory-bound; beyond that it climbs onto the flat compute roof. Decode stays stuck at the bottom left.">
         <Roofline />
       </Figure>
       <Picture>
@@ -371,7 +371,7 @@ export default function Chapter() {
         <li><strong>Time to first token (TTFT)</strong> is mostly prefill (plus any time spent waiting in a queue). It grows with prompt length: double the prompt, roughly double the TTFT, and a bit more for very long prompts because attention&apos;s cost grows with the square of the length.</li>
         <li><strong>Time per output token (TPOT)</strong>, also called inter-token latency, is the decode step. It barely depends on the prompt at all, because each step reads the same 16 GB of weights. It creeps up slowly as the KV cache grows.</li>
       </ul>
-      <Figure caption="Drag the sliders. A long prompt stretches the red block (TTFT). A long answer stretches the green block, and for most chat requests decode takes most of the time.">
+      <Figure title="Which part takes the time?" caption="Drag the sliders. A long prompt stretches the red block (TTFT). A long answer stretches the green block, and for most chat requests decode takes most of the time.">
         <Calculator />
       </Figure>
       <p>
@@ -400,7 +400,7 @@ export default function Chapter() {
         memory-bound and the chunk is compute-bound, they fit together well: the chunk keeps the math units busy while the weights
         are being streamed for everyone anyway.
       </p>
-      <Figure caption="Switch between the two schedules. Without chunking, user A's text freezes for about a quarter of a second; with chunking, A keeps getting tokens, just a little slower.">
+      <Figure title="Small slices keep other users moving" caption="Switch between the two schedules. Without chunking, user A's text freezes for about a quarter of a second; with chunking, A keeps getting tokens, just a little slower.">
         <Chunked />
       </Figure>
       <p>

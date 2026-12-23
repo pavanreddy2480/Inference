@@ -310,7 +310,7 @@ export default function Chapter() {
           slower, and how many jobs each box holds decides which one that is.
         </p>
       </Analogy>
-      <Figure caption="Play with the factory. Try 1 job per box (like decode) and then 8 jobs per box (like prefill), and watch which side sits idle.">
+      <Figure title="A road and a factory" caption="Play with the factory. Try 1 job per box (like decode) and then 8 jobs per box (like prefill), and watch which side sits idle.">
         <Factory />
       </Figure>
       <p>Map it onto a chip:</p>
@@ -329,7 +329,7 @@ export default function Chapter() {
         seconds. A well-written kernel overlaps them (fetching the next numbers while computing on the current ones), so the total is set by the longer one:
       </p>
       <Tex block>{"t \\;\\geq\\; \\max\\!\\left(\\frac{\\text{FLOPs}}{P},\\; \\frac{\\text{bytes}}{B}\\right)"}</Tex>
-      <Figure caption="Pick a job and a chip. The longer bar is the bottleneck; shrinking the shorter bar would gain nothing.">
+      <Figure title="The longer bar is the limit" caption="Pick a job and a chip. The longer bar is the bottleneck; shrinking the shorter bar would gain nothing.">
         <TimeBars />
       </Figure>
       <p>
@@ -356,7 +356,7 @@ export default function Chapter() {
       <p>
         Plot that on logarithmic axes (each grid line 10× the last) and you get the shape of a roof. Every operation lives somewhere under it.
       </p>
-      <Figure caption="The roofline. Blue dots are real operations; the red dot is a decode-step weight matmul whose batch size you control. Defaults are an H100 SXM.">
+      <Figure title="The slope is memory, the roof is math" caption="The roofline. Blue dots are real operations; the red dot is a decode-step weight matmul whose batch size you control. Defaults are an H100 SXM.">
         <Roofline />
       </Figure>
       <Picture>
@@ -376,7 +376,7 @@ export default function Chapter() {
         Every chip has its own roof. Compute has grown much faster than memory bandwidth over the years, so ridge points have drifted right: each generation needs
         more reuse to stay busy.
       </p>
-      <Figure caption="Rooflines of five datacenter accelerators (dense FP16/BF16 peak, HBM bandwidth). Click one to see its ridge.">
+      <Figure title="Every chip has its own roof" caption="Rooflines of five datacenter accelerators (dense FP16/BF16 peak, HBM bandwidth). Click one to see its ridge.">
         <ChipRoofs />
       </Figure>
       <DataTable
@@ -398,7 +398,7 @@ export default function Chapter() {
         <Term tip="Matrix-multiply units inside NVIDIA GPUs that compute small matrix products in one step. They are much faster than the regular cores but only for matmul-shaped work in reduced precision.">Tensor Cores</Term> for
         low-precision matrix math, each with its own ceiling. Lower precision also shrinks the bytes, which moves the operation to the right.
       </p>
-      <Figure caption="H100 SXM with three compute ceilings. Switching the weights to a smaller format raises the roof and also raises the decode point's intensity (fewer bytes per weight).">
+      <Figure title="A smaller format raises the roof" caption="H100 SXM with three compute ceilings. Switching the weights to a smaller format raises the roof and also raises the decode point's intensity (fewer bytes per weight).">
         <Ceilings />
       </Figure>
       <p>
@@ -407,7 +407,7 @@ export default function Chapter() {
       </p>
 
       <h2>Using the roofline to decide what to do</h2>
-      <Figure caption="The roofline turns 'make it faster' into a short list of things that can actually work.">
+      <Figure title="Where you are tells you what to fix" caption="The roofline turns 'make it faster' into a short list of things that can actually work.">
         <Diagnose />
       </Figure>
       <p>

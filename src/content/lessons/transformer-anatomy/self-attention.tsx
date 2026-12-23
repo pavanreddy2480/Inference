@@ -435,7 +435,7 @@ export default function Chapter() {
         Now change one word: <em>“…because it was too wide.”</em> Now “it” is the street. The word “it” has exactly the same embedding in both
         sentences. To understand it, the model must look at the other words and pull in information from the right one.
       </p>
-      <Figure caption="Switch the last word. Thicker arcs show where “it” pulls its information from. The weights are illustrative, but real models do learn patterns like this.">
+      <Figure title="What does &quot;it&quot; mean?" caption="Switch the last word. Thicker arcs show where “it” pulls its information from. The weights are illustrative, but real models do learn patterns like this.">
         <WhatIsIt />
       </Figure>
       <p>
@@ -455,7 +455,7 @@ export default function Chapter() {
         <li><strong>Key</strong> <Tex>{"k"}</Tex>: the label this token offers to others. (“animal” says: I am a thing, a living one.)</li>
         <li><strong>Value</strong> <Tex>{"v"}</Tex>: the content this token hands over if someone picks it.</li>
       </ul>
-      <Figure caption="Press Play. One token vector goes through three different weight matrices and comes out as three vectors with three jobs.">
+      <Figure title="One word plays three parts" caption="Press Play. One token vector goes through three different weight matrices and comes out as three vectors with three jobs.">
         <QkvSplit />
       </Figure>
       <Analogy title="Think of a library search">
@@ -486,7 +486,7 @@ export default function Chapter() {
         Now the whole recipe, on four tokens with real numbers. Pick a token to follow (start with “it”), then step through. Every number is computed
         live from the small matrices in this page.
       </p>
-      <Figure caption="Step through all eight stages. The outlined row follows the token you picked. Watch the last step: “it” ends up mostly made of “cat”.">
+      <Figure title="Attention with real numbers" caption="Step through all eight stages. The outlined row follows the token you picked. Watch the last step: “it” ends up mostly made of “cat”.">
         <WorkedExample />
       </Figure>
       <p>Once Q, K and V are made, there are four moves: score, scale, softmax, blend. Together they are one famous line:</p>
@@ -510,7 +510,7 @@ export default function Chapter() {
         the gradients that would teach the model to spread its attention all but vanish. Dividing by <Tex>{"\\sqrt{d}"}</Tex> brings the scores back to a
         sensible size, whatever the width.
       </p>
-      <Figure caption="Drag d up with scaling off: the scores grow and softmax collapses onto a single key. Turn scaling on: the weights stay spread out at any d. (Random vectors with a fixed seed.)">
+      <Figure title="Without scaling, one word takes everything" caption="Drag d up with scaling off: the scores grow and softmax collapses onto a single key. Turn scaling on: the weights stay spread out at any d. (Random vectors with a fixed seed.)">
         <ScaleDemo />
       </Figure>
 
@@ -519,7 +519,7 @@ export default function Chapter() {
         The table of weights <Tex>{"A"}</Tex>, one row per asking token and one column per token being looked at, is called the <strong>attention matrix</strong>.
         Drawn as a heatmap it shows, at a glance, who listens to whom. Each row adds up to 1.
       </p>
-      <Figure caption="Click any row to read it. Toggle the mask (the next section explains it): in causal mode, every cell to the right of the diagonal (the future) turns grey and the rest of the row re-balances to still add up to 1.">
+      <Figure title="The future is hidden" caption="Click any row to read it. Toggle the mask (the next section explains it): in causal mode, every cell to the right of the diagonal (the future) turns grey and the rest of the row re-balances to still add up to 1.">
         <Heatmap />
       </Figure>
 
@@ -530,7 +530,7 @@ export default function Chapter() {
         right there. So generating models use a <strong>causal mask</strong>: before the softmax, every score where the key comes <em>after</em> the query is set to{" "}
         <Tex>{"-\\infty"}</Tex>. Since <Tex>{"e^{-\\infty} = 0"}</Tex>, those cells get exactly zero weight.
       </p>
-      <Figure caption="Step through a sentence being generated. Each new token adds one row and one key/value pair. Notice that rows already on screen never change.">
+      <Figure title="Old rows never change" caption="Step through a sentence being generated. Each new token adds one row and one key/value pair. Notice that rows already on screen never change.">
         <Generation />
       </Figure>
       <p>
@@ -555,7 +555,7 @@ export default function Chapter() {
         The projections grow in step with <Tex>{"n"}</Tex>; the core grows with <Tex>{"n^2"}</Tex>. They are equal when <Tex>{"n = 2d"}</Tex>: about 8,000 tokens
         for a 4,096-wide model. Below that, the weight matrices dominate. Above it, the square takes over fast.
       </p>
-      <Figure caption="Slide the number of tokens. Doubling n doubles the blue bar but quadruples the red one. The third tile is the size of the full score table if it were written to memory.">
+      <Figure title="Twice the words, four times the scores" caption="Slide the number of tokens. Doubling n doubles the blue bar but quadruples the red one. The third tile is the size of the full score table if it were written to memory.">
         <CostCalc />
       </Figure>
       <p>

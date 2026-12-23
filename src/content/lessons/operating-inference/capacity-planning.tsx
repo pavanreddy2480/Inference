@@ -355,7 +355,7 @@ export default function Chapter() {
         cache. From <em>The KV cache</em> you know how many bytes each token of context occupies. From <em>Scheduling, queues and SLOs</em> you know that
         users judge you on time to first token and on streaming speed. Capacity planning glues these together into a GPU count and a bill.
       </p>
-      <Figure caption="Notice that only one number in the chain, what one GPU sustains at your SLO, needs a benchmark; every other step is multiplication.">
+      <Figure title="From users to GPUs, one step at a time" caption="Notice that only one number in the chain, what one GPU sustains at your SLO, needs a benchmark; every other step is multiplication.">
         <CapacityPipeline />
       </Figure>
 
@@ -392,10 +392,10 @@ export default function Chapter() {
         There is also a hard wall. The 80 GB of HBM must hold the weights, the KV cache of every request in the batch, and a few GB of working space. At 2,000
         tokens per request that allows a batch of a little over 200; at 8,000 tokens, only about 57. Long contexts cap the batch long before compute does.
       </p>
-      <Figure caption="Drag the batch size up and watch total output rise while each user's speed falls. Then drag the context length to 8,000 tokens and watch the largest batch that fits collapse. These are ideal roofline numbers for Llama 3 8B on one H100; a real engine reaches perhaps 60–80% of them.">
+      <Figure title="Longer contexts shrink the batch" caption="Drag the batch size up and watch total output rise while each user's speed falls. Then drag the context length to 8,000 tokens and watch the largest batch that fits collapse. These are ideal roofline numbers for Llama 3 8B on one H100; a real engine reaches perhaps 60–80% of them.">
         <OneGpu />
       </Figure>
-      <Figure caption="Notice that the 16 GB of weights stay the same while the KV cache grows with every request added, so the step time climbs from 4.9 to 14.8 ms. That is why each user's speed falls as the batch grows (2,000 tokens of context each).">
+      <Figure title="The weights stay, the caches grow" caption="Notice that the 16 GB of weights stay the same while the KV cache grows with every request added, so the step time climbs from 4.9 to 14.8 ms. That is why each user's speed falls as the batch grows (2,000 tokens of context each).">
         <StepAnatomy />
       </Figure>
 
@@ -411,7 +411,7 @@ export default function Chapter() {
         This is why the most important number in a capacity plan is not the GPU&apos;s peak throughput but its throughput <em>at your latency target</em>.
         This is the goodput you met in <em>Scheduling, queues and SLOs</em>, and the load sweep from <em>Benchmarking and MLPerf</em> is how you measure it.
       </p>
-      <Figure caption="Notice that the curve keeps rising past the 15 ms line, but the tokens to its right are too slow to use; the best usable point is about batch 128 and 8,600 tokens/s.">
+      <Figure title="Only tokens within the time limit count" caption="Notice that the curve keeps rising past the 15 ms line, but the tokens to its right are too slow to use; the best usable point is about batch 128 and 8,600 tokens/s.">
         <ThroughputLatency />
       </Figure>
       <Callout>
@@ -459,7 +459,7 @@ export default function Chapter() {
           both.
         </p>
       </Analogy>
-      <Figure caption="Notice that the number inside is arrival rate × time inside: anything that makes requests stay longer (longer outputs, slower tokens) puts more KV caches in memory at once.">
+      <Figure title="People inside = arrivals × length of stay" caption="Notice that the number inside is arrival rate × time inside: anything that makes requests stay longer (longer outputs, slower tokens) puts more KV caches in memory at once.">
         <LittlesLaw />
       </Figure>
 
@@ -472,7 +472,7 @@ export default function Chapter() {
         where <Tex>{"\\rho"}</Tex> is the utilization. At 50% utilization you wait one service time on average; at
         80%, four; at 90%, nine; at 95%, nineteen. A batching LLM server gives different exact numbers but the same shape.
       </p>
-      <Figure caption="Drag utilization from 50% to 95%. Notice how slowly the wait grows at first and how violently it grows at the end. Then switch to long requests: the same utilization costs five times more waiting. (Single-server queue with random arrivals, a textbook model.)">
+      <Figure title="The queue explodes near full" caption="Drag utilization from 50% to 95%. Notice how slowly the wait grows at first and how violently it grows at the end. Then switch to long requests: the same utilization costs five times more waiting. (Single-server queue with random arrivals, a textbook model.)">
         <Hockey />
       </Figure>
       <p>So the plan adds three kinds of headroom on top of the 5 GPUs of work:</p>
@@ -483,7 +483,7 @@ export default function Chapter() {
         <li><strong>Failures.</strong> GPUs fail and replicas restart. Keep at least one spare replica (&ldquo;N+1&rdquo;) so a single failure does not break the SLO.
           That makes 16.</li>
       </ol>
-      <Figure caption="Notice the grey area: a fleet sized for the afternoon peak sits mostly idle at night, while an autoscaled fleet follows the traffic with a small lag. The traffic curve is illustrative.">
+      <Figure title="Paying for the peak wastes the night" caption="Notice the grey area: a fleet sized for the afternoon peak sits mostly idle at night, while an autoscaled fleet follows the traffic with a small lag. The traffic curve is illustrative.">
         <DailyTraffic />
       </Figure>
 
@@ -501,7 +501,7 @@ export default function Chapter() {
         waiting for traffic.
       </p>
       <p>Put it all together in the planner below. Its defaults are the worked example.</p>
-      <Figure caption="Start with the defaults (the worked example), then try: double the output length and watch decode work dominate; set prompts to 16,000 tokens and watch prefill take over; lower the target utilization and watch the cost per token climb. The throughput numbers are illustrative placeholders; replace them with your own measurements.">
+      <Figure title="Plan your own fleet" caption="Start with the defaults (the worked example), then try: double the output length and watch decode work dominate; set prompts to 16,000 tokens and watch prefill take over; lower the target utilization and watch the cost per token climb. The throughput numbers are illustrative placeholders; replace them with your own measurements.">
         <Planner />
       </Figure>
       <p>Each lever in the planner connects to something earlier in the course:</p>

@@ -326,7 +326,7 @@ export default function Chapter() {
         chapter builds that up in layers: what the user feels, what the engine knows, what the GPU knows, and how to follow one request through all of them. It
         ends with a playbook of real failure patterns.
       </p>
-      <Figure caption="Notice that you alert on the top layer, where users feel the problem, and look down through the lower layers for the reason.">
+      <Figure title="Alert at the top, look for causes below" caption="Notice that you alert on the top layer, where users feel the problem, and look down through the lower layers for the reason.">
         <FourLayers />
       </Figure>
 
@@ -346,10 +346,10 @@ export default function Chapter() {
         230 ms, streaming runs at 50 tokens per second, and the whole answer takes 0.23 + 299 × 0.02 ≈ 6.2 seconds. Notice where the time goes: 96% of it is
         decoding, yet the user&apos;s first impression is set entirely by the 230 ms before it.
       </p>
-      <Figure caption="Start with the worked example. Drag the queue wait up to 3 s: the end-to-end time barely changes in percentage terms, but TTFT, the thing users notice first, is ruined. Then set output tokens to 10 (a classification or a short answer) and watch TTFT become most of the request.">
+      <Figure title="A long queue shows up in the first token" caption="Start with the worked example. Drag the queue wait up to 3 s: the end-to-end time barely changes in percentage terms, but TTFT, the thing users notice first, is ruined. Then set output tokens to 10 (a classification or a short answer) and watch TTFT become most of the request.">
         <RequestTime />
       </Figure>
-      <Figure caption="Notice which part of the bar each metric measures: TTFT covers only the thin queue and prefill slivers, TPOT is the gap between two ticks, and end-to-end is the whole bar.">
+      <Figure title="What each number measures" caption="Notice which part of the bar each metric measures: TTFT covers only the thin queue and prefill slivers, TPOT is the gap between two ticks, and end-to-end is the whole bar.">
         <RequestTimeline />
       </Figure>
       <p>
@@ -363,7 +363,7 @@ export default function Chapter() {
         Suppose you measure the TTFT of 20 requests. Eighteen take about 200–280 ms. Two land behind a long prompt on a busy replica and take 4.2 and 9.1
         seconds. What is &ldquo;the&rdquo; TTFT?
       </p>
-      <Figure caption="Compare the mean with the percentiles, then remove the two slow requests. The mean jumps around and describes nobody; the median describes the typical user; p95 is where the unhappy users show up. (A made-up sample of 20.)">
+      <Figure title="The average describes nobody" caption="Compare the mean with the percentiles, then remove the two slow requests. The mean jumps around and describes nobody; the median describes the typical user; p95 is where the unhappy users show up. (A made-up sample of 20.)">
         <Percentiles />
       </Figure>
       <p>
@@ -380,7 +380,7 @@ export default function Chapter() {
       </p>
       <Code title="PromQL: fleet-wide p99 time to first token">{`histogram_quantile(0.99,
   sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))`}</Code>
-      <Figure caption="Notice that the mean falls where there are almost no requests, while p50 sits in the peak and p99 far out in the tail. Illustrative data.">
+      <Figure title="The average falls where no request is" caption="Notice that the mean falls where there are almost no requests, while p50 sits in the peak and p99 far out in the tail. Illustrative data.">
         <LatencyHistogram />
       </Figure>
 
@@ -441,7 +441,7 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         starving: the bottleneck has moved to the CPU (tokenization, scheduling, Python overhead) or to the network. If tensor cores are pegged and TTFT is
         bad, prefill is the bottleneck.
       </p>
-      <Figure caption="Notice that GPU_UTIL reads 100% in both rows while the SM and HBM lanes show several times more real work at batch 64.">
+      <Figure title="100% busy can still mean mostly idle" caption="Notice that GPU_UTIL reads 100% in both rows while the SM and HBM lanes show several times more real work at batch 64.">
         <GpuUtilLie />
       </Figure>
       <Analogy title="The busy sign on the kitchen door">
@@ -494,7 +494,7 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         standard, and vLLM can export spans to an OpenTelemetry collector (its <code>--otlp-traces-endpoint</code> option). A trace answers questions no
         dashboard can, like &ldquo;this request spent 2.1 s waiting in the gateway&apos;s rate limiter before the engine ever saw it&rdquo;.
       </p>
-      <Figure caption="Notice that the trace points to the exact component and step that cost the time: 0.84 s waiting in replica 3's queue.">
+      <Figure title="The trace shows where the time went" caption="Notice that the trace points to the exact component and step that cost the time: 0.84 s waiting in replica 3's queue.">
         <TraceWaterfall />
       </Figure>
 
@@ -535,7 +535,7 @@ vllm:num_preemptions_total{model_name="llama-8b"} 1283.0`}</Code>
         run a fixed set of evaluation prompts against every new version before and after rollout, roll out new versions to a small slice of traffic first (a{" "}
         <em>canary</em>), and track signals such as output length, refusal rate and user feedback over time.
       </p>
-      <Figure caption="Notice that every plum question is answered by one specific metric from this chapter, and that a fast but wrong answer needs a different tool entirely.">
+      <Figure title="One symptom, one number to check" caption="Notice that every plum question is answered by one specific metric from this chapter, and that a fast but wrong answer needs a different tool entirely.">
         <DebugTree />
       </Figure>
 

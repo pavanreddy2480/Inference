@@ -378,7 +378,7 @@ export default function Chapter() {
         Two facts about <Tex>{"X"}</Tex> will matter. Some input channels are much <em>larger</em> than others, so errors in the weights they multiply hurt more. And some channels
         <em> move together</em>, so an error in one weight can be cancelled by an opposite error in a correlated neighbour.
       </p>
-      <Figure caption="Press Next to walk through the pipeline. Notice that each layer is calibrated on the outputs of the already-quantized layers before it, and that only one layer needs to be in memory at a time.">
+      <Figure title="One layer at a time" caption="Press Next to walk through the pipeline. Notice that each layer is calibrated on the outputs of the already-quantized layers before it, and that only one layer needs to be in memory at a time.">
         <Pipeline />
       </Figure>
 
@@ -392,7 +392,7 @@ export default function Chapter() {
         How much to nudge each one comes from the matrix <Tex>{"H = 2XX^\\top"}</Tex>, which measures how strongly the inputs of each pair of channels move together (it is the Hessian
         of the error above, the curvature of the loss surface). Here is the whole algorithm on a row of four weights, small enough to check by hand.
       </p>
-      <Figure caption="Step through GPTQ. Notice the blue nudges go mostly to the weight whose input is correlated with the one just rounded (purple cells), and that the final weights differ from plain rounding in two places yet produce about 50× less output error.">
+      <Figure title="Push the error onto the neighbours" caption="Step through GPTQ. Notice the blue nudges go mostly to the weight whose input is correlated with the one just rounded (purple cells), and that the final weights differ from plain rounding in two places yet produce about 50× less output error.">
         <GptqDemo />
       </Figure>
       <p>
@@ -433,7 +433,7 @@ for i in range(K):                 # one input column at a time
         same group step <Tex>{"\\Delta"}</Tex>, so its absolute rounding error is the same, but on the way back it is divided by <Tex>{"s"}</Tex>, so its effect on the output shrinks by
         <Tex>{"s"}</Tex>. The limit: scale too far and the salient weight becomes the largest in its group, stretching <Tex>{"\\Delta"}</Tex> for everyone.
       </p>
-      <Figure caption="Drag s up from 1. Notice the clay weight sliding outward and the output error falling, until the weight passes the group's largest (about 1.8×) and the whole grid starts to stretch. The best scale cuts the error about 2.6×, with no extra bits.">
+      <Figure title="Protect the weights that matter most" caption="Drag s up from 1. Notice the clay weight sliding outward and the output error falling, until the weight passes the group's largest (about 1.8×) and the whole grid starts to stretch. The best scale cuts the error about 2.6×, with no extra bits.">
         <AwqDemo />
       </Figure>
       <p>
@@ -477,7 +477,7 @@ for i in range(K):                 # one input column at a time
       <p>
         The <strong>migration strength</strong> <Tex>{"\\alpha"}</Tex> decides how much difficulty moves: at 0.5 the two are balanced, at 1 all of it lands in the weights.
       </p>
-      <Figure caption="Start with smoothing off: channel 4 dwarfs the others, so a typical activation gets only about 3 INT8 levels. Drag α to 0.5. Notice both spreads become moderate and both tensors keep plenty of levels. Push α to 1 and the weights become the problem instead. Numbers are illustrative.">
+      <Figure title="Move the difficulty from inputs to weights" caption="Start with smoothing off: channel 4 dwarfs the others, so a typical activation gets only about 3 INT8 levels. Drag α to 0.5. Notice both spreads become moderate and both tensors keep plenty of levels. Push α to 1 and the weights become the problem instead. Numbers are illustrative.">
         <SmoothDemo />
       </Figure>
       <p>
@@ -497,7 +497,7 @@ for i in range(K):                 # one input column at a time
         <Term tip="A square matrix of +1s and −1s (scaled) whose rows are all orthogonal. Multiplying by it mixes every input into every output with equal weight, and fast algorithms do it in n log n steps.">Hadamard matrix</Term> mixes every channel
         into every other with equal weight, so one huge value is spread evenly over all of them.
       </p>
-      <Figure caption="Switch between the original and the rotated activations. Notice the purple outlier disappears into sixteen similar bars, the INT4 levels get finer, and the error on the ordinary channels falls from 84% to 33%.">
+      <Figure title="Spread the outlier over everyone" caption="Switch between the original and the rotated activations. Notice the purple outlier disappears into sixteen similar bars, the INT4 levels get finer, and the error on the ordinary channels falls from 84% to 33%.">
         <RotateDemo />
       </Figure>
       <p>
@@ -518,7 +518,7 @@ for i in range(K):                 # one input column at a time
       <p>
         Here are the published numbers, as the extra perplexity each method adds on top of the FP16 model. Perplexity differences of a few hundredths are invisible in use; tenths start to show.
       </p>
-      <Figure caption="Switch between settings. Notice that at 4 bits all three methods are close and AWQ halves the loss of plain rounding; at 3 bits the gaps widen. Then look at OPT-175B with one scale per row: 3-bit plain rounding breaks the model, GPTQ keeps it within a third of a point (log scale).">
+      <Figure title="At 3 bits, the method matters" caption="Switch between settings. Notice that at 4 bits all three methods are close and AWQ halves the loss of plain rounding; at 3 bits the gaps widen. Then look at OPT-175B with one scale per row: 3-bit plain rounding breaks the model, GPTQ keeps it within a third of a point (log scale).">
         <Results />
       </Figure>
       <DataTable

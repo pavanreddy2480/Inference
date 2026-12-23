@@ -233,7 +233,7 @@ export default function Chapter() {
         people read. End-to-end latency is 0.4 s + 299 × 0.03 s ≈ <strong>9.4 s</strong>. For a chat user the first two numbers matter; for a program waiting for
         the full JSON answer, only the last.
       </p>
-      <Figure caption="Notice that TTFT is all queue and prefill, while the long tail of ticks sets end-to-end time. TPOT averages the gaps, so only ITL catches the one wide spike."><LatencyAnatomy /></Figure>
+      <Figure title="Three numbers for one request" caption="Notice that TTFT is all queue and prefill, while the long tail of ticks sets end-to-end time. TPOT averages the gaps, so only ITL catches the one wide spike."><LatencyAnatomy /></Figure>
 
       <h2>Percentiles, SLOs and goodput</h2>
       <p>
@@ -280,10 +280,10 @@ export default function Chapter() {
         In this model the total latency is exponentially distributed, so its p99 is <Tex>{"\\ln 100 \\approx 4.6"}</Tex> times the mean. Plug in{" "}
         <Tex>{"S = 2"}</Tex> s: at 50% load the mean total is 4 s; at 90% it is 20 s; at 95% it is 40 s, with a p99 near three minutes.
       </p>
-      <Figure caption="Drag the utilization. From 10% to 70% the wait barely moves; from 80% to 98% it explodes, and the p99 explodes 4.6 times faster than the mean. This is the simplest textbook model, used for its shape; real LLM traffic is burstier, which makes the tail worse.">
+      <Figure title="Waiting explodes near full load" caption="Drag the utilization. From 10% to 70% the wait barely moves; from 80% to 98% it explodes, and the p99 explodes 4.6 times faster than the mean. This is the simplest textbook model, used for its shape; real LLM traffic is burstier, which makes the tail worse.">
         <QueueLoad />
       </Figure>
-      <Figure caption="Notice the knee near 70% and that the p99 curve leaves the chart long before the mean does."><HockeyStick /></Figure>
+      <Figure title="The slowest users feel it first" caption="Notice the knee near 70% and that the p99 curve leaves the chart long before the mean does."><HockeyStick /></Figure>
       <p>
         An LLM server is not one simple queue: it runs many sequences at once and its &ldquo;capacity&rdquo; shrinks as contexts grow. But the lesson carries over
         exactly. This is why operators plan for 60–80% of peak capacity, not 100%, and why <em>Capacity planning and cost</em> later starts from a latency SLO, not
@@ -301,7 +301,7 @@ export default function Chapter() {
         average 120 are running at once. At 3,000 tokens of context each, for Llama 3 8B at 128 KiB per token, that is about 47 GB of KV cache: most of one
         H100&apos;s room. Make replies twice as long and you need twice the memory, at the same arrival rate.
       </p>
-      <Figure caption="Change the arrival rate, how long requests run and their context length. The number of running requests, and with it the KV memory, scales with all three. Llama 3 8B in BF16 with about 56 GB of KV room per H100 (illustrative, as in Why batching works).">
+      <Figure title="Longer stays mean more people inside" caption="Change the arrival rate, how long requests run and their context length. The number of running requests, and with it the KV memory, scales with all three. Llama 3 8B in BF16 with about 56 GB of KV room per H100 (illustrative, as in Why batching works).">
         <Littles />
       </Figure>
 
@@ -317,7 +317,7 @@ export default function Chapter() {
           ["Preemption", "Memory is full: whose KV cache do we evict to make room?", "Tail latency of the victims, wasted work"],
         ]}
       />
-      <Figure caption="Notice that each lever moves a different metric: admission sets the queue wait, the budget split trades ITL against TTFT, and preemption lands on the tail."><SchedulerLevers /></Figure>
+      <Figure title="Each lever moves a different number" caption="Notice that each lever moves a different metric: admission sets the queue wait, the budget split trades ITL against TTFT, and preemption lands on the tail."><SchedulerLevers /></Figure>
 
       <h2>Admission policies: who goes first</h2>
 

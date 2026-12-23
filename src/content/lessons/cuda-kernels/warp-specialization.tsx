@@ -285,7 +285,7 @@ export default function Chapter() {
         <code> __syncthreads()</code>, issues a burst of MMAs, hits another barrier, and repeats. Every warp does the same thing in lockstep, so whenever
         they are all doing bookkeeping, the tensor cores have nothing to do. And if one copy is late, <em>every</em> warp stalls at the barrier together.
       </p>
-      <Figure caption="Toggle between the two designs. Notice the red MMA cells: in the uniform kernel they are interrupted by blue, purple and ochre bookkeeping; with specialization the consumers issue MMAs nearly back to back, and the producer spends most of its time asleep, which costs no issue slots. Instruction mix is illustrative.">
+      <Figure title="Give loading and math to different warps" caption="Toggle between the two designs. Notice the red MMA cells: in the uniform kernel they are interrupted by blue, purple and ochre bookkeeping; with specialization the consumers issue MMAs nearly back to back, and the producer spends most of its time asleep, which costs no issue slots. Instruction mix is illustrative.">
         <Streams />
       </Figure>
       <Analogy title="Think of it like a restaurant kitchen">
@@ -308,7 +308,7 @@ export default function Chapter() {
         The <strong>full</strong> barrier says &ldquo;this slot&apos;s data has arrived&rdquo; (producer → consumers). The <strong>empty</strong> barrier says
         &ldquo;we are done with this slot&rdquo; (consumers → producer). Nobody ever waits on anything else.
       </p>
-      <Figure caption="Step through one turn of the ring. Watch the two curved arrows: the green 'full' signal goes forward, the dashed 'empty' signal goes back. The producer and consumers never wait for each other directly, only for a slot's state.">
+      <Figure title="Full goes forward, empty comes back" caption="Step through one turn of the ring. Watch the two curved arrows: the green 'full' signal goes forward, the dashed 'empty' signal goes back. The producer and consumers never wait for each other directly, only for a slot's state.">
         <Roles />
       </Figure>
       <p>
@@ -317,7 +317,7 @@ export default function Chapter() {
         <strong> phase</strong> bit. Its clever part is that the TMA hardware itself counts the bytes in, so the barrier completes exactly when the data is
         really there, without any thread checking.
       </p>
-      <Figure caption="Step through one round of a single mbarrier. Watch the ochre bar drain as bytes land, and the phase bit flip from 0 to 1 at the moment the consumers wake.">
+      <Figure title="Wake up when the last byte lands" caption="Step through one round of a single mbarrier. Watch the ochre bar drain as bytes land, and the phase bit flip from 0 to 1 at the moment the consumers wake.">
         <Mbarrier />
       </Figure>
       <Code title="the skeleton of a warp-specialized GEMM on Hopper (simplified pseudo-CUDA, in the style of CUTLASS)">{`
@@ -363,7 +363,7 @@ if (wg == 0) {                                // ---- producer ----
         GEMMs, for example, shrink the producer to 40 registers per thread and grow two consumer warpgroups to 232, which adds up to 64,512 of the
         65,536. FlashAttention-3 uses similar splits.
       </p>
-      <Figure caption="Change the number of consumer warpgroups and drag the register counts. With 2 consumers, 40 and 232 fit; try giving everyone 168 (the even split) and see how little room consumers keep beyond the 128-register accumulator. Push past 65,536 and the kernel cannot launch.">
+      <Figure title="Share the registers by job" caption="Change the number of consumer warpgroups and drag the register counts. With 2 consumers, 40 and 232 fit; try giving everyone 168 (the even split) and see how little room consumers keep beyond the 128-register accumulator. Push past 65,536 and the kernel cannot launch.">
         <Registers />
       </Figure>
       <DataTable
@@ -399,7 +399,7 @@ if (wg == 0) {                                // ---- producer ----
         is the softmax. It matters there because exponentials run on a separate, much slower unit: the paper notes that an H100 SXM has 989 TFLOP/s
         of FP16 matmul but only about 3.9 TFLOP/s of special functions such as <Tex>{"\\exp"}</Tex>.
       </p>
-      <Figure caption="Toggle cooperative and ping-pong, then drag the side-job length. Cooperative leaves a gap in the tensor-core row for every epilogue or softmax. Ping-pong fills it with the other warpgroup's MMAs, as long as the side job is shorter than the MMA work. Durations are illustrative.">
+      <Figure title="Two teams take turns on the tensor cores" caption="Toggle cooperative and ping-pong, then drag the side-job length. Cooperative leaves a gap in the tensor-core row for every epilogue or softmax. Ping-pong fills it with the other warpgroup's MMAs, as long as the side job is shorter than the MMA work. Durations are illustrative.">
         <PingPong />
       </Figure>
       <p>
@@ -415,7 +415,7 @@ if (wg == 0) {                                // ---- producer ----
         and separate epilogue warps read finished tiles out of tensor memory and store them. The register-budget juggling of Hopper mostly disappears,
         but the shape of the kernel, specialized warps passing slots around a ring through barriers, is the same.
       </p>
-      <Figure caption="Switch between the two generations. On Hopper the consumers both multiply and store; on Blackwell loading, multiplying and storing are three separate roles, and the accumulator moves out of the registers.">
+      <Figure title="Each new chip splits the jobs further" caption="Switch between the two generations. On Hopper the consumers both multiply and store; on Blackwell loading, multiplying and storing are three separate roles, and the accumulator moves out of the registers.">
         <RoleMap />
       </Figure>
       <Callout>

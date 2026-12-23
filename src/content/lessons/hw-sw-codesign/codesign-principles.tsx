@@ -284,7 +284,7 @@ export default function Chapter() {
         The loop then turns. A chip with fast FP8 makes FP8 training worth researching; FP8 models make the next chip’s FP4 support worth the silicon; and so
         on. The rest of the chapter is about how to reason inside that loop.
       </p>
-      <Figure caption="Notice that this is a loop, not a one-way street: models shape the next chips, and chips shape the next models. The two sides move at very different speeds.">
+      <Figure title="Models shape chips, and chips shape models" caption="Notice that this is a loop, not a one-way street: models shape the next chips, and chips shape the next models. The two sides move at very different speeds.">
         <CodesignLoop />
       </Figure>
 
@@ -330,10 +330,10 @@ export default function Chapter() {
         1,024 × 2,112: that is 8 × 17 = 136 tiles, so two waves, and the SMs are busy only <Tex>{"136 / 264 \\approx 52\\%"}</Tex> of the time. Shrink N to
         2,048 and you get 128 tiles in one wave, at 97%.
       </p>
-      <Figure caption="Slide N and watch the useful-work percentage jump around. Notice the cliffs just past 2,048 and 4,224 columns, where a handful of tiles spill into a new wave. Model designers and kernel writers both choose sizes to stay on the right side of these cliffs.">
+      <Figure title="Just past the edge, the work drops" caption="Slide N and watch the useful-work percentage jump around. Notice the cliffs just past 2,048 and 4,224 columns, where a handful of tiles spill into a new wave. Model designers and kernel writers both choose sizes to stay on the right side of these cliffs.">
         <Waves />
       </Figure>
-      <Figure caption="Notice that 136 tiles, only 6% more work than 128, take twice as long: the second wave keeps 4 SMs busy and leaves 128 idle.">
+      <Figure title="A little more work, twice the time" caption="Notice that 136 tiles, only 6% more work than 128, take twice as long: the second wave keeps 4 SMs busy and leaves 128 idle.">
         <WaveQuant />
       </Figure>
 
@@ -419,10 +419,10 @@ export default function Chapter() {
         matmuls. NVIDIA responded in hardware: Blackwell Ultra roughly doubled exponential throughput over Blackwell, and NVIDIA reports about 35% higher FP8
         attention throughput on a GQA model as a result.
       </p>
-      <Figure caption="Set FP8 and watch the exponentials catch up with the matmuls. Then double the exponential units. Notice also that smaller head dimensions make the problem worse: fewer matmul FLOPs per exponential.">
+      <Figure title="Speed up one unit and another becomes the limit" caption="Set FP8 and watch the exponentials catch up with the matmuls. Then double the exponential units. Notice also that smaller head dimensions make the problem worse: fewer matmul FLOPs per exponential.">
         <ExpVsMatmul />
       </Figure>
-      <Figure caption="Notice that making the matmuls faster (B) only leaves the tensor cores waiting longer for the exponentials; it takes faster exp units plus overlap (C) to keep them busy. Making one unit faster exposes the next bottleneck. Lengths are schematic.">
+      <Figure title="Balance the units or they wait" caption="Notice that making the matmuls faster (B) only leaves the tensor cores waiting longer for the exponentials; it takes faster exp units plus overlap (C) to keep them busy. Making one unit faster exposes the next bottleneck. Lengths are schematic.">
         <UnitBalance />
       </Figure>
 
@@ -454,7 +454,7 @@ export default function Chapter() {
           ["Fixed-function or model-specific chip", "an ASIC hard-wiring one architecture", "highest", "high: obsolete when the architecture changes"],
         ]}
       />
-      <Figure caption="Notice that moving right buys efficiency on today's models at the price of a growing risk of obsolescence, while a chip takes years and a model architecture months. Every point on the axis is a bet, and programmability is insurance. The curves are schematic.">
+      <Figure title="A specialised chip is fast but risky" caption="Notice that moving right buys efficiency on today's models at the price of a growing risk of obsolescence, while a chip takes years and a model architecture months. Every point on the axis is a bet, and programmability is insurance. The curves are schematic.">
         <FlexEfficiency />
       </Figure>
       <Analogy title="Building a stadium for a sport that keeps changing its rules">

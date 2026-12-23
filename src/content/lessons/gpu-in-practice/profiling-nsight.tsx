@@ -144,7 +144,7 @@ function Diagnose() {
         <Label x={W - 10} y={142} anchor="end" size={11}>same time span in all three traces (illustrative)</Label>
       </Svg>
       <div className="mt-3 flex items-center gap-3">
-        <button onClick={() => setShow(!show)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">{show ? "Hide diagnosis" : "Show diagnosis"}</button>
+        <button onClick={() => setShow(!show)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{show ? "Hide diagnosis" : "Show diagnosis"}</button>
         <span className="text-sm text-muted">Decide first: where is the time going?</span>
       </div>
       {show && (
@@ -411,13 +411,13 @@ nsys stats decode.nsys-rep`}</Code>
         with <Term tip="NVIDIA Tools Extension: a tiny API for naming ranges of time in your code. The profiler shows them as labelled bars. In PyTorch: torch.cuda.nvtx.range_push('name') and range_pop().">NVTX</Term> ranges,
         such as one per decode step. Here is what each row means:
       </p>
-      <Figure caption="Click each row's name to see what it records. Notice how the CUDA API row lines up with the kernels below it, and where the GPU row is empty.">
+      <Figure title="Read the rows together" caption="Click each row's name to see what it records. Notice how the CUDA API row lines up with the kernels below it, and where the GPU row is empty.">
         <NsysAnatomy />
       </Figure>
       <p>
         The skill to learn is reading the <em>shape</em> of a timeline. Three shapes cover most of what you will see in inference work:
       </p>
-      <Figure caption="Pick a trace and decide for yourself what limits it before you reveal the diagnosis.">
+      <Figure title="What is holding it back?" caption="Pick a trace and decide for yourself what limits it before you reveal the diagnosis.">
         <Diagnose />
       </Figure>
       <p>
@@ -432,7 +432,7 @@ nsys stats decode.nsys-rep`}</Code>
         <Term tip="Small registers in the GPU that count events: bytes moved at each memory level, instructions of each type, cycles each warp spent waiting and why.">performance counters</Term> while
         a chosen kernel runs. Because the hardware can only count a few things at a time, it runs that kernel many times:
       </p>
-      <Figure caption="Step through a kernel replay. Notice that the program is paused and the same launch is run again and again, each time measuring something different.">
+      <Figure title="The profiler runs your kernel again and again" caption="Step through a kernel replay. Notice that the program is paused and the same launch is run again and again, each time measuring something different.">
         <Replay />
       </Figure>
       <Code title="profile one specific GEMV launch">{`
@@ -451,7 +451,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
         the speed nothing can exceed. The section gives two percentages: how close the kernel came to the peak of the busiest <em>memory</em> unit, and of the
         busiest <em>compute</em> unit. You can estimate the same idea by hand from bytes, FLOPs and duration:
       </p>
-      <Figure caption="Pick a kernel and drag its measured duration. Notice that one of the two bars reaching high means the kernel is doing its job; both bars low means something is wrong. Durations are illustrative, peaks are H100 SXM.">
+      <Figure title="One full bar means the kernel does its job" caption="Pick a kernel and drag its measured duration. Notice that one of the two bars reaching high means the kernel is doing its job; both bars low means something is wrong. Durations are illustrative, peaks are H100 SXM.">
         <SpeedOfLight />
       </Figure>
       <p>Reading the two numbers gives you one of three verdicts:</p>
@@ -467,7 +467,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
         Those percentages are the roofline in disguise. Nsight Compute can also draw it: it plots your kernel as a dot at its measured intensity and achieved
         FLOP/s, under the chip&apos;s roofs. The vertical distance from the dot up to the roof is exactly the speed you are leaving on the table.
       </p>
-      <Figure caption="The same four kernels, now as measured dots. Select each and compare the 'fraction of roof'. Both GEMVs share an intensity of 1, but one sits far below the roof.">
+      <Figure title="How far below the roof are you?" caption="The same four kernels, now as measured dots. Select each and compare the 'fraction of roof'. Both GEMVs share an intensity of 1, but one sits far below the roof.">
         <MeasuredRoofline />
       </Figure>
       <p>
@@ -489,7 +489,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
         switching between warps. Nsight Compute samples the warps and records, for each one that was <em>not</em> issuing, the reason it was stuck. The
         distribution of those reasons is the most direct view of what a kernel is waiting for.
       </p>
-      <Figure caption="Pick a kernel to see where its warps spend their time. The shares are illustrative, but the dominant reason for each kind of kernel is typical.">
+      <Figure title="Where do the warps wait?" caption="Pick a kernel to see where its warps spend their time. The shares are illustrative, but the dominant reason for each kind of kernel is typical.">
         <StallReasons />
       </Figure>
       <DataTable
@@ -512,7 +512,7 @@ ncu --set full -k regex:gemv --launch-skip 50 --launch-count 1 \\
         Here is the whole method applied to the kernel that dominates decode, the matrix-vector product <Tex2 /> for one weight matrix. Nsight Systems
         showed the MLP GEMVs as the biggest kernels with no gaps around them, so they are worth the effort. The numbers are illustrative but typical.
       </p>
-      <Figure caption="Step through four versions. Watch the pattern of cells one warp reads in a single instruction, and the DRAM throughput bar.">
+      <Figure title="Change the access pattern, change the speed" caption="Step through four versions. Watch the pattern of cells one warp reads in a single instruction, and the DRAM throughput bar.">
         <GemvLoop />
       </Figure>
       <Code title="v2: one warp per row (the change that matters most)">{`

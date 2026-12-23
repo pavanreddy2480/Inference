@@ -190,7 +190,7 @@ export default function Chapter() {
         Fresh from its main training, a language model has read a large part of the internet and learned to continue it. Give it a question, and it looks for
         the most natural continuation. On many web pages, a question is followed by <em>another question</em>, because the page is a quiz.
       </p>
-      <Figure caption="Pick a prompt and switch between the two models. The raw model is not being silly: each continuation is a likely thing to find on a real page. The replies are written for illustration.">
+      <Figure title="The raw model continues; the trained one answers" caption="Pick a prompt and switch between the two models. The raw model is not being silly: each continuation is a likely thing to find on a real page. The replies are written for illustration.">
         <BeforeAfter />
       </Figure>
       <p>
@@ -208,7 +208,7 @@ export default function Chapter() {
         If it gave &quot;mat&quot; a 50% chance, the loss is 0.69. If it gave 1%, the loss is 4.6. If it was certain, the loss is 0. Training nudges every weight a tiny bit in
         the direction that makes the real word less surprising, as you saw in <em>Training vs inference</em>.
       </p>
-      <Figure caption="Drag the chance the model gave to the true next word. Being a bit unsure is cheap. Being confidently wrong is very expensive, so the model learns to spread its bets honestly.">
+      <Figure title="Confident and wrong costs the most" caption="Drag the chance the model gave to the true next word. Being a bit unsure is cheap. Being confidently wrong is very expensive, so the model learns to spread its bets honestly.">
         <Surprise />
       </Figure>
       <p>
@@ -222,7 +222,7 @@ export default function Chapter() {
         Before we can teach the model to answer, it needs to know who is speaking. A network that only reads a row of tokens has no notion of &quot;you&quot; and
         &quot;me&quot;. So the conversation is written out as one piece of text, with special marker tokens around each turn. The exact layout is called the <strong>chat template</strong>.
       </p>
-      <Figure caption="Switch to what the model reads, then to the second question. Purple marks special tokens, ochre marks the role. Notice that the whole first exchange is sent again, and that the text always ends by opening an assistant turn. This is the Llama 3.1 format.">
+      <Figure title="A chat is one long text with markers" caption="Switch to what the model reads, then to the second question. Purple marks special tokens, ochre marks the role. Notice that the whole first exchange is sent again, and that the text always ends by opening an assistant turn. This is the Llama 3.1 format.">
         <Template />
       </Figure>
       <p>Three things in this figure matter for the rest of the course:</p>
@@ -241,7 +241,7 @@ export default function Chapter() {
         The loop has no natural end. A predictor can always predict one more token. The trick is to make &quot;I am finished&quot; a <em>token</em>, just like any
         word. In training, every good reply is followed by an end-of-turn token. The model learns to give it a high score when a reply feels complete.
       </p>
-      <Figure caption="Step to the end, then switch the engine's check off and step through again. The model only predicts the marker. A plain comparison in the serving code is what ends the loop.">
+      <Figure title="The engine, not the model, stops the answer" caption="Step to the end, then switch the engine's check off and step through again. The model only predicts the marker. A plain comparison in the serving code is what ends the loop.">
         <Stop />
       </Figure>
       <p>
@@ -255,7 +255,7 @@ export default function Chapter() {
         Now show the model what good replies look like. People write a prompt and an ideal answer, the pair is poured into the chat template, and the model trains on it using the
         same guess-the-next-token game. This is <strong>supervised fine-tuning</strong> (SFT). There is one change: the model is only corrected on the assistant&apos;s words.
       </p>
-      <Figure caption="Switch between the two stages. In pre-training every token is a lesson. In instruction tuning the question is only read, and the lesson is the answer, including the end marker.">
+      <Figure title="Only the answer is marked" caption="Switch between the two stages. In pre-training every token is a lesson. In instruction tuning the question is only read, and the lesson is the answer, including the end marker.">
         <LossMask />
       </Figure>
       <p>
@@ -274,7 +274,7 @@ export default function Chapter() {
         Equal scores give 50%. A lead of 2 points gives 88%. Then the model is trained to write replies that score well, without drifting too far from what it was. The effect is to
         <strong> tilt</strong> its existing probabilities: each reply&apos;s chance is multiplied by a factor that grows with its score.
       </p>
-      <Figure caption="Turn up the training. Good replies take over from bad ones, but nothing new is invented: every reply was already possible before. Chances and scores are illustrative; the maths is the real formula for this kind of training.">
+      <Figure title="Training tilts choices that were already there" caption="Turn up the training. Good replies take over from bad ones, but nothing new is invented: every reply was already possible before. Chances and scores are illustrative; the maths is the real formula for this kind of training.">
         <Tilt />
       </Figure>
       <p>
@@ -294,7 +294,7 @@ export default function Chapter() {
         In the InstructGPT study, people preferred the replies of a tuned model with <strong>1.3 billion</strong> weights to those of the raw GPT-3 with <strong>175 billion</strong>, over 100 times larger. At equal size,
         the tuned model won about 85% of comparisons. And the tuning was cheap next to the original training:
       </p>
-      <Figure caption="Computing used in each stage for the 175B model, in petaflop/s-days (a machine doing 10¹⁵ operations per second, running for a day). Source: the InstructGPT paper.">
+      <Figure title="The first stage uses almost all the computing" caption="Computing used in each stage for the 175B model, in petaflop/s-days (a machine doing 10¹⁵ operations per second, running for a day). Source: the InstructGPT paper.">
         <Bars log format={(v) => `${v.toLocaleString("en-US")} petaflop/s-days`} items={[
           { label: "Pre-training GPT-3", value: 3640, tone: "blue" },
           { label: "Preference training (PPO-ptx)", value: 60, tone: "clay" },

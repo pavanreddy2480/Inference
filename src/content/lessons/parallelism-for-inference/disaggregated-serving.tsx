@@ -144,7 +144,7 @@ function RooflineTwoDots() {
       <text x={22} y={(Y0 + Y1) / 2} transform={`rotate(-90 22 ${(Y0 + Y1) / 2})`} textAnchor="middle" fontSize={12} fill={palette.muted}>TFLOP/s (log scale)</text>
       {/* roofs */}
       <polyline points={`${lx(3)},${ly(3.35 * 3)} ${lx(ridge)},${ly(989)} ${lx(10000)},${ly(989)}`} fill="none" stroke={palette.ink} strokeWidth={2.2} />
-      <text x={214} y={176} transform="rotate(-35 214 176)" fontSize={11} fill={palette.muted}>memory roof 3.35 TB/s</text>
+      <text x={230} y={198} transform="rotate(-35 230 198)" fontSize={11} fill={palette.muted}>memory roof 3.35 TB/s</text>
       <Label x={X1} y={ly(989) - 8} anchor="end" size={11}>compute roof 989 TFLOP/s</Label>
       <line x1={lx(ridge)} x2={lx(ridge)} y1={ly(989)} y2={Y0} stroke={palette.plum} strokeDasharray="4 3" />
       <Label x={lx(ridge) + 6} y={Y0 - 8} anchor="start" size={11} tone="plum">ridge ≈ 295 FLOP/B</Label>
@@ -421,7 +421,7 @@ export default function Chapter() {
       <p>
         What we want is <strong>goodput</strong>: the rate of requests that meet <em>both</em> targets. So a trick that helps one clock by hurting the other gains nothing.
       </p>
-      <Figure caption="Notice that decode (32 FLOP per byte) sits on the memory slope and prefill (2,000 FLOP per byte) sits on the flat compute roof, on opposite sides of the ridge at about 295. Prefill sets TTFT; decode sets TPOT.">
+      <Figure title="Two jobs on opposite sides of the ridge" caption="Notice that decode (32 FLOP per byte) sits on the memory slope and prefill (2,000 FLOP per byte) sits on the flat compute roof, on opposite sides of the ridge at about 295. Prefill sets TTFT; decode sets TPOT.">
         <RooflineTwoDots />
       </Figure>
 
@@ -444,7 +444,7 @@ export default function Chapter() {
         steps. But it cannot make the interference vanish, because every chunk still runs on the GPUs that are decoding. And the scheduler must keep trading
         one clock against the other: bigger chunks help TTFT and hurt TPOT; smaller chunks the reverse.
       </p>
-      <Figure caption="Notice the blue ticks of R1 and R2: they stop for 290 ms when the whole prompt runs at once, spread out to about 20 ms with chunked prefill, and only stay 7 ms apart when R3 is prefilled on other GPUs. Times are rough, from the scenario in the text.">
+      <Figure title="Separate machines keep the ticks steady" caption="Notice the blue ticks of R1 and R2: they stop for 290 ms when the whole prompt runs at once, spread out to about 20 ms with chunked prefill, and only stay 7 ms apart when R3 is prefilled on other GPUs. Times are rough, from the scenario in the text.">
         <ThreeTimelines />
       </Figure>
       <p>
@@ -478,7 +478,7 @@ export default function Chapter() {
         the prefill pool, or short enough to prefill locally. NVIDIA Dynamo calls this <em>conditional disaggregation</em>; a three-token “thanks!” does not need
         a trip across the network.
       </p>
-      <Figure caption="Follow steps 1–4 from the text. Notice that the two pools are separate machines, each sized and tuned for its own job, joined only by the KV hand-over.">
+      <Figure title="Two pools joined by a cache transfer" caption="Follow steps 1–4 from the text. Notice that the two pools are separate machines, each sized and tuned for its own job, joined only by the KV hand-over.">
         <Architecture />
       </Figure>
       <Analogy title="A restaurant with a prep kitchen and a line">
@@ -514,7 +514,7 @@ export default function Chapter() {
         property of the model, not the prompt. Each H100 prefilling Llama 3 70B at half its peak processes about 3,500 tokens per second, and so produces only about{" "}
         <strong>1.1 GB/s of KV cache</strong>. A 50 GB/s network card per GPU has room to spare, more than forty times over.
       </p>
-      <Figure caption="Start with Llama 3 70B on InfiniBand: the transfer is about 2% of the prefill time, at any prompt length. Switch to 25 Gb Ethernet and watch it grow. Then pick DeepSeek-V3: its compressed MLA cache makes the hand-over about five times lighter per token.">
+      <Figure title="Moving the cache is usually cheap" caption="Start with Llama 3 70B on InfiniBand: the transfer is about 2% of the prefill time, at any prompt length. Switch to 25 Gb Ethernet and watch it grow. Then pick DeepSeek-V3: its compressed MLA cache makes the hand-over about five times lighter per token.">
         <TransferCalc />
       </Figure>
       <p>
@@ -523,7 +523,7 @@ export default function Chapter() {
         MLA have small caches to begin with (recall <em>MHA, MQA and GQA</em> and <em>Multi-head latent attention (MLA)</em>), and KV cache quantization (from <em>KV
         cache quantization</em>) halves it again.
       </p>
-      <Figure caption="Notice that when each layer's KV cache leaves as soon as it is written, only the last layer's send sticks out past the end of prefill. Sending everything afterwards exposes the whole transfer. Block widths are schematic.">
+      <Figure title="Send each layer as soon as it is ready" caption="Notice that when each layer's KV cache leaves as soon as it is written, only the last layer's send sticks out past the end of prefill. Sending everything afterwards exposes the whole transfer. Block widths are schematic.">
         <LayerwiseOverlap />
       </Figure>
       <p>
@@ -555,7 +555,7 @@ export default function Chapter() {
         12,500 tokens per second; at 200 output tokens per request, about 63 requests per second. To keep the decode instance fed you need about <strong>4.5 prefill
         instances per decode instance</strong>. Change the answers to 1,000 tokens and the balance flips to slightly more decode than prefill.
       </p>
-      <Figure caption="Start at 2,000-token prompts and 200-token answers: prefill is the bottleneck, about 4–5 prefill instances per decode instance. Drag the output length up to 1,000 and watch the ratio fall below 1:1. Then make prompts very long and notice the decode batch shrinking as each request’s KV cache grows.">
+      <Figure title="How many of each kind?" caption="Start at 2,000-token prompts and 200-token answers: prefill is the bottleneck, about 4–5 prefill instances per decode instance. Drag the output length up to 1,000 and watch the ratio fall below 1:1. Then make prompts very long and notice the decode batch shrinking as each request’s KV cache grows.">
         <RatioCalc />
       </Figure>
       <p>
@@ -628,7 +628,7 @@ python tests/v1/kv_connector/nixl_integration/toy_proxy_server.py --port 8192 \\
           holding a KV cache that took a second to build?) are real operating costs.
         </li>
       </ul>
-      <Figure caption="Notice that only one corner is a clear win: disaggregation needs both long prompts and enough traffic to keep two pools busy.">
+      <Figure title="It pays only for long prompts and heavy traffic" caption="Notice that only one corner is a clear win: disaggregation needs both long prompts and enough traffic to keep two pools busy.">
         <WhenItPays />
       </Figure>
       <Picture>

@@ -152,9 +152,9 @@ function MatchTeacher() {
         ["Student's top class", C4[q.indexOf(Math.max(...q))]],
       ]} />
       <div className="mt-3 flex flex-wrap justify-center gap-2 text-sm">
-        <button onClick={() => setZ([10, -4, -4, -4])} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Overconfident student</button>
-        <button onClick={() => setZ(TEACH.slice())} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Copy the teacher&apos;s logits</button>
-        <button onClick={() => setZ([5, 0, 0, 0])} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Reset</button>
+        <button onClick={() => setZ([10, -4, -4, -4])} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Overconfident student</button>
+        <button onClick={() => setZ(TEACH.slice())} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Copy the teacher&apos;s logits</button>
+        <button onClick={() => setZ([5, 0, 0, 0])} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Reset</button>
       </div>
     </div>
   );
@@ -368,7 +368,7 @@ export default function Chapter() {
         <strong> temperature</strong> <Tex>{"T"}</Tex> you met in <em>From scores to the next word</em>: divide the logits by <Tex>{"T"}</Tex> before the softmax.
       </p>
       <Tex block>{"p_i = \\frac{\\exp(z_i / T)}{\\sum_j \\exp(z_j / T)}"}</Tex>
-      <Figure caption="Start at T = 1: the teacher looks almost like a hard label. Drag T up to 4 or 5 and watch lynx, dog and fox rise into view while truck stays near zero. The ranking never changes; only how much of it you can see.">
+      <Figure title="Warm the teacher and see what it thinks" caption="Start at T = 1: the teacher looks almost like a hard label. Drag T up to 4 or 5 and watch lynx, dog and fox rise into view while truck stays near zero. The ranking never changes; only how much of it you can see.">
         <TempDemo />
       </Figure>
       <p>
@@ -384,7 +384,7 @@ export default function Chapter() {
         Here is the whole mechanism on four classes and real numbers. The teacher is frozen; only the student learns. Both see the same input, both produce logits, both
         logits are softened with the same temperature, and the loss measures how far apart the two distributions are using the <Term tip="Kullback–Leibler divergence: Σ p·log(p/q). Zero when the two distributions are identical, positive otherwise. It weighs each outcome by p, the teacher's belief.">KL divergence</Term>.
       </p>
-      <Figure caption="Step through one update. Watch the student's red bars move toward the teacher's dashed targets: cat goes up, lynx and dog come down, and the KL shrinks.">
+      <Figure title="One step closer to the teacher" caption="Step through one update. Watch the student's red bars move toward the teacher's dashed targets: cat goes up, lynx and dog come down, and the KL shrinks.">
         <OneStep />
       </Figure>
       <p>
@@ -399,7 +399,7 @@ export default function Chapter() {
         The factor <Tex>{"T^2"}</Tex> is bookkeeping: the gradients of the soft term shrink by about <Tex>{"1/T^2"}</Tex> as the temperature rises, and multiplying back keeps
         the two terms balanced whatever <Tex>{"T"}</Tex> you pick.
       </p>
-      <Figure caption="Try the Overconfident student button: the hard loss is nearly perfect, yet the soft loss is large, because the student says lynx is as unlikely as truck. Then press Copy the teacher's logits: the soft loss drops to zero. Drag individual logits to feel which one the soft loss cares about most.">
+      <Figure title="A right answer can still be too sure" caption="Try the Overconfident student button: the hard loss is nearly perfect, yet the soft loss is large, because the student says lynx is as unlikely as truck. Then press Copy the teacher's logits: the soft loss drops to zero. Drag individual logits to feel which one the soft loss cares about most.">
         <MatchTeacher />
       </Figure>
       <Code title="Distillation loss in PyTorch">{`import torch.nn.functional as F
@@ -426,14 +426,14 @@ loss.backward()                       # gradients flow into the student only`}</
         so at every position of every training sequence the teacher has a full 128,256-way opinion about the next token. That is a huge amount of signal compared with
         ordinary pretraining, where each position contributes one correct token.
       </p>
-      <Figure caption="Switch between the three targets. Text only gives one token per position. The full distribution also says that floor and sofa were sensible, at 256 KB per position. Top-5 keeps most of that information for 30 bytes.">
+      <Figure title="The teacher says more than the text" caption="Switch between the three targets. Text only gives one token per position. The full distribution also says that floor and sofa were sensible, at 256 KB per position. Top-5 keeps most of that information for 30 bytes.">
         <TokenTargets />
       </Figure>
       <p>
         That last line is a real engineering problem. Somebody has to run the teacher. Either you run it <strong>online</strong>, next to the student, on every training batch,
         or you run it once <strong>offline</strong> and save its outputs. Both are expensive, and the figure below puts numbers on it.
       </p>
-      <Figure caption="Pick a 70B teacher and a 1B student at 9T tokens (about Llama 3.2's scale). The teacher's forward passes cost about 19× more compute than training the student itself, and saving its full output would take exabytes. Switch to an 8B teacher and watch the bill shrink.">
+      <Figure title="The teacher's time is the main cost" caption="Pick a 70B teacher and a 1B student at 9T tokens (about Llama 3.2's scale). The teacher's forward passes cost about 19× more compute than training the student itself, and saving its full output would take exabytes. Switch to an 8B teacher and watch the bill shrink.">
         <TeacherBill />
       </Figure>
       <p>
@@ -460,7 +460,7 @@ loss.backward()                       # gradients flow into the student only`}</
         small student that cannot represent everything spreads itself thin to cover it all. The <strong>reverse</strong> KL, <Tex>{"\\mathrm{KL}(q\\Vert p)"}</Tex>, averages over
         the student&apos;s own beliefs: it punishes the student for putting probability where the teacher puts none, so a small student picks one good answer and commits to it.
       </p>
-      <Figure caption="The teacher has two good modes; the student can only make one bump. Switch between the objectives. Forward KL makes a wide student that covers both peaks and wastes probability on the valley in between; reverse KL makes a narrow student that sits on one peak.">
+      <Figure title="Cover both answers or choose one" caption="The teacher has two good modes; the student can only make one bump. Switch between the objectives. Forward KL makes a wide student that covers both peaks and wastes probability on the valley in between; reverse KL makes a narrow student that sits on one peak.">
         <KlDirection />
       </Figure>
       <p>
@@ -510,7 +510,7 @@ loss.backward()                       # gradients flow into the student only`}</
         weight bytes divided by bandwidth, and prefill FLOPs are about twice the parameter count per token. A model 6.5× smaller reads 6.5× fewer bytes and does 6.5× less math.
         No kernel tricks, no accuracy-for-format trade at run time.
       </p>
-      <Figure caption="Compare the rows: going from 8B to the distilled 3B cuts the bytes per token by 2.5× while the score on MMLU, a multiple-choice knowledge exam, drops 6 points. Then switch to 4-bit weights: distillation and quantization stack, and the 1B model reads under 1 GB per token.">
+      <Figure title="Smaller and faster, a little less able" caption="Compare the rows: going from 8B to the distilled 3B cuts the bytes per token by 2.5× while the score on MMLU, a multiple-choice knowledge exam, drops 6 points. Then switch to 4-bit weights: distillation and quantization stack, and the 1B model reads under 1 GB per token.">
         <Payoff />
       </Figure>
       <Picture>

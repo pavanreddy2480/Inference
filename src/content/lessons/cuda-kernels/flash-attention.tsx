@@ -158,8 +158,8 @@ function TileSweep() {
         <Label x={20} y={290} anchor="start" size={12} tone="ink">Tiles computed: {Math.max(0, t + 1)} of {NB * NB} ({ORDER.length} needed, {NB * NB - ORDER.length} skipped). The n × n matrix never reaches HBM.</Label>
       </Svg>
       <div className="mt-3 flex items-center gap-2 font-sans">
-        <button className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover" onClick={() => { if (t >= ORDER.length - 1) setT(0); setPlaying(!playing); }}>
-          {playing ? "Pause" : t >= ORDER.length - 1 ? "↻ Replay" : "▶ Play"}
+        <button className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover" onClick={() => { if (t >= ORDER.length - 1) setT(0); setPlaying(!playing); }}>
+          {playing ? "Pause" : t >= ORDER.length - 1 ? "Play again" : "Play"}
         </button>
         <div className="flex-1"><Slider label="Tile" value={Math.max(0, t)} min={0} max={ORDER.length - 1} onChange={(x) => { setPlaying(false); setT(x); }} format={(x) => `${x + 1} / ${ORDER.length}`} /></div>
         <span className="text-xs text-muted">rows done: {rowsDone}</span>
@@ -434,7 +434,7 @@ export default function Chapter() {
         All weights are measured relative to the current <Tex>{"m"}</Tex>. If a bigger score shows up, every old weight was measured against the
         wrong reference, but they were all off by the same factor <Tex>{"e^{m_{old} - m_{new}}"}</Tex>, so one multiplication fixes them all.
       </p>
-      <Figure caption="Step through one query's row of six scores, seen one at a time. Watch what happens when a new maximum appears, then check the final answer against ordinary softmax. Switch examples to see a row where the max comes first.">
+      <Figure title="Softmax without seeing everything first" caption="Step through one query's row of six scores, seen one at a time. Watch what happens when a new maximum appears, then check the final answer against ordinary softmax. Switch examples to see a row where the max comes first.">
         <OnlineSoftmax />
       </Figure>
       <Analogy>
@@ -456,7 +456,7 @@ export default function Chapter() {
         computes a small score tile, folds it into the running statistics and discards it. With a causal mask (each token may only look at
         earlier tokens) tiles entirely above the diagonal are pure masking, so they are skipped outright, saving nearly half the work.
       </p>
-      <Figure caption="Press Play (or drag the tile slider). Red is the tile being computed in SRAM, green tiles are done. Each output block is written to HBM exactly once, when its row finishes. The dashed tiles are never touched.">
+      <Figure title="One tile at a time, never the whole grid" caption="Press Play (or drag the tile slider). Red is the tile being computed in SRAM, green tiles are done. Each output block is written to HBM exactly once, when its row finishes. The dashed tiles are never touched.">
         <TileSweep />
       </Figure>
       <Picture>
@@ -475,7 +475,7 @@ export default function Chapter() {
       <p>
         That is the algorithm. Now look at one of those thread blocks up close and ask a single question: <em>where does every piece live</em> while it runs?
       </p>
-      <Figure caption="Step through the life of one thread block. Bright items are in use at that step. Notice that S and P exist only in the warps' registers, and that only Q, K and V are read from HBM and only O is written.">
+      <Figure title="What lives where inside the kernel" caption="Step through the life of one thread block. Bright items are in use at that step. Notice that S and P exist only in the warps' registers, and that only Q, K and V are read from HBM and only O is written.">
         <FlashKernel />
       </Figure>
       <Code title="fused attention, one thread block (simplified; scale and causal mask omitted)">{`
@@ -529,7 +529,7 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         Bigger tiles mean more reuse (each K tile serves more queries), but everything in the picture above must fit on one SM: the Q tile and the
         K and V buffers in shared memory, and the S and O accumulators in registers, at most 255 per thread.
       </p>
-      <Figure caption="Drag the tile sizes and the head dimension. With 4 warps, a 128 × 128 output accumulator alone is 128 registers per thread. Head dim 256 or a 256-row query tile breaks the register budget: real kernels then use more warps or smaller tiles.">
+      <Figure title="The registers run out first" caption="Drag the tile sizes and the head dimension. With 4 warps, a 128 × 128 output accumulator alone is 128 registers per thread. Head dim 256 or a 256-row query tile breaks the register budget: real kernels then use more warps or smaller tiles.">
         <Budget />
       </Figure>
       <p>
@@ -543,7 +543,7 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         Naive attention moves about <Tex>{"4n^2 + 4nd"}</Tex> numbers per head (S written and read, P written and read, plus inputs and output).
         FlashAttention moves about <Tex>{"4nd"}</Tex>: read Q, K and V, write O. The FLOPs, about <Tex>{"4n^2 d"}</Tex>, are identical.
       </p>
-      <Figure caption="One layer of Llama 3 8B (32 heads of 128) reading a prompt on an H100, with the full mask for simplicity. Each pair of bars is memory time and math time; the slower one sets the pace. Drag the length and watch naive stay memory-bound while flash becomes compute-bound.">
+      <Figure title="How many bytes does it save?" caption="One layer of Llama 3 8B (32 heads of 128) reading a prompt on an H100, with the full mask for simplicity. Each pair of bars is memory time and math time; the slower one sets the pace. Drag the length and watch naive stay memory-bound while flash becomes compute-bound.">
         <BytesCalc />
       </Figure>
       <Callout kind="warn">
@@ -563,7 +563,7 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         <strong> FlashAttention-3</strong> (2024) was rewritten for the H100&apos;s new features: asynchronous data-movement units that fetch the
         next tile while tensor cores work on the current one, overlapping the softmax with matrix multiplies, and FP8 support.
       </p>
-      <Figure caption="Approximate best-case attention throughput reported in the FlashAttention-2 and -3 papers. The same algorithm, retuned for each GPU generation.">
+      <Figure title="The same idea, retuned for each chip" caption="Approximate best-case attention throughput reported in the FlashAttention-2 and -3 papers. The same algorithm, retuned for each GPU generation.">
         <Generations />
       </Figure>
       <p>
@@ -583,7 +583,7 @@ store_tile(O_out + q_tile * Br * d, O / l);             // the only big HBM writ
         cache into chunks, let different SMs handle different chunks in parallel, each producing its own partial <Tex>{"(m, \\ell, O)"}</Tex>,
         then merge the partials with exactly the online-softmax rescaling you stepped through above.
       </p>
-      <Figure caption="Toggle the two schedules and press Play. Splitting the cache lets many SMs read it at once, so the memory system is kept busy. The merge step reuses the online-softmax rule.">
+      <Figure title="Split a long cache across many cores" caption="Toggle the two schedules and press Play. Splitting the cache lets many SMs read it at once, so the memory system is kept busy. The merge step reuses the online-softmax rule.">
         <FlashDecoding />
       </Figure>
       <p>

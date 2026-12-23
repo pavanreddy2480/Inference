@@ -184,7 +184,7 @@ function TensorCore() {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <Choice value={mode} onChange={(v) => { setMode(v); setCycle(0); }} options={[{ value: "dense", label: "Dense weights" }, { value: "sparse", label: "2:4 weights" }]} />
-        {!sparse && <button onClick={() => setCycle((cycle + 1) % 2)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">Next cycle →</button>}
+        {!sparse && <button onClick={() => setCycle((cycle + 1) % 2)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Next cycle →</button>}
       </div>
       <Svg w={640} h={270} label="Eight activations feed four multipliers; with 2:4 weights a selector picks the right four in one cycle">
         <Label x={20} y={20} anchor="start" size={11}>activations along K (the reduction dimension)</Label>
@@ -345,7 +345,7 @@ export default function Chapter() {
         2:4 is exactly 50% sparsity, the same number of zeros as removing half the weights wherever you like. The difference is a guarantee about <em>where</em> the zeros fall: no group of four may hold more than two values.
         Unstructured pruning is free to leave three or four large weights in one group and none in the next. 2:4 forbids that, so it sometimes has to drop a large weight.
       </p>
-      <Figure caption="Same matrix, three patterns. Switch to '50% unstructured' and see which groups break the rule (orange). Then compare weight energy kept: 2:4 loses a little more than unstructured, but far less than deleting whole rows would.">
+      <Figure title="Two of every four must go" caption="Same matrix, three patterns. Switch to '50% unstructured' and see which groups break the rule (orange). Then compare weight energy kept: 2:4 loses a little more than unstructured, but far less than deleting whole rows would.">
         <Patterns />
       </Figure>
       <Analogy title="Seats in a row of four">
@@ -360,7 +360,7 @@ export default function Chapter() {
         Because every group keeps exactly two values, the compressed layout has a fixed size: two values per group, plus a 2-bit index for each saying which of the four slots it came from.
         No pointers, no variable-length rows, nothing that depends on the data. That predictability is what makes it buildable in silicon.
       </p>
-      <Figure caption="Step through one row of eight weights. Watch the survivors slide into a compact array with their 2-bit indices, then see the indices pick out which activations get multiplied.">
+      <Figure title="Keep the survivors and their addresses" caption="Step through one row of eight weights. Watch the survivors slide into a compact array with their 2-bit indices, then see the indices pick out which activations get multiplied.">
         <Compress />
       </Figure>
 
@@ -369,7 +369,7 @@ export default function Chapter() {
         Count it for one group of four. Dense FP16 is <Tex>{"4 \\times 16 = 64"}</Tex> bits. Compressed it is two values and two indices: <Tex>{"2 \\times 16 + 2 \\times 2 = 36"}</Tex> bits, 56% of the size.
         With smaller numbers the fixed 4 bits of metadata weigh more, so the saving shrinks.
       </p>
-      <Figure caption="Pick a weight format. Notice the plum metadata stays at 4 bits per group, so 2:4 saves 44% of bytes in FP16 but only 37.5% in 8-bit. The last tile applies it to the ≈ 7B parameters in Llama 3 8B's linear layers.">
+      <Figure title="The addresses eat some of the saving" caption="Pick a weight format. Notice the plum metadata stays at 4 bits per group, so 2:4 saves 44% of bytes in FP16 but only 37.5% in 8-bit. The last tile applies it to the ≈ 7B parameters in Llama 3 8B's linear layers.">
         <Storage />
       </Figure>
 
@@ -379,7 +379,7 @@ export default function Chapter() {
         A sparse tensor core keeps the same multipliers and adds a <strong>selector</strong> (a multiplexer, a switch that routes one of several inputs to its output) in front of them. The 2-bit indices drive the switches, so each stored weight meets exactly the right activation.
         Since half the weights are gone, the same multipliers now cover twice as many K positions per instruction. In PTX this is the <code>mma.sp</code> instruction: its sparse FP16 shape has K = 32 where the dense one has K = 16.
       </p>
-      <Figure caption="Four multipliers, eight activations. In dense mode click 'Next cycle': it takes two cycles to cover K = 8. Switch to 2:4 and the selector routes the four needed activations in one cycle.">
+      <Figure title="Half the inputs, half the cycles" caption="Four multipliers, eight activations. In dense mode click 'Next cycle': it takes two cycles to cover K = 8. Switch to 2:4 and the selector routes the four needed activations in one cycle.">
         <TensorCore />
       </Figure>
       <p>That is where every datasheet&apos;s &quot;with sparsity&quot; number comes from: exactly twice the dense number.</p>
@@ -401,14 +401,14 @@ export default function Chapter() {
         so the doubled math does nothing; what helps is that the compressed weights are 44% smaller in FP16, so there are fewer bytes to read. At large batch the matmul becomes compute-bound
         and the 2× math finally matters.
       </p>
-      <Figure caption="One FFN up-projection of Llama 3 8B (4096 × 14336, FP16) on an H100, assuming perfect kernels. Drag the batch from 1 to 4096 tokens. Notice the ideal speedup is about 1.78× when memory-bound (64 ÷ 36 bytes) and 2× once compute-bound.">
+      <Figure title="In decode, only the bytes shrink" caption="One FFN up-projection of Llama 3 8B (4096 × 14336, FP16) on an H100, assuming perfect kernels. Drag the batch from 1 to 4096 tokens. Notice the ideal speedup is about 1.78× when memory-bound (64 ÷ 36 bytes) and 2× once compute-bound.">
         <Speedup />
       </Figure>
       <p>
         Real kernels land below this ideal. The Wanda authors measured 2:4 FP16 matmuls of LLaMA-65B&apos;s layers at batch 1 on an A6000 GPU: 1.54× to 1.63× faster than dense.
         But a whole model is more than its linear layers. Attention over the KV cache, normalisations, activations and sampling are untouched, and they cap the end-to-end gain (Amdahl&apos;s law, from <em>Doing many things at once</em>).
       </p>
-      <Figure caption="Speed up only the linear layers. Move the share of time they take and their speedup, and watch the end-to-end gain. With 75% of time in matmuls running 1.6× faster, the whole step is only about 1.4× faster.">
+      <Figure title="The untouched part limits the gain" caption="Speed up only the linear layers. Move the share of time they take and their speedup, and watch the end-to-end gain. With 75% of time in matmuls running 1.6× faster, the whole step is only about 1.4× faster.">
         <Amdahl />
       </Figure>
       <p>
@@ -444,7 +444,7 @@ layer.weight = torch.nn.Parameter(
       <p>
         LLMs are harder, because retraining them is expensive. One-shot methods from the previous chapter can target 2:4 directly, by choosing the two survivors within each group instead of anywhere in the row:
       </p>
-      <Figure caption="WikiText perplexity of LLaMA models after one-shot pruning, no retraining (Wanda paper, Table 3). Notice the order: the more rigid the pattern, the higher the perplexity, and the gap shrinks as models grow. Switch the method; the picture barely changes.">
+      <Figure title="More order, more damage" caption="WikiText perplexity of LLaMA models after one-shot pruning, no retraining (Wanda paper, Table 3). Notice the order: the more rigid the pattern, the higher the perplexity, and the gap shrinks as models grow. Switch the method; the picture barely changes.">
         <AccuracyCost />
       </Figure>
       <p>

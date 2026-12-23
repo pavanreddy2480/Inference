@@ -415,7 +415,7 @@ export default function Chapter() {
         back. On a GPU each of those operations is one or more kernels. Here is the whole sequence for one token, with sizes from Llama 3 8B&apos;s published
         config (model width 4,096, 32 query heads and 8 KV heads of size 128, MLP width 14,336, vocabulary 128,256).
       </p>
-      <Figure caption="Step through one decode step. Watch the bytes column: a few kernels read hundreds of megabytes, most read a few kilobytes. Times are estimates for an H100 (bytes at 85% of 3.35 TB/s, plus about 2 µs per kernel).">
+      <Figure title="A few kernels read almost everything" caption="Step through one decode step. Watch the bytes column: a few kernels read hundreds of megabytes, most read a few kilobytes. Times are estimates for an H100 (bytes at 85% of 3.35 TB/s, plus about 2 µs per kernel).">
         <OneLayer />
       </Figure>
       <Code title="one decode step, as the sequence of kernels the GPU sees">{`
@@ -456,7 +456,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         It is not. Every kernel also has a <strong>fixed cost</strong> of a couple of microseconds: the time to start blocks on the SMs, wait for the slowest
         one to finish, and hand over to the next kernel. For the tiny kernels that fixed cost is the entire run time.
       </p>
-      <Figure caption="Estimated time of each kernel in one layer. Drag the context length to 128K and watch attention grow from a sliver into the biggest bar. Small kernels are all about 2 µs, their fixed cost.">
+      <Figure title="Long contexts make attention the biggest part" caption="Estimated time of each kernel in one layer. Drag the context length to 128K and watch attention grow from a sliver into the biggest bar. Small kernels are all about 2 µs, their fixed cost.">
         <LayerBars />
       </Figure>
       <p>
@@ -470,7 +470,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         Now lay all 388 kernels end to end. This is roughly what Nsight Systems would show you for one step of a well-run engine (<em>Profiling with
         Nsight</em>), simplified to our cost model:
       </p>
-      <Figure caption="Each sliver is a kernel, coloured by kind. Zoom into layer 1 to see the dozen kernels. Then switch to eager launches and raise the CPU cost: white gaps appear between the small kernels.">
+      <Figure title="One step is hundreds of small kernels" caption="Each sliver is a kernel, coloured by kind. Zoom into layer 1 to see the dozen kernels. Then switch to eager launches and raise the CPU cost: white gaps appear between the small kernels.">
         <StepTimeline />
       </Figure>
       <p>
@@ -484,7 +484,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         Group the timeline by kind and stack it up against the bandwidth limit (all bytes ÷ 3.35 TB/s, about 4.6 ms). Each technique from this part
         removes a different slice:
       </p>
-      <Figure caption="Start from eager, unfused launches, then add a CUDA graph, then fusion. Notice which slice each step shrinks, and how close the final bar comes to the dashed bandwidth limit.">
+      <Figure title="Graphs and fusion squeeze out the gaps" caption="Start from eager, unfused launches, then add a CUDA graph, then fusion. Notice which slice each step shrinks, and how close the final bar comes to the dashed bandwidth limit.">
         <Breakdown />
       </Figure>
       <ul>
@@ -508,7 +508,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         intensity rises with the batch. Attention does not move. Each user has their own KV cache, so each cached byte is still used only by that user&apos;s
         query heads (four per KV head in Llama 3 8B, which gives about 4 FLOP per byte).
       </p>
-      <Figure caption="Drag the batch size. The red dot (all weight GEMVs) slides right toward the ridge; the blue attention dot and the teal small kernels stay put.">
+      <Figure title="Batching moves the weights, not the cache" caption="Drag the batch size. The red dot (all weight GEMVs) slides right toward the ridge; the blue attention dot and the teal small kernels stay put.">
         <DecodeRoofline />
       </Figure>
       <Callout>
@@ -517,7 +517,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         the MLP, the bottleneck.
       </Callout>
       <p>The step-time calculator below makes that concrete. Try a batch of 16 at 4K context, then 64 at 32K:</p>
-      <Figure caption="Drag batch size and context. At small batch, weights dominate and throughput grows almost for free. At large batch and long context, the KV cache dominates, and eventually it no longer fits in 80 GB. Compute assumes 60% of the BF16 peak once GEMMs become compute-bound.">
+      <Figure title="At first the weights dominate, later the cache" caption="Drag batch size and context. At small batch, weights dominate and throughput grows almost for free. At large batch and long context, the KV cache dominates, and eventually it no longer fits in 80 GB. Compute assumes 60% of the BF16 peak once GEMMs become compute-bound.">
         <BatchScaling />
       </Figure>
       <p>
@@ -531,7 +531,7 @@ token  = sample(logits)                            # 388 kernels in total`}</Cod
         One piece is missing: the CPU. Each step ends with a token that the CPU must see, to stream text to the user and to decide what runs next. That
         creates a small gap at every step boundary.
       </p>
-      <Figure caption="Step through the boundary between two decode steps. Watch the ochre idle bar on the GPU row, then see how overlapping the CPU's bookkeeping in the last step shrinks it.">
+      <Figure title="The GPU idles while the CPU tidies up" caption="Step through the boundary between two decode steps. Watch the ochre idle bar on the GPU row, then see how overlapping the CPU's bookkeeping in the last step shrinks it.">
         <Handshake />
       </Figure>
       <p>

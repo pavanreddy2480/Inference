@@ -89,7 +89,7 @@ function Neuron() {
   const y = NW.reduce((a, w, i) => a + (pruned[i] ? 0 : w * NX[i]), 0);
   const err = Math.abs(y - DENSE_Y);
   const n = pruned.filter(Boolean).length;
-  const btn = "rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover";
+  const btn = "min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover";
   const W = 640, H = 270, colX = (i: number) => 76 + i * 72;
   return (
     <div>
@@ -389,7 +389,7 @@ export default function Chapter() {
         Recall from <em>A neural network from zero</em> that a neuron computes a weighted sum <Tex>{"y = \\sum_i w_i x_i"}</Tex>. A weight of 0.001 multiplies its input by almost nothing, so
         setting it to exactly zero changes <Tex>{"y"}</Tex> very little. After training, the weights of a layer usually form a bell curve centred on zero: most weights are small and a few are large.
       </p>
-      <Figure caption="A synthetic layer of 4,000 weights shaped like a trained one. Drag the slider to zero the band of smallest weights. Notice that removing half of them removes less than 8% of the weight energy Σw².">
+      <Figure title="Most weights are close to zero" caption="A synthetic layer of 4,000 weights shaped like a trained one. Drag the slider to zero the band of smallest weights. Notice that removing half of them removes less than 8% of the weight energy Σw².">
         <Histogram />
       </Figure>
       <p>
@@ -405,7 +405,7 @@ export default function Chapter() {
         <strong> Wanda</strong> (Sun et al., 2023) fixes this by scoring each weight by <Tex>{"|w_{ij}| \\cdot \\lVert x_j \\rVert_2"}</Tex>: its size times the typical size of the input it meets,
         measured on a few hundred calibration sentences. That is the same insight AWQ used to decide which weights to protect.
       </p>
-      <Figure caption="One neuron with 8 inputs. Input x₃ is an outlier (9.0). Click 'Prune 4 smallest |w|' and watch the output collapse, then try Wanda's score. You can also click weights yourself to find a better set.">
+      <Figure title="A small weight can matter a lot" caption="One neuron with 8 inputs. Input x₃ is an outlier (9.0). Click 'Prune 4 smallest |w|' and watch the output collapse, then try Wanda's score. You can also click weights yourself to find a better set.">
         <Neuron />
       </Figure>
       <p>
@@ -423,7 +423,7 @@ export default function Chapter() {
         after pruning, train the surviving weights a little more, with the removed ones held at zero by a <strong>mask</strong> (a 0/1 array the same shape as the weights).
         The survivors shift to compensate. Doing this in several small rounds works better than one big cut.
       </p>
-      <Figure caption="Step through the loop. Notice that accuracy dips after each cut and recovers during fine-tuning; the matrix gets sparser each round. Accuracy values are illustrative of the classic ImageNet results.">
+      <Figure title="Cut, retrain, cut again" caption="Step through the loop. Notice that accuracy dips after each cut and recovers during fine-tuning; the matrix gets sparser each round. Accuracy values are illustrative of the classic ImageNet results.">
         <PruneLoop />
       </Figure>
       <p>
@@ -457,7 +457,7 @@ k = int(W.shape[1] * 0.5)                 # remove 50% of each row
 drop = score.topk(k, dim=1, largest=False).indices
 W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
 `}</Code>
-      <Figure caption="Real one-shot results: WikiText perplexity of LLaMA models after removing 50% of the weights in every linear layer, with no retraining (lower is better; Wanda paper, Table 3). Switch model sizes and notice that bigger models lose much less.">
+      <Figure title="Ignoring the inputs ruins the model" caption="Real one-shot results: WikiText perplexity of LLaMA models after removing 50% of the weights in every linear layer, with no retraining (lower is better; Wanda paper, Table 3). Switch model sizes and notice that bigger models lose much less.">
         <LlmPruneBars />
       </Figure>
       <p>
@@ -470,7 +470,7 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
         So far we have removed individual weights anywhere in the matrix. That is <strong>unstructured</strong> pruning, and it gives the best accuracy for a given number of zeros because it has total freedom.
         The alternative is <strong>structured</strong> pruning: remove whole rows (output neurons), columns, attention heads, or even whole layers. Freedom drops, so accuracy drops faster, but the shape of what is left changes completely.
       </p>
-      <Figure caption="Same matrix, same sparsity, three granularities. Switch between them and watch the weight energy kept: unstructured keeps the most because it can pick any weight; coarser patterns must throw out some large weights with the small ones.">
+      <Figure title="The bigger the chunks, the more you lose" caption="Same matrix, same sparsity, three granularities. Switch between them and watch the weight energy kept: unstructured keeps the most because it can pick any weight; coarser patterns must throw out some large weights with the small ones.">
         <Granularity />
       </Figure>
 
@@ -483,7 +483,7 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
         The classic sparse format, <Term tip="Compressed Sparse Row: for each non-zero, store its value and its column index; plus one pointer per row saying where that row starts.">CSR</Term>, stores a value and a column index per non-zero.
         With FP16 values and 16-bit indices, each surviving weight now costs 4 bytes instead of 2. A <strong>bitmap</strong> format instead stores one bit per original position plus the packed values.
       </p>
-      <Figure caption="Bytes per original weight, FP16. Drag the sparsity. CSR only breaks even with dense at 50%; a bitmap does better but still needs custom kernels. The tiles show the size of an 8B-parameter model.">
+      <Figure title="Listing the zeros costs space too" caption="Bytes per original weight, FP16. Drag the sparsity. CSR only breaks even with dense at 50%; a bitmap does better but still needs custom kernels. The tiles show the size of an 8B-parameter model.">
         <Formats />
       </Figure>
       <p>
@@ -504,7 +504,7 @@ W.scatter_(1, drop, 0.0)                  # zero them; no weight updates
         Structured pruning sidesteps all of that. Remove one hidden neuron of an MLP (also called a feed-forward network, or FFN) and you delete one row of the up-projection and one column of the down-projection. What remains is still a perfectly
         ordinary dense matrix, just smaller. Every GPU, CPU, kernel library and file format runs it at full speed with no special support.
       </p>
-      <Figure caption="Click hidden neurons to remove them and watch whole rows and columns disappear from both matrices. Then drag the slider to shrink every FFN of Llama 3 8B and see the parameters and the bandwidth-bound decode time (BF16, 3.35 TB/s) fall.">
+      <Figure title="Remove a neuron and three matrices shrink" caption="Click hidden neurons to remove them and watch whole rows and columns disappear from both matrices. Then drag the slider to shrink every FFN of Llama 3 8B and see the parameters and the bandwidth-bound decode time (BF16, 3.35 TB/s) fall.">
         <NeuronRemoval />
       </Figure>
       <p>

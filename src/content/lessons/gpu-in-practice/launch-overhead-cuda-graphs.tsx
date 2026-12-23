@@ -328,7 +328,7 @@ export default function Chapter() {
         Remember that a kernel is a function the CPU asks the GPU to run. The asking is not
         free. Before any SM does any arithmetic, the request travels through several layers of software on the CPU and some hardware on the GPU.
       </p>
-      <Figure caption="Step through one launch. Notice that five of the six stages are pure overhead, and for a small decode kernel they take about as long as the real work.">
+      <Figure title="A long walk before the work starts" caption="Step through one launch. Notice that five of the six stages are pure overhead, and for a small decode kernel they take about as long as the real work.">
         <LaunchPath />
       </Figure>
       <p>
@@ -350,7 +350,7 @@ export default function Chapter() {
         There is one saving grace, which you met in <em>Threads, blocks and grids</em>: launches are asynchronous. The CPU puts kernels in the stream&apos;s queue
         and does not wait for them. So as long as the CPU adds launches faster than the GPU finishes kernels, the queue never empties and the launch cost is completely hidden.
       </p>
-      <Figure caption="Set the kernel time to 8 µs and the CPU cost to 5 µs: the CPU stays ahead and the GPU is busy. Now raise the CPU cost above the kernel time and watch gaps open. Finally switch to 'wait after every kernel'.">
+      <Figure title="The CPU must stay ahead" caption="Set the kernel time to 8 µs and the CPU cost to 5 µs: the CPU stays ahead and the GPU is busy. Now raise the CPU cost above the kernel time and watch gaps open. Finally switch to 'wait after every kernel'.">
         <Race />
       </Figure>
       <p>
@@ -364,7 +364,7 @@ export default function Chapter() {
         the queue drains. After that, the next launch starts from an empty queue and its full latency is exposed again.
       </p>
       <p>NVIDIA measured exactly these three situations in its introduction to CUDA graphs, with a tiny kernel that runs for 2.9 µs on a V100:</p>
-      <Figure caption="Average time per kernel for a 2.9 µs kernel launched 20 times per step (NVIDIA, V100, CUDA 10.1). Synchronizing after each launch more than triples the cost; a graph gets closest to the kernel's own run time.">
+      <Figure title="Waiting after every launch costs the most" caption="Average time per kernel for a 2.9 µs kernel launched 20 times per step (NVIDIA, V100, CUDA 10.1). Synchronizing after each launch more than triples the cost; a graph gets closest to the kernel's own run time.">
         <Bars format={(v) => `${v} µs`} items={[
           { label: "Kernel run time alone", value: 2.9, tone: "sage" },
           { label: "Launch + synchronize after every kernel", value: 9.6, tone: "ochre", note: "the queue is always empty, so every launch's latency is exposed" },
@@ -385,7 +385,7 @@ export default function Chapter() {
         element-wise or normalization operations on 4,096 numbers, which finish in a few microseconds. The CPU must still pay its full price for each one. Add it
         up and the CPU&apos;s total launch time per token can match or exceed the GPU&apos;s total work time.
       </p>
-      <Figure caption="A per-token budget. Start with 8B on an H100 at 10 µs per launch, then switch to B200: the GPU gets faster but the CPU does not, so the step becomes CPU-bound. Then try 70B split over 8 GPUs. Kernel counts and costs are illustrative.">
+      <Figure title="A faster GPU exposes a slow CPU" caption="A per-token budget. Start with 8B on an H100 at 10 µs per launch, then switch to B200: the GPU gets faster but the CPU does not, so the step becomes CPU-bound. Then try 70B split over 8 GPUs. Kernel counts and costs are illustrative.">
         <DecodeBudget />
       </Figure>
       <p>Three things to learn from that calculator, and all three point the same way:</p>
@@ -411,7 +411,7 @@ export default function Chapter() {
         finish before that starts&rdquo;). The easiest way to build one is <strong>stream capture</strong>: run your normal code once while the stream is in
         recording mode.
       </p>
-      <Figure caption="Step through capture and replay. Notice that the GPU runs nothing until step 5, and that from then on the CPU's job per token is one launch plus one small copy.">
+      <Figure title="Record once, replay with one launch" caption="Step through capture and replay. Notice that the GPU runs nothing until step 5, and that from then on the CPU's job per token is one launch plus one small copy.">
         <CaptureReplay />
       </Figure>
       <Code title="decode_graph.cu: capture one decode step, replay it per token">{`
@@ -459,7 +459,7 @@ for t in range(max_tokens):
         In practice you rarely write either by hand. PyTorch&apos;s compiler, <code>torch.compile(mode=&quot;reduce-overhead&quot;)</code>, captures graphs for you, and serving engines
         such as vLLM, SGLang and TensorRT-LLM capture their decode step as graphs at startup.
       </p>
-      <Figure caption="Press Play to watch the same short step run both ways. Then push the CPU cost up: the eager timeline stretches, the graph timeline does not move.">
+      <Figure title="A graph no longer cares how slow the CPU is" caption="Press Play to watch the same short step run both ways. Then push the CPU cost up: the eager timeline stretches, the graph timeline does not move.">
         <EagerVsGraph />
       </Figure>
       <p>
@@ -498,7 +498,7 @@ for t in range(max_tokens):
         size would take too long and too much memory, so engines capture a list of sizes at startup and pad the live batch up to the nearest one. Above the
         largest captured size, kernels are long enough that launch overhead no longer matters, and the engine runs eagerly.
       </p>
-      <Figure caption="Drag the live batch size. It snaps up to the next captured graph; the gap is padding. Above the largest size the engine falls back to eager launches. The list of sizes is an example; engines let you configure it.">
+      <Figure title="Round up to the nearest saved size" caption="Drag the live batch size. It snaps up to the next captured graph; the gap is padding. Above the largest size the engine falls back to eager launches. The list of sizes is an example; engines let you configure it.">
         <PadToGraph />
       </Figure>
       <p>

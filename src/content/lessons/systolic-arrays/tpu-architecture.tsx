@@ -361,7 +361,7 @@ export default function Chapter() {
         <li><strong>Unified Buffer: 24 MiB of SRAM.</strong> On-chip memory for activations. The output of one layer is written here and becomes the input
           of the next, without leaving the chip.</li>
       </ul>
-      <Figure caption="Notice the loop: Unified Buffer → MXU → accumulators → activation unit → back to the buffer. Only the weights come in from slow off-chip DRAM, from above.">
+      <Figure title="A loop around one huge multiplier" caption="Notice the loop: Unified Buffer → MXU → accumulators → activation unit → back to the buffer. Only the weights come in from slow off-chip DRAM, from above.">
         <TpuV1Blocks />
       </Figure>
       <p>
@@ -395,7 +395,7 @@ export default function Chapter() {
         stream through each tile before the next one is needed. That number, about 1,350 multiply-accumulates per weight byte, is the TPU v1&rsquo;s ridge point on the
         roofline from <em>The roofline model</em>. Fewer rows than that and the MXU waits for DRAM.
       </p>
-      <Figure caption="Drag the number of rows per weight tile. Below about 1,350 the 92 TOPS matrix unit sits idle waiting for DDR3; notice how little of it a batch of 8 uses.">
+      <Figure title="A small batch leaves it idle" caption="Drag the number of rows per weight tile. Below about 1,350 the 92 TOPS matrix unit sits idle waiting for DDR3; notice how little of it a batch of 8 uses.">
         <TileBalance />
       </Figure>
       <p>
@@ -430,7 +430,7 @@ export default function Chapter() {
         layer in advance, overlap weight loading with computing, and know how long it will take. This idea, &ldquo;make the hardware simple and predictable,
         and move the intelligence into the compiler&rdquo;, runs through every TPU since, and through Groq&rsquo;s chips in <em>Cerebras, Groq and SambaNova</em>.
       </p>
-      <Figure caption="Notice that the right side has no surprises: every copy is scheduled by the compiler before the compute that needs it, and every bar has a known length.">
+      <Figure title="The compiler removes the surprises" caption="Notice that the right side has no surprises: every copy is scheduled by the compiler before the compute that needs it, and every bar has a known length.">
         <CacheVsScratchpad />
       </Figure>
 
@@ -481,7 +481,7 @@ export default function Chapter() {
         <li><strong>HBM</strong> outside the core, and since v4 <strong>SparseCores</strong>: small dataflow processors that speed up the huge embedding
           lookups of recommendation models.</li>
       </ul>
-      <Figure caption="Notice the hierarchy HBM → VMEM → MXUs and VPU, with every copy planned by the compiler, and how the two MXUs dwarf the other units.">
+      <Figure title="Two huge multipliers and a planned path" caption="Notice the hierarchy HBM → VMEM → MXUs and VPU, with every copy planned by the compiler, and how the two MXUs dwarf the other units.">
         <ModernTensorCore />
       </Figure>
       <p>
@@ -497,7 +497,7 @@ export default function Chapter() {
         295. From <em>Why decode is memory-bound</em> you know that a decode step with batch <Tex>{"B"}</Tex> does about <Tex>{"B"}</Tex> FLOPs per byte of BF16 weights read. So a TPU,
         like a GPU, only uses its matrix units fully during decode when hundreds of sequences share each weight read.
       </p>
-      <Figure caption="Pick a chip and drag the decode batch. Notice that every generation needs a batch in the hundreds before the MXUs, rather than HBM, set the pace.">
+      <Figure title="Every TPU needs a batch in the hundreds" caption="Pick a chip and drag the decode batch. Notice that every generation needs a batch in the hundreds before the MXUs, rather than HBM, set the pace.">
         <DecodeRidge />
       </Figure>
       <p>
@@ -511,7 +511,7 @@ export default function Chapter() {
         A head dimension of 64 fills only half of a 128-wide array in that direction; a hidden size of 4,096 fills it exactly. The TPU performance guide
         accordingly recommends batch sizes and feature dimensions that are multiples of 128 (and of 8 for some other dimensions).
       </p>
-      <Figure caption="Set a 128-wide MXU and a dimension of 100, then 129. Notice the cliff: one element past a multiple of the array side costs a whole extra tile.">
+      <Figure title="One past the edge wastes almost half" caption="Set a 128-wide MXU and a dimension of 100, then 129. Notice the cliff: one element past a multiple of the array side costs a whole extra tile.">
         <Padding />
       </Figure>
       <Callout kind="warn" title="Padding hides in surprising places">
@@ -576,8 +576,8 @@ def matmul(x, w, bm=512, bn=512):
         torus (a grid whose edges wrap around) or, on v4, v5p and Ironwood, a 3D torus built from 4×4×4 cubes. From v4 onwards, <strong>optical circuit switches</strong>{" "}
         rewire which cubes connect to which, so a pod can be carved into slices of different shapes and a failed cube can be routed around.
       </p>
-      <Picture3D scene="torus" caption="One 4 × 4 × 4 cube of chips. Pick any chip and count its six links. No chip is ever at an edge, because each line wraps around." />
-      <Figure caption="Notice that every chip has a direct link to each neighbour, including across the wrapped edges. Collectives such as all-reduce run over these links.">
+      <Picture3D scene="torus" title="No chip is ever at the edge" caption="Drag the cube to turn it. One 4 × 4 × 4 cube of chips. Pick any chip and count its six links. No chip is ever at an edge, because each line wraps around." />
+      <Figure title="Every chip has neighbours on all sides" caption="Notice that every chip has a direct link to each neighbour, including across the wrapped edges. Collectives such as all-reduce run over these links.">
         <TpuTorus />
       </Figure>
       <p>

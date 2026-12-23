@@ -353,7 +353,7 @@ export default function Chapter() {
         (bytes ÷ bandwidth), and the larger of the two wins. For the weight matmuls of a model, the bytes are the weights, read once per step no matter how many
         tokens share that step; the FLOPs are 2 × parameters × tokens. Change the job and the weight format and watch which bar shrinks.
       </p>
-      <Figure caption="Pick a job, then flip the weights between BF16 and INT4. Notice that 4-bit weights shrink only the ochre memory bar. For one-user decode that is the whole story (about 3.8× faster); for a 2,048-token prefill the clay arithmetic bar is in charge and nothing changes.">
+      <Figure title="4-bit weights shorten only the reading" caption="Pick a job, then flip the weights between BF16 and INT4. Notice that 4-bit weights shrink only the ochre memory bar. For one-user decode that is the whole story (about 3.8× faster); for a 2,048-token prefill the clay arithmetic bar is in charge and nothing changes.">
         <PhaseBars />
       </Figure>
       <p>
@@ -369,7 +369,7 @@ export default function Chapter() {
         (A100 had an INT4 × INT4 mode; Hopper dropped it). A <strong>W4A16</strong> model (4-bit weights, 16-bit activations) must therefore turn each weight back into an FP16 number
         before the tensor core sees it. The whole question is <em>where</em> that conversion happens.
       </p>
-      <Figure caption="Switch between the three paths. Notice that converting in a separate kernel writes a full BF16 copy to HBM and reads it back: 36 GB of traffic, worse than plain BF16. Only converting on the chip keeps the 4.3 GB.">
+      <Figure title="Unpack at the last moment" caption="Switch between the three paths. Notice that converting in a separate kernel writes a full BF16 copy to HBM and reads it back: 36 GB of traffic, worse than plain BF16. Only converting on the chip keeps the 4.3 GB.">
         <DequantWhere />
       </Figure>
       <Analogy title="Flat-pack furniture">
@@ -389,7 +389,7 @@ export default function Chapter() {
         A <strong>fused dequantizing GEMM</strong> is an ordinary tiled matrix multiply (from <em>Making a matrix multiply fast</em>) with two extra steps inserted between &quot;load the
         weight tile&quot; and &quot;feed the tensor core&quot;: unpack the 4-bit codes and apply the scale. Step through one tile.
       </p>
-      <Figure caption="Press Next to follow one weight tile. Notice that the weights travel at 4.25 bits all the way into the registers, and that the last step overlaps loading with computing, which is how the unpack work gets hidden.">
+      <Figure title="Weights stay packed until the registers" caption="Press Next to follow one weight tile. Notice that the weights travel at 4.25 bits all the way into the registers, and that the last step overlaps loading with computing, which is how the unpack work gets hidden.">
         <FusedStepper />
       </Figure>
       <p>
@@ -398,7 +398,7 @@ export default function Chapter() {
         constant <code>0x6400</code> (which is 1024.0), the result <em>is</em> the float 1024 + code. Subtract 1024 plus the zero point and multiply by the
         scale, and you have the weight.
       </p>
-      <Figure caption="Drag the 4-bit code. Notice that only the four red bits change, and the FP16 value is always 1024 + code: two cheap instructions replace a conversion.">
+      <Figure title="A bit trick replaces the conversion" caption="Drag the 4-bit code. Notice that only the four red bits change, and the FP16 value is always 1024 + code: two cheap instructions replace a conversion.">
         <NibbleTrick />
       </Figure>
       <Code title="the inner loop of a W4A16 GEMM (pseudocode, one thread block)">{`
@@ -438,7 +438,7 @@ store(C, acc * 1.0)                                  # epilogue (bias, activatio
         rule of thumb from <em>The roofline model</em>: in BF16, decode at batch B does about B FLOPs per byte). With 4-bit weights each byte holds four times as
         many weights, so the same batch is four times more arithmetic-heavy per byte, and the kernel hits the compute roof four times sooner.
       </p>
-      <Figure caption="Drag the batch size. Notice the clay W4A16 curve: about 3.8× at batch 1, flat until roughly 64–80, then sliding to 1× or below once BF16 itself becomes compute-bound (around 300 on H100). Raise the unpack overhead and the large-batch end drops below 1×. FP8 and FP4, which also make the math cheaper, keep their speedup at large batch.">
+      <Figure title="The gain fades as the batch grows" caption="Drag the batch size. Notice the clay W4A16 curve: about 3.8× at batch 1, flat until roughly 64–80, then sliding to 1× or below once BF16 itself becomes compute-bound (around 300 on H100). Raise the unpack overhead and the large-batch end drops below 1×. FP8 and FP4, which also make the math cheaper, keep their speedup at large batch.">
         <Crossover />
       </Figure>
       <p>
@@ -476,7 +476,7 @@ y = acc * s_x[:, None] * s_w[None, :]  # epilogue: rescale, then add bias, etc.
         activations and per 128 × 128 block of weights. Blackwell tensor cores go one step further and apply per-block scales inside the instruction itself, which is what makes MXFP8,
         MXFP4 and NVFP4 (from <em>Low-bit number formats: FP8, MXFP4, NVFP4</em>) run at full speed: a B200 reaches about 9 PFLOP/s dense in FP4, four times its BF16 rate.
       </p>
-      <Figure caption="Pick a scheme. Notice which operand is low-precision, whether an unpack step is needed before the tensor core, and how that splits into a decode gain (from bytes) and a prefill gain (from math). Gains are ideal roofline ratios, not measurements.">
+      <Figure title="Which side is small?" caption="Pick a scheme. Notice which operand is low-precision, whether an unpack step is needed before the tensor core, and how that splits into a decode gain (from bytes) and a prefill gain (from math). Gains are ideal roofline ratios, not measurements.">
         <SchemePicker />
       </Figure>
       <p>
@@ -489,7 +489,7 @@ y = acc * s_x[:, None] * s_w[None, :]  # epilogue: rescale, then add bias, etc.
         There is one more way small weights help, even at batch sizes where the speed curves above say they should not. GPU memory is shared between weights and
         the KV cache (from <em>The KV cache</em>), and the batch you can run is limited by how many sequences&apos; caches fit. Shrink the weights and you free room for more sequences.
       </p>
-      <Figure caption="Pick Llama 3 70B and drag the context. Notice that in BF16 the model does not fit on one H100 at all, FP8 leaves room for a modest batch, and INT4 leaves room for several times more. A bigger batch means more tokens per weight read, which is throughput.">
+      <Figure title="Smaller weights leave room for users" caption="Pick Llama 3 70B and drag the context. Notice that in BF16 the model does not fit on one H100 at all, FP8 leaves room for a modest batch, and INT4 leaves room for several times more. A bigger batch means more tokens per weight read, which is throughput.">
         <Capacity />
       </Figure>
       <p>

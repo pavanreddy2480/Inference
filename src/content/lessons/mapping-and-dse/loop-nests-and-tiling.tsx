@@ -305,7 +305,7 @@ for m in range(M):          # rows of C
         You met these names in <em>Weight, output, input and row stationary</em>. Now you can see where they come from: <strong>the operand whose indices do not appear in the innermost loop stays put</strong>.
         A loop order <em>is</em> a dataflow.
       </p>
-      <Figure caption={<>Notice that the pinned value (clay) belongs to the one operand whose indices do not include the inner loop variable; the blue rows and columns are what the inner loop sweeps through.</>}>
+      <Figure title="Loop order decides what stays put" caption={<>Notice that the pinned value (clay) belongs to the one operand whose indices do not include the inner loop variable; the blue rows and columns are what the inner loop sweeps through.</>}>
         <LoopOrders />
       </Figure>
 
@@ -348,7 +348,7 @@ for m0 in range(0, 4, T):                 # which C tile (row)
       <p>
         If the buffer could hold all three matrices, each number would be read once and each result written once: 16 + 16 + 16 = <strong>48 moves</strong>, the minimum possible.
       </p>
-      <Figure caption="Pick a plan. The 64 multiplies never change. Notice that traffic falls as the tile grows, and that the price is a bigger buffer.">
+      <Figure title="The multiplies never change, the traffic does" caption="Pick a plan. The 64 multiplies never change. Notice that traffic falls as the tile grows, and that the price is a bigger buffer.">
         <TinyCounter />
       </Figure>
       <DataTable
@@ -379,7 +379,7 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         That is a lovely result. The intensity of a tiled GEMM, which you met in <em>The roofline model</em>, does not depend on the matrix size at all. It depends only on the <strong>tile size</strong>.
         Notice that <Tex>{"T_k"}</Tex>, the tile length along the reduction, does not appear: it changes how big each load is, not how many times a number is loaded.
       </p>
-      <Figure caption={<>Notice that the A strip is shared by every column of the C tile, so making the tile twice as wide halves how often each A strip is loaded. Changing Tk only changes the size of each load, not how many there are.</>}>
+      <Figure title="A wider tile reuses each strip more" caption={<>Notice that the A strip is shared by every column of the C tile, so making the tile twice as wide halves how often each A strip is loaded. Changing Tk only changes the size of each load, not how many there are.</>}>
         <TileReuse />
       </Figure>
 
@@ -394,7 +394,7 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         <Tex>{"128\\times128\\times4"}</Tex> bytes = 64 KiB. Plug a 4096-cubed GEMM into the formula: A and B are each reloaded 32 times, about 1.07 GB each, so about 2.2 GB of traffic for
         137 GFLOP. That is about <strong>64 FLOP per byte</strong>, a long way below the ridge of 295.
       </p>
-      <Figure caption="Grow the output tile and watch the FLOP per byte rise as T/2. Then try to reach the ridge of 295: notice the tile you need overflows the SM's registers long before you get there.">
+      <Figure title="How big must the tile be?" caption="Grow the output tile and watch the FLOP per byte rise as T/2. Then try to reach the ridge of 295: notice the tile you need overflows the SM's registers long before you get there.">
         <TileExplorer />
       </Figure>
       <p>
@@ -407,7 +407,7 @@ for m0 in range(0, 4, T):                 # which C tile (row)
         Every level of the memory hierarchy gets its own tile. The registers hold a tile of the shared-memory tile, shared memory holds a tile of what L2 holds, and L2 holds a tile of HBM.
         At each level, reuse is set by the tile size and the loop order, and capped by that level&rsquo;s capacity.
       </Callout>
-      <Figure caption={<>Notice that each level holds a tile of the level above it, from the whole matrix in HBM down to one tensor-core fragment in registers, and that capacity shrinks at every step.</>}>
+      <Figure title="Tiles inside tiles" caption={<>Notice that each level holds a tile of the level above it, from the whole matrix in HBM down to one tensor-core fragment in registers, and that capacity shrinks at every step.</>}>
         <NestedTiles />
       </Figure>
 
@@ -433,7 +433,7 @@ for m0 in range(0, M, 4):              # temporal, DRAM -> buffer
         The choice of which loops go spatial decides which operand is shared across the array, and what fraction of PEs have work. A 4 × 4 array running a problem with <Tex>{"N = 2"}</Tex> leaves half the PEs idle,
         a waste called low <strong>utilisation</strong>.
       </p>
-      <Figure caption={<>Notice that both versions run the same four iterations: one spends time, the other spends hardware, and the spatial version reads A[m][k] once and shares it with all four PEs.</>}>
+      <Figure title="Repeat it in time or spread it in space" caption={<>Notice that both versions run the same four iterations: one spends time, the other spends hardware, and the spatial version reads A[m][k] once and shares it with all four PEs.</>}>
         <SpatialTemporal />
       </Figure>
 

@@ -418,7 +418,7 @@ export default function Chapter() {
         that a decode step costs roughly the bytes it reads divided by the bandwidth. Those bytes are the weights <em>plus every cached key and value</em> of every
         request in the batch, because each new query attends over its whole history.
       </p>
-      <Figure caption="Start at 8K tokens and 16 requests, then drag either slider up. Notice how soon the red KV cache overtakes the blue weights, and that the step time grows with it: past the purple line it no longer fits at all.">
+      <Figure title="The cache soon outgrows the weights" caption="Start at 8K tokens and 16 requests, then drag either slider up. Notice how soon the red KV cache overtakes the blue weights, and that the step time grows with it: past the purple line it no longer fits at all.">
         <KvGrowth />
       </Figure>
       <p>
@@ -439,7 +439,7 @@ export default function Chapter() {
         while the other channels are small. A query arrives, computes a score <Tex>{"q \\cdot k"}</Tex> with each key, and turns the scores into attention weights with
         a softmax (from <em>Self-attention step by step</em>).
       </p>
-      <Figure caption="Start with Exact and note that tokens 1 and 3 get most of the attention. Switch to one scale per token: the small channels round to zero and token 4 wins instead. Switch to one scale per channel: only the outlier channel keeps a coarse step, the small channels are nearly exact, and the attention matches.">
+      <Figure title="One scale per channel saves the small ones" caption="Start with Exact and note that tokens 1 and 3 get most of the attention. Switch to one scale per token: the small channels round to zero and token 4 wins instead. Switch to one scale per channel: only the outlier channel keeps a coarse step, the small channels are nearly exact, and the attention matches.">
         <HandKV />
       </Figure>
       <p>
@@ -463,7 +463,7 @@ export default function Chapter() {
         Is the made-up example realistic? Two papers measured real caches in Llama-family models and found the same thing. Keys have a few fixed channels with very
         large magnitudes; values have no channel pattern, but their overall size varies from token to token (KIVI, Liu et al., ICML 2024; KVQuant, Hooper et al., NeurIPS 2024).
       </p>
-      <Figure caption="Switch between keys and values. Keys show vertical stripes (outlier channels, marked with arrows); values show horizontal bands (loud and quiet tokens). The stripes say: scale keys per channel. The bands say: scale values per token.">
+      <Figure title="Keys have stripes, values have bands" caption="Switch between keys and values. Keys show vertical stripes (outlier channels, marked with arrows); values show horizontal bands (loud and quiet tokens). The stripes say: scale keys per channel. The bands say: scale values per token.">
         <KvHeat />
       </Figure>
       <p>
@@ -495,7 +495,7 @@ export default function Chapter() {
         KIVI&apos;s answer is a small full-precision <strong>window</strong>. New tokens wait in BF16 until there are enough of them to form a group; then the group is
         quantized and appended to the compressed store. As a bonus, the most recent tokens, which queries tend to attend to strongly, are always exact.
       </p>
-      <Figure caption="Step through prefill and four decode steps. Watch tokens pile up in the blue window, then get packed into a purple 2-bit group as soon as there are enough of them for per-channel key scales.">
+      <Figure title="Fresh tokens stay exact, old ones are packed" caption="Step through prefill and four decode steps. Watch tokens pile up in the blue window, then get packed into a purple 2-bit group as soon as there are enough of them for per-channel key scales.">
         <StreamStepper />
       </Figure>
       <Code title="KIVI-style append, one layer and head (sketch)">{`G, R = 32, 128                      # group size, window length (KIVI's defaults)
@@ -530,7 +530,7 @@ def attend(q, cache):
         <em> Low-bit number formats: FP8, MXFP4, NVFP4</em>) with one scale per tensor. vLLM and TensorRT-LLM both support it, and it is close to free in accuracy for most models.
         Going to 4 or 2 bits needs the per-channel and per-token groups above, and each group&apos;s scale and zero point add a fraction of a bit per value.
       </p>
-      <Figure caption="Set 32K-token requests and step the format from BF16 down to INT2. Notice that the number of requests that fit grows almost in proportion to the bits saved, while the step time at full batch stays about the same: the GPU reads a full memory's worth either way, but serves many more users with it.">
+      <Figure title="Fewer bits, more users" caption="Set 32K-token requests and step the format from BF16 down to INT2. Notice that the number of requests that fit grows almost in proportion to the bits saved, while the step time at full batch stays about the same: the GPU reads a full memory's worth either way, but serves many more users with it.">
         <Capacity />
       </Figure>
       <p>
@@ -555,7 +555,7 @@ def attend(q, cache):
         Unlike a weight error, a KV error is read again by every later token. So the honest test is not how far each number moved but how far the
         <em> attention</em> moved. The figure below runs the hand experiment at scale: 24 cached keys of 32 channels, three of them outlier channels, and one query.
       </p>
-      <Figure caption="Start at 4 bits with one scale per token: about a quarter of the attention lands on the wrong tokens. Switch to one scale per channel: almost nothing moves. Then drag down to 2 bits: per-channel still keeps the right top token, per-token has lost it.">
+      <Figure title="The wrong scale moves the attention" caption="Start at 4 bits with one scale per token: about a quarter of the attention lands on the wrong tokens. Switch to one scale per channel: almost nothing moves. Then drag down to 2 bits: per-channel still keeps the right top token, per-token has lost it.">
         <AttnError />
       </Figure>
       <p>Published results tell the same story on real models and real tasks:</p>

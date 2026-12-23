@@ -286,7 +286,7 @@ export default function Chapter() {
         <li><strong>Spikes travel as addresses.</strong> A spike carries no value, only the identity of the neuron that fired. The receiver looks up what that means.</li>
         <li><strong>A packet network for fan-out.</strong> One neuron may connect to thousands of others, spread across many cores. Routers copy spike packets to every core that needs them, using lookup tables.</li>
       </ol>
-      <Figure caption="Switch between the two chips. Notice where the weights live: in one big memory far from compute on the GPU, and split into small pieces inside every core on the neuromorphic chip, where only cores receiving spikes are busy.">
+      <Figure title="Keep the weights beside the neurons" caption="Switch between the two chips. Notice where the weights live: in one big memory far from compute on the GPU, and split into small pieces inside every core on the neuromorphic chip, where only cores receiving spikes are busy.">
         <Organisation />
       </Figure>
       <Analogy title="Postal sorting offices, not a factory line">
@@ -305,7 +305,7 @@ export default function Chapter() {
         The scheme for sending spikes is called the <strong>address-event representation (AER)</strong>, and it is decades old:
         the address of the neuron that fired is the whole message. Follow one spike through a chip.
       </p>
-      <Figure caption="Step through. Notice that the packet carries only an address, that routers decide who receives it, and that only the cores holding synapses from neuron 37 do any work.">
+      <Figure title="A spike is only an address" caption="Step through. Notice that the packet carries only an address, that routers decide who receives it, and that only the cores holding synapses from neuron 37 do any work.">
         <SpikeRoute />
       </Figure>
       <p>
@@ -331,7 +331,7 @@ export default function Chapter() {
         every neuron with a connection on that row adds the weight to its potential. In one time step, a core sums the rows of
         all axons that spiked, then each neuron checks its threshold.
       </p>
-      <Figure caption="Tap axons on and off. Notice that each spiking axon adds its whole row of weights into the neurons below, and only crossings on active rows do work. With axons 1 and 3 spiking, neuron 1 gets 1 + 2 = 3 and fires.">
+      <Figure title="One spike wakes one row" caption="Tap axons on and off. Notice that each spiking axon adds its whole row of weights into the neurons below, and only crossings on active rows do work. With axons 1 and 3 spiking, neuron 1 gets 1 + 2 = 3 and fires.">
         <Crossbar />
       </Figure>
       <p>
@@ -353,7 +353,7 @@ export default function Chapter() {
         much is software. This is the same trade-off you met in <em>TPUs, Inferentia, Trainium and Gaudi</em> and <em>Cerebras, Groq and SambaNova</em>: a fixed-function
         design versus a programmable processor.
       </p>
-      <Figure caption="Notice the trade-off running along the bar: TrueNorth bakes one neuron into silicon for the lowest energy, Loihi 2 lets you program the neuron, and SpiNNaker 2 runs neurons as ordinary software on Arm cores.">
+      <Figure title="Low energy or easy to program" caption="Notice the trade-off running along the bar: TrueNorth bakes one neuron into silicon for the lowest energy, Loihi 2 lets you program the neuron, and SpiNNaker 2 runs neurons as ordinary software on Arm cores.">
         <Spectrum />
       </Figure>
 
@@ -427,7 +427,7 @@ export default function Chapter() {
         Neuromorphic systems are often described by neuron counts, so it helps to see them on one scale. A human brain has about
         86 billion neurons and very roughly 100 trillion synapses.
       </p>
-      <Figure caption="Notice the log scale: each step is ten times more. Hala Point reaches about 1.3% of a human brain's neuron count, and about 0.1% of its synapses.">
+      <Figure title="Still about 1% of a brain" caption="Notice the log scale: each step is ten times more. Hala Point reaches about 1.3% of a human brain's neuron count, and about 0.1% of its synapses.">
         <Bars log format={(v) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : `${(v / 1e6).toFixed(0)}M`)} items={[
           { label: "TrueNorth, one chip", value: 1e6, tone: "sage" },
           { label: "Loihi 2, one chip", value: 1e6, tone: "plum" },
@@ -448,7 +448,7 @@ export default function Chapter() {
         One of the most careful early benchmarks (Blouw and colleagues, 2018) ran the same small keyword-spotting network, which
         listens for a spoken word, on several devices at batch size 1, as an always-on device would. Energy per inference:
       </p>
-      <Figure caption="Notice the log scale. At batch size 1 the first-generation Loihi used about 5 times less energy per inference than the Movidius stick and about 100 times less than the GPU of the time, at the same accuracy.">
+      <Figure title="Low energy, but only on small jobs" caption="Notice the log scale. At batch size 1 the first-generation Loihi used about 5 times less energy per inference than the Movidius stick and about 100 times less than the GPU of the time, at the same accuracy.">
         <Bars log format={(v) => `${v} mJ`} items={[
           { label: "GPU (Quadro K4000, 2013-era)", value: 29.8, tone: "clay" },
           { label: "CPU (Xeon E5-2630)", value: 6.3, tone: "clay" },
@@ -499,7 +499,7 @@ export default function Chapter() {
         That is more than 300 Loihi 2 chips just to hold the weights of a small LLM, even if every byte went to weights. A single
         H100 holds it in a tenth of its HBM. A 70B model would need more than two full Hala Point systems.
       </p>
-      <Figure caption="Drag the model size and bits per weight. Notice that even a 1B model needs dozens of Loihi 2 chips, and that 70B models overflow a whole Hala Point system, while one or two H100s hold them.">
+      <Figure title="Even a small model needs dozens of chips" caption="Drag the model size and bits per weight. Notice that even a 1B model needs dozens of Loihi 2 chips, and that 70B models overflow a whole Hala Point system, while one or two H100s hold them.">
         <Capacity />
       </Figure>
       <Picture>

@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, Term, Analogy, Picture, Recap, Quiz, Stats, Choice, Bars,
   palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* =============================================================================
  * Shared yield maths. Poisson model: Y = exp(-A * D0), A in cm^2.
@@ -408,9 +409,10 @@ export default function Chapter() {
         (This is the simplest standard model, called the Poisson model; real fabs use variants with the same shape.) The important part is that the area sits in the
         exponent, so yield falls off a cliff as dies grow. Look at the wafer below: the same defects land in the same places, and only the way you cut changes.
       </p>
-      <Figure caption="Switch between big dies and quarter-size chiplets. The black dots do not move. Notice that one dot kills a whole 814 mm² GPU, but only a quarter of a GPU's worth of chiplets. Then raise the defect density and watch the big-die yield collapse much faster.">
+      <Figure title="One speck kills one die" caption="Switch between big dies and quarter-size chiplets. The black dots do not move. Notice that one dot kills a whole 814 mm² GPU, but only a quarter of a GPU's worth of chiplets. Then raise the defect density and watch the big-die yield collapse much faster.">
         <Wafer />
       </Figure>
+      <Picture3D scene="defects" title="The same dust ruins fewer small chips" caption="The specks are in the same places on both wafers. Count the dark chips on each side." />
       <h3>A worked example</h3>
       <p>
         Take <Tex>{"D_0 = 0.1"}</Tex> defects per cm², a plausible value for a mature process (real numbers are trade secrets). An 814 mm² die is 8.14 cm², so
@@ -435,7 +437,7 @@ export default function Chapter() {
         a scale on the ratio.) A second, quieter gain: chiplets are tested one by one before assembly, so you can sort them, pairing fast ones for premium products and
         selling the rest in cheaper ones.
       </p>
-      <Figure caption="Drag the total area towards the reticle limit and watch the red dot slide down the curve while the green chiplet dot stays high. Then raise the die-to-die overhead: past some point the extra silicon cancels the yield gain, which is why small chips stay whole.">
+      <Figure title="Small dies waste less, up to a point" caption="Drag the total area towards the reticle limit and watch the red dot slide down the curve while the green chiplet dot stays high. Then raise the die-to-die overhead: past some point the extra silicon cancels the yield gain, which is why small chips stay whole.">
         <YieldCost />
       </Figure>
       <Callout kind="idea" title="Chiplets trade a yield problem for a packaging problem">
@@ -467,7 +469,7 @@ export default function Chapter() {
         picojoules it spends per bit, and how much latency it adds. All three are set by how finely you can place connections, which depends on what the dies sit on.
         There are four main options, from cheapest to densest.
       </p>
-      <Figure caption="Switch between the four ways of joining dies. Watch where the fine (orange) wires run, and compare the bump pitch and energy per bit underneath each picture.">
+      <Figure title="Four ways to join two dies" caption="Switch between the four ways of joining dies. Watch where the fine (orange) wires run, and compare the bump pitch and energy per bit underneath each picture.">
         <Joins />
       </Figure>
       <p>
@@ -484,7 +486,7 @@ export default function Chapter() {
         Twenty watts is affordable on a 1,000 W chip. The same traffic over the kind of serial link that connects separate packages, at a few pJ/bit, would cost hundreds of
         watts, and the shoreline could not fit the wires anyway.
       </p>
-      <Figure caption="Each bar is the power needed to move 10 TB/s (B200's die-to-die traffic) at a given energy per bit. Notice that only silicon-class links keep it to tens of watts. Energy values are approximate.">
+      <Figure title="Longer wires cost more power" caption="Each bar is the power needed to move 10 TB/s (B200's die-to-die traffic) at a given energy per bit. Notice that only silicon-class links keep it to tens of watts. Energy values are approximate.">
         <LinkPower />
       </Figure>
 
@@ -514,7 +516,7 @@ export default function Chapter() {
         with the square of the number of parts. Between them sit networks of small <strong>routers</strong>, where data travels in packets that hop from router to router, like
         a tiny internet on the chip. That is a <strong>network-on-chip (NoC)</strong>.
       </p>
-      <Figure caption="Switch between four ways of connecting 16 tiles. Compare the wiring with the average trip and the links across the middle (how much traffic can cross from the left half to the right half at once). Notice the mesh sits between the cheap-but-jammed bus and the fast-but-huge crossbar.">
+      <Figure title="Four ways to connect 16 tiles" caption="Switch between four ways of connecting 16 tiles. Compare the wiring with the average trip and the links across the middle (how much traffic can cross from the left half to the right half at once). Notice the mesh sits between the cheap-but-jammed bus and the fast-but-huge crossbar.">
         <Topologies />
       </Figure>
       <p>
@@ -528,7 +530,7 @@ export default function Chapter() {
         the column (Y). From tile (0, 0) to tile (2, 1), that is 2 hops along and 1 hop down, 3 hops in all. Because every packet turns the same way, packets
         can never end up waiting for each other in a circle.
       </p>
-      <Figure caption="Step through one packet's trip. Watch it move along the row first and then down the column, and notice the hop counter: latency grows with distance.">
+      <Figure title="First along the row, then down the column" caption="Step through one packet's trip. Watch it move along the row first and then down the column, and notice the hop counter: latency grows with distance.">
         <MeshRoute />
       </Figure>
       <Picture>

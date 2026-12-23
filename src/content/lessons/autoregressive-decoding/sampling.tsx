@@ -139,7 +139,7 @@ function SoftmaxTable() {
         <Slider label={`logit of “${WORDS[pick]}”`} value={z[pick]} min={-3} max={8} step={0.1}
           onChange={(v) => setZ(z.map((o, k) => (k === pick ? v : o)))} format={(v) => v.toFixed(1)} />
         <div className="flex justify-end">
-          <button onClick={() => setZ(LOGITS)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft hover:bg-hover">Reset</button>
+          <button onClick={() => setZ(LOGITS)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Reset</button>
         </div>
       </div>
     </div>
@@ -186,7 +186,7 @@ function GreedyVsSample() {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <Choice value={mode} onChange={(m) => { setMode(m); setRun(0); }} options={[{ value: "greedy", label: "Greedy (always the top word)" }, { value: "sample", label: "Sample (roll the dice)" }]} />
-        <button onClick={() => setRun(run + 1)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">↻ Generate again</button>
+        <button onClick={() => setRun(run + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Generate again</button>
       </div>
       <div key={`${mode}-${run}`} className="mt-4 flex min-h-[84px] flex-wrap content-start gap-1.5">
         {seq.map((w, i) => (
@@ -240,7 +240,7 @@ function Temperature() {
         <Slider label="Temperature T" value={T} min={0.1} max={3} step={0.05} onChange={setT} format={(v) => v.toFixed(2)} />
         <div className="flex flex-wrap gap-2">
           {[0.2, 0.7, 1, 2].map((t) => (
-            <button key={t} onClick={() => setT(t)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft hover:bg-hover">T = {t}</button>
+            <button key={t} onClick={() => setT(t)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">T = {t}</button>
           ))}
         </div>
       </div>
@@ -498,7 +498,7 @@ export default function Chapter() {
         this token as the next one?&rdquo; Higher is better. The scores are not percentages: they can be negative, and they do not add
         up to anything in particular.
       </p>
-      <Figure caption="Press Play: the last token's vector goes through the output head and comes out as one score per word. We show 7 of the 128,256 scores.">
+      <Figure title="The model gives every word a score" caption="Press Play: the last token's vector goes through the output head and comes out as one score per word. We show 7 of the 128,256 scores.">
         <OutputHead />
       </Figure>
       <p>
@@ -521,7 +521,7 @@ export default function Chapter() {
         This is called <strong>autoregressive</strong> generation: &ldquo;auto&rdquo; (self) &ldquo;regressive&rdquo; (predicting from past
         values). The model feeds on its own output.
       </p>
-      <Figure caption="Step through the loop. Watch the counter: every new token needs its own forward pass, and they happen strictly one after another.">
+      <Figure title="One full pass for every new token" caption="Step through the loop. Watch the counter: every new token needs its own forward pass, and they happen strictly one after another.">
         <GenerationLoop />
       </Figure>
       <p>
@@ -556,7 +556,7 @@ export default function Chapter() {
         point higher becomes about 2.7× more likely, 2 points higher about 7.4× more likely. Only the <em>differences</em> between
         scores matter; adding 10 to every score changes nothing.
       </p>
-      <Figure caption="Click a row to select a word, then drag its logit. Watch e^logit explode, and every other word's share shrink to make room: the column on the right always sums to 100%.">
+      <Figure title="Softmax turns scores into shares of 100%" caption="Click a row to select a word, then drag its logit. Watch e^logit explode, and every other word's share shrink to make room: the column on the right always sums to 100%.">
         <SoftmaxTable />
       </Figure>
 
@@ -572,7 +572,7 @@ export default function Chapter() {
         alternative is to <strong>sample</strong>: roll a weighted die, so &ldquo;mat&rdquo; wins 41% of the time, &ldquo;floor&rdquo; 22%,
         and so on.
       </p>
-      <Figure caption="A tiny toy “model”. Generate with greedy a few times, then switch to sampling and press “Generate again” several times. Notice greedy never even reaches the end.">
+      <Figure title="Greedy repeats itself, sampling varies" caption="A tiny toy “model”. Generate with greedy a few times, then switch to sampling and press “Generate again” several times. Notice greedy never even reaches the end.">
         <GreedyVsSample />
       </Figure>
       <p>
@@ -592,7 +592,7 @@ export default function Chapter() {
         <Tex>{"T \\to 0"}</Tex> the top word gets all the probability: that is greedy. At <Tex>{"T = 1"}</Tex> you get the model&apos;s
         own probabilities untouched.
       </p>
-      <Figure caption="Drag the temperature. At 0.2 almost everything goes to “mat”; at 2 even “moon” and “banana” get a real chance. The dashed outline is T = 1.">
+      <Figure title="Temperature makes the choice bolder or safer" caption="Drag the temperature. At 0.2 almost everything goes to “mat”; at 2 even “moon” and “banana” get a real chance. The dashed outline is T = 1.">
         <Temperature />
       </Figure>
       <p>
@@ -626,7 +626,7 @@ export default function Chapter() {
         is open-ended, <Tex>{"k = 3"}</Tex> may throw away perfectly good words. Top-p adapts: it keeps few words when the model is sure
         and many when it is not.
       </p>
-      <Figure caption="Set top-p to 0.9 and switch between the two contexts: the cat sentence keeps 4 words, the France sentence keeps just 1. Then try top-k = 3 on both.">
+      <Figure title="Top-p keeps more words when the model is unsure" caption="Set top-p to 0.9 and switch between the two contexts: the cat sentence keeps 4 words, the France sentence keeps just 1. Then try top-k = 3 on both.">
         <TopKTopP />
       </Figure>
       <p>
@@ -645,7 +645,7 @@ export default function Chapter() {
         <li>A <strong>presence penalty</strong> subtracts a fixed amount once a token has appeared at all.</li>
         <li>A <strong>repetition penalty</strong> (common in open-source tools) divides a positive logit, or multiplies a negative one, by a factor such as 1.1–1.3 for every token already seen.</li>
       </ul>
-      <Figure caption="The text is looping. Raise the penalty: already-used words (orange) lose probability, and new words (blue) get their chance.">
+      <Figure title="A penalty breaks the loop" caption="The text is looping. Raise the penalty: already-used words (orange) lose probability, and new words (blue) get their chance.">
         <Penalty />
       </Figure>
       <p>
@@ -661,7 +661,7 @@ export default function Chapter() {
         <Tex>{"B = 2"}</Tex>, at every step it extends each of the 2 kept sentences by every likely next word, scores each new sentence
         by the product of its word probabilities, and keeps only the 2 best.
       </p>
-      <Figure caption="Step through. Greedy commits to “the” because it is the best first word, but “a” leads to a much stronger second word.">
+      <Figure title="The best first word may not lead to the best sentence" caption="Step through. Greedy commits to “the” because it is the best first word, but “a” leads to a much stronger second word.">
         <BeamSearch />
       </Figure>
       <p>

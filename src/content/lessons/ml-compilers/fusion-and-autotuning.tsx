@@ -445,7 +445,7 @@ export default function Chapter() {
         operations, and writes once: 64 MiB, about 20 µs. Four times less traffic, four times faster.
       </p>
 
-      <Figure caption="Drag the number of ops and the number of tokens, and switch between separate and fused kernels. At 4,096 tokens the time is all bytes, and fusing k ops saves about k×. Now drag tokens down to 1 (a decode step): the tensor is only 8 KiB, the bytes cost almost nothing, and the saving comes from launching one kernel instead of k.">
+      <Figure title="Fewer trips when steps are joined" caption="Drag the number of ops and the number of tokens, and switch between separate and fused kernels. At 4,096 tokens the time is all bytes, and fusing k ops saves about k×. Now drag tokens down to 1 (a decode step): the tensor is only 8 KiB, the bytes cost almost nothing, and the saving comes from launching one kernel instead of k.">
         <FusionCalc />
       </Figure>
 
@@ -479,7 +479,7 @@ export default function Chapter() {
         And <strong>algorithmic</strong> fusion is where compilers stop: fusing attention required inventing online softmax (recall <em>FlashAttention</em>), a change to the math that no fusion pass would discover by itself.
       </p>
 
-      <Figure caption="Notice the trend from left to right: the first two patterns are found automatically, the epilogue needs matmul templates, and fusing attention took a new algorithm (online softmax). Every panel touches HBM only once in and once out.">
+      <Figure title="From easy fusions to handmade ones" caption="Notice the trend from left to right: the first two patterns are found automatically, the epilogue needs matmul templates, and fusing attention took a new algorithm (online softmax). Every panel touches HBM only once in and once out.">
         <FusionKinds />
       </Figure>
 
@@ -501,7 +501,7 @@ export default function Chapter() {
         TorchInductor (the compiler inside PyTorch, which the next chapter opens up) both use rule-based heuristics with a simple cost model (bytes saved versus risk) rather than an exact search.
       </p>
 
-      <Figure caption="Notice that each dashed group becomes one kernel, and HBM is touched only where two groups meet. Attention stays a hand-written kernel that the compiler calls rather than generates.">
+      <Figure title="Memory is touched only between groups" caption="Notice that each dashed group becomes one kernel, and HBM is touched only where two groups meet. Attention stays a hand-written kernel that the compiler calls rather than generates.">
         <FusionPartition />
       </Figure>
 
@@ -574,7 +574,7 @@ export default function Chapter() {
         so one layer&rsquo;s peak, a few hundred MiB, covers the whole model.
       </p>
 
-      <Figure caption="Notice that the peak (736 MiB at step 4) is set by which tensors overlap in time, not by the 928 MiB sum of all of them. Fusing SiLU × up into the matmul epilogue removes gate and up altogether, and the peak falls to 352 MiB.">
+      <Figure title="Tensors that never meet can share space" caption="Notice that the peak (736 MiB at step 4) is set by which tensors overlap in time, not by the 928 MiB sum of all of them. Fusing SiLU × up into the matmul epilogue removes gate and up altogether, and the peak falls to 352 MiB.">
         <Lifetimes />
       </Figure>
 
@@ -603,11 +603,11 @@ export default function Chapter() {
         This last effect is called <Term tip="When the number of tiles is not a multiple of the number of SMs, the last wave runs partly empty, wasting a share of the chip.">wave quantization</Term>, and it is invisible until you count.
       </p>
 
-      <Figure caption="Choose a tile and drag M and N. Start at 4,096 × 4,096 with 128 × 128 (about 7.8 waves, almost no waste). Set M = 2,048 and N = 1,024 and compare 128 × 256 with 128 × 128. Then drag M down to 16 and watch the tile area holding real data collapse unless you pick the 16 × 128 tile.">
+      <Figure title="A bad size wastes the last wave" caption="Choose a tile and drag M and N. Start at 4,096 × 4,096 with 128 × 128 (about 7.8 waves, almost no waste). Set M = 2,048 and N = 1,024 and compare 128 × 256 with 128 × 128. Then drag M down to 16 and watch the tile area holding real data collapse unless you pick the 16 × 128 tile.">
         <WaveCalc />
       </Figure>
 
-      <Figure caption="Notice that the bigger tile leaves half the chip idle on this shape, while the smaller tile keeps 97% busy, and that at M = 16 a 128-row tile is mostly padding. The best tile depends on the matrix shape, not only on the chip.">
+      <Figure title="The biggest tile is not always the fastest" caption="Notice that the bigger tile leaves half the chip idle on this shape, while the smaller tile keeps 97% busy, and that at M = 16 a 128-row tile is mostly padding. The best tile depends on the matrix shape, not only on the chip.">
         <WaveTiles />
       </Figure>
 
@@ -653,7 +653,7 @@ export default function Chapter() {
         <code> torch.compile</code> to fuse the glue and captures CUDA graphs, while calling hand-written kernels for attention and for quantized GEMMs.
       </p>
 
-      <Figure caption="Notice that fusion shrinks the many narrow compiler kernels and the gaps between them, while the few wide kernels (attention, GEMMs) are the same before and after: those come from experts. The trace is schematic, not measured.">
+      <Figure title="Joined kernels leave fewer gaps" caption="Notice that fusion shrinks the many narrow compiler kernels and the gaps between them, while the few wide kernels (attention, GEMMs) are the same before and after: those come from experts. The trace is schematic, not measured.">
         <CompilerVsHand />
       </Figure>
 

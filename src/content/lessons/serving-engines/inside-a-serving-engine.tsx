@@ -450,7 +450,7 @@ export default function Chapter() {
         turns words into tokens and tokens back into words. An <strong>engine core</strong> process runs a tight loop that does nothing but decide
         what to run next, run it on the GPU, and pick tokens. vLLM&apos;s V1 architecture (January 2025) uses exactly this split, and so do most modern engines.
       </p>
-      <Figure caption="Press Next to follow one request. The red dot is your request. Notice the dashed arrow at the last stop: every request circles the engine core once per output token.">
+      <Figure title="One request, many laps" caption="Press Next to follow one request. The red dot is your request. Notice the dashed arrow at the last stop: every request circles the engine core once per output token.">
         <Journey />
       </Figure>
       <Analogy title="A busy restaurant">
@@ -477,7 +477,7 @@ export default function Chapter() {
         that say who is speaking. The API server fills in that layout, called the <Term tip="A small template, shipped with the model, that turns a list of chat messages into the exact text layout (with special tokens) the model was fine-tuned on.">chat template</Term>,
         and then the tokenizer turns the result into token IDs (recall <em>Tokens and embeddings</em>).
       </p>
-      <Figure caption="Click through the three views of the same request. The purple tokens are the template's markers. Notice that a 24-character message became 16 tokens, and half of them are template.">
+      <Figure title="Your words get wrapped in markers" caption="Click through the three views of the same request. The purple tokens are the template's markers. Notice that a 24-character message became 16 tokens, and half of them are template.">
         <TemplateView />
       </Figure>
       <p>
@@ -501,7 +501,7 @@ export default function Chapter() {
         Here is a toy engine with a budget of 8 tokens, small enough to follow by hand. Four requests arrive at steps 0, 1, 2 and 3. A has a 6-token prompt and will write 4 tokens;
         B has 9 and writes 3; C has 3 and writes 4; D has 5 and writes 2.
       </p>
-      <Figure caption="Step through the toy engine. Pale cells are prompt tokens, solid cells are decode tokens. Watch B's prompt split across steps 2 and 3, and how each step mixes requests in different phases.">
+      <Figure title="Every step mixes old and new work" caption="Step through the toy engine. Pale cells are prompt tokens, solid cells are decode tokens. Watch B's prompt split across steps 2 and 3, and how each step mixes requests in different phases.">
         <SchedulerSim />
       </Figure>
       <p>
@@ -530,7 +530,7 @@ export default function Chapter() {
         Blocks go to requests one at a time, from a free list, wherever there is a gap. Each request keeps a <strong>block table</strong>, a list of the block numbers that hold its tokens, just as
         an operating system keeps a page table (this is PagedAttention, from <em>Fragmentation and PagedAttention</em>). Here is the same toy run, with blocks of 4 tokens:
       </p>
-      <Figure caption="Step through the same six steps, now watching memory. At step 5, C needs a second block and gets block #0, which A just gave back. Its blocks are no longer side by side, and that is fine.">
+      <Figure title="Freed blocks go to the next request" caption="Step through the same six steps, now watching memory. At step 5, C needs a second block and gets block #0, which A just gave back. Its blocks are no longer side by side, and that is fine.">
         <KvSim />
       </Figure>
       <p>
@@ -562,10 +562,10 @@ export default function Chapter() {
         A graph is recorded for fixed tensor shapes, so it only fits one batch size. The engine records graphs for a list of sizes and, at run time, <em>pads</em> the batch up to the next recorded size.
         That sounds wasteful, but think about what a decode step costs: it is memory-bound, dominated by reading every weight once (<em>Why decode is memory-bound</em>). Three extra rows of a GEMM add almost no time.
       </p>
-      <Figure caption="Drag the number of decoding requests. Orange dashed slots are padding. Notice that padding is almost free in decode, because the step's time is set by reading the weights, not by the number of rows.">
+      <Figure title="Padding costs little in decode" caption="Drag the number of decoding requests. Orange dashed slots are padding. Notice that padding is almost free in decode, because the step's time is set by reading the weights, not by the number of rows.">
         <GraphPadding />
       </Figure>
-      <Figure caption="Pick the 1B model and look at the eager timeline: the GPU waits on the CPU most of the time. Switch to 8B: its kernels are bigger, so eager launching nearly keeps up. GPU times are the weights divided by 3.35 TB/s on an H100; kernel counts are rough.">
+      <Figure title="Small models wait for the CPU" caption="Pick the 1B model and look at the eager timeline: the GPU waits on the CPU most of the time. Switch to 8B: its kernels are bigger, so eager launching nearly keeps up. GPU times are the weights divided by 3.35 TB/s on an H100; kernel counts are rough.">
         <EagerVsGraph />
       </Figure>
       <p>
@@ -584,7 +584,7 @@ export default function Chapter() {
         The token IDs then travel back to the frontend, where the <strong>detokenizer</strong> turns them into text. This is harder than it sounds. A token is a chunk of <em>bytes</em>, not a whole character,
         and one emoji or Chinese character can be split across two tokens. A stop string might also be half-written. So the detokenizer works incrementally and holds back anything that is not yet safe to show.
       </p>
-      <Figure caption="Step through seven tokens. Watch the ⚡ wait in the orange box until its last byte arrives, and the final line break never reach the user because it completed the stop string.">
+      <Figure title="Hold back half a character" caption="Step through seven tokens. Watch the ⚡ wait in the orange box until its last byte arrives, and the final line break never reach the user because it completed the stop string.">
         <Detok />
       </Figure>
       <p>Finally, each piece of text goes to the app as a <Term tip="A simple HTTP streaming format: the server keeps the connection open and sends lines starting with data:, one per event.">server-sent event</Term>:</p>
@@ -611,7 +611,7 @@ data: [DONE]`}</Code>
         Count the CPU work in one step: the scheduler&apos;s decisions, building the input tables, copying them to the GPU, sampling bookkeeping, stop checks, sending results.
         In Python that can add up to a millisecond or more for a big batch. If the GPU waits for all of it before every forward pass, a slice of every step is wasted.
       </p>
-      <Figure caption="Drag the CPU work per step with the GPU step fixed at 5 ms. In 'one thing at a time' every millisecond of CPU work is a millisecond of idle GPU. Overlapped, the CPU plans step k+1 while the GPU runs step k.">
+      <Figure title="Plan ahead so the GPU never waits" caption="Drag the CPU work per step with the GPU step fixed at 5 ms. In 'one thing at a time' every millisecond of CPU work is a millisecond of idle GPU. Overlapped, the CPU plans step k+1 while the GPU runs step k.">
         <Overlap />
       </Figure>
       <p>

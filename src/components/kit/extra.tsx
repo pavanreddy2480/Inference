@@ -6,6 +6,7 @@
 import { motion, useInView } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import { palette, type Tone } from "./index";
+import { pill } from "./plate";
 
 const mix = (tone: Tone, pct: number) => `color-mix(in srgb, ${palette[tone]} ${pct}%, transparent)`;
 
@@ -96,9 +97,9 @@ export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
     <div className={`mt-4 grid gap-2 font-sans sm:gap-3 ${["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2 sm:grid-cols-4"][Math.min(items.length, 4) - 1]}`}>
       {items.map(([k, v], i) => (
-        <div key={i} className="rounded-xl bg-sunken px-1.5 py-3 text-center sm:px-3">
-          <div className="text-xs text-muted">{k}</div>
-          <div className="font-mono text-xs tabular-nums text-ink sm:text-sm">{v}</div>
+        <div key={i} className="border-t-2 border-line2 pt-2">
+          <div className="text-[1.05rem] font-semibold leading-snug tabular-nums text-ink">{v}</div>
+          <div className="mt-0.5 text-[0.82rem] leading-snug text-soft">{k}</div>
         </div>
       ))}
     </div>
@@ -110,12 +111,11 @@ export function Choice<T extends string | number>({ options, value, onChange, la
   options: { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 font-sans text-sm text-soft">
+    <div role="group" className="my-3 flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[0.95rem] text-ink">
       {label && <span>{label}</span>}
-      <div className="inline-flex flex-wrap rounded-[1.25rem] border border-line bg-sunken p-1">
+      <div className="flex min-w-0 flex-wrap gap-2">
         {options.map((o) => (
-          <button key={String(o.value)} onClick={() => onChange(o.value)}
-            className={`rounded-full px-3 py-1 transition ${o.value === value ? "bg-[var(--card-strong)] text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{o.label}</button>
+          <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={pill(o.value === value)}>{o.label}</button>
         ))}
       </div>
     </div>
@@ -138,12 +138,12 @@ export function Bars({ items, log = false, format = (v) => String(v), max }: {
     <div ref={ref} className="space-y-3 font-sans">
       {items.map((it, i) => (
         <div key={i}>
-          <div className="mb-1 flex justify-between gap-3 text-xs text-soft"><span>{it.label}</span><span className="font-mono text-ink">{format(it.value)}</span></div>
-          <div className="h-5 overflow-hidden rounded-md bg-sunken">
-            <motion.div className="h-full rounded-md" style={{ background: palette[it.tone ?? "clay"], opacity: 0.75 }}
+          <div className="mb-1 flex justify-between gap-3 text-[0.9rem] text-ink"><span>{it.label}</span><span className="font-medium tabular-nums">{format(it.value)}</span></div>
+          <div className="h-5 overflow-hidden rounded-[3px] bg-sunken">
+            <motion.div className="h-full" style={{ background: palette[it.tone ?? "clay"] }}
               initial={{ width: 0 }} animate={{ width: seen ? `${frac(it.value) * 100}%` : 0 }} transition={{ duration: 0.8, delay: i * 0.08, ease: "easeOut" }} />
           </div>
-          {it.note && <div className="mt-1 text-[11px] text-muted">{it.note}</div>}
+          {it.note && <div className="mt-1 text-xs text-soft">{it.note}</div>}
         </div>
       ))}
       {log && <div className="text-right text-[11px] text-muted">log scale: each step is ×10</div>}
@@ -172,8 +172,8 @@ export function Packet({ points, play, duration = 1.2, delay = 0, tone = "clay",
 export function usePlay(): [number, ReactNode] {
   const [n, setN] = useState(0);
   const btn = (
-    <button onClick={() => setN((x) => x + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">
-      {n === 0 ? "▶ Play" : "↻ Replay"}
+    <button onClick={() => setN((x) => x + 1)} className={`shrink-0 ${pill(true)}`}>
+      {n === 0 ? "Play" : "Play again"}
     </button>
   );
   return [n, btn];

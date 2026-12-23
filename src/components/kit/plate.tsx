@@ -14,12 +14,19 @@ export const sign = (v: number, max = 1) => `color-mix(in srgb, ${v >= 0 ? POS :
 /** Number with a true minus sign. */
 export const num = (v: number, d = 1) => { const s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? "−" : "") + s; };
 
+/** The title on every figure card: the point of the drawing, in the display font. */
+export function FigTitle({ children }: { children: ReactNode }) {
+  return <div className="mb-5 text-[1.35rem] font-medium leading-tight tracking-tight text-ink sm:text-[1.6rem]" style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}>{children}</div>;
+}
+/** The sentence under a drawing. */
+export const figSay = "mt-5 text-[1rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink";
+
 /** A drawing with a claim as its title and one live line underneath. */
 export function Plate({ title, children, say, controls }: { title: string; children: ReactNode; say?: ReactNode; controls?: ReactNode }) {
   return (
-    <figure className="my-12 font-sans" data-no-highlight>
+    <figure className="my-12 font-sans" data-no-highlight aria-label={title}>
       <div className="rounded-2xl bg-card p-4 shadow-[var(--shadow-md)] ring-1 ring-line sm:p-7">
-        <figcaption className="mb-5 text-[1.35rem] font-medium leading-tight tracking-tight text-ink sm:text-[1.6rem]" style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}>{title}</figcaption>
+        <FigTitle>{title}</FigTitle>
         {children}
         {controls && <div className="mt-5 flex flex-wrap items-center gap-2">{controls}</div>}
         {say && <div aria-live="polite" className="mt-4 min-h-[3.2em] text-[1rem] leading-relaxed text-soft [&_b]:font-semibold [&_b]:text-ink">{say}</div>}
@@ -28,7 +35,10 @@ export function Plate({ title, children, say, controls }: { title: string; child
   );
 }
 
-const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]";
+export const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]";
+/** The one button style for every figure: ink when chosen, paper when not. */
+export const pill = (on: boolean) => `min-h-9 max-w-full cursor-pointer rounded-full px-4 py-1.5 text-[0.92rem] font-medium leading-snug transition disabled:cursor-default disabled:opacity-40 ${ring} ${on ? "bg-[var(--ink)] text-[var(--card)]" : "bg-sunken text-ink hover:bg-hover"}`;
+
 export function Btn({ children, onClick, main, on, disabled, label }: { children: ReactNode; onClick: () => void; main?: boolean; on?: boolean; disabled?: boolean; label?: string }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={on} aria-label={label}

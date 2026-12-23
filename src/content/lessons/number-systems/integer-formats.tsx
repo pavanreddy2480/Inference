@@ -43,7 +43,7 @@ function TwosWheel() {
   const cx = 230, cy = 170, R = 130, r = 88;
   const ang = (i: number) => -Math.PI / 2 + (i / 16) * Math.PI * 2;
   const val = mode === "signed" ? signed4(k) : k;
-  const btn = "rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover";
+  const btn = "min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover";
   return (
     <div>
       <Choice value={mode} onChange={setMode} options={[{ value: "unsigned", label: "read as unsigned" }, { value: "signed", label: "read as signed (two's complement)" }]} />
@@ -301,7 +301,7 @@ export default function Chapter() {
         <code> 1111</code> = 15. These are <strong>unsigned</strong> integers, because they have no minus sign. With <Tex>{"N"}</Tex> bits they cover
         <Tex>{"0 \\ldots 2^N - 1"}</Tex>.
       </p>
-      <Figure caption="All 16 values of a 4-bit unsigned integer. Click a dot to see its bits. Notice the values are perfectly evenly spaced.">
+      <Figure title="Sixteen evenly spaced values" caption="All 16 values of a 4-bit unsigned integer. Click a dot to see its bits. Notice the values are perfectly evenly spaced.">
         <UnsignedLine />
       </Figure>
       <p>
@@ -315,7 +315,7 @@ export default function Chapter() {
         It looks odd at first, but the picture is simple: take the 16 patterns, arrange them in a circle like a clock, and call the top half of
         the circle negative. Patterns that start with 1 are now −8 to −1; patterns that start with 0 are 0 to 7.
       </p>
-      <Figure caption="The same 16 patterns, read two ways. Press +1 repeatedly and watch what happens when you cross the dashed cliff.">
+      <Figure title="The same bits read two ways" caption="The same 16 patterns, read two ways. Press +1 repeatedly and watch what happens when you cross the dashed cliff.">
         <TwosWheel />
       </Figure>
       <Analogy>
@@ -345,7 +345,7 @@ export default function Chapter() {
         It can <strong>wrap around</strong>, following the clock past the cliff (200 becomes −56, a disaster for a neural network), or it can
         <strong> saturate</strong>, clamping the result to the nearest value it can hold (127, wrong but close).
       </p>
-      <Figure caption="Drag the inputs past the edge of the blue range and compare the two strategies.">
+      <Figure title="Wrap around or stop at the edge" caption="Drag the inputs past the edge of the blue range and compare the two strategies.">
         <Overflow />
       </Figure>
       <Callout kind="warn" title="Why AI hardware accumulates in 32 bits">
@@ -360,7 +360,7 @@ export default function Chapter() {
         The fix is to <em>stretch</em> the integer grid: pick a <strong>scale</strong> <Tex>{"s"}</Tex> and agree that integer <Tex>{"q"}</Tex> means
         the real number <Tex>{"s \\times q"}</Tex>. If <Tex>{"s = 0.01"}</Tex>, then 47 means 0.47 and −3 means −0.03.
       </p>
-      <Figure caption="Step through symmetric INT4 quantization of eight weights: choose the scale, snap to the grid, then measure the error.">
+      <Figure title="Eight weights become 4-bit numbers" caption="Step through symmetric INT4 quantization of eight weights: choose the scale, snap to the grid, then measure the error.">
         <QuantSteps />
       </Figure>
       <p>Written as formulas, storing (quantizing) and reading back (dequantizing) are:</p>
@@ -390,7 +390,7 @@ export default function Chapter() {
         now shares a handful of coarse ticks. The standard defence is to split the values into small <strong>groups</strong> (say 32 to 128 values)
         and give each group its own scale, so an outlier only damages its own neighbours. The price is storing an extra scale per group.
       </p>
-      <Figure caption="48 values, quantized and read back. Lower the bits, add the outlier, then shrink the groups. SQNR is signal-to-noise: higher is better, each +6 dB is about one more bit of accuracy.">
+      <Figure title="Smaller groups hide an outlier better" caption="48 values, quantized and read back. Lower the bits, add the outlier, then shrink the groups. SQNR is signal-to-noise: higher is better, each +6 dB is about one more bit of accuracy.">
         <Quantizer />
       </Figure>
       <Callout>
@@ -407,14 +407,14 @@ export default function Chapter() {
         All the thousands of multiply-adds happen on small integers, and the real-number scale is applied <em>once</em> at the end. That is exactly how
         INT8 matrix multiplication runs on a GPU, or on the small AI chip in a phone:
       </p>
-      <Figure caption="The expensive inner loop is entirely integer; floating point appears once per output.">
+      <Figure title="Integers inside, one float at the end" caption="The expensive inner loop is entirely integer; floating point appears once per output.">
         <Int8Pipeline />
       </Figure>
 
       <h2>What integers buy you, and where they struggle</h2>
       <p>
         The 16-bit formats in this chart, FP16 and BF16, are what most model weights are stored in today. They are the next chapter&apos;s subject. Here, only their size matters.</p>
-      <Figure caption="Bytes to store the weights of a 70-billion-parameter model (group scales add a few percent to INT4).">
+      <Figure title="Four bits make 70B much lighter" caption="Bytes to store the weights of a 70-billion-parameter model (group scales add a few percent to INT4).">
         <Bars format={(v) => `${v} GB`} items={[
           { label: "FP16 / BF16 (16 bits)", value: 140, tone: "blue" },
           { label: "INT8 (8 bits)", value: 70, tone: "sage" },

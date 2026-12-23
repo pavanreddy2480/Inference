@@ -368,7 +368,7 @@ export default function Chapter() {
         </p>
       </Analogy>
 
-      <Figure caption="Read the same layer from top to bottom. Notice that nothing new is computed on the way down: each rung only adds detail and fixes decisions the rung above left open.">
+      <Figure title="Each level adds detail" caption="Read the same layer from top to bottom. Notice that nothing new is computed on the way down: each rung only adds detail and fixes decisions the rung above left open.">
         <IrLadder />
       </Figure>
 
@@ -395,11 +395,11 @@ export default function Chapter() {
         <strong> lowering</strong>. A compiler is a long list of passes: some rewrite within one level, some lower to the next.
       </p>
 
-      <Figure caption="Follow each dotted line from an SSA name to its box. Notice that because every name is defined exactly once, each line of text is exactly one node, and each use of a name is exactly one edge.">
+      <Figure title="Every line names one box" caption="Follow each dotted line from an SSA name to its box. Notice that because every name is defined exactly once, each line of text is exactly one node, and each use of a name is exactly one edge.">
         <SsaGraph />
       </Figure>
 
-      <Figure caption="Pick a level. The same layer, relu(x·W + b), is shown at each one, with what that level knows, what it decides, and what it hides. Listings are real formats, lightly abridged.">
+      <Figure title="The same layer at every level" caption="Pick a level. The same layer, relu(x·W + b), is shown at each one, with what that level knows, what it decides, and what it hides. Listings are real formats, lightly abridged.">
         <LevelViewer />
       </Figure>
 
@@ -441,7 +441,7 @@ export default function Chapter() {
         normalization with constant parameters.
       </p>
 
-      <Figure caption="Compare the two rows. Notice that the whole batch-norm operator, and its trip through HBM, disappears because μ, σ, γ and β are constants the compiler can fold into W and b ahead of time.">
+      <Figure title="Two steps fold into one" caption="Compare the two rows. Notice that the whole batch-norm operator, and its trip through HBM, disappears because μ, σ, γ and β are constants the compiler can fold into W and b ahead of time.">
         <BnFolding />
       </Figure>
 
@@ -474,7 +474,7 @@ export default function Chapter() {
         <li><strong>Loop fusion</strong>: the bias add and the relu become statements inside the same loop nest, so their data never leaves registers. This is how a fusion decided at the graph level is actually carried out.</li>
       </ul>
 
-      <Figure caption="Notice that one clay output tile needs only all of x and one blue 512 × 32 slice of W, so each thread block can work on its tile without touching the others.">
+      <Figure title="One output tile needs one slice of the weights" caption="Notice that one clay output tile needs only all of x and one blue 512 × 32 slice of W, so each thread block can work on its tile without touching the others.">
         <LoopTiling />
       </Figure>
 
@@ -526,7 +526,7 @@ export default function Chapter() {
         ]}
       />
 
-      <Figure caption="Notice how the named matmul turns into anonymous loops and then a wall of instructions. Walking down the funnel is easy; working out from the bottom that it was a matmul is not.">
+      <Figure title="Easy to go down, hard to climb back" caption="Notice how the named matmul turns into anonymous loops and then a wall of instructions. Walking down the funnel is easy; working out from the bottom that it was a matmul is not.">
         <LoweringFunnel />
       </Figure>
 
@@ -568,7 +568,7 @@ export default function Chapter() {
         ]}
       />
 
-      <Figure caption="Notice that four very different projects line up on the same three bands: a graph IR at the top, a loop or tile IR in the middle, and LLVM or vendor code at the bottom.">
+      <Figure title="Four projects, the same three levels" caption="Notice that four very different projects line up on the same three bands: a graph IR at the top, a loop or tile IR in the middle, and LLVM or vendor code at the bottom.">
         <RealStacks />
       </Figure>
 

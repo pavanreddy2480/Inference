@@ -293,7 +293,7 @@ export default function Chapter() {
         and the data, and a connection between them. Its strength is flexibility: change the program in memory and the same machine does a new job.
         Its weakness is that everything, every instruction and every number, must travel over that one connection.
       </p>
-      <Figure caption="Press Play. Instructions, inputs and results all queue for the same road.">
+      <Figure title="Everything shares one road" caption="Press Play. Instructions, inputs and results all queue for the same road.">
         <VonNeumann />
       </Figure>
       <p>
@@ -312,7 +312,7 @@ export default function Chapter() {
         So for the chip to stay busy, every byte that comes in from memory must be used in about 300 operations. A 16-bit number is 2 bytes, so each
         number fetched must be used about 600 FLOPs, or 300 multiply-adds. If it is used only once, the arithmetic units spend more than 99% of their time waiting.
       </p>
-      <Figure caption="Each blue block is the time to fetch one 16-bit value. The red sliver is how long the ALU needs to use it. Drag to reuse each value more.">
+      <Figure title="The chef spends far longer waiting than cooking" caption="Each blue block is the time to fetch one 16-bit value. The red sliver is how long the ALU needs to use it. Drag to reuse each value more.">
         <WaitingChef />
       </Figure>
       <Analogy>
@@ -326,7 +326,7 @@ export default function Chapter() {
       <p>
         Time is one cost. Energy is the other, and for datacenters and phones it may matter even more. You saw these measurements in <em>Hardware cost of multipliers and MACs</em>. Look at them again, now with the door in mind:
       </p>
-      <Figure caption="Energy per operation, log scale (Horowitz, ISSCC 2014, 45 nm process). Modern chips are more efficient across the board, but the ratios are similar.">
+      <Figure title="The trip costs more than the math" caption="Energy per operation, log scale (Horowitz, ISSCC 2014, 45 nm process). Modern chips are more efficient across the board, but the ratios are similar.">
         <Bars log format={(v) => `${v} pJ`} items={OPS.map((o) => ({ label: o.n, value: o.pj, tone: o.tone }))} />
       </Figure>
       <p>
@@ -337,7 +337,7 @@ export default function Chapter() {
       <p>
         The escape is <strong>reuse</strong>. If each number fetched from DRAM is used many times while it sits on-chip, the cost of the trip is shared, in time as well as in energy.
       </p>
-      <Figure caption="A rough 16-bit multiply-add whose operand comes from DRAM. A language model writing for a single user sits at the far left (each weight used once per token).">
+      <Figure title="Use each number many times" caption="A rough 16-bit multiply-add whose operand comes from DRAM. A language model writing for a single user sits at the far left (each weight used once per token).">
         <ReuseEnergy />
       </Figure>
 
@@ -349,7 +349,7 @@ export default function Chapter() {
         the chip itself. Memory that is <strong>big</strong> must be cheap per bit, built from <Term tip="Dynamic RAM: each bit is one transistor and a tiny capacitor. Very dense and cheap, but slower, and it must be refreshed constantly. Lives on separate chips.">DRAM</Term> on
         separate chips, and therefore farther away. So computers stack several layers: a tiny, instant layer at the top, then bigger and slower ones below.
       </p>
-      <Figure caption="Click a level to see its size, latency and bandwidth. Figures are typical and approximate; check a specific chip's datasheet for exact values.">
+      <Figure title="Small and near, or big and far" caption="Click a level to see its size, latency and bandwidth. Figures are typical and approximate; check a specific chip's datasheet for exact values.">
         <Hierarchy />
       </Figure>
       <p>
@@ -358,7 +358,7 @@ export default function Chapter() {
         huge blocks of weights rather than single numbers.
       </p>
       <p>The numbers are hard to feel in nanoseconds, so stretch time: pretend one nanosecond is one second.</p>
-      <Figure caption="Latency of one access, log scale, with a human-time translation. Approximate typical values.">
+      <Figure title="If one tick were one second" caption="Latency of one access, log scale, with a human-time translation. Approximate typical values.">
         <HumanTime />
       </Figure>
       <Picture>
@@ -379,7 +379,7 @@ export default function Chapter() {
         <li><strong>Spatial locality:</strong> after using one address, you will probably use its neighbours (walking through an array).</li>
         <li><strong>Temporal locality:</strong> after using a value, you will probably use it again soon (a loop reusing the same weights).</li>
       </ul>
-      <Figure caption="A toy cache with 4 slots, each holding a line of 4 values. Pick an access pattern and drag through it. Green = hit, red = miss.">
+      <Figure title="Neighbours come along for free" caption="A toy cache with 4 slots, each holding a line of 4 values. Pick an access pattern and drag through it. Green = hit, red = miss.">
         <CacheSim />
       </Figure>
       <p>
@@ -391,7 +391,7 @@ export default function Chapter() {
       <p>
         Now put the pieces together for inference. A cache only helps if the data you reuse fits in it. Compare sizes:
       </p>
-      <Figure caption="Bytes, log scale. On-chip memory is measured in megabytes; model weights in gigabytes. On-chip total is a rough estimate.">
+      <Figure title="A model never fits in the cache" caption="Bytes, log scale. On-chip memory is measured in megabytes; model weights in gigabytes. On-chip total is a rough estimate.">
         <WeightsVsCache />
       </Figure>
       <p>

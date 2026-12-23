@@ -340,7 +340,7 @@ export default function Chapter() {
         So the front is A, B, F, C, E, in order of increasing latency. Notice the pattern along the front: every step to the right (slower) buys a step down (less energy). That is what a trade-off looks like.
       </p>
       <Tex block>{"\\text{front} = \\{\\,x : \\text{there is no } y \\text{ with } L(y)\\le L(x),\\ E(y)\\le E(x),\\ \\text{and one of them strict}\\,\\}"}</Tex>
-      <Figure caption="Notice that each dominated design (D, G) sits inside a box owned by a front point: anything up and to the right of B or C is slower and hungrier at once.">
+      <Figure title="Some designs are beaten on both counts" caption="Notice that each dominated design (D, G) sits inside a box owned by a front point: anything up and to the right of B or C is slower and hungrier at once.">
         <SevenDesigns />
       </Figure>
       <Picture>
@@ -369,7 +369,7 @@ export default function Chapter() {
         so it sits in a dent of the front, and a straight-line score always prefers one of the corners on either side. Yet F is exactly what the 2.5 ms budget asked for. A weighted score can hide good designs that a budget would find.
         This is one reason DSE tools keep the whole front rather than a single winner.
       </p>
-      <Figure caption="Drag the weight from one end to the other. Notice that the score line jumps straight from C to B and never rests on F, while the 2.5 ms budget picks F at once.">
+      <Figure title="A weighted score can miss a good design" caption="Drag the weight from one end to the other. Notice that the score line jumps straight from C to B and never rests on F, while the 2.5 ms budget picks F at once.">
         <BudgetVsScore />
       </Figure>
       <h3>The knee</h3>
@@ -395,7 +395,7 @@ export default function Chapter() {
         The same chip runs two very different phases of inference (recall <em>Prefill vs decode</em>). In prefill, the layer multiplies 2048 prompt tokens at once, so each weight read is reused 2048 times.
         In decode, a batch of 16 requests each brings one token, so each weight is used only 16 times per read.
       </p>
-      <Figure caption="Start in prefill with the budget at its loosest, then drag it down to the tightest. Notice how few designs survive, and the knee: a 4× slower design saves about a quarter of the energy, but another 4× saves almost nothing. Then switch to decode and look at which knob changes along the front. All constants are illustrative.">
+      <Figure title="Few designs survive" caption="Start in prefill with the budget at its loosest, then drag it down to the tightest. Notice how few designs survive, and the knee: a 4× slower design saves about a quarter of the energy, but another 4× saves almost nothing. Then switch to decode and look at which knob changes along the front. All constants are illustrative.">
         <Explorer />
       </Figure>
       <p>What the model shows, and why each result follows from what you already know:</p>
@@ -417,7 +417,7 @@ export default function Chapter() {
           if the two phases want different chips, running them on different hardware can sit closer to both fronts.
         </li>
       </ul>
-      <Figure caption="Notice that the knob that moves you along the front differs: array size in prefill (all compute-bound), bandwidth together with array size in decode, where the front designs lie close together in energy. Computed with the same toy model as the explorer above.">
+      <Figure title="Prefill and decode want different chips" caption="Notice that the knob that moves you along the front differs: array size in prefill (all compute-bound), bandwidth together with array size in decode, where the front designs lie close together in energy. Computed with the same toy model as the explorer above.">
         <PrefillDecodeFronts />
       </Figure>
 
@@ -457,7 +457,7 @@ export default function Chapter() {
         <Term tip="Non-dominated Sorting Genetic Algorithm II (Deb et al., 2002). It ranks a population by how many fronts deep each design sits, and prefers designs that are spread out along the front.">NSGA-II</Term> is worth knowing by name:
         it is the classic algorithm for finding a whole front at once instead of one winner, and it appears in many hardware DSE papers. The important idea is the one this chapter started with: keep the set of non-dominated designs, not a single score.
       </p>
-      <Figure caption="Notice that every hardware point on the right needs its own mapping search inside, which is why the cost model at the centre must answer in well under a millisecond.">
+      <Figure title="Every chip needs its own search" caption="Notice that every hardware point on the right needs its own mapping search inside, which is why the cost model at the centre must answer in well under a millisecond.">
         <NestedDse />
       </Figure>
 

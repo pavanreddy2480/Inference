@@ -188,7 +188,7 @@ function Gather() {
                 animate={{ fill: ours ? palette.clay : palette.sunken, fillOpacity: on ? 0.45 : ours ? 0.14 : 1 }}
                 stroke={ours ? palette.clay : palette.line} strokeWidth={on ? 2.5 : 1} />
               <Label x={x + 39} y={y + 22} size={12} tone={ours ? "ink" : "muted"} bold={ours}>#{id}</Label>
-              <Label x={x + 39} y={y + 39} size={11}>{ours ? `K,V of tokens ${li * 16}–${li * 16 + 15}` : "other request"}</Label>
+              <Label x={x + 39} y={y + 39} size={11}>{ours ? `tokens ${li * 16}–${li * 16 + 15}` : "other request"}</Label>
             </g>
           );
         })}
@@ -371,7 +371,7 @@ export default function Chapter() {
         The trouble is that a request&rsquo;s final length is unknown when it arrives. The model decides when to stop. So the server must reserve room for the worst case, the prompt plus the maximum number of new tokens the user allowed.
       </p>
       <p>Follow three requests through a toy GPU with 32 token slots, then watch a fourth one arrive.</p>
-      <Figure caption="Step through the scenario. Watch the dashed (reserved but empty) slots, then the hole B leaves behind. At the last step 12 slots are free, yet D cannot start.">
+      <Figure title="Enough free slots, but no room" caption="Step through the scenario. Watch the dashed (reserved but empty) slots, then the hole B leaves behind. At the last step 12 slots are free, yet D cannot start.">
         <Stepper steps={contSteps.map(({ title, text }) => ({ title, text }))} render={(s) => <ContiguousStrip s={s} />} />
       </Figure>
       <p>The toy shows all three kinds of waste that the vLLM authors identified:</p>
@@ -402,7 +402,7 @@ export default function Chapter() {
         PagedAttention applies this directly to the KV cache. GPU memory for KV is cut into <strong>blocks</strong>, each holding the keys and values of a fixed number of tokens (16 by default in vLLM). Each request has a <strong>block table</strong> that maps its <em>logical</em> blocks (its 1st, 2nd, 3rd chunk of tokens) to <em>physical</em> blocks in the pool.
         A new block is allocated only when the previous one is full. Here is the same scenario again, with blocks of 4 slots.
       </p>
-      <Figure caption="Step through the same arrivals as before. Notice that nothing is reserved ahead, that blocks land anywhere, and that D starts immediately at the last step.">
+      <Figure title="Any free block will do" caption="Step through the same arrivals as before. Notice that nothing is reserved ahead, that blocks land anywhere, and that D starts immediately at the last step.">
         <Stepper steps={pagedSteps.map(({ title, text }) => ({ title, text }))} render={(s) => <PagedPool s={s} />} />
       </Figure>
       <p>
@@ -421,7 +421,7 @@ export default function Chapter() {
         Recall from <em>Self-attention step by step</em> that each new token&rsquo;s query must be scored against every cached key, then used to weight every cached value. With paging, those keys and values are scattered.
         So the attention kernel is rewritten to <em>gather</em>: for each logical block, look up the physical block number, load that block&rsquo;s K and V from HBM, and fold its scores into a running softmax, exactly the online softmax you met in <em>FlashAttention</em>.
       </p>
-      <Figure caption="Press Play. Follow one decode step as it walks the block table and fetches each physical block. Notice that the blocks it reads are scattered across the pool, and that it never needs them to be adjacent.">
+      <Figure title="The table finds the scattered blocks" caption="Press Play. Follow one decode step as it walks the block table and fetches each physical block. Notice that the blocks it reads are scattered across the pool, and that it never needs them to be adjacent.">
         <Gather />
       </Figure>
       <Code title="what the paged attention kernel does for one query (conceptually)">{`m, l, acc = -inf, 0, 0                      # online-softmax state
@@ -443,14 +443,14 @@ out = acc / l`}</Code>
       <p>
         Now scale the toy up to a real GPU. Contiguous allocation pays for every request&rsquo;s worst case. Paged allocation pays for what was actually written, plus half a block.
       </p>
-      <Figure caption="Drag the sliders. Raise the reserved maximum and watch the contiguous count collapse; change the block size and see that paging barely cares until blocks get very large.">
+      <Figure title="Reserve the maximum and few requests fit" caption="Drag the sliders. Raise the reserved maximum and watch the contiguous count collapse; change the block size and see that paging barely cares until blocks get very large.">
         <Capacity />
       </Figure>
       <p>
         More requests in memory only matters if it turns into tokens per second. Use the roofline picture from <em>Why decode is memory-bound</em>: one decode step reads the 16 GB of weights plus every running request&rsquo;s KV, at 3.35 TB/s.
         A batch of 50 spreads the weight read across 50 tokens; a batch of 680 spreads it across 680.
       </p>
-      <Figure caption="Drag the average request length. The orange dot is the largest batch contiguous allocation allows, the green dot the largest paged batch. Notice the throughput gap, and how it shrinks as KV reads start to dominate for long requests.">
+      <Figure title="More requests fit, more tokens flow" caption="Drag the average request length. The orange dot is the largest batch contiguous allocation allows, the green dot the largest paged batch. Notice the throughput gap, and how it shrinks as KV reads start to dominate for long requests.">
         <Throughput />
       </Figure>
       <p>
@@ -478,7 +478,7 @@ out = acc / l`}</Code>
         Block tables give a second gift. Two tables can point at the <em>same</em> physical block. This matters whenever several sequences start from identical text, for example when a user asks for several alternative answers to one prompt (<Term tip="Generating several independent continuations of the same prompt, as when an API is called with n > 1.">parallel sampling</Term>) or in beam search (keeping the few best unfinished answers at each step and extending all of them).
         To make sharing safe, each block carries a <strong>reference count</strong>, and a shared block is copied only at the moment someone needs to write into it: <strong>copy-on-write</strong>, another operating-system trick.
       </p>
-      <Figure caption="Step through two samples of one prompt. Watch the reference counts (circles), and notice that only the partly filled block is ever copied.">
+      <Figure title="Share the blocks, copy only when they change" caption="Step through two samples of one prompt. Watch the reference counts (circles), and notice that only the partly filled block is ever copied.">
         <Stepper steps={cowSteps.map(({ title, text }) => ({ title, text }))} render={(s) => <CopyOnWrite s={s} />} />
       </Figure>
       <p>

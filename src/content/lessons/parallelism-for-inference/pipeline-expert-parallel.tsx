@@ -311,7 +311,7 @@ export default function Chapter() {
         An 8-GPU H100 server has 8 × 80 = 640 GB of HBM. Llama 3.1 405B has about 405 billion parameters; at 2 bytes each in BF16 that is 810 GB of weights
         before a single byte of KV cache. It does not fit. Try it:
       </p>
-      <Figure caption="Pick a model, a number format and a GPU. Watch the weights fill GPUs one by one. Notice that 405B in BF16 spills into a second server, while FP8 or H200s pull it back into one.">
+      <Figure title="Will the weights fit?" caption="Pick a model, a number format and a GPU. Watch the weights fill GPUs one by one. Notice that 405B in BF16 spills into a second server, while FP8 or H200s pull it back into one.">
         <FitCalc />
       </Figure>
       <p>
@@ -337,7 +337,7 @@ export default function Chapter() {
           along is the car. But a single car still visits every station in order, so it is not finished any faster. The line pays off only when many cars are on it at once.
         </p>
       </Analogy>
-      <Figure caption="Step through one token on a 4-stage pipeline. Notice that only one GPU is ever busy, and in step 5 why the next token cannot start early.">
+      <Figure title="One request keeps only one GPU busy" caption="Step through one token on a 4-stage pipeline. Notice that only one GPU is ever busy, and in step 5 why the next token cannot start early.">
         <AssemblyLine />
       </Figure>
       <p>
@@ -351,7 +351,7 @@ export default function Chapter() {
         The fix is the one the assembly line already suggests: put several cars on the line. A serving engine splits its running requests into
         several <strong>groups</strong> (often called microbatches) and starts group B in stage 0 while group A moves to stage 1. In decode each group loops back to stage 0 after every token.
       </p>
-      <Figure caption="Start with 1 group: each stage is busy 1/p of the time. Raise the groups to match the stages and the grid fills. Notice that the gap between one group's tokens stays p slots no matter what.">
+      <Figure title="More requests fill the pipeline" caption="Start with 1 group: each stage is busy 1/p of the time. Raise the groups to match the stages and the grid fills. Notice that the gap between one group's tokens stays p slots no matter what.">
         <PipelineSchedule />
       </Figure>
       <p>
@@ -371,7 +371,7 @@ export default function Chapter() {
         boundary but does not make one token faster. So the standard recipe for a model that spans servers is: <strong>tensor parallelism inside
         a server, pipeline parallelism between servers</strong>. Here is a rough comparison for Llama 3.1 405B in BF16 on two 8-GPU H100 servers.
       </p>
-      <Figure caption="Drag the number of requests decoding together. At 1 request, stretching TP across both servers still wins: 252 small messages are cheap. As the batch grows, every all-reduce carries more data over 50 GB/s InfiniBand and TP 16 falls behind. Rough model: HBM 3.35 TB/s; NVLink 450 GB/s + 4 µs, InfiniBand 50 GB/s + 12 µs per collective (assumed); KV reads ignored.">
+      <Figure title="Few requests or many, different split" caption="Drag the number of requests decoding together. At 1 request, stretching TP across both servers still wins: 252 small messages are cheap. As the batch grows, every all-reduce carries more data over 50 GB/s InfiniBand and TP 16 falls behind. Rough model: HBM 3.35 TB/s; NVLink 450 GB/s + 4 µs, InfiniBand 50 GB/s + 12 µs per collective (assumed); KV reads ignored.">
         <TpVsPp />
       </Figure>
       <p>Most engines expose this directly. In vLLM, the TP-inside, PP-between layout for two servers is one line:</p>
@@ -396,7 +396,7 @@ export default function Chapter() {
         <em>whole experts</em> on different GPUs. Weights stay put; tokens travel to wherever their chosen experts live, using an{" "}
         <Term tip="A collective in which every GPU sends a different piece of data to every other GPU at the same time. Each piece is small, but there are many destinations.">all-to-all</Term>.
       </p>
-      <Figure caption="Step through one MoE layer with 4 GPUs, 8 experts and 8 tokens (top-1 routing to keep it readable). Watch each token travel to its expert's GPU, and notice which GPU ends up with the most work.">
+      <Figure title="Each token visits its expert's GPU" caption="Step through one MoE layer with 4 GPUs, 8 experts and 8 tokens (top-1 routing to keep it readable). Watch each token travel to its expert's GPU, and notice which GPU ends up with the most work.">
         <ExpertRouting />
       </Figure>
       <p>
@@ -416,7 +416,7 @@ export default function Chapter() {
         attention weights and serves its own requests) and the experts <strong>expert parallel</strong>, so the huge expert weights are divided and the small
         attention weights are not. vLLM calls this <code>--data-parallel-size N --enable-expert-parallel</code>.
       </p>
-      <Figure caption="Switch between three layouts on the same 16 GPUs. Notice where each one's communication crosses the slow link between servers.">
+      <Figure title="Keep the chatty part on fast links" caption="Switch between three layouts on the same 16 GPUs. Notice where each one's communication crosses the slow link between servers.">
         <Layouts />
       </Figure>
       <DataTable

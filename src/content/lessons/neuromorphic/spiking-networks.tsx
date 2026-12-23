@@ -382,7 +382,7 @@ export default function Chapter() {
         it waits for inputs to announce themselves. When input 2 fires a spike, the hardware looks up the three weights leaving
         input 2 and adds them to the three output neurons. Inputs that stay silent cost nothing.
       </p>
-      <Figure caption="Switch between dense and event-driven, then tap inputs on and off. Notice that dense work never changes, while event-driven work tracks how many inputs are active.">
+      <Figure title="No input, no work" caption="Switch between dense and event-driven, then tap inputs on and off. Notice that dense work never changes, while event-driven work tracks how many inputs are active.">
         <DenseVsEvent />
       </Figure>
       <p>
@@ -439,7 +439,7 @@ export default function Chapter() {
         threshold, and the neuron stays silent no matter how long you wait. The leak sets a minimum input rate below which
         nothing gets through.
       </p>
-      <Figure caption="Start with the defaults (the table above), then space the input spikes out. Notice the output rate drop, and the neuron fall silent once the highest reachable v sinks below 1.0. Raise β to make the neuron remember longer.">
+      <Figure title="The neuron fills, leaks and fires" caption="Start with the defaults (the table above), then space the input spikes out. Notice the output rate drop, and the neuron fall silent once the highest reachable v sinks below 1.0. Raise β to make the neuron remember longer.">
         <LifPlot />
       </Figure>
       <p>
@@ -478,7 +478,7 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         <li><strong>Rate coding:</strong> the value is how many spikes arrive in a window. Over 10 steps, brightness 0.9 becomes 9 spikes and 0.2 becomes 2. This is simple and tolerant of a lost spike or two, but it needs many steps for fine precision: 10 steps give you only 11 distinct levels, roughly 3.5 bits.</li>
         <li><strong>Latency (time-to-first-spike) coding:</strong> the value is <em>when</em> a single spike arrives. A bright pixel fires early, a dim one late. This uses far fewer spikes, but it is sensitive to timing jitter and harder to train.</li>
       </ul>
-      <Figure caption="Switch between the two codes. Notice that rate coding spends 16 spikes on three pixels while latency coding spends 3, but rate coding can be read after any window, while latency coding asks you to time each spike precisely.">
+      <Figure title="Count the spikes or time them" caption="Switch between the two codes. Notice that rate coding spends 16 spikes on three pixels while latency coding spends 3, but rate coding can be read after any window, while latency coding asks you to time each spike precisely.">
         <Coding />
       </Figure>
       <p>
@@ -496,7 +496,7 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         address and a timestamp, only when the brightness changes by more than a set amount. A static scene produces almost no
         data; a moving edge produces a stream of events with microsecond timing. Silicon cochleas do the same for sound.
       </p>
-      <Figure caption="A dot moves one pixel per millisecond. Notice that the frame camera re-sends all 36 pixels each time, while the event camera sends only the two that changed: one got brighter, one got darker.">
+      <Figure title="Send only what changed" caption="A dot moves one pixel per millisecond. Notice that the frame camera re-sends all 36 pixels each time, while the event camera sends only the two that changed: one got brighter, one got darker.">
         <EventCamera />
       </Figure>
       <p>
@@ -525,7 +525,7 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         1.25 pJ per INT8 weight. That is five times the cost of the INT8 multiply itself. A dense network reads each weight once
         per input (and with batching, once for many inputs). A spiking network reads it once per spike that crosses it.
       </p>
-      <Figure caption="Start at INT8 with weight reads counted. Notice the break-even falls to about 1.2 spikes per synapse. Now turn off the weight read, or switch to FP32 with reads off, and watch the break-even jump to 5 to 8: that is the flattering number many comparisons quote.">
+      <Figure title="A few spikes too many and the saving is gone" caption="Start at INT8 with weight reads counted. Notice the break-even falls to about 1.2 spikes per synapse. Now turn off the weight read, or switch to FP32 with reads off, and watch the break-even jump to 5 to 8: that is the flattering number many comparisons quote.">
         <EnergyBreakEven />
       </Figure>
       <Callout kind="idea">
@@ -560,7 +560,7 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         gets a strong signal (&ldquo;you almost fired, or barely fired; a small weight change would flip you&rdquo;), and one far
         away gets a weak one.
       </p>
-      <Figure caption="Switch to the surrogate. Notice that the true derivative gives no signal anywhere a neuron can actually be, while the surrogate gives neurons near the threshold a gradient. Raise k to make the bump narrower and closer to the true step.">
+      <Figure title="A made-up slope lets it learn" caption="Switch to the surrogate. Notice that the true derivative gives no signal anywhere a neuron can actually be, while the surrogate gives neurons near the threshold a gradient. Raise k to make the bump narrower and closer to the true step.">
         <Surrogate />
       </Figure>
       <Code title="A spike with a surrogate gradient (PyTorch)">{`
@@ -583,7 +583,7 @@ class Spike(torch.autograd.Function):
         time steps, run forward, and backpropagate through every step. This is called <strong>backpropagation through time
         (BPTT)</strong>. Libraries such as snnTorch and SpikingJelly package this up on top of PyTorch.
       </p>
-      <Figure caption="Notice the leak arrows (β) linking each step's membrane to the next. The loss gradient has to travel back along that chain, so training memory and time grow with the number of time steps.">
+      <Figure title="The error travels back through time" caption="Notice the leak arrows (β) linking each step's membrane to the next. The loss gradient has to travel back along that chain, so training memory and time grow with the number of time steps.">
         <Unrolled />
       </Figure>
 

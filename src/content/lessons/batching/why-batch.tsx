@@ -348,7 +348,7 @@ export default function Chapter() {
       <p>
         Put those two numbers on a timeline, the way <em>Profiling with Nsight</em> showed you real kernels, and the picture is lopsided.
       </p>
-      <Figure caption="Press Play to stream one decode step layer by layer. With 1 user the math lane is almost empty (each clay tick is drawn at least 1 px wide). Now pick 8 and 64 users: the memory lane barely grows, the math lane fills up.">
+      <Figure title="More users fill the idle math" caption="Press Play to stream one decode step layer by layer. With 1 user the math lane is almost empty (each clay tick is drawn at least 1 px wide). Now pick 8 and 64 users: the memory lane barely grows, the math lane fills up.">
         <OneStep />
       </Figure>
       <p>
@@ -363,7 +363,7 @@ export default function Chapter() {
         and the matrix-vector product (GEMV, from <em>Matrix times vector, or matrix times matrix?</em>) becomes a matrix-matrix product (GEMM). This is a <strong>batch</strong>: a group of
         requests processed together in the same forward pass.
       </p>
-      <Figure caption="Drag the batch size. The weight matrix (blue) does not change and is read once; each extra row of inputs adds a full row of outputs and B times the multiply-adds for the same weight traffic.">
+      <Figure title="One matrix, many rows" caption="Drag the batch size. The weight matrix (blue) does not change and is read once; each extra row of inputs adds a full row of outputs and B times the multiply-adds for the same weight traffic.">
         <MatMul />
       </Figure>
       <p>
@@ -391,7 +391,7 @@ export default function Chapter() {
         <li><strong>One at a time:</strong> Ann&apos;s 100 steps take about 0.48 s. Then Ben&apos;s, then Cat&apos;s. Cat stares at a blank screen for almost a second before her first word appears, and the GPU produces about 207 tokens per second.</li>
         <li><strong>Batched:</strong> every step reads the weights once and produces three tokens, one for each person. The step barely gets longer, so all three replies finish in about 0.48 s and the GPU produces about 620 tokens per second.</li>
       </ul>
-      <Figure caption="Toggle between serving one at a time and batching. Notice that batching does not make any single reply slower, but it removes Cat's wait entirely and triples the GPU's output.">
+      <Figure title="Batching finishes everyone sooner" caption="Toggle between serving one at a time and batching. Notice that batching does not make any single reply slower, but it removes Cat's wait entirely and triples the GPU's output.">
         <ThreeUsers />
       </Figure>
       <Callout>
@@ -413,7 +413,7 @@ export default function Chapter() {
         Plug in batch 64 with 1,024 tokens of context: weights 16 GB, KV 64 × 1,024 × 128 KiB ≈ 8.6 GB, so the step is about 24.6 GB / 3.35 TB/s ≈ 7.3 ms and
         produces 64 tokens: about 8,700 tokens per second, roughly 42 times the single user, while each user still gets about 136 tokens per second.
       </p>
-      <Figure caption="Drag the batch size and the context. With short contexts the curve climbs until compute catches up (near batch 300 here). With long contexts the KV reads take over long before that and the curve flattens early. Ideal peak numbers for an H100 SXM; real kernels land lower.">
+      <Figure title="Long contexts bend the curve down" caption="Drag the batch size and the context. With short contexts the curve climbs until compute catches up (near batch 300 here). With long contexts the KV reads take over long before that and the curve flattens early. Ideal peak numbers for an H100 SXM; real kernels land lower.">
         <Curve />
       </Figure>
       <p>
@@ -427,7 +427,7 @@ export default function Chapter() {
         There is a third wall, and in practice it usually comes first. Every sequence in the batch keeps its KV cache in HBM for as long as it is running. On an
         80 GB H100 with 16 GB of weights and some room for the runtime (activations, CUDA graphs, buffers; here about 8 GB), roughly 56 GB is left for KV.
       </p>
-      <Figure caption="Drag the number of sequences and their context length. At 4K tokens each sequence needs about 0.5 GB of KV, so about 100 fit. At 32K only about 13 fit, and the batch, and with it the throughput, collapses.">
+      <Figure title="Memory decides how many fit" caption="Drag the number of sequences and their context length. At 4K tokens each sequence needs about 0.5 GB of KV, so about 100 fit. At 32K only about 13 fit, and the batch, and with it the throughput, collapses.">
         <MemoryMap />
       </Figure>
       <p>
@@ -451,7 +451,7 @@ export default function Chapter() {
         Throughput is what you pay for. A GPU rents by the hour whether it makes 200 tokens per second or 20,000, so the cost of a token is the GPU-hour divided by
         the tokens it produced in that hour.
       </p>
-      <Figure caption="GPU-hours needed to produce one million output tokens with Llama 3 8B on one H100 (ideal model, 1,024-token contexts). Log scale: each step is ×10. Batch 128 is about 60 times cheaper per token than batch 1.">
+      <Figure title="Bigger batches make tokens cheap" caption="GPU-hours needed to produce one million output tokens with Llama 3 8B on one H100 (ideal model, 1,024-token contexts). Log scale: each step is ×10. Batch 128 is about 60 times cheaper per token than batch 1.">
         <CostBars />
       </Figure>
       <p>
@@ -476,7 +476,7 @@ export default function Chapter() {
   preferred_batch_size: [ 4, 8 ]
   max_queue_delay_microseconds: 100
 }`}</Code>
-      <Figure caption="Requests arrive at random times (blue dots, a simulated stream averaging one every 10 ms). Drag the waiting window: a longer window builds bigger batches but makes every request wait longer before it even starts.">
+      <Figure title="Waiting a little builds a bigger batch" caption="Requests arrive at random times (blue dots, a simulated stream averaging one every 10 ms). Drag the waiting window: a longer window builds bigger batches but makes every request wait longer before it even starts.">
         <DynamicWindow />
       </Figure>
       <p>

@@ -277,7 +277,7 @@ export default function Chapter() {
         fewer, bigger units and no hardware scheduler juggling thousands of threads, much more of the performance depends on the compiler getting the
         tiling and data movement right ahead of time. This is the topic of the lesson <em>From model to fast code</em>, later in this part.
       </p>
-      <Figure caption={<>Notice that the compiler (plum, dashed) sits above every block: it decides each tile and each copy ahead of time, where a GPU leaves that to hardware schedulers. Big matrix engines (clay) and the vector units (sage) all feed from one software-managed SRAM (blue).</>}>
+      <Figure title="The compiler plans every copy ahead of time" caption={<>Notice that the compiler (plum, dashed) sits above every block: it decides each tile and each copy ahead of time, where a GPU leaves that to hardware schedulers. Big matrix engines (clay) and the vector units (sage) all feed from one software-managed SRAM (blue).</>}>
         <Blueprint />
       </Figure>
       <Analogy title="A factory with a production planner">
@@ -309,7 +309,7 @@ export default function Chapter() {
         the <strong>ICI</strong> links and 3D torus you saw in <em>TPU architecture</em>: 1.2 TB/s per chip, with cubes of 4×4×4 chips joined by
         optical switches into pods of up to 9,216.
       </p>
-      <Figure caption={<>Notice that each chip talks straight to its neighbours, with the dashed edges wrapping round to the far side, so a cube needs no central switch. Only between cubes do optical switches join up to 144 cubes into one 9,216-chip pod.</>}>
+      <Figure title="Each chip talks straight to its neighbours" caption={<>Notice that each chip talks straight to its neighbours, with the dashed edges wrapping round to the far side, so a cube needs no central switch. Only between cubes do optical switches join up to 144 cubes into one 9,216-chip pod.</>}>
         <TorusPod />
       </Figure>
       <p>
@@ -352,7 +352,7 @@ y = mlp_up(x, W)             # y stays sharded by columns across the 8 chips`}</
         Every tile you compute on must have at most 128 rows. This is the hardware shape showing through to the programmer, much like the 16×16 fragments
         of <em>Tensor cores and mixed precision</em>, and it is the first thing a kernel author for these chips learns.
       </p>
-      <Figure caption={<>Notice the number 128 lining up: one SBUF partition for each row of the Tensor Engine and for each lane of the Vector and Scalar engines (plum brackets). Every engine reads from and writes back to the same SBUF.</>}>
+      <Figure title="Everything lines up in groups of 128" caption={<>Notice the number 128 lining up: one SBUF partition for each row of the Tensor Engine and for each lane of the Vector and Scalar engines (plum brackets). Every engine reads from and writes back to the same SBUF.</>}>
         <NeuronCore />
       </Figure>
       <DataTable
@@ -420,7 +420,7 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         Put the chips on the roofline you know. Peak compute divided by bandwidth gives each chip&apos;s ridge point, and bytes of weights divided by
         bandwidth gives the ideal decode step at batch 1, as in <em>Why decode is memory-bound</em>.
       </p>
-      <Figure caption="Pick a chip and a model size. Notice how chips with small HBM (v5e, Inferentia2) need many chips for a 70B model, while Ironwood and Trainium3 hold it on one. The step time assumes the weights are split evenly over the chips and read at peak bandwidth; real numbers are lower. Peaks are vendor figures; '–' in the tables means no figure was published.">
+      <Figure title="Small memories need many chips" caption="Pick a chip and a model size. Notice how chips with small HBM (v5e, Inferentia2) need many chips for a 70B model, while Ironwood and Trainium3 hold it on one. The step time assumes the weights are split evenly over the chips and read at peak bandwidth; real numbers are lower. Peaks are vendor figures; '–' in the tables means no figure was published.">
         <ChipCompare />
       </Figure>
       <p>

@@ -416,7 +416,7 @@ export default function Chapter() {
         <strong> MACs</strong> (multiply-accumulates; one MAC is 2 FLOPs). But two networks with the same MAC count can run at very different speeds. The
         MnasNet paper (Tan et al., 2019) measured this on a Pixel 1 phone:
       </p>
-      <Figure caption="Click the three models inside the ochre band. They do almost the same number of MACs (564M–585M), yet NASNet-A takes 183 ms and MobileNetV1 113 ms. Then compare MnasNet-A1 with MobileNetV2 1.0: same MACs, same speed, but 3 points more accurate.">
+      <Figure title="Same math, very different speed" caption="Click the three models inside the ochre band. They do almost the same number of MACs (564M–585M), yet NASNet-A takes 183 ms and MobileNetV1 113 ms. Then compare MnasNet-A1 with MobileNetV2 1.0: same MACs, same speed, but 3 points more accurate.">
         <FlopsVsLatency />
       </Figure>
       <p>
@@ -453,7 +453,7 @@ export default function Chapter() {
         The first NAS systems spent tens of thousands of GPU-hours on this (ProxylessNAS lists NASNet-A at 48,000 and MnasNet at 40,000 GPU-hours), because
         every candidate was trained for a while. Hardware-aware NAS adds the chip at the evaluation step.
       </p>
-      <Figure caption="Step through the loop. Notice where the target chip enters: only in the evaluation step, but it changes which networks win.">
+      <Figure title="The real chip judges every design" caption="Step through the loop. Notice where the target chip enters: only in the evaluation step, but it changes which networks win.">
         <Loop />
       </Figure>
       <Analogy title="A chef designing a menu for one kitchen">
@@ -471,7 +471,7 @@ export default function Chapter() {
         time each operation <em>once</em> on the device, at each shape it can appear at in the space, and predict a whole network&apos;s latency by adding up
         its layers. ProxylessNAS fitted such a predictor for the phone and reports an error of about 0.75 ms on networks that take around 80 ms.
       </p>
-      <Figure caption="Click layers to change their operation, or pick a preset. Notice that 'Shallow and wide' has more MACs and is slower on the phone, yet faster on the GPU: on the GPU each layer has a near-fixed cost, so fewer, fatter layers win. Same networks, opposite ranking.">
+      <Figure title="Fast on a phone, slow on a GPU" caption="Click layers to change their operation, or pick a preset. Notice that 'Shallow and wide' has more MACs and is slower on the phone, yet faster on the GPU: on the GPU each layer has a near-fixed cost, so fewer, fatter layers win. Same networks, opposite ranking.">
         <LookupTable />
       </Figure>
       <p>
@@ -497,14 +497,14 @@ export default function Chapter() {
         network loses. With a <strong>hard</strong> constraint (no penalty below <Tex>{"T"}</Tex>, a steep one above) the search ignores everything over budget
         and squeezes all candidates up against the line.
       </p>
-      <Figure caption="Move the latency slider across 75 ms in both modes. Notice the soft curve gently rewards being faster than the target and gently penalises being slower; the hard curve is flat and then falls off a cliff.">
+      <Figure title="A gentle penalty or a hard limit" caption="Move the latency slider across 75 ms in both modes. Notice the soft curve gently rewards being faster than the target and gently penalises being slower; the hard curve is flat and then falls off a cliff.">
         <Reward />
       </Figure>
       <p>
         The result of a search is not one network but a cloud of candidates. Those that no other candidate beats on <em>both</em> accuracy and latency form the
         <strong> Pareto front</strong>. Your latency budget then picks a point on it.
       </p>
-      <Figure caption="Drag the budget. The circled point is the most accurate candidate that fits. Notice how it always sits on the dashed front, and how accuracy gains get smaller as the budget grows.">
+      <Figure title="The best models sit on the edge" caption="Drag the budget. The circled point is the most accurate candidate that fits. Notice how it always sits on the dashed front, and how accuracy gains get smaller as the budget grows.">
         <Pareto />
       </Figure>
       <p>
@@ -532,7 +532,7 @@ export default function Chapter() {
         fewer channels. Afterwards, evaluating any of its more than 10¹⁹ sub-networks costs one validation pass instead of a training run, and specialising for a
         new phone is a cheap search over a lookup table.
       </p>
-      <Figure caption="Choose a kernel size, width and depth. Notice that the sub-network never has weights of its own: it is a slice of the supernet's weights (red). This is why one training run serves every candidate.">
+      <Figure title="Every small network is a slice of the big one" caption="Choose a kernel size, width and depth. Notice that the sub-network never has weights of its own: it is a slice of the supernet's weights (red). This is why one training run serves every candidate.">
         <Supernet />
       </Figure>
       <Picture>
@@ -550,7 +550,7 @@ export default function Chapter() {
         If latency depends on the chip, the best network should too. ProxylessNAS searched three times, once each for a V100 GPU, a server CPU and a phone, then
         measured all three results on all three devices:
       </p>
-      <Figure caption="Switch the device. Notice the fastest model on each device is the one searched for it (dashed outline), while accuracy is almost the same for all three. The GPU model is the slowest of the three on the phone.">
+      <Figure title="The best model depends on the device" caption="Switch the device. Notice the fastest model on each device is the one searched for it (dashed outline), while accuracy is almost the same for all three. The GPU model is the slowest of the three on the phone.">
         <Specialised />
       </Figure>
       <p>
@@ -573,7 +573,7 @@ export default function Chapter() {
         one variant per layer to maximise quality subject to the hardware limits: memory (weights plus KV cache at the chosen batch size must fit the GPU) and a
         minimum throughput.
       </p>
-      <Figure caption="A toy version with 8 layers and 4 variants each. Lower the budget. Notice the search slims the unimportant outer layers first and protects the middle ones, the same pattern Puzzle found in Llama 3.1 70B. Scores are made up.">
+      <Figure title="Slim the layers that matter least" caption="A toy version with 8 layers and 4 variants each. Lower the budget. Notice the search slims the unimportant outer layers first and protects the middle ones, the same pattern Puzzle found in Llama 3.1 70B. Scores are made up.">
         <PuzzleToy />
       </Figure>
       <p>

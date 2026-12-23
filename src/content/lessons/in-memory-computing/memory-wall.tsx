@@ -158,7 +158,7 @@ function TripleRow() {
   // bitline starts at VDD/2 (y=150). Each charged cell pulls up, each empty cell pulls down.
   const dev = (sum - 1.5) * 22;
   const bit = (v: number, set: (x: number) => void, name: string, sub: string) => (
-    <button onClick={() => set(1 - v)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">
+    <button onClick={() => set(1 - v)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">
       {name} = <strong className="text-ink">{v}</strong> <span className="text-xs text-muted">{sub}</span>
     </button>
   );
@@ -303,7 +303,7 @@ export default function Chapter() {
         but the ratio has stayed roughly the same, because wires do not shrink as gracefully as transistors. The only way the fetch
         stops dominating is if each fetched weight is used many times: then its 500 pJ is shared among many MACs.
       </p>
-      <Figure caption="Start at DRAM with 1 use per weight: almost all the energy is the trip. Drag the reuse up and watch the ochre part shrink. Then switch to a small SRAM: closeness does what reuse does.">
+      <Figure title="The trip uses nearly all the energy" caption="Start at DRAM with 1 use per weight: almost all the energy is the trip. Drag the reuse up and watch the ochre part shrink. Then switch to a small SRAM: closeness does what reuse does.">
         <EnergySplit />
       </Figure>
       <p>
@@ -358,13 +358,13 @@ export default function Chapter() {
         capacitors to the <strong>sense amplifiers</strong>, small circuits at the bottom of the bank that detect each cell&apos;s tiny charge and
         hold it as a clean 0 or 1.
       </p>
-      <Picture3D scene="dram" caption="A tiny corner of a memory chip: 20 cells out of billions. One row is open. Tap 4, 5 and 6 to follow its bits out." />
+      <Picture3D scene="dram" title="Each bit is a tiny cup of charge" caption="A tiny corner of a memory chip: 20 cells out of billions. One row is open. Tap 4, 5 and 6 to follow its bits out." />
       <p>
         In a typical DDR4 chip, one row is 1 KB, or 8,192 bits, all copied into the sense amplifiers at once. But the chip has only 8 data
         pins, and a read sends 8 beats down them: 64 bits. So the chip opens 8,192 bits to hand you 64. And it has 16 banks that could each be
         doing this in parallel.
       </p>
-      <Figure caption="Notice the shape: the opened row (ochre) is 8,192 bits wide, while only 64 bits squeeze out through the pins per burst. Processing-in-memory tries to use the wide side.">
+      <Figure title="8,192 bits open, 64 bits leave" caption="Notice the shape: the opened row (ochre) is 8,192 bits wide, while only 64 bits squeeze out through the pins per burst. Processing-in-memory tries to use the wide side.">
         <DramInside />
       </Figure>
       <p>
@@ -379,7 +379,7 @@ export default function Chapter() {
         of banks), right after the sense amplifiers. For a matrix–vector product the work then flips around: instead of the big matrix travelling
         to the processor, the small vector travels to the matrix.
       </p>
-      <Figure caption="Step through. In step 1 the thick ochre band is the whole weight matrix leaving the chip. In the PIM steps only the thin vector goes in and thin results come out.">
+      <Figure title="Send the short vector, not the big matrix" caption="Step through. In step 1 the thick ochre band is the whole weight matrix leaving the chip. In the PIM steps only the thin vector goes in and thin results come out.">
         <PimSteps />
       </Figure>
 
@@ -421,7 +421,7 @@ export default function Chapter() {
         but the 16 GFLOP of arithmetic would take 16 GFLOP ÷ 6 TFLOP/s ≈ 2.7 ms. PIM wins, about 1.8× faster. At batch 2 the arithmetic doubles to
         5.3 ms and the GPU, still at 4.8 ms, is already ahead.
       </p>
-      <Figure caption="Start at batch 1: PIM wins. Move to batch 2 and it loses. Then drag the PIM compute up to see how strong the in-memory units would need to be to stay ahead at batch 16.">
+      <Figure title="Computing in memory wins for one user" caption="Start at batch 1: PIM wins. Move to batch 2 and it loses. Then drag the PIM compute up to see how strong the in-memory units would need to be to stay ahead at batch 16.">
         <WhenPimWins />
       </Figure>
       <Callout kind="idea">
@@ -481,7 +481,7 @@ export default function Chapter() {
         is a logic function: if you fix the third row to 0 you get <strong>A AND B</strong>, and if you fix it to 1 you get <strong>A OR B</strong>. With the
         8,192-bit rows from earlier, one triple activation does 8,192 ANDs at once.
       </p>
-      <Figure caption="Click the bits. Notice the bitline always ends up on the side of the majority. Set the control row C to 0 and the result is A AND B; set it to 1 and it is A OR B.">
+      <Figure title="Three rows vote on every wire" caption="Click the bits. Notice the bitline always ends up on the side of the majority. Set the control row C to 0 and the result is A AND B; set it to 1 and it is A OR B.">
         <TripleRow />
       </Figure>
       <p>
@@ -490,7 +490,7 @@ export default function Chapter() {
         operations. No mainstream DRAM ships with it today.
       </p>
       <p>Putting the options side by side gives a ladder, from today&apos;s GPU down to the cells:</p>
-      <Figure caption="Read top to bottom. Each step down moves the compute closer to the data, so less data travels, but the compute gets weaker and harder to program.">
+      <Figure title="Each step moves the math closer to the data" caption="Read top to bottom. Each step down moves the compute closer to the data, so less data travels, but the compute gets weaker and harder to program.">
         <Ladder />
       </Figure>
 

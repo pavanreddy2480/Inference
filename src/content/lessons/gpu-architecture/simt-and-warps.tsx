@@ -5,6 +5,7 @@ import {
   Callout, Figure, Stepper, Svg, Label, Box, DataTable, Code, Slider, Choice, Stats, Tex, Term,
   Analogy, Picture, Recap, Quiz, palette, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. A launch: N elements, blocks of B threads, warps of 32. Inspect one element.
@@ -354,7 +355,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         The hardware then slices every block into groups of 32 consecutive threads. Each group is a <strong>warp</strong>, and the warp, not the thread,
         is what the GPU actually schedules.
       </p>
-      <Figure caption="Change the block size and N, then slide the element to inspect. Notice that a warp is always 32 threads, so block sizes should be multiples of 32, and that the last block usually has threads with nothing to do (the if (i < n) guard).">
+      <Figure title="Threads travel in groups of 32" caption="Change the block size and N, then slide the element to inspect. Notice that a warp is always 32 threads, so block sizes should be multiples of 32, and that the last block usually has threads with nothing to do (the if (i < n) guard).">
         <GridExplorer />
       </Figure>
 
@@ -364,7 +365,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         together, each on its own registers. NVIDIA calls this <strong>SIMT</strong>, single instruction, multiple threads. It is SIMD in disguise:
         the hardware is a 32-wide vector unit, but you write scalar code for one thread and the hardware assembles the vector for you.
       </p>
-      <Figure caption="Step through the vector-add kernel. One instruction is issued per step (left), yet every lane gets its own values (right). Instructions are simplified from real GPU assembly.">
+      <Figure title="One instruction, 32 different values" caption="Step through the vector-add kernel. One instruction is issued per step (left), yet every lane gets its own values (right). Instructions are simplified from real GPU assembly.">
         <SimtStepper />
       </Figure>
       <p>
@@ -384,7 +385,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         Grids, blocks, warps and threads are software names. Each one lands on a specific piece of hardware, and knowing the mapping explains most of the rules
         that CUDA imposes.
       </p>
-      <Figure caption="Click a level (or use the buttons). Notice the asymmetry: a block is pinned to one SM for its whole life, which is why only threads in the same block can cooperate through fast shared memory.">
+      <Figure title="A block stays on one core" caption="Click a level (or use the buttons). Notice the asymmetry: a block is pinned to one SM for its whole life, which is why only threads in the same block can cooperate through fast shared memory.">
         <MapFigure />
       </Figure>
 
@@ -394,9 +395,10 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
         schedulers, registers, arithmetic units and on-chip memory. An H100 SXM has 132 of them. Each SM is split into four <strong>sub-partitions</strong>,
         and each sub-partition has one warp scheduler feeding its own slice of the machine.
       </p>
-      <Figure caption="One H100 SM, schematic and not to scale. Click any part to see what it does. Notice how much of the area is registers and arithmetic, and how little is control.">
+      <Figure title="Inside one GPU core" caption="One H100 SM, schematic and not to scale. Click any part to see what it does. Notice how much of the area is registers and arithmetic, and how little is control.">
         <SmFloorPlan />
       </Figure>
+      <Picture3D scene="core" title="The same core as a real object" caption="A simplified core, not to scale. Find the four matching quarters and the one strip that they share." />
       <DataTable
         head={["", "A100 SXM", "H100 SXM"]}
         rows={[
@@ -440,7 +442,7 @@ add<<<(n + 127) / 128, 128>>>(a, b, c, n);
           <em> occupancy</em>, and it gets its own chapter.
         </p>
       </Analogy>
-      <Figure caption="A toy model of one scheduler: each warp issues a burst of instructions, then waits for memory. Start with 4 warps and 480 cycles of latency (most of the time is idle), then add warps until the scheduler is busy. Shorten the latency to 30 cycles (shared memory) and see how few warps you need.">
+      <Figure title="While one warp waits, another works" caption="A toy model of one scheduler: each warp issues a burst of instructions, then waits for memory. Start with 4 warps and 480 cycles of latency (most of the time is idle), then add warps until the scheduler is busy. Shorten the latency to 30 cycles (shared memory) and see how few warps you need.">
         <LatencyHiding />
       </Figure>
       <p>
@@ -474,7 +476,7 @@ __device__ float warp_sum(float v) {
     return v;  // lane 0 holds the total
 }
 `}</Code>
-      <Figure caption="Step through the five shuffles. Notice that the number of useful lanes halves each step, and that lane 0 ends with the sum of all 32 values after only five instructions.">
+      <Figure title="Five rounds add up 32 values" caption="Step through the five shuffles. Notice that the number of useful lanes halves each step, and that lane 0 ends with the sum of all 32 values after only five instructions.">
         <ShuffleReduce />
       </Figure>
 

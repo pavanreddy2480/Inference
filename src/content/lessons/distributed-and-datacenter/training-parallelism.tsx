@@ -465,7 +465,7 @@ export default function Chapter() {
         Worked example: Llama 3 8B has 8.03 billion parameters, so 16 × 8.03 × 10<sup>9</sup> ≈ 128 GB. An 8B model you can serve from a laptop GPU in 4-bit needs more than one H100
         just to train. For 70B it is 1.13 TB; for 405B, 6.5 TB.
       </p>
-      <Figure caption="Pick a model. Each square is one 80 GB GPU, filled in order with the five kinds of training state. Notice that the BF16 weights, the only part inference needs, are a thin red slice; the FP32 optimizer state is three quarters of the total.">
+      <Figure title="Training stores far more than the weights" caption="Pick a model. Each square is one 80 GB GPU, filled in order with the five kinds of training state. Notice that the BF16 weights, the only part inference needs, are a thin red slice; the FP32 optimizer state is three quarters of the total.">
         <StateInGpus />
       </Figure>
       <h3>Activations: the memory that grows with the batch</h3>
@@ -485,7 +485,7 @@ export default function Chapter() {
         The simplest split is <strong>data parallelism (DP)</strong>. Give every GPU a full copy of the model and a different slice of each batch. Each GPU computes gradients on its
         slice; then the GPUs average their gradients with an <strong>all-reduce</strong> (from <em>Collectives and NCCL</em>: everybody adds up, everybody gets the total) so they all apply the same update and stay identical.
       </p>
-      <Figure caption="Step through one training step on four GPUs. Notice that the gradients differ after step 2 but are identical after the all-reduce, so the weights never drift apart, even though no GPU ever sends its weights.">
+      <Figure title="Everyone shares their corrections" caption="Step through one training step on four GPUs. Notice that the gradients differ after step 2 but are identical after the all-reduce, so the weights never drift apart, even though no GPU ever sends its weights.">
         <DataParallelStep />
       </Figure>
       <p>
@@ -516,7 +516,7 @@ export default function Chapter() {
         <li><strong>Stage 2</strong> also shards gradients: the all-reduce becomes a <em>reduce-scatter</em>, so each GPU receives only the summed gradients for the slice it updates.</li>
         <li><strong>Stage 3 / FSDP</strong> also shards the weights: before each layer runs, the GPUs <em>all-gather</em> that layer&apos;s weights, use them, and throw them away again.</li>
       </ul>
-      <Figure caption="Switch between ZeRO stages. Watch the purple optimizer block shrink to a quarter first, then the gradients, then the weights. Drag the GPU count and notice that stage 3 brings Llama 3 70B's 1.13 TB of state down to under 20 GB per GPU on 64 GPUs.">
+      <Figure title="Stop keeping four copies" caption="Switch between ZeRO stages. Watch the purple optimizer block shrink to a quarter first, then the gradients, then the weights. Drag the GPU count and notice that stage 3 brings Llama 3 70B's 1.13 TB of state down to under 20 GB per GPU on 64 GPUs.">
         <ZeroStages />
       </Figure>
       <p>
@@ -553,7 +553,7 @@ export default function Chapter() {
         A refinement called <strong>sequence parallelism</strong> replaces each all-reduce with a reduce-scatter and an all-gather (which together move the same bytes) and, in between, lets
         the element-wise operations like normalization run on 1/8 of the tokens each. Their activations, which plain TP stores in full on every GPU, are then sharded too.
       </p>
-      <Figure caption="Switch between plain tensor parallelism and adding sequence parallelism. Notice that the number of bytes moved is the same, but the green element-wise blocks no longer repeat the same work on every GPU.">
+      <Figure title="Split the repeated work too" caption="Switch between plain tensor parallelism and adding sequence parallelism. Notice that the number of bytes moved is the same, but the green element-wise blocks no longer repeat the same work on every GPU.">
         <TpLayer />
       </Figure>
 
@@ -574,7 +574,7 @@ export default function Chapter() {
         The <strong>1F1B</strong> schedule (one forward, one backward) starts each micro-batch&apos;s backward as early as possible. The bubble is the same, but no stage ever holds more
         than <Tex>{"p"}</Tex> micro-batches of activations.
       </p>
-      <Figure caption="Drag the stages and micro-batches, then switch schedules. Watch the grey bubble at the start and end shrink as micro-batches grow. Notice that 1F1B leaves the bubble unchanged but caps the activations held on stage 0 at the number of stages.">
+      <Figure title="More pieces shrink the bubble" caption="Drag the stages and micro-batches, then switch schedules. Watch the grey bubble at the start and end shrink as micro-batches grow. Notice that 1F1B leaves the bubble unchanged but caps the activations held on stage 0 at the number of stages.">
         <PipelineSchedule />
       </Figure>
       <p>
@@ -623,7 +623,7 @@ export default function Chapter() {
         <li><strong>CP or EP</strong> where the sequence length or the experts require it.</li>
         <li><strong>DP with ZeRO/FSDP for everything that is left</strong>, because it talks once per step and its traffic overlaps with compute. More DP means more throughput.</li>
       </ol>
-      <Figure caption="Choose a model and a layout. Watch the replicas and the grid inside each one, and the memory per GPU underneath. Try 405B: notice that it needs TP and PP together before any amount of data parallelism helps, and that TP above 8 spills out of a server.">
+      <Figure title="Combine three ways of splitting" caption="Choose a model and a layout. Watch the replicas and the grid inside each one, and the memory per GPU underneath. Try 405B: notice that it needs TP and PP together before any amount of data parallelism helps, and that TP above 8 spills out of a server.">
         <Planner />
       </Figure>
       <p>Meta published the exact layouts used for Llama 3 405B:</p>
@@ -640,7 +640,7 @@ export default function Chapter() {
         FLOPs utilization) is the fraction of the GPU&apos;s peak spent on the model&apos;s own math: 400 / 989 ≈ 40%. The other 60% goes to communication that could not be hidden, pipeline
         bubbles, memory-bound kernels and waiting. Doubling the GPUs from 8,192 to 16,384 lost about 7% per GPU, a typical price of scale.
       </p>
-      <Figure caption="Read the layout from the inside out: 8 GPUs per server share a TP group on NVLink; 16 servers in a row form one pipeline; 128 such pipelines train on different data. Notice how each split lands on the level of hardware that suits its traffic.">
+      <Figure title="The layout follows the wiring" caption="Read the layout from the inside out: 8 GPUs per server share a TP group on NVLink; 16 servers in a row form one pipeline; 128 such pipelines train on different data. Notice how each split lands on the level of hardware that suits its traffic.">
         <HardwareMap />
       </Figure>
       <p>

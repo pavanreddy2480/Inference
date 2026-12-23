@@ -361,7 +361,7 @@ export default function Chapter() {
         hardware <em>backend</em>. <strong>libllama</strong> sits on top and knows about language models: how to build a Llama or Qwen layer as a ggml graph, how to tokenize, how to manage the KV
         cache and how to sample. The tools on top give you a chat CLI and an HTTP server.
       </p>
-      <Figure caption="Click each layer. Notice that only the bottom two layers know anything about hardware: the same model file and the same model code run on a phone CPU, a Mac GPU or an NVIDIA card.">
+      <Figure title="Only the lowest layers know the chip" caption="Click each layer. Notice that only the bottom two layers know anything about hardware: the same model file and the same model code run on a phone CPU, a Mac GPU or an NVIDIA card.">
         <Stack />
       </Figure>
       <p>Running a model looks like this:</p>
@@ -378,7 +378,7 @@ llama-cli -m llama3-8b-Q4_K_M.gguf -c 8192 -ngl 99 -t 8 -cnv`}</Code>
         llama.cpp&apos;s earlier GGML format) packs all of it into a single binary file with four parts: a tiny header, a list of typed key-value <em>metadata</em> (architecture, sizes,
         the whole vocabulary, the chat template), an index of every tensor (name, shape, quantization type, offset), and then the raw tensor data.
       </p>
-      <Figure caption="Click each section of a real-world GGUF. Notice that the data section is laid out so the program can use the bytes exactly where they sit, without parsing or converting anything.">
+      <Figure title="The file is laid out ready to use" caption="Click each section of a real-world GGUF. Notice that the data section is laid out so the program can use the bytes exactly where they sit, without parsing or converting anything.">
         <GgufLayout />
       </Figure>
       <p>
@@ -392,7 +392,7 @@ llama-cli -m llama3-8b-Q4_K_M.gguf -c 8192 -ngl 99 -t 8 -cnv`}</Code>
         <Term tip="A system call that makes a file appear as a range of memory addresses. The OS reads pages from disk only when they are first touched.">mmap</Term>: it asks the OS to make the
         file <em>appear</em> in memory, and points its tensors straight at those addresses.
       </p>
-      <Figure caption="Step through. Notice that mapping is instant, the first pass loads pages on demand, and a second launch finds the model already in RAM. The last step is the danger: if RAM runs short, pages are evicted and must come back from disk.">
+      <Figure title="The file loads only when it is read" caption="Step through. Notice that mapping is instant, the first pass loads pages on demand, and a second launch finds the model already in RAM. The last step is the danger: if RAM runs short, pages are evicted and must come back from disk.">
         <Mmap />
       </Figure>
       <Analogy title="A library that shelves books as you ask for them">
@@ -412,7 +412,7 @@ llama-cli -m llama3-8b-Q4_K_M.gguf -c 8192 -ngl 99 -t 8 -cnv`}</Code>
         <Tex>{"w \\approx d\\,(q - 8)"}</Tex>. The scale is chosen from the weight with the largest magnitude, so that weight lands exactly on the end of the grid. The cost: 2 bytes of scale + 16
         bytes of codes = 18 bytes per 32 weights, or <strong>4.5 bits per weight</strong>. <strong>Q8_0</strong> does the same with 8-bit codes: 34 bytes per 32 weights, 8.5 bits per weight.
       </p>
-      <Figure caption="Switch between Q8_0 and Q4_0 and compare the dots with the bars. Then drag the outlier slider: one big weight widens the 16-level grid for the whole block and the error of every other weight grows. Small blocks keep that damage local.">
+      <Figure title="One big weight spoils its block" caption="Switch between Q8_0 and Q4_0 and compare the dots with the bars. Then drag the outlier slider: one big weight widens the 16-level grid for the whole block and the error of every other weight grows. Small blocks keep that damage local.">
         <BlockQuant />
       </Figure>
       <Code title="ggml: the Q4_0 block and its reference dequantization (simplified)">{`#define QK4_0 32
@@ -435,7 +435,7 @@ for (int j = 0; j < QK4_0/2; ++j) {
         Q4_K, for example, reconstructs <Tex>{"w \\approx d \\cdot s_g \\cdot q - d_{\\min} \\cdot m_g"}</Tex> with 6-bit <Tex>{"s_g"}</Tex> and <Tex>{"m_g"}</Tex> per group of 32.
         The extra minimum lets the grid sit off-centre, which suits blocks whose values lean positive or negative.
       </p>
-      <Figure caption="Pick a type and read the byte bar. Notice how little the blue codes change from Q4_0 to Q4_K while the scale overhead is spent more cleverly; and how Q2_K still spends a quarter of its bytes on scales.">
+      <Figure title="Scales inside scales save space" caption="Pick a type and read the byte bar. Notice how little the blue codes change from Q4_0 to Q4_K while the scale overhead is spent more cleverly; and how Q2_K still spends a quarter of its bytes on scales.">
         <SuperBlock />
       </Figure>
       <p>
@@ -444,7 +444,7 @@ for (int j = 0; j < QK4_0/2; ++j) {
         large amounts of that extra precision. The newer <strong>IQ</strong> types (such as IQ2_XXS at about 2.06 bits) go further. They store numbers from a small shared table of patterns, and use an <em>importance matrix</em>{" "}
         measured on sample text, which tells the quantizer which weights matter most.
       </p>
-      <Figure caption="Choose a model and compare the file sizes. Notice that 70B only drops below 24 GB (one gaming GPU) at around 2–2.5 bits, and that an 8B model at Q4_K_M is smaller than a 3B model in 16 bits.">
+      <Figure title="How big is each version?" caption="Choose a model and compare the file sizes. Notice that 70B only drops below 24 GB (one gaming GPU) at around 2–2.5 bits, and that an 8B model at Q4_K_M is smaller than a 3B model in 16 bits.">
         <FileSizes />
       </Figure>
       <Callout>
@@ -463,7 +463,7 @@ for (int j = 0; j < QK4_0/2; ++j) {
         <li>Multiply integer by integer and accumulate in 32-bit integers.</li>
         <li>Multiply the block&apos;s integer sum by the two scales and add it to a float accumulator.</li>
       </ol>
-      <Figure caption="Step through one block of the dot product (8 of its 32 values shown). Notice that floating point only appears at the very end, once per 32 weights; the weights never exist as floats anywhere.">
+      <Figure title="32 weights, one float at the end" caption="Step through one block of the dot product (8 of its 32 values shown). Notice that floating point only appears at the very end, once per 32 weights; the weights never exist as floats anywhere.">
         <VecDot />
       </Figure>
       <Code title="ggml: Q4_0 · Q8_0 dot product, scalar reference (the real one uses AVX2, AVX-512 or NEON)">{`float sumf = 0;
@@ -487,7 +487,7 @@ for (int i = 0; i < nblocks; i++) {          // one block = 32 weights
         On a CPU, llama.cpp splits each matrix multiply across threads, one slice of rows each. For prefill (compute-bound) more cores mean proportionally more speed. For decode, a few cores are
         already enough to pull data as fast as the memory system can deliver it, and after that extra threads only wait in line.
       </p>
-      <Figure caption="Drag the thread count. Notice the red decode curve flattening at the bandwidth line after a handful of threads, while the purple prefill curve keeps climbing.">
+      <Figure title="More threads help reading, not writing" caption="Drag the thread count. Notice the red decode curve flattening at the bandwidth line after a handful of threads, while the purple prefill curve keeps climbing.">
         <Threads />
       </Figure>
       <Picture>

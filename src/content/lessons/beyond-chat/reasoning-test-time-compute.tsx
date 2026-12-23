@@ -249,7 +249,7 @@ export default function Chapter() {
         reinforcement learning (try many answers, reward the ones that turn out right), to use this: to write out its working before committing to an answer.
       </p>
       <p>Take one question, a 200-token prompt and a 250-token answer, and compare the two models:</p>
-      <Figure caption="Switch between the two models, then change the time per decode step. The prompt barely changes; the decode work grows about 25-fold. Token counts are illustrative.">
+      <Figure title="Thinking first makes the answer much longer" caption="Switch between the two models, then change the time per decode step. The prompt barely changes; the decode work grows about 25-fold. Token counts are illustrative.">
         <TwoAnswers />
       </Figure>
       <p>
@@ -275,7 +275,7 @@ export default function Chapter() {
         their own, and its pass rate on the AIME 2024 maths competition rose from 15.6% to 71.0% (DeepSeek-R1-Zero). The final R1 model scores
         79.8%. The paper allows up to 32,768 generated tokens per answer when evaluating.
       </p>
-      <Figure caption="Drag the budget along the log axis. Each doubling of thinking costs twice the decode time but buys less accuracy than the last. The curve's shape is illustrative, not a specific model's.">
+      <Figure title="Each doubling buys less" caption="Drag the budget along the log axis. Each doubling of thinking costs twice the decode time but buys less accuracy than the last. The curve's shape is illustrative, not a specific model's.">
         <BudgetCurve />
       </Figure>
       <p>
@@ -299,7 +299,7 @@ export default function Chapter() {
         sampling is older; <Term tip="Wang et al., 2022: sample many chains of thought and take the most common final answer.">self-consistency</Term> showed in
         2022 that a majority vote over sampled chains of thought beats a single chain on maths benchmarks.
       </p>
-      <Figure caption="Step through one question answered five ways at once. Notice that the prompt is read once, and that the vote does not need to know which chain is right.">
+      <Figure title="Try several chains and vote" caption="Step through one question answered five ways at once. Notice that the prompt is read once, and that the vote does not need to know which chain is right.">
         <Wider />
       </Figure>
       <p>
@@ -308,7 +308,7 @@ export default function Chapter() {
         Exactly two are right with probability 3 × 0.6² × 0.4 = 0.432. Together the vote is right 64.8% of the time, a little better than one chain. A verifier that could recognise a correct chain perfectly would do even better:
         it fails only when <em>every</em> chain is wrong, with probability <Tex>{"(1-p)^N"}</Tex>.
       </p>
-      <Figure caption="Set how often one chain is right and how many you sample. Notice that voting helps a lot when p is above 50% and hurts when it is below, while a perfect verifier helps either way.">
+      <Figure title="Voting helps only when most chains are right" caption="Set how often one chain is right and how many you sample. Notice that voting helps a lot when p is above 50% and hurts when it is below, while a perfect verifier helps either way.">
         <VoteMath />
       </Figure>
       <p>
@@ -335,7 +335,7 @@ export default function Chapter() {
         KV cache. At 128 KiB per token, that is room for roughly 450,000 tokens. Shared among 2,000-token chats, it holds about 220 sequences.
         Shared among 32,000-token reasoning traces, it holds only about 13.
       </p>
-      <Figure caption="Drag the tokens per sequence from chat length to reasoning length. Watch the batch shrink and the GPU's total output rate collapse: each step still reads about the whole memory, but serves fewer sequences. Assumes every sequence is at full length and 3.35 TB/s.">
+      <Figure title="Long thoughts push other users out" caption="Drag the tokens per sequence from chat length to reasoning length. Watch the batch shrink and the GPU's total output rate collapse: each step still reads about the whole memory, but serves fewer sequences. Assumes every sequence is at full length and 3.35 TB/s.">
         <MemoryMap />
       </Figure>
       <p>
@@ -345,7 +345,7 @@ export default function Chapter() {
         This is why a reasoning token tends to cost more than a chat token on the same hardware, and why reasoning traffic pushes engines towards
         the KV-saving tools of Parts D and E: grouped-query and latent attention, FP8 or 4-bit KV caches, and offloading.
       </p>
-      <Figure caption="Change the GPU-milliseconds each token costs (a whole GPU's time divided by tokens per second). The log axis hides how big the gaps are: the last bar is 1,000 times the first.">
+      <Figure title="How long thinking multiplies the bill" caption="Change the GPU-milliseconds each token costs (a whole GPU's time divided by tokens per second). The log axis hides how big the gaps are: the last bar is 1,000 times the first.">
         <CostLadder />
       </Figure>
 

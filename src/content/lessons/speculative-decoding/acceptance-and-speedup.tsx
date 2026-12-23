@@ -144,7 +144,7 @@ function Simulator() {
         <Slider label="Drafted tokens k" value={k} min={1} max={8} onChange={setK} />
       </div>
       <div className="mt-3 flex justify-center">
-        <button onClick={() => setSeed(seed + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">↻ Run 32 new rounds</button>
+        <button onClick={() => setSeed(seed + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Run 32 new rounds</button>
       </div>
       <Stats items={[["Simulated tokens / round", (total / R).toFixed(2)], ["Formula", expTokens(alpha, k).toFixed(2)], ["Target passes saved", `${total - R} of ${total}`]]} />
     </div>
@@ -334,7 +334,7 @@ export default function Chapter() {
         In words: <Tex>{"\\alpha"}</Tex> is the <strong>overlap</strong> of the two distributions. Where both models put probability on the same words, guesses survive.
         Where the draft puts probability the target does not, guesses get thrown back.
       </p>
-      <Figure caption="Slide the draft away from the target. Notice the green overlap shrinking: that area is the acceptance rate. Even a rather different draft keeps a decent overlap on the common words.">
+      <Figure title="The overlap is the acceptance rate" caption="Slide the draft away from the target. Notice the green overlap shrinking: that area is the acceptance rate. Even a rather different draft keeps a decent overlap on the common words.">
         <Overlap />
       </Figure>
       <p>
@@ -362,11 +362,11 @@ export default function Chapter() {
         <strong>Worked example.</strong> <Tex>{"\\alpha = 0.8,\\ k = 4"}</Tex>: 1 + 0.8 + 0.64 + 0.512 + 0.4096 = 3.36 tokens per round. The formula agrees:
         (1 − 0.8⁵) / 0.2 = (1 − 0.328) / 0.2 = 3.36. Not 5, because the chance that all four guesses survive is only 0.8⁴ ≈ 41%.
       </p>
-      <Figure caption="Move α and k. The bars are the chance of each outcome; the dashed line is the average. Notice how much weight sits on the last bar (all accepted) when α is high, and how little when it is low.">
+      <Figure title="How far does a round get?" caption="Move α and k. The bars are the chance of each outcome; the dashed line is the average. Notice how much weight sits on the last bar (all accepted) when α is high, and how little when it is low.">
         <RoundLengths />
       </Figure>
       <p>Formulas are easier to trust when you watch them happen. Here are rounds played out with a coin that lands &ldquo;accept&rdquo; with probability <Tex>{"\\alpha"}</Tex>:</p>
-      <Figure caption="Each column is one round: green guesses survived, then one token from the target on top. Re-run a few times. With only 32 rounds the simulated average wobbles, but it stays around the formula's value.">
+      <Figure title="Luck varies, the average holds" caption="Each column is one round: green guesses survived, then one token from the target on top. Re-run a few times. With only 32 rounds the simulated average wobbles, but it stays around the formula's value.">
         <Simulator />
       </Figure>
 
@@ -377,7 +377,7 @@ export default function Chapter() {
       </p>
       <Tex block>{"\\lim_{k\\to\\infty} \\mathbb{E}[\\text{tokens}] = \\frac{1}{1-\\alpha}"}</Tex>
       <p>which is 5 tokens per round at <Tex>{"\\alpha = 0.8"}</Tex> and 10 at <Tex>{"\\alpha = 0.9"}</Tex>.</p>
-      <Figure caption="Expected tokens per round as k grows, for four acceptance rates. Each curve flattens onto its ceiling 1/(1−α). Notice that raising α lifts the ceiling far more than raising k.">
+      <Figure title="More guesses stop helping" caption="Expected tokens per round as k grows, for four acceptance rates. Each curve flattens onto its ceiling 1/(1−α). Notice that raising α lifts the ceiling far more than raising k.">
         <Saturation />
       </Figure>
       <Analogy title="A chain of dominoes">
@@ -398,7 +398,7 @@ export default function Chapter() {
         <strong>Worked example.</strong> <Tex>{"\\alpha = 0.8,\\ k = 4,\\ c = 0.05"}</Tex>: 3.36 tokens for 1 + 4 × 0.05 = 1.2 steps, a speedup of 3.36 / 1.2 ≈ 2.8×.
         With a worse, costlier draft, <Tex>{"\\alpha = 0.6,\\ c = 0.2"}</Tex>, the same <Tex>{"k = 4"}</Tex> gives 2.31 / 1.8 ≈ 1.3×.
       </p>
-      <Figure caption="Speedup versus k. Early guesses pay off; later ones are rarely reached (α^k shrinks) but each still costs c. Try α = 0.5 with a 30% draft cost: the curve sinks below 1× and speculation makes things slower.">
+      <Figure title="There is a best number of guesses" caption="Speedup versus k. Early guesses pay off; later ones are rarely reached (α^k shrinks) but each still costs c. Try α = 0.5 with a 30% draft cost: the curve sinks below 1× and speculation makes things slower.">
         <Explorer />
       </Figure>
       <Picture>
@@ -408,7 +408,7 @@ export default function Chapter() {
         </p>
       </Picture>
       <p>Which matters more, a more accurate draft or a cheaper one? Every cell below uses its own best <Tex>{"k"}</Tex>:</p>
-      <Figure caption="Predicted speedup across acceptance rates (columns) and draft costs (rows). Click cells along a row, then down a column. Notice that a cheap draft with α = 0.7 beats an expensive one with α = 0.9.">
+      <Figure title="A good, cheap draft wins" caption="Predicted speedup across acceptance rates (columns) and draft costs (rows). Click cells along a row, then down a column. Notice that a cheap draft with α = 0.7 beats an expensive one with α = 0.9.">
         <Heat />
       </Figure>
 
@@ -451,7 +451,7 @@ export default function Chapter() {
         with <Tex>{"k = 4"}</Tex> puts 64 × 5 = 320 tokens into each verification pass, past the ideal knee of about 295 for an 8B model on an H100, so each pass now takes longer than a plain step.
         The extra tokens are only free when nobody else is using the arithmetic.
       </p>
-      <Figure caption="Drag the batch size up. Notice the speedup holds flat for small batches, then drops through break-even once the verification pass becomes compute-bound. Lower k helps at large batches.">
+      <Figure title="Big batches take the gain away" caption="Drag the batch size up. Notice the speedup holds flat for small batches, then drops through break-even once the verification pass becomes compute-bound. Lower k helps at large batches.">
         <BatchCurve />
       </Figure>
       <p>

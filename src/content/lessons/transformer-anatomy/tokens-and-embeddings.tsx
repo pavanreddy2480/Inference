@@ -415,7 +415,7 @@ export default function Chapter() {
         <li><strong>Letters.</strong> The dictionary is tiny: a few hundred symbols, or just the 256 possible byte values. But a sentence becomes very long, and a single letter means almost nothing on its own. The model would spend its effort gluing letters back into words.</li>
         <li><strong>Whole words.</strong> Each piece is meaningful. But English alone has far too many words, plus names, typos, code and other languages. Any word not in the dictionary simply cannot be read.</li>
       </ul>
-      <Figure caption="Switch between the three ways of cutting. Count the pieces, and read the catch for each. (The sub-word split is illustrative; ␣ marks a space.)">
+      <Figure title="Cut text into words, letters or pieces" caption="Switch between the three ways of cutting. Count the pieces, and read the catch for each. (The sub-word split is illustrative; ␣ marks a space.)">
         <ThreeCuts />
       </Figure>
       <p>
@@ -435,7 +435,7 @@ export default function Chapter() {
         <li>Repeat until the dictionary is the size you want.</li>
       </ol>
       <p>Here it is running, for real, on a tiny training text. Step through and watch the dictionary grow while the text gets shorter.</p>
-      <Figure caption="Press Next or Play. Each step glues the most frequent neighbouring pair (in red) into a new token. Watch “est” appear early: it is shared by newest and widest.">
+      <Figure title="Glue the most common pair" caption="Press Next or Play. Each step glues the most frequent neighbouring pair (in red) into a new token. Watch “est” appear early: it is shared by newest and widest.">
         <BpeStepper />
       </Figure>
       <p>
@@ -453,7 +453,7 @@ export default function Chapter() {
         Every merge adds one entry to the dictionary and makes the text a bit shorter. So the size of the vocabulary is a dial with a cost on each side.
         Drag the slider to see both sides on our toy example. On the right, words the tokenizer never saw in training are split using the merges it learned.
       </p>
-      <Figure caption="Slide the number of merges. Left: bigger dictionary, shorter text. Right: unseen words like “lowest” are built from learned pieces (low + est).">
+      <Figure title="A bigger dictionary makes shorter text" caption="Slide the number of merges. Left: bigger dictionary, shorter text. Right: unseen words like “lowest” are built from learned pieces (low + est).">
         <VocabTradeoff />
       </Figure>
       <ul>
@@ -465,7 +465,7 @@ export default function Chapter() {
         English text shrank from about 3.17 to 3.94 characters per token. That is roughly 20% fewer tokens for the same text, which is 20% fewer
         decode steps for the same answer.
       </p>
-      <Figure caption="Vocabulary sizes of some well-known models (Gemma 3's report gives about 262K entries).">
+      <Figure title="Vocabularies keep growing" caption="Vocabulary sizes of some well-known models (Gemma 3's report gives about 262K entries).">
         <Bars format={(v) => v.toLocaleString("en-US")} items={[
           { label: "Llama 2 (2023)", value: 32000, tone: "blue" },
           { label: "GPT-2 (2019)", value: 50257, tone: "blue" },
@@ -490,7 +490,7 @@ export default function Chapter() {
         The answer is a big table with one row per token. Each row is a list of <Tex>{"d"}</Tex> numbers called that token&apos;s
         <strong> embedding</strong> (or embedding vector). To turn an ID into a vector, you simply go to that row and copy it out. That is the whole operation.
       </p>
-      <Figure caption="Click any token. Its ID picks a row, and that row is copied out as the token's vector. Colour shows the sign and size of each number (red positive, blue negative). Values here are made up.">
+      <Figure title="An ID picks a row" caption="Click any token. Its ID picks a row, and that row is copied out as the token's vector. Colour shows the sign and size of each number (red positive, blue negative). Values here are made up.">
         <EmbeddingLookup />
       </Figure>
       <Analogy title="Think of it like a phone book">
@@ -519,7 +519,7 @@ export default function Chapter() {
       <p>
         You cannot draw 4,096 dimensions, but you can draw two. Think of each vector as a point on a map, where closeness means similarity.
       </p>
-      <Figure caption="A hand-drawn cartoon of an embedding space in 2D. Click any word: the dashed lines go to its three nearest neighbours. Real embeddings have thousands of dimensions and messier neighbourhoods.">
+      <Figure title="Similar words sit close together" caption="A hand-drawn cartoon of an embedding space in 2D. Click any word: the dashed lines go to its three nearest neighbours. Real embeddings have thousands of dimensions and messier neighbourhoods.">
         <WordMap />
       </Figure>
       <Picture>
@@ -538,7 +538,7 @@ export default function Chapter() {
         The table has <Tex>{"V \\times d"}</Tex> numbers. With Llama 3 8B that is <Tex>{"128{,}256 \\times 4{,}096 \\approx 525"}</Tex> million numbers,
         about 1 GB in BF16, just to look words up. Pick a model or drag the sliders.
       </p>
-      <Figure caption="Pick a real model, or drag the sliders. The last tile counts both the input table and the output head (they are one shared table when “tied”).">
+      <Figure title="A table with a row for every token" caption="Pick a real model, or drag the sliders. The last tile counts both the input table and the output head (they are one shared table when “tied”).">
         <TableSize />
       </Figure>
       <p>
@@ -553,7 +553,7 @@ export default function Chapter() {
         <strong> unembedding</strong>. The final vector is dot-producted with every row, giving one score per token. These scores are called
         <strong> logits</strong>. A high score means “this token fits here”.
       </p>
-      <Figure caption="Press Play. The final vector is compared with each token's row (a dot product), and each comparison becomes a score. Here the vector sits closest to “est”, so “est” wins.">
+      <Figure title="The best match becomes the next word" caption="Press Play. The final vector is compared with each token's row (a dot product), and each comparison becomes a score. Here the vector sits closest to “est”, so “est” wins.">
         <OutputHead />
       </Figure>
       <p>

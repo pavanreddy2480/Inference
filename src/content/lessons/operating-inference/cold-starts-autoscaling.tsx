@@ -361,7 +361,7 @@ export default function Chapter() {
         <li><strong>Pass the health check.</strong> The router (see <em>Request routing and load balancing</em>) only starts sending traffic once the replica
           answers its readiness probe.</li>
       </ol>
-      <Figure caption="Notice that the ochre weight-loading bar dominates, and that every stage has to wait for the one before it. Times are illustrative.">
+      <Figure title="Loading the weights takes the longest" caption="Notice that the ochre weight-loading bar dominates, and that every stage has to wait for the one before it. Times are illustrative.">
         <ColdStartGantt />
       </Figure>
       <p>
@@ -403,10 +403,10 @@ export default function Chapter() {
         its quarter (35 GB) over its own PCIe link at about 50 GB/s: under a second. The same bytes, a thousand-fold range in time, depending only on where
         they start.
       </p>
-      <Figure caption="Pick a model and where its weights start. Notice that the network or disk is almost always the bottleneck, not PCIe; and that FP8 halves the loading time, a bonus of quantization people often forget.">
+      <Figure title="The slowest road sets the loading time" caption="Pick a model and where its weights start. Notice that the network or disk is almost always the bottleneck, not PCIe; and that FP8 halves the loading time, a bonus of quantization people often forget.">
         <LoadCalc />
       </Figure>
-      <Figure caption="Notice that the higher up the ladder the weights start, the longer the wait: caching them lower down is the main trick. Arrow width grows with bandwidth (square-root scale).">
+      <Figure title="Keep the weights close" caption="Notice that the higher up the ladder the weights start, the longer the wait: caching them lower down is the main trick. Arrow width grows with bandwidth (square-root scale).">
         <StorageLadder />
       </Figure>
       <Callout>
@@ -461,7 +461,7 @@ vllm serve s3://my-bucket/Llama-3.1-70B-Instruct \\
 curl -X POST 'localhost:8000/sleep?level=1'   # weights → CPU RAM, KV cache dropped
 curl -X POST 'localhost:8000/wake_up'         # weights back to HBM
 curl 'localhost:8000/is_sleeping'`}</Code>
-      <Figure caption="Notice the trade-off: each step warmer serves sooner but costs more while it sits idle.">
+      <Figure title="Ready costs money, cold costs time" caption="Notice the trade-off: each step warmer serves sooner but costs more while it sits idle.">
         <ReplicaStates />
       </Figure>
 
@@ -494,7 +494,7 @@ curl 'localhost:8000/is_sleeping'`}</Code>
         for, and <strong>acts</strong> by asking for more or fewer. In Kubernetes this is the Horizontal Pod Autoscaler (HPA), or KEDA, which can scale on
         almost any metric, including scaling to zero. Which signal to use matters more than anything else.
       </p>
-      <Figure caption="Notice that the loop can only react as fast as its slowest arrow, the cold start that brings new replicas online.">
+      <Figure title="The loop is only as fast as a cold start" caption="Notice that the loop can only react as fast as its slowest arrow, the cold start that brings new replicas online.">
         <ControlLoop />
       </Figure>
       <h3>GPU utilization is the wrong signal</h3>
@@ -539,10 +539,10 @@ spec:
         Even with the right signal, new capacity arrives late: the time to notice (one or two measurement periods), plus the whole cold start. During that gap,
         all the extra traffic piles into the queue. A quick estimate: traffic rises from 40 to 100 requests per second over 5 minutes, the fleet starts with 5 replicas of 10 requests per second each, and a replica takes 4 minutes to start. The autoscaler notices the rise within seconds and orders more, but the first new replica arrives 4 minutes into the ramp, when traffic is already about 88 requests per second against a capacity of 50. Every second, 38 more requests join the queue, and the replicas ordered later arrive later still. The simulation below runs this story second by second.
       </p>
-      <Figure caption="Start with the defaults: a 4-minute cold start builds a queue of about 8,000 requests and makes the unluckiest users wait well over a minute. Now shorten the cold start to 30 seconds (a sleeping replica) and watch the queue vanish; or keep the slow start and raise the spare capacity instead. Each replica serves 10 req/s; the autoscaler checks every 15 s. Simulated, illustrative numbers.">
+      <Figure title="A slow start builds a long queue" caption="Start with the defaults: a 4-minute cold start builds a queue of about 8,000 requests and makes the unluckiest users wait well over a minute. Now shorten the cold start to 30 seconds (a sleeping replica) and watch the queue vanish; or keep the slow start and raise the spare capacity instead. Each replica serves 10 req/s; the autoscaler checks every 15 s. Simulated, illustrative numbers.">
         <ScaleLag />
       </Figure>
-      <Figure caption="Notice that the clay backlog is set by the cold start: with a 30-second start the dashed capacity hugs the traffic and almost nothing piles up. Same rules as the simulation above (20% spare capacity); illustrative.">
+      <Figure title="A quick start keeps up with the traffic" caption="Notice that the clay backlog is set by the cold start: with a 30-second start the dashed capacity hugs the traffic and almost nothing piles up. Same rules as the simulation above (20% spare capacity); illustrative.">
         <ScalingLagChart />
       </Figure>
       <p>You can fight the lag in four ways, and real fleets use all of them:</p>

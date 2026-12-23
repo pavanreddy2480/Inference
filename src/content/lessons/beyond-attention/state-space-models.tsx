@@ -167,7 +167,7 @@ export default function Chapter() {
         There are two ways to remember a long conversation. Keep a <strong>diary</strong>: write down everything and reread it all whenever you need something. Or keep a <strong>notepad</strong> with one page: after each sentence, rub out what no longer
         matters and write in what does. Attention keeps a diary. A state-space model keeps a notepad.
       </p>
-      <Figure caption="Drag the number of tokens. The notepad never changes size. After about 100 tokens the diary is already bigger, and at a million it is about 10,000 times bigger. The two models differ in size, so compare the shapes of the curves, not the exact values. BF16.">
+      <Figure title="The notepad never grows" caption="Drag the number of tokens. The notepad never changes size. After about 100 tokens the diary is already bigger, and at a million it is about 10,000 times bigger. The two models differ in size, so compare the shapes of the curves, not the exact values. BF16.">
         <Growth />
       </Figure>
       <p>
@@ -181,7 +181,7 @@ export default function Chapter() {
       <p>
         The number <Tex>a</Tex> says how much of the old memory to keep. With <Tex>a</Tex> = 0.5 and an input of 8, the memory goes 8, 4, 2, 1, 0.5… It remembers, but the memory fades, like water leaking from a bucket.
       </p>
-      <Figure caption="Two inputs arrive: an 8 and later a 4. Drag how much is kept. Near 0% the memory lives in the moment. At 95% the first input is still felt at the end, but now everything piles up together.">
+      <Figure title="A memory that slowly leaks" caption="Two inputs arrive: an 8 and later a 4. Drag how much is kept. Near 0% the memory lives in the moment. At 95% the first input is still felt at the end, but now everything piles up together.">
         <Leaky />
       </Figure>
       <p>
@@ -210,7 +210,7 @@ export default function Chapter() {
         The model computes <Tex>{"\\Delta"}</Tex> from the word itself, along with <Tex>B</Tex> and <Tex>C</Tex>. The leak rates in <Tex>A</Tex> stay fixed once trained, but since what counts is <Tex>{"\\Delta"}</Tex> times <Tex>A</Tex>, each word still controls
         how much is forgotten.
       </p>
-      <Figure caption="Try to carry the 7 to the end. With one step size for every word, the filler washes it out. Now choose per word: click to switch between write and skip. What happens if you also write 'it?' at the end? In a real model the network makes these choices, separately for thousands of channels.">
+      <Figure title="Choose what to remember, word by word" caption="Try to carry the 7 to the end. With one step size for every word, the filler washes it out. Now choose per word: click to switch between write and skip. What happens if you also write 'it?' at the end? In a real model the network makes these choices, separately for thousands of channels.">
         <Selective />
       </Figure>
       <Analogy title="A meeting with one whiteboard">
@@ -225,7 +225,7 @@ export default function Chapter() {
         Each update needs the one before it. That looks like a queue, and queues are a disaster for a GPU. This is what held RNNs back. But these updates have a special form, &quot;multiply by something, then add something&quot;, and
         two of those in a row make another one of the same form. So they can be joined in any grouping:
       </p>
-      <Figure caption="Step through four updates joined in two rounds. A thousand updates need only about ten rounds, with plenty of parallel work in each.">
+      <Figure title="A long chain done in a few rounds" caption="Step through four updates joined in two rounds. A thousand updates need only about ten rounds, with plenty of parallel work in each.">
         <Scan />
       </Figure>
       <p>
@@ -233,7 +233,7 @@ export default function Chapter() {
       </p>
 
       <h2>A whole Mamba layer</h2>
-      <Figure caption="One layer, left to right. The purple boxes are all it has to remember between tokens: a window of the last few inputs, and the state.">
+      <Figure title="What one Mamba layer keeps" caption="One layer, left to right. The purple boxes are all it has to remember between tokens: a window of the last few inputs, and the state.">
         <Svg w={620} h={210} label="Mamba block: widen, short convolution, selective state-space model, multiply by a gate, narrow">
           <Box x={4} y={62} w={74} h={50} label="token" sub="width d" tone="blue" fill size={12} />
           <Arrow x1={80} y1={80} x2={104} y2={62} /><Arrow x1={80} y1={98} x2={104} y2={150} />
@@ -265,7 +265,7 @@ export default function Chapter() {
         Recall from <em>Why decode is memory-bound</em> that each step reads all the weights and then everyone&apos;s KV cache. Batching shares the weights, but the cache part grows with both users and length. Remove the cache, and each step costs the same at token
         100,000 as at token 10.
       </p>
-      <Figure caption="Both models here have 16 GB of weights on one H100 (3.35 TB/s). Drag the length: the transformer slows down and then no longer fits, while the state-space model does not notice. The 50 MB state per request is an assumed round number. These are upper limits from bandwidth alone.">
+      <Figure title="Longer texts slow only the transformer" caption="Both models here have 16 GB of weights on one H100 (3.35 TB/s). Drag the length: the transformer slows down and then no longer fits, while the state-space model does not notice. The 50 MB state per request is an assumed round number. These are upper limits from bandwidth alone.">
         <DecodeRace />
       </Figure>
       <p>

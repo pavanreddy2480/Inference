@@ -282,7 +282,7 @@ export default function Chapter() {
           hand you a report. Most of their time is spent <em>between</em> bursts of thinking, and each burst starts with re-reading a growing pile of notes.
         </p>
       </Analogy>
-      <Figure caption="Toggle between a single chat turn and an agent task. The agent's work is chopped into many model calls separated by tool time.">
+      <Figure title="An agent works in short bursts" caption="Toggle between a single chat turn and an agent task. The agent's work is chopped into many model calls separated by tool time.">
         <Timeline />
       </Figure>
 
@@ -291,7 +291,7 @@ export default function Chapter() {
         Under the hood, the model is not "running continuously". Each step is a completely separate model call. The only memory between steps is
         the text of the history, which gets sent in again, a little longer each time.
       </p>
-      <Figure caption="Step through one loop. Each pass is a fresh model call over a longer history.">
+      <Figure title="Every step reads the whole story again" caption="Step through one loop. Each pass is a fresh model call over a longer history.">
         <Loop />
       </Figure>
 
@@ -300,7 +300,7 @@ export default function Chapter() {
         Remember the two phases: prefill reads the whole input at once, and decode writes the output one token at a time. A chatbot reads a short question and writes a long answer. An agent
         is the other way round: it reads enormous contexts (tool outputs are long) and writes short tool calls.
       </p>
-      <Figure caption="Step through one agent task and watch the context pile up. Yellow slices are what the model writes; everything else it has to read.">
+      <Figure title="The history keeps growing" caption="Step through one agent task and watch the context pile up. Yellow slices are what the model writes; everything else it has to read.">
         <ContextStack />
       </Figure>
       <Picture>
@@ -320,7 +320,7 @@ export default function Chapter() {
         <em>Prefix and radix caching</em> showed the cure: keep the KV cache of the shared beginning and prefill only what is new. Then the same ten calls read 12,000 tokens in all.
         It works only while nothing earlier in the history changes, so a well-built agent adds to the end and never edits the middle.
       </p>
-      <Figure caption="Illustrative: a 3,000-token starting prompt, 150 model-written tokens per step, plus the tool output you choose.">
+      <Figure title="A cache saves most of the reading" caption="Illustrative: a 3,000-token starting prompt, 150 model-written tokens per step, plus the tool output you choose.">
         <PrefixCache />
       </Figure>
 
@@ -329,14 +329,14 @@ export default function Chapter() {
         Caching swaps computation for memory. The KV cache for a long agent session is large. For a model like Llama 3 8B it is
         about 128 KiB per token in FP16; for Llama 3 70B about 320 KiB per token. Slide the context up and compare it with a whole GPU:
       </p>
-      <Figure caption="KV cache for one session = 2 (K and V) × layers × KV heads × head size × 2 bytes, per token. Both models use 8 KV heads of size 128.">
+      <Figure title="One long session fills gigabytes" caption="KV cache for one session = 2 (K and V) × layers × KV heads × head size × 2 bytes, per token. Both models use 8 KV heads of size 128.">
         <KvSize />
       </Figure>
       <p>
         A single long session on a 70B model can need tens of gigabytes, and a server wants to run many sessions at once. Worse, during a tool call
         that memory sits idle. The server has to decide where it waits:
       </p>
-      <Figure caption="Pick a strategy. Real serving systems mix all three, depending on how soon the next call is expected.">
+      <Figure title="Where should the cache wait?" caption="Pick a strategy. Real serving systems mix all three, depending on how soon the next call is expected.">
         <WhereToPark />
       </Figure>
 
@@ -346,7 +346,7 @@ export default function Chapter() {
         outlier (a busy server, a long queue), then over many calls a slow one becomes almost certain. Small per-call delays that nobody would notice in chat become the
         whole story for agents.
       </p>
-      <Figure caption="Rough numbers for a mid-size model. Total time grows with every step; the chance of hitting at least one slow call grows too.">
+      <Figure title="Many steps make a slow one likely" caption="Rough numbers for a mid-size model. Total time grows with every step; the chance of hitting at least one slow call grows too.">
         <Compound />
       </Figure>
 

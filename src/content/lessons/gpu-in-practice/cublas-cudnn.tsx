@@ -306,7 +306,7 @@ const CASES = [
 function WhichLayer() {
   const [c, setC] = useState("moe");
   const it = CASES.find((x) => x.value === c)!;
-  const names = ["Framework / attention library", "cuBLAS / cuBLASLt / cuDNN", "CUTLASS / CuTe", "Triton or CUDA"];
+  const names = ["Framework or library", "cuBLASLt or cuDNN", "CUTLASS / CuTe", "Triton or CUDA"];
   const tones: Tone[] = ["ink", "blue", "sage", "clay"];
   return (
     <div>
@@ -344,11 +344,11 @@ export default function Chapter() {
         When you write <code>A @ B</code> in PyTorch on a GPU, nothing in PyTorch multiplies matrices. The call passes through several layers, each
         built from the one below it.
       </p>
-      <Figure caption="Click each layer. Higher layers are easier to use and cover the common cases; lower layers give more control over exactly what the GPU does.">
+      <Figure title="Easy at the top, control at the bottom" caption="Click each layer. Higher layers are easier to use and cover the common cases; lower layers give more control over exactly what the GPU does.">
         <Stack />
       </Figure>
       <p>Here is the same 4096 × 4096 BF16 matrix multiply written at four of those levels. Notice how much each level decides for you.</p>
-      <Figure caption="Switch tabs. PyTorch decides everything; cuBLAS lets you pick types and layouts; CUTLASS lets you pick tile shapes, pipeline and epilogue; Triton lets you write the tile loop yourself, in Python.">
+      <Figure title="The same multiply at four levels" caption="Switch tabs. PyTorch decides everything; cuBLAS lets you pick types and layouts; CUTLASS lets you pick tile shapes, pipeline and epilogue; Triton lets you write the tile loop yourself, in Python.">
         <FourLevels />
       </Figure>
 
@@ -359,7 +359,7 @@ export default function Chapter() {
         It inherits one quirk from BLAS&apos;s Fortran origins: matrices are <strong>column-major</strong>, stored one column after another,
         while C, C++ and PyTorch store them row by row.
       </p>
-      <Figure caption="Toggle the reading order. The same six bytes are a 2 × 3 matrix to PyTorch and its 3 × 2 transpose to cuBLAS. Nothing moves in memory; only the interpretation changes.">
+      <Figure title="Same bytes, read the other way" caption="Toggle the reading order. The same six bytes are a 2 × 3 matrix to PyTorch and its 3 × 2 transpose to cuBLAS. Nothing moves in memory; only the interpretation changes.">
         <ColumnMajor />
       </Figure>
       <p>
@@ -375,7 +375,7 @@ export default function Chapter() {
         instruction types for each GPU generation. A <strong>heuristic</strong> picks one based on M, N, K, data types and layout. Why not one best
         kernel? Because of the waves you met in <em>Occupancy and divergence</em>: the number of tiles must suit the number of SMs, and that depends on the shape.
       </p>
-      <Figure caption="Drag the token count M for a GEMM with N = 4,096 on an H100's 132 SMs, and switch tile shapes. The saw-tooth is wave quantization: one tile too many starts a nearly empty wave. Notice that the best tile shape changes as M changes.">
+      <Figure title="One tile too many starts a new wave" caption="Drag the token count M for a GEMM with N = 4,096 on an H100's 132 SMs, and switch tile shapes. The saw-tooth is wave quantization: one tile too many starts a nearly empty wave. Notice that the best tile shape changes as M changes.">
         <WaveQuant />
       </Figure>
       <p>
@@ -390,7 +390,7 @@ export default function Chapter() {
         result is written. Bias add, GELU or ReLU, scaling for FP8, and conversion to the output type all fit there. Without it, each of those is a
         separate memory-bound kernel that reads and writes the whole output again, the same waste as the separate passes in <em>Softmax and fused attention</em>.
       </p>
-      <Figure caption="Toggle fusion, then drag the token count for one MLP up-projection of Llama 3 8B (4,096 → 14,336). At small M the GEMM is dominated by reading weights, so the extra passes are a small cost; at large M the output itself is big and the separate passes add about a fifth.">
+      <Figure title="Finish the job before writing it out" caption="Toggle fusion, then drag the token count for one MLP up-projection of Llama 3 8B (4,096 → 14,336). At small M the GEMM is dominated by reading weights, so the extra passes are a small cost; at large M the output itself is big and the separate passes add about a fifth.">
         <Epilogue />
       </Figure>
 
@@ -413,7 +413,7 @@ export default function Chapter() {
         library that exposes the same building blocks as parameters. Its lower layer, <Term tip="CuTe ('CUDA Tensors') is CUTLASS 3's layout algebra: a way to describe how a tile of data maps onto threads, registers and memory addresses, so that copies and Tensor Core instructions line up without hand-written index arithmetic.">CuTe</Term>,
         describes how tiles map onto threads and memory. You choose the shapes; the compiler builds the kernel. The hierarchy is the one you built by hand in <em>Making a matrix multiply fast</em>.
       </p>
-      <Figure caption="Click each level. Choosing these tile shapes, the number of pipeline stages and the epilogue is most of the work of tuning a CUTLASS kernel.">
+      <Figure title="Each loop level lands on a piece of the chip" caption="Click each level. Choosing these tile shapes, the number of pipeline stages and the epilogue is most of the work of tuning a CUTLASS kernel.">
         <CutlassLevels />
       </Figure>
       <p>
@@ -427,7 +427,7 @@ export default function Chapter() {
         So one big GEMM breaks into many small ones, one per expert, each with a different number of tokens. DeepSeek-V3 has 256 routed experts per layer, each with an intermediate width of 2,048.
         Launched one at a time, a small expert GEMM produces too few tiles to fill the GPU, and the launches add gaps.
       </p>
-      <Figure caption="Toggle between a loop of launches and one grouped launch. Each expert's GEMM is only 16 tiles wide, so on its own it leaves 116 SMs idle. A grouped GEMM puts every expert's tiles in one grid, and the scheduler packs them into full waves.">
+      <Figure title="Launch many small jobs as one" caption="Toggle between a loop of launches and one grouped launch. Each expert's GEMM is only 16 tiles wide, so on its own it leaves 116 SMs idle. A grouped GEMM puts every expert's tiles in one grid, and the scheduler packs them into full waves.">
         <Grouped />
       </Figure>
       <p>
@@ -464,7 +464,7 @@ export default function Chapter() {
         <li><strong>A new data type or layout</strong>: 4-bit weights with per-group scales, paged KV caches, block-scaled FP4.</li>
         <li><strong>A new hardware feature</strong> that general libraries do not exploit yet.</li>
       </ul>
-      <Figure caption="Pick a need and see where on the stack it usually lands. These are rules of thumb from current practice, not laws.">
+      <Figure title="Which layer do you need?" caption="Pick a need and see where on the stack it usually lands. These are rules of thumb from current practice, not laws.">
         <WhichLayer />
       </Figure>
       <DataTable

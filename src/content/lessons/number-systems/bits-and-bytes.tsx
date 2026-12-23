@@ -90,7 +90,7 @@ function ByteFlipper() {
       <div className="mt-3 flex flex-wrap justify-center gap-2 font-sans text-sm">
         {[0, 1, 2, 7, 42, 128, 255].map((v) => (
           <button key={v} onClick={() => setBits(Array.from({ length: 8 }, (_, i) => (v >> (7 - i)) & 1))}
-            className="rounded-full border border-line2 px-3 py-1 text-soft transition hover:bg-hover">{v}</button>
+            className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{v}</button>
         ))}
       </div>
     </div>
@@ -227,7 +227,7 @@ export default function Chapter() {
         One bit can only answer a yes/no question. The trick is to use several bits together. Every extra bit <em>doubles</em> the number of
         different patterns you can make:
       </p>
-      <Figure caption="Step through: each new switch doubles the list of patterns. The shaded ones are the old patterns with the new switch turned on.">
+      <Figure title="Each new switch doubles the patterns" caption="Step through: each new switch doubles the list of patterns. The shaded ones are the old patterns with the new switch turned on.">
         <SwitchPatterns />
       </Figure>
       <Tex block>{"N \\text{ bits} \\;\\Rightarrow\\; 2^N \\text{ different patterns}"}</Tex>
@@ -249,14 +249,14 @@ export default function Chapter() {
         Binary is the same idea with only two digits, so each place is worth <strong>2×</strong> the one to its right: 1, 2, 4, 8, 16, 32,
         64, 128. To read a binary number, add up the place values wherever there is a 1.
       </p>
-      <Figure caption="Click the bulbs to flip bits (or pick a number below). Add up the place values of the lit bulbs to get the number.">
+      <Figure title="Add up the lit bulbs" caption="Click the bulbs to flip bits (or pick a number below). Add up the place values of the lit bulbs to get the number.">
         <ByteFlipper />
       </Figure>
       <p>
         For example, <code>00101010</code> has 1s in the 32, 8 and 2 places: <Tex>{"32 + 8 + 2 = 42"}</Tex>. Counting up in binary works
         just like a car&apos;s odometer, except each wheel only has 0 and 1 on it, so it rolls over after every single step:
       </p>
-      <Figure caption="Count from 0 to 15 with 4 bits. Each bit flips half as often as the one to its right.">
+      <Figure title="Each bit flips half as often as the next" caption="Count from 0 to 15 with 4 bits. Each bit flips half as often as the one to its right.">
         <Odometer />
       </Figure>
 
@@ -265,7 +265,7 @@ export default function Chapter() {
         Because each bit doubles the count, the number of values grows explosively. 4 bits hold 16 values, 8 bits hold 256, 16 bits hold
         65,536, and 32 bits hold about 4.3 billion. Remember these four sizes. The number formats in the rest of this lesson all use one of them. In the table, a name that starts with INT is a whole-number format, and FP or BF means a format with a decimal point. The next two chapters explain both.
       </p>
-      <Figure caption="Each dot is one value the bits can represent. Slide from 1 bit to 16 bits.">
+      <Figure title="More bits, more values" caption="Each dot is one value the bits can represent. Slide from 1 bit to 16 bits.">
         <HowManyValues />
       </Figure>
       <DataTable
@@ -301,7 +301,7 @@ export default function Chapter() {
         Because memory comes in powers of two, people sometimes mean 1024 by "kilo". The strict names for those are KiB, MiB and GiB
         (1 GiB = 1,073,741,824 bytes, about 7% more than 1 GB). In this course, KB/MB/GB mean powers of 1000 unless we say otherwise.
       </Callout>
-      <Figure caption="Familiar things versus AI models, measured in bytes (log scale: each step is 10× more). Model sizes are parameters × 2 bytes (FP16).">
+      <Figure title="Models are huge next to everyday files" caption="Familiar things versus AI models, measured in bytes (log scale: each step is 10× more). Model sizes are parameters × 2 bytes (FP16).">
         <Bars log format={(v) => fmt(v, "B")} items={[
           { label: "A text message", value: 140, tone: "blue" },
           { label: "A phone photo", value: 3e6, tone: "blue" },
@@ -326,7 +326,7 @@ export default function Chapter() {
         If memory delivers about 3.35 TB per second (a top datacenter GPU, the NVIDIA H100 SXM), then just reading 140 GB once takes about
         42 milliseconds, so at most about 24 words per second for one user, however fast the arithmetic is. Halve the bits, and you halve that time.
       </p>
-      <Figure caption="Pick a model size and a number of bits per weight. Fewer bits means less memory and less time spent just reading the weights.">
+      <Figure title="Fewer bits, smaller model" caption="Pick a model size and a number of bits per weight. Fewer bits means less memory and less time spent just reading the weights.">
         <ModelBytes />
       </Figure>
       <Picture>
@@ -347,7 +347,7 @@ export default function Chapter() {
         stands for exactly 4 bits, using 0–9 and then A–F for 10–15. One byte is always two hex digits, written with a <code>0x</code> prefix:
         <code> 00101010</code> = <code>0x2A</code>. You will see hex in memory addresses, file dumps and format specs.
       </p>
-      <Figure caption="The 16 hex digits and the 4 bits each one stands for. A byte is two of them side by side.">
+      <Figure title="One hex digit stands for four bits" caption="The 16 hex digits and the 4 bits each one stands for. A byte is two of them side by side.">
         <HexTable />
       </Figure>
 

@@ -298,7 +298,7 @@ export default function Chapter() {
         <Tex>{"k \\times n"}</Tex> B, each value of A meets all <Tex>{"n"}</Tex> columns of B. One instruction that takes whole tiles of A, B and C
         reads <Tex>{"mk + kn + mn"}</Tex> values and does <Tex>{"mnk"}</Tex> multiply-adds.
       </p>
-      <Figure caption="Pick an instruction shape. Watch the ochre bar: operands read per multiply-add falls from 3 for a scalar FMA to 0.25 for Ampere's 16×8×16 and about 0.08 for Hopper's 64×256×16. That ratio, not a faster multiplier, is where the tensor core's advantage comes from.">
+      <Figure title="Bigger shapes read less per multiply" caption="Pick an instruction shape. Watch the ochre bar: operands read per multiply-add falls from 3 for a scalar FMA to 0.25 for Ampere's 16×8×16 and about 0.08 for Hopper's 64×256×16. That ratio, not a faster multiplier, is where the tensor core's advantage comes from.">
         <OperandReuse />
       </Figure>
       <Analogy title="Think of it like a square dance">
@@ -322,7 +322,7 @@ export default function Chapter() {
         <Term tip="The piece of a tile that one thread holds in its registers. The hardware defines exactly which elements each lane owns."> fragment</Term>.
         Each lane holds 8 FP16 values of A, 4 of B and 4 FP32 values of C.
       </p>
-      <Figure caption="Drag the lane slider. Each thread owns two rows of A and two neighbouring columns of C. Notice that no single thread holds a whole row: the multiply only makes sense when all 32 lanes act together, which is why the instruction is warp-wide (the '.sync' in its name).">
+      <Figure title="No thread holds a whole row" caption="Drag the lane slider. Each thread owns two rows of A and two neighbouring columns of C. Notice that no single thread holds a whole row: the multiply only makes sense when all 32 lanes act together, which is why the instruction is warp-wide (the '.sync' in its name).">
         <Fragments />
       </Figure>
       <p>
@@ -335,7 +335,7 @@ export default function Chapter() {
         load a tile of A and a tile of B into shared memory and reuse them. Tensor cores add one more level inside that: each warp takes small slices of the shared-memory tiles into registers and hands them to an <code>mma</code>, then moves one step along K, the side that A and B share, and does it again. The output tile
         stays in registers the whole time.
       </p>
-      <Figure caption="Step through the K loop. Blue and green are the slices being multiplied now; red is the accumulator. Notice that C never moves: only A and B stream past it, which is what lets one tile of output soak up thousands of multiply-adds.">
+      <Figure title="The answer stays still while inputs stream past" caption="Step through the K loop. Blue and green are the slices being multiplied now; red is the accumulator. Notice that C never moves: only A and B stream past it, which is what lets one tile of output soak up thousands of multiply-adds.">
         <TileMma />
       </Figure>
       <Picture>
@@ -367,7 +367,7 @@ export default function Chapter() {
         accumulator sits in a dedicated 256 KB <Term tip="Blackwell's per-SM 'tensor memory': 128 lanes × 512 columns of 32-bit cells, used for MMA accumulators instead of registers.">tensor memory</Term>,
         freeing the registers entirely.
       </p>
-      <Figure caption="Dense FP16/BF16 tensor peak per flagship data-centre GPU, from NVIDIA datasheets. About 18× in seven years, far faster than memory bandwidth grew (0.9 → 8 TB/s, about 9×).">
+      <Figure title="18 times faster in seven years" caption="Dense FP16/BF16 tensor peak per flagship data-centre GPU, from NVIDIA datasheets. About 18× in seven years, far faster than memory bandwidth grew (0.9 → 8 TB/s, about 9×).">
         <Bars format={(v) => `${v.toLocaleString("en-US")} TFLOP/s`} items={[
           { label: "V100 SXM2 (2017)", value: 125, tone: "teal", note: "80 SMs × 8 tensor cores" },
           { label: "A100 SXM (2020)", value: 312, tone: "blue", note: "108 SMs × 4 tensor cores" },
@@ -382,7 +382,7 @@ export default function Chapter() {
         input bits and you can fit about twice as many multipliers, and move half the bytes. So tensor cores take <strong>low-precision inputs</strong>.
         On an H100 each halving of the input width doubles the peak:
       </p>
-      <Figure caption="Click a bar. Teal bars are the regular cores, red bars the tensor cores. FP8 runs at twice BF16 and about 30× FP32 on the regular cores. TF32 is FP32-range with a 10-bit mantissa: it keeps FP32 storage but lets old FP32 code use the tensor cores.">
+      <Figure title="Tensor cores leave the regular ones far behind" caption="Click a bar. Teal bars are the regular cores, red bars the tensor cores. FP8 runs at twice BF16 and about 30× FP32 on the regular cores. TF32 is FP32-range with a 10-bit mantissa: it keeps FP32 storage but lets old FP32 code use the tensor cores.">
         <Throughput />
       </Figure>
       <DataTable
@@ -403,7 +403,7 @@ export default function Chapter() {
         Hopper keeps somewhat fewer bits internally, which is why FP8 kernels such as DeepSeek-V3&apos;s periodically move partial sums into
         full FP32 registers).
       </p>
-      <Figure caption="Drag K. The products are pseudo-random values between 0 and 1, rounded to FP16 (illustrative data). The FP32 accumulator (green) tracks the exact sum (dashed) to well under 0.1%. The FP16 accumulator (red) falls behind more and more as the sum grows and small products start rounding away.">
+      <Figure title="A small total loses tiny additions" caption="Drag K. The products are pseudo-random values between 0 and 1, rounded to FP16 (illustrative data). The FP32 accumulator (green) tracks the exact sum (dashed) to well under 0.1%. The FP16 accumulator (red) falls behind more and more as the sum grows and small products start rounding away.">
         <Accumulate />
       </Figure>
       <Callout>
@@ -431,7 +431,7 @@ export default function Chapter() {
         hardly matters, because the units would be waiting for memory anyway. It is one more reason why serving systems work so hard to batch
         many users together, the subject of Part E.
       </p>
-      <Figure caption="Drag the batch. At 1 token, 1/64 of each tile does useful work, and the matmul can reach at most about 0.3% of peak because it is memory-bound. Only around 256+ tokens per weight matrix do the tensor cores start to earn their keep.">
+      <Figure title="One token leaves most of the tile empty" caption="Drag the batch. At 1 token, 1/64 of each tile does useful work, and the matmul can reach at most about 0.3% of peak because it is memory-bound. Only around 256+ tokens per weight matrix do the tensor cores start to earn their keep.">
         <SmallBatch />
       </Figure>
       <Callout kind="warn" title="Peak is a promise, not a measurement">

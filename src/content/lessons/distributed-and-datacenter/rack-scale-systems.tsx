@@ -384,7 +384,7 @@ export default function Chapter() {
         reaches another GPU over NVLink at about 900 GB/s each way. It reaches a GPU in another box over a 400 Gb/s network card at about 50 GB/s. Each
         step out is roughly ten times slower.
       </p>
-      <Figure caption="Notice the two cliffs. Each step away from the chip costs about 10× in bandwidth; the second cliff is where the NVLink domain ends.">
+      <Figure title="Each step away is ten times slower" caption="Notice the two cliffs. Each step away from the chip costs about 10× in bandwidth; the second cliff is where the NVLink domain ends.">
         <Cliff />
       </Figure>
       <p>
@@ -398,7 +398,7 @@ export default function Chapter() {
         about 0.5 ms. Eight peers are in the other server: 0.53 GB at 50 GB/s takes about 10.7 ms. The slow half sets the pace, so the exchange takes
         about 11 ms. Put all 16 GPUs in one fabric and the whole 1 GB goes at 900 GB/s: about 1.1 ms, ten times faster.
       </p>
-      <Figure caption="Set the domain to 8 and drag the group past 8: the ochre peers appear and the time jumps about 10×. Switch to 72 and the whole slider stays fast.">
+      <Figure title="Leave the NVLink group and time jumps" caption="Set the domain to 8 and drag the group past 8: the ochre peers appear and the time jumps about 10×. Switch to 72 and the whole slider stays fast.">
         <AllToAll />
       </Figure>
       <Callout>
@@ -411,7 +411,7 @@ export default function Chapter() {
         NVIDIA&rsquo;s answer is the <strong>GB200 NVL72</strong>: one rack, 72 Blackwell GPUs and 36 Grace CPUs, all on one NVLink fabric. Look at it from
         the front and you see a stack of flat drawers called <strong>trays</strong>, each one rack unit (1.75 inches) tall.
       </p>
-      <Figure caption="Notice the sandwich: compute trays above and below, switch trays in the middle so cables to both halves stay short. Copper cables at the back; liquid pipes to every tray.">
+      <Figure title="72 GPUs in one rack" caption="Notice the sandwich: compute trays above and below, switch trays in the middle so cables to both halves stay short. Copper cables at the back; liquid pipes to every tray.">
         <RackElevation />
       </Figure>
       <p>
@@ -423,8 +423,8 @@ export default function Chapter() {
       <p>
         Pull out one tray and this is what you would see:
       </p>
-      <Picture3D scene="rack" caption="A simplified NVL72 rack with one compute tray pulled out. Find the 18 compute trays and the nine switch trays between them." />
-      <Figure caption="Notice two kinds of link. Blue NVLink-C2C ties each GPU to its CPU (shared memory); the 18 purple NVLink links per GPU go down to the switch trays.">
+      <Picture3D scene="rack" title="Slide out a tray and look inside" caption="Drag the slider to push the tray in and out. A simplified NVL72 rack with one compute tray pulled out. Find the 18 compute trays and the nine switch trays between them." />
+      <Figure title="Inside one compute tray" caption="Notice two kinds of link. Blue NVLink-C2C ties each GPU to its CPU (shared memory); the 18 purple NVLink links per GPU go down to the switch trays.">
         <ComputeTray />
       </Figure>
       <p>
@@ -457,7 +457,7 @@ export default function Chapter() {
         Check that it adds up. 72 GPUs × 18 links = 1,296 links. Each switch chip has 72 ports, one per GPU, and 18 chips × 72 ports = 1,296 ports.
         Every link has a home.
       </p>
-      <Figure caption="Click different GPUs. Every GPU fans out to all 18 switch chips, so traffic between any two GPUs spreads over 18 parallel paths, one hop each.">
+      <Figure title="Any GPU to any other in one hop" caption="Click different GPUs. Every GPU fans out to all 18 switch chips, so traffic between any two GPUs spreads over 18 parallel paths, one hop each.">
         <SwitchWiring />
       </Figure>
       <p>
@@ -488,7 +488,7 @@ export default function Chapter() {
         plates</strong>, metal blocks with water channels, pressed onto the chips, and a liquid manifold runs down the rack. The busbar carries up to
         1,400 amps. You will follow the heat all the way out of the building in <em>Energy, power and total cost</em>.
       </p>
-      <Figure caption="Notice the scale: one NVL72 rack draws about as much as ten air-cooled enterprise racks. Typical-rack values are rough industry ranges.">
+      <Figure title="One rack uses the power of ten" caption="Notice the scale: one NVL72 rack draws about as much as ten air-cooled enterprise racks. Typical-rack values are rough industry ranges.">
         <Bars format={(v) => `about ${v} kW`} items={[
           { label: "Typical enterprise rack (air)", value: 10, tone: "sage", note: "roughly 5–15 kW" },
           { label: "Rack of four 8-GPU H100 servers (about 10.2 kW each)", value: 41, tone: "ochre" },
@@ -535,7 +535,7 @@ export default function Chapter() {
         chip links straight to six neighbours, and the edges wrap around. No switch chips are needed inside it, and the design scales to thousands of
         chips. The price is distance: a message to a far chip hops through several others.
       </p>
-      <Figure caption="Switch between the two. The torus needs no switch chips and grows huge, but A reaches B in 4 hops; the switch makes every pair one hop apart but needs switch chips and stays rack-sized.">
+      <Figure title="A ring of neighbours or one big switch" caption="Switch between the two. The torus needs no switch chips and grows huge, but A reaches B in 4 hops; the switch makes every pair one hop apart but needs switch chips and stays rack-sized.">
         <TorusVsSwitch />
       </Figure>
       <p>
@@ -550,7 +550,7 @@ export default function Chapter() {
         output fibre. An OCS does not read packets; it sets up a fixed light path, a bit like an old telephone operator plugging in a cord. Re-pointing
         the mirrors lets Google carve a pod into slices of different shapes for different jobs, and route around a broken cube by plugging in a spare.
       </p>
-      <Figure caption="Notice the broken cube: the mirrors simply stop pointing at it, and a spare cube takes its place in the torus, without anyone touching a cable.">
+      <Figure title="Mirrors route around a broken cube" caption="Notice the broken cube: the mirrors simply stop pointing at it, and a spare cube takes its place in the torus, without anyone touching a cable.">
         <OcsPod />
       </Figure>
       <DataTable head={["System", "Domain size", "Wiring", "Per-chip link bandwidth", "Notes"]} rows={[

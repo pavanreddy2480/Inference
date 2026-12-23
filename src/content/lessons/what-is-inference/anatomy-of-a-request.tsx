@@ -81,7 +81,7 @@ function Tokenizer() {
         </AnimatePresence>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button onClick={() => setIds(!ids)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">{ids ? "Show pieces" : "Show IDs"}</button>
+        <button onClick={() => setIds(!ids)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{ids ? "Show pieces" : "Show IDs"}</button>
         <span className="text-xs text-muted">· marks a space, which is usually glued to the start of the next piece</span>
       </div>
       <Stats items={[["Characters", text.length], ["Tokens (this toy splitter)", toks.length], ["Characters per token", toks.length ? (text.length / toks.length).toFixed(1) : "–"]]} />
@@ -289,7 +289,7 @@ export default function Chapter() {
       </p>
 
       <h2>The whole trip at a glance</h2>
-      <Figure caption="Press play to send a prompt. Only the two GPU boxes run the neural network; everything else is ordinary computing.">
+      <Figure title="The path of one request" caption="Press play to send a prompt. Only the two GPU boxes run the neural network; everything else is ordinary computing.">
         <JourneyMap />
       </Figure>
       <Analogy>
@@ -314,7 +314,7 @@ export default function Chapter() {
         200,000 pieces, chosen so that common words are one token and rare words are split into a few. In English a token averages about
         4 characters, or about three-quarters of a word. A small program called the <strong>tokenizer</strong> does the split on the CPU, in a millisecond or two.
       </p>
-      <Figure caption="Type anything. This toy splitter mimics the idea (common words whole, rare long words in pieces); real tokenizers learn their pieces from data, so exact splits and IDs differ.">
+      <Figure title="Text becomes numbered pieces" caption="Type anything. This toy splitter mimics the idea (common words whole, rare long words in pieces); real tokenizers learn their pieces from data, so exact splits and IDs differ.">
         <Tokenizer />
       </Figure>
       <p>
@@ -327,7 +327,7 @@ export default function Chapter() {
         a queue and decides when each request joins the group, called the <strong>batch</strong>, that the GPU is working on. If the server is
         busy, your request waits. That waiting is invisible to the user except as a slower first word, and under heavy load it can be the largest delay of all.
       </p>
-      <Figure caption="Step through how requests are admitted. Modern servers let requests join and leave the batch between any two steps.">
+      <Figure title="Join the batch between steps" caption="Step through how requests are admitted. Modern servers let requests join and leave the batch between any two steps.">
         <QueueAndBatch />
       </Figure>
 
@@ -345,7 +345,7 @@ export default function Chapter() {
         one is picked, appended to the text, and fed back in to produce the next. Each pass handles just one new token per request, yet still
         reads <em>all</em> of the weights from memory.
       </p>
-      <Figure caption="Step through prefill and the first few decode steps. Blue: prompt. Green: generated tokens. Yellow: the KV cache growing.">
+      <Figure title="Read once, then write token by token" caption="Step through prefill and the first few decode steps. Blue: prompt. Green: generated tokens. Yellow: the KV cache growing.">
         <PrefillDecode />
       </Figure>
       <Picture>
@@ -366,7 +366,7 @@ export default function Chapter() {
         the full answer faster, but it makes the wait feel much shorter, because you can start reading after the first token. When the
         model emits a special end token or hits the length limit, the request finishes and its KV cache memory is freed for the next one.
       </p>
-      <Figure caption="What the user experiences. Change the time per token and replay.">
+      <Figure title="What the user sees" caption="What the user experiences. Change the time per token and replay.">
         <Streaming />
       </Figure>
 
@@ -377,7 +377,7 @@ export default function Chapter() {
           about <Tex>{"2N = 16"}</Tex> GFLOPs (16 billion operations) per prompt token. The GPU can do at most roughly 990 TFLOP/s (990 trillion operations per second) on
           numbers of this size. At around half of that peak, one prompt token takes about 0.03 ms.
       </p>
-      <Figure caption="Rough, derived estimates for an 8B model on one H100. Slide the prompt and answer lengths and watch where the time goes.">
+      <Figure title="Where does the time go?" caption="Rough, derived estimates for an 8B model on one H100. Slide the prompt and answer lengths and watch where the time goes.">
         <Timeline />
       </Figure>
       <p>

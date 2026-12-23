@@ -2,6 +2,7 @@
 
     pip install bpy            (Python 3.13)
     python scripts/render3d/scenes.py <name|all> [width] [samples] [folder]
+    python scripts/render3d/scenes.py <name> 1200 24 public/3d frames     (pictures the reader can move)
 
 Each function builds one scene and returns (camera position, point to look at, lens, scene size, markers, floor height).
 Shapes are simplified for teaching. The words for each marker live in src/components/kit/scenes.ts."""
@@ -79,7 +80,7 @@ def server():
     return (-19, -40, 35), (0, -.9, 1.4), 49, 31, dict(bare=(-10.8, -4.5, 1.7), sink=(3.6, -4.5, 5.2), switch=(-3, -10.6, 1.75), board=(6.2, -11.6, .36)), 0
 
 
-def rack():
+def rack(t=1):
     """A rack that works as one big GPU, with one compute tray pulled out."""
     W, D, H, u = 6, 10, 16.9, .44
     for x in (-W / 2 - .3, W / 2 + .3):
@@ -99,7 +100,7 @@ def rack():
     hi = z
     for i in range(10):
         if i == 3:
-            p = 5.2; tray(z, 'compute', p); y0 = -D / 2 - p; t = z + u - .06; box(-2.9, 2.9, y0 + .2, y0 + 5.0, t, t + .02, 'board', 0)
+            p = 5.2 * t; tray(z, 'compute', p); y0 = -D / 2 - p; t = z + u - .06; box(-2.9, 2.9, y0 + .2, y0 + 5.0, t, t + .02, 'board', 0)
             for x in (-1.5, 1.5): slab(x, y0 + 1.0, 1.0, 1.0, t, .16, 'cache'); [slab(x + a, y0 + 2.9, 1.0, 1.5, t, .16, 'compute') for a in (-.62, .62)]
             for x in (-1.5, 1.5): tube([(x - .3, y0 + 4.9, t + .1), (x - .3, y0 + 3.9, t + .25), (x - .3, y0 + 1.0, t + .25)], .07, 'water'); tube([(x + .3, y0 + 4.9, t + .1), (x + .3, y0 + 3.9, t + .25), (x + .3, y0 + 1.0, t + .25)], .07, 'warm')
             pt = (z, y0)
@@ -145,22 +146,21 @@ def coldplate():
     return (-9, -31, 15), (0, 0, 3.6), 50, 20, dict(chip=(0, C, 1.2), paste=(4.2, C, 2.08), plate=(-7.5, C, 2.5), channels=(-1, C, 3.6), cold=(-5, 2.4, 6.6), hot=(5, 2.4, 6.6)), -.58
 
 
-def mi300x():
-    """A GPU built from stacked pieces, pulled apart."""
+def mi300x(t=1):
+    """A GPU built from stacked pieces. t = 0 is closed, t = 1 is pulled apart."""
+    at = lambda shut, wide: shut + (wide - shut) * t
     slab(0, 0, 22, 19, 0, .6, 'board', .1); [ball(x, y, -.25, .3, 'solder') for x in np.arange(-10.5, 10.6, 1) for y in (-9, -8)]
-    slab(0, 0, 19, 16.5, 1.3, .35, 'interposer')
+    zs, zi, zx, zh = at(.6, 1.3), at(.95, 2.6), at(1.6, 5.6), at(.95, 2.3); slab(0, 0, 19, 16.5, zs, .35, 'interposer')
     for i in range(4):
-        s = (-1, 1)[i % 2]; t = (-1, 1)[i // 2]; x, y = s * 3.05, t * 3.75
-        slab(x, y, 5.9, 7.3, 2.6, .6, 'cache'); grid(x - 2.7, x + 2.7, y - 3.4, y + 3.4, 3.2, 8, 10, 'cache', .04)
+        x, y = (-1, 1)[i % 2] * 3.05, (-1, 1)[i // 2] * 3.75
+        slab(x, y, 5.9, 7.3, zi, .6, 'cache'); grid(x - 2.7, x + 2.7, y - 3.4, y + 3.4, zi + .6, 8, 10, 'cache', .04)
         for k in (-1, 1):
-            slab(x, y + k * 1.75, 5.3, 3.2, 5.6, .6, 'compute'); grid(x - 2.5, x + 2.5, y + k * 1.75 - 1.45, y + k * 1.75 + 1.45, 6.2, 10, 4, 'computecut', .05)
-            for a in (-2.4, 2.4): rod((x + a, y + k * 1.75 - 1.3, 3.2), (x + a, y + k * 1.75 - 1.3, 5.6), .035, 'copper')
+            slab(x, y + k * 1.75, 5.3, 3.2, zx, .6, 'compute'); grid(x - 2.5, x + 2.5, y + k * 1.75 - 1.45, y + k * 1.75 + 1.45, zx + .6, 10, 4, 'computecut', .05)
+            if t > .05: [rod((x + a, y + k * 1.75 - 1.3, zi + .6), (x + a, y + k * 1.75 - 1.3, zx), .035, 'copper') for a in (-2.4, 2.4)]
     for s in (-1, 1):
         for j in range(4):
-            y = -5.85 + j * 3.9
-            for l in range(12): slab(s * 7.85, y, 2.7, 3.4, 2.6 + l * .14, .1, 'memory', .02)
-            slab(s * 7.85, y, 2.8, 3.5, 2.3, .25, 'memorybase')
-    return (-19, -31, 25), (0, -.2, 2.6), 50, 25, dict(xcd=(3, -5.5, 6.25), iod=(-5.6, -7.35, 2.95), link=(-.65, -6.8, 4.4), hbm=(-7.85, -1.95, 4.1), sheet=(8.9, -7.9, 1.65), board=(4, -9.0, .62)), -.55
+            y = -5.85 + j * 3.9; slab(s * 7.85, y, 2.8, 3.5, zh, .25, 'memorybase'); [slab(s * 7.85, y, 2.7, 3.4, zh + .3 + l * .14, .1, 'memory', .02) for l in range(12)]
+    return (-19, -31, 25), (0, -.2, 2.6), 50, 25, dict(xcd=(3, -5.5, zx + .65), iod=(-5.6, -7.35, zi + .35), link=(-.65, -6.8, (zi + zx) / 2 + .3), hbm=(-7.85, -1.95, zh + 1.8), sheet=(8.9, -7.9, zs + .35), board=(4, -9.0, .62)), -.55
 
 
 def wafer():
@@ -247,15 +247,145 @@ def torus():
     return (-24, -36, 25), (0, -.6, 7.3), 45, 25, dict(chip=(c[0], c[0], c[3] + 8.2), x=(0, c[0], c[2] + 8), y=(c[3], 0, c[3] + 8), wrap=(0, -e - 2.35, c[0] + 8.85)), 0
 
 
-SCENES = [computer, transistors, server, rack, hall, coldplate, mi300x, wafer, soc, dram, crossbar, photonic, optics, torus]
+def kvcache(t=.5):
+    """The saved keys and values: one column of blocks for each token, one row for each layer."""
+    n, layers, x0 = 4 + round(t * 10), 6, -9.4; box(x0 - .5, x0 + 14 * 1.35 + .3, -4.6, 4.6, -.35, 0, 'dark', .1)
+    for i in range(14):
+        for l in range(layers):
+            x, y = x0 + i * 1.35, -4.1 + l * 1.4; new = i == n - 1
+            if i < n: box(x, x + 1.05, y, y + 1.1, .02, 1.05, 'light' if new else 'logic', .06); box(x, x + 1.05, y, y + 1.1, 1.15, 2.18, 'light' if new else 'plum', .06)
+            else: box(x, x + 1.05, y, y + 1.1, .01, .06, 'silicon', .01)
+    X = lambda i: x0 + i * 1.35 + .5
+    return (-13, -26, 19), (0, -.2, .6), 50, 22, dict(prompt=(X(2), .1, 2.2), new=(X(n - 1), -3.6, 2.2), key=(X(0), -4.1, .5), value=(X(3), -4.1, 1.65), layer=(X(0), 2.9, 2.2), free=(X(13), -3.6, .1)), -.35
+
+
+def rounding(t=.5):
+    """The same weights, stored exactly and then rounded to fewer and fewer levels."""
+    bits = (16, 8, 4, 3, 2)[round(t * 4)]; nx, ny, H = 9, 6, 5.0; rnd = random.Random(8)
+    v = [[min(.97, max(.03, rnd.gauss(.5, .2))) for _ in range(ny)] for _ in range(nx)]; q = (1 << bits) - 1
+    for side, X in ((0, -11.5), (1, 1.5)):
+        box(X - .4, X + nx * 1.1 + .3, -3.8, 3.4, -.3, 0, 'dark', .1)
+        for m, pick in (('cache', 0), ('compute', 1)):
+            if side == pick: many([(X + i * 1.1, X + i * 1.1 + .85, -3.4 + j * 1.1, -2.55 + j * 1.1, 0, .12 + H * (round(v[i][j] * q) / q if side else v[i][j])) for i in range(nx) for j in range(ny)], m)
+        if side:
+            box(X - .4, X + nx * 1.1 + .3, 3.4, 3.6, -.3, H + .5, 'paper', .04)
+            if bits <= 4: many([(X - .3, X + nx * 1.1 + .2, 3.32, 3.41, .12 + H * k / q - .035, .12 + H * k / q + .035) for k in range(q + 1)], 'dark')
+    return (-9, -28, 17), (0, -.2, 1.8), 42, 23, dict(exact=(-11.5 + 3.7, -3.4, .9), rounded=(1.5 + 3.7, -3.4, .9), levels=(9.7, 3.3, .12 + H * (1 if bits > 4 else round(q * .75) / q)), one=(1.5 + .4, -3.4, .9)), -.3
+
+
+def systolic(t=.4):
+    """A 4 by 4 grid of multiply-add cells. Weights stay, inputs move right, sums move down."""
+    s, n, P, V = round(t * 10), 4, 3.0, ('cache', 'plum', 'sage'); pos = lambda r, c: ((c - 1.5) * P + 1.5, (1.5 - r) * P + .8)
+    slab(1.5, .8, n * P + .3, n * P + .3, 0, .3, 'silicon', .1)
+    for r in range(n):
+        for c in range(n):
+            x, y = pos(r, c); k = s - r - c; on = 0 <= k < 3
+            slab(x, y, 2.3, 2.3, .3, .45, 'compute' if on else 'blank', .1); slab(x + .5, y + .5, .8, .8, .75, .3 + .22 * ((r * 5 + c * 3) % 6), 'logic', .05)
+    for k in range(3):
+        for r in range(n):
+            c = s - r - k
+            if -5 <= c < n: x, y = pos(r, c); ball(x - .55 - (.3 if c < 0 else 0), y + .35, 1.25, .48, V[k])
+        for c in range(n):
+            r = s - c - k
+            if 0 <= r < 6: x, y = pos(r, c); h = .35 * (min(r, 3) + 1); box(x - .3, x + .5, y - .95, y - .35, .76 if r < 4 else 0, (.76 if r < 4 else 0) + h, V[k], .05)
+    a, b, w = pos(1, 3), pos(3, 0), pos(0, 0)
+    return (-13, -27, 24), (-1.2, -1.1, .3), 50, 23, dict(cell=(a[0] - .3, a[1] - .6, .8), weight=(w[0] + .5, w[1] + .5, 1.4), input=(pos(3, min(3, s - 5))[0] - .6 - (.3 if s < 5 else 0), pos(3, 0)[1] + .35, 1.7), sum=(pos(2, 1)[0] + .1, pos(2, 1)[1] - .8, 1.6), out=(b[0], b[1] - P * 1.2, .3)), 0
+
+
+def matcube():
+    """A matrix multiplication as a cube: every small block is one multiply-add."""
+    n = 5; P = 1.5; o = -n * P / 2
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                x, y, z = o + j * P, o + k * P, 2.4 + i * P; lit = (j, i) == (1, 3); tile = j >= 3 and k <= 1 and i <= 1
+                slab(x + P / 2, y + P / 2, 1.0, 1.0, z, 1.0, 'light' if lit else 'compute' if tile else 'blank', .08)
+    X = o - 2.6
+    for a in range(n):
+        for b in range(n):
+            box(X, X + .35, o + a * P + .1, o + a * P + 1.4, 2.2 + b * P + .05, 2.2 + b * P + 1.4, 'light' if b == 3 else 'cache', .05)
+            slab(o + a * P + P / 2, o + b * P + P / 2, 1.3, 1.3, 0, .35, 'light' if a == 1 else 'sage', .05)
+            box(o + a * P + .1, o + a * P + 1.4, -o + 1.9, -o + 2.25, 2.2 + b * P + .05, 2.2 + b * P + 1.4, 'light' if (a, b) == (1, 3) else 'logic', .05)
+    return (-20, -27, 21), (-.6, .3, 4.6), 50, 23, dict(a=(X, -.3, 5.8), b=(2.6, o + .5, .36), c=(3.0, -o + 1.9, 9.2), one=(o + 2.2, o + .2, 7.4), tile=(o + 4.6 * P, o + .2, 3.6)), 0
+
+
+def core():
+    """One GPU core (an SM), with its working parts laid open."""
+    slab(0, 0, 25, 17, 0, .6, 'silicon', .1); z = .6
+    for i in range(4):
+        X = -9 + i * 6; box(X - 2.8, X + 2.8, -3.6, 8, z, z + .12, 'dark', .03); a = z + .12
+        box(X - 2.6, X + 2.6, 6.8, 7.8, a, a + .5, 'plum', .06); box(X - 2.6, X + 2.6, 4.5, 6.5, a, a + .15, 'logic', .03); grid(X - 2.55, X + 2.55, 4.55, 6.45, a + .15, 16, 5, 'logic', .28)
+        grid(X - 2.6, X + .3, -1.2, 4.3, a, 4, 8, 'cache', .5); box(X + .6, X + 2.6, -1.1, 4.2, a, a + .3, 'compute', .05); grid(X + .65, X + 2.55, -1.05, 4.15, a + .3, 4, 10, 'compute', .5); grid(X - 2.6, X + 2.6, -3.4, -1.5, a, 8, 2, 'blank', .3)
+    box(-11.8, 11.8, -7.8, -4.1, z, z + .3, 'memorybase', .05); grid(-11.7, 11.7, -7.7, -4.2, z + .3, 32, 5, 'memory', .4)
+    return (-13, -29, 24), (.6, -.6, .6), 43, 25, dict(quarter=(-9, 7.3, 1.25), regs=(-3, 5.5, 1.2), lanes=(-10.2, 1.6, 1.3), tensor=(4.6, 1.6, 1.6), loads=(3, -2.4, 1.1), shared=(-3, -6, 1.35)), 0
+
+
+def layers():
+    """Token vectors rising through a stack of transformer layers."""
+    n = 5; X = [(i - 2) * 3.6 for i in range(n)]; z = 2.9
+    for x in X: slab(x, 0, 2.2, 2.2, 0, 1.0, 'sage', .08)
+    for l in range(4):
+        slab(0, 0, 19, 5.4, z, .55, 'cache', .1); slab(0, 0, 19, 5.4, z + 1.1, .9, 'compute', .1)
+        if l == 0: za, zm = z, z + 1.1
+        if l == 3: top = z + 2
+        for x in X: rod((x, -2.75, z + .27), (x, -2.9, z + .27), .3, 'light' if x == X[-1] else 'paper')
+        z += 3.0
+    for x in X: rod((x, 0, .9), (x, 0, z + .1), .42, 'light' if x == X[-1] else 'logic'); 
+    for i, h in enumerate((.5, .9, 2.9, .4, 1.2, .3)): box(X[-1] - 1.7 + i * .6, X[-1] - 1.25 + i * .6, -.3, .3, z + .1, z + .1 + h, 'plum', .04)
+    return (-17, -36, 15), (0, -.3, 8.3), 43, 26, dict(tokens=(X[3], -1.1, .5), attn=(X[1], -2.7, za + .3), mlp=(X[2], -2.7, zm + .45), stream=(X[1], 0, top + .55), last=(X[-1], -.42, za + 2.4), out=(X[-1] - .3, -.3, z + 1.5)), 0
+
+
+def sizes():
+    """Three kinds of memory on an H100, each drawn as a cube with the right volume."""
+    b = 11.6; k = b / 80000 ** (1 / 3); l2, sm = k * 50 ** (1 / 3), k * .25 ** (1 / 3)
+    slab(4, 3, b, b, 0, b, 'memorybase', .1)
+    n = 8; p = b / n; many([(4 - b / 2 + i * p + .06, 4 - b / 2 + (i + 1) * p - .06, 3 - b / 2 - .1, 3 - b / 2, j * p + .06, (j + 1) * p - .06) for i in range(n) for j in range(n)], 'memory'); many([(4 - b / 2 - .1, 4 - b / 2, 3 - b / 2 + i * p + .06, 3 - b / 2 + (i + 1) * p - .06, j * p + .06, (j + 1) * p - .06) for i in range(n) for j in range(n)], 'memory'); grid(4 - b / 2, 4 + b / 2, 3 - b / 2, 3 + b / 2, b, n, n, 'memory', .1, .08)
+    slab(-4.6, -5.2, l2, l2, 0, l2, 'cache', .05); slab(-2.2, -7, sm, sm, 0, sm, 'light', .01)
+    return (-16, -29, 15), (1, 0, 5.2), 41, 23, dict(hbm=(4, 3 - b / 2 - .1, 7.5), l2=(-4.6, -5.2, l2 + .9), sm=(-2.2, -7, sm + .8)), 0
+
+
+def defects():
+    """Two wafers with the same specks of dust: one cut into large chips, one into small ones."""
+    rnd = random.Random(5); D = [(9.6 * math.sqrt(rnd.random()), rnd.random() * 2 * math.pi) for _ in range(15)]; D = [(a * math.cos(b), a * math.sin(b)) for a, b in D]; big = small = None
+    for X, w, d in ((-12, 3.7, 4.6), (12, 1.85, 2.3)):
+        rod((X, 0, 0), (X, 0, .3), 11.4, 'silicon'); good, bad = [], []
+        for i in range(-8, 8):
+            for j in range(-8, 8):
+                x0, x1, y0, y1 = i * w, (i + 1) * w, j * d, (j + 1) * d
+                if max(math.hypot(x, y) for x in (x0, x1) for y in (y0, y1)) > 11: continue
+                hit = any(x0 <= x < x1 and y0 <= y < y1 for x, y in D); (bad if hit else good).append((X + x0 + .09, X + x1 - .09, y0 + .09, y1 - .09, .3, .5 if hit else .8))
+        many(good, 'sage'); many(bad, 'dark'); [ball(X + x, y, .62, .24, 'hot') for x, y in D if math.hypot(x, y) < 11]
+        g = min(good, key=lambda q: abs(q[0] - X + (5 if X > 0 else 1)) + abs(q[2] + (-2 if X > 0 else 5))); f = min(bad, key=lambda q: abs(q[0] - X - 2) + abs(q[2] + 3)); c = lambda q, z: ((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, z)
+        if X < 0: big = c(g, .8), c(f, .7)
+        else: small = c(g, .8), c(f, .7)
+    return (-8, -44, 38), (0, -.6, 0), 40, 40, dict(big=big[0], bigbad=big[1], small=small[0], smallbad=small[1]), 0
+
+
+SCENES = [computer, transistors, server, rack, hall, coldplate, mi300x, wafer, soc, dram, crossbar, photonic, optics, torus,
+          kvcache, rounding, systolic, matcube, core, layers, sizes, defects]
+# Pictures the reader can move: (how, number of frames, frame shown first, degrees each way for a turn)
+MOVES = dict(torus=('turn', 17, 8, 60), transistors=('turn', 13, 6, 42), matcube=('turn', 13, 6, 42), mi300x=('slide', 11, 10), rack=('slide', 9, 8),
+             kvcache=('slide', 11, 5), rounding=('slide', 5, 2), systolic=('slide', 11, 4))
+
+
+def frames(s, out, width, samples):
+    """Renders every frame of a movable picture into out/<name>/ and its marker positions into src/figures."""
+    how, n, first, *deg = MOVES[s.__name__]; folder = f'{out}/{s.__name__}'; os.makedirs(folder, exist_ok=True); marks = []
+    for i in range(n):
+        lib.reset(); eye, look, lens, size, parts, floor = s(i / (n - 1)) if how == 'slide' else s()
+        if how == 'turn':
+            a = math.radians(deg[0] * (2 * i / (n - 1) - 1)); x, y = eye[0] - look[0], eye[1] - look[1]; eye = (look[0] + x * math.cos(a) - y * math.sin(a), look[1] + x * math.sin(a) + y * math.cos(a), eye[2])
+        render(str(i), folder, eye, look, lens, size, parts, floor, width, samples, .95 if s.__name__ == 'rack' else .62)
+        marks.append(lib.json.load(open(f'{folder}/{i}.json'))); os.remove(f'{folder}/{i}.json')
+    lib.json.dump(marks, open(f'src/figures/{s.__name__}.frames.json', 'w')); print('done frames', s.__name__, flush=True)
+
 
 if __name__ == '__main__':
     want = sys.argv[1]; width = int(sys.argv[2]) if len(sys.argv) > 2 else 1600; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 32
-    out = sys.argv[4] if len(sys.argv) > 4 else 'src/figures'
-    os.makedirs(out, exist_ok=True); out = os.path.abspath(out)
+    out = os.path.abspath(sys.argv[4] if len(sys.argv) > 4 else 'src/figures'); os.makedirs(out, exist_ok=True)
     for s in SCENES:
         if want != 'all' and s.__name__ not in want.split(','): continue
+        if 'frames' in sys.argv: frames(s, out, width, samples); continue
         lib.reset(); eye, look, lens, size, parts, floor = s()
-        tall = s.__name__ in ('rack',)
-        render(s.__name__, out, eye, look, lens, size, parts, floor, width, samples, .95 if tall else .62)
+        render(s.__name__, out, eye, look, lens, size, parts, floor, width, samples, .95 if s.__name__ == 'rack' else .62)
         print('done', s.__name__, flush=True)

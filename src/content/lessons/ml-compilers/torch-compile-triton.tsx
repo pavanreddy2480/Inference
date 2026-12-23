@@ -273,7 +273,7 @@ export default function Chapter() {
         each (see <em>Launch overhead and CUDA graphs</em>). For big tensors that is noise. For decode, where a step works on a handful of tokens, the kernels
         themselves take a few microseconds too, and the GPU spends much of its time waiting for Python to ask for the next one.
       </p>
-      <Figure caption="Drag the batch size down to a few tokens: eager time is almost all launch overhead. Drag it up to tens of thousands: eager time is mostly extra trips to HBM. Fusion fixes both, for different reasons.">
+      <Figure title="Joined steps save time in two ways" caption="Drag the batch size down to a few tokens: eager time is almost all launch overhead. Drag it up to tens of thousands: eager time is mostly extra trips to HBM. Fusion fixes both, for different reasons.">
         <EagerVsFused />
       </Figure>
       <p>
@@ -312,7 +312,7 @@ out = model(x)                          # later calls: run the compiled code (fa
           and vector instructions. Triton then compiles its kernels down to machine code.
         </li>
       </ol>
-      <Figure caption="Notice the program getting more concrete at each stage, from Python source to Triton code, and that RMSNorm's five eager kernels come out as one fused kernel. A graph break sends control back to plain Python.">
+      <Figure title="From Python to a finished kernel" caption="Notice the program getting more concrete at each stage, from Python source to Triton code, and that RMSNorm's five eager kernels come out as one fused kernel. A graph break sends control back to plain Python.">
         <CompilePipeline />
       </Figure>
       <p>
@@ -491,10 +491,10 @@ add_relu[grid](x, y, out, n, BLOCK=1024)`}</Code>
         instance owns. <code>x_ptr + offs</code> is a vector of addresses, and <code>tl.load</code> fetches the whole block at once. The vector length is rarely a
         multiple of the block, so the last instance would run off the end; the <code>mask</code> switches those lanes off. Work it through by hand for a tiny case:
       </p>
-      <Figure caption="Set n = 10 and BLOCK = 4: three program instances; the last one owns indices 8–11, and 10 and 11 are masked. Try n = 16: no masking at all.">
+      <Figure title="The last block goes past the end" caption="Set n = 10 and BLOCK = 4: three program instances; the last one owns indices 8–11, and 10 and 11 are masked. Try n = 16: no masking at all.">
         <PidTable />
       </Figure>
-      <Figure caption="Notice that Triton's unit of thought is the block: you write one program for indices 0–3, 4–7 or 8–11, and a mask switches off 10 and 11. Which thread handles which element is left to the compiler.">
+      <Figure title="Think in blocks, not threads" caption="Notice that Triton's unit of thought is the block: you write one program for indices 0–3, 4–7 or 8–11, and a mask switches off 10 and 11. Which thread handles which element is left to the compiler.">
         <BlocksVsThreads />
       </Figure>
       <h3>A kernel worth writing: fused softmax</h3>
@@ -553,7 +553,7 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
         shared memory is needed. Then it goes to LLVM IR, and finally to PTX and a binary for NVIDIA GPUs, or to AMD GPU code for ROCm. The same source runs on both,
         though the best tile sizes differ.
       </p>
-      <Figure caption="Notice that the code stays in whole blocks down to the TritonGPU step, where layouts decide which thread owns which elements. Below that it is ordinary per-thread code for NVIDIA or AMD.">
+      <Figure title="Blocks become threads only at the end" caption="Notice that the code stays in whole blocks down to the TritonGPU step, where layouts decide which thread owns which elements. Below that it is ordinary per-thread code for NVIDIA or AMD.">
         <TritonLowering />
       </Figure>
       <Picture title="Three levels of control">

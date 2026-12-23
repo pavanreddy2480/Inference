@@ -373,7 +373,7 @@ export default function Chapter() {
       <p>
         You could also keep one GPU and swap models in and out on demand. But loading 16 GB from a fast NVMe drive at about 7 GB/s takes over two seconds, far too slow to do for each request.
       </p>
-      <Figure caption={<>Notice how small the adapters are next to the base: two hundred of them take a third of the space of one full copy, and most of the GPU stays free for KV cache.</>}>
+      <Figure title="One base, hundreds of small add-ons" caption={<>Notice how small the adapters are next to the base: two hundred of them take a third of the space of one full copy, and most of the GPU stays free for KV cache.</>}>
         <NaiveVsShared />
       </Figure>
 
@@ -407,10 +407,10 @@ export default function Chapter() {
           ["All 32 layers", "", "1.34 B", "13.6 M ≈ 27 MB in BF16"],
         ]}
       />
-      <Figure caption="Change the rank and which layers get an adapter. Notice that even a rank-128 adapter on every linear layer stays a few percent of the base model. That is the whole economic case for multi-LoRA serving.">
+      <Figure title="Even a large adapter is small" caption="Change the rank and which layers get an adapter. Notice that even a rank-128 adapter on every linear layer stays a few percent of the base model. That is the whole economic case for multi-LoRA serving.">
         <AdapterSize />
       </Figure>
-      <Figure caption={<>Notice that A and B are drawn to scale and are barely visible lines, yet their product A·B fills the same 4096 × 4096 square as W.</>}>
+      <Figure title="Two thin strips make a full matrix" caption={<>Notice that A and B are drawn to scale and are barely visible lines, yet their product A·B fills the same 4096 × 4096 square as W.</>}>
         <LowRankShape />
       </Figure>
 
@@ -443,7 +443,7 @@ export default function Chapter() {
         The arithmetic of the extra part is tiny. Per token, the base multiply costs <Tex>{"2 \\times 4096 \\times 4096 \\approx 33.6"}</Tex> MFLOP and the rank-16 adapter costs{" "}
         <Tex>{"2 \\times 16 \\times (4096 + 4096) \\approx 0.26"}</Tex> MFLOP, under 1% more.
       </p>
-      <Figure caption={<>Notice that the expensive grey box is shared by all three rows; only the small A and B boxes differ per request, and the two paths meet at the + circles.</>}>
+      <Figure title="One base pass, separate small paths" caption={<>Notice that the expensive grey box is shared by all three rows; only the small A and B boxes differ per request, and the two paths meet at the + circles.</>}>
         <MixedBatch />
       </Figure>
       <Analogy title="One printing press, many stamps">
@@ -476,7 +476,7 @@ export default function Chapter() {
         Recall that a decode step is set by bytes, not FLOPs (<em>Why decode is memory-bound</em>). The base model is read once per step no matter what. Each <em>distinct</em> adapter in the batch adds its own weights to that read,
         but two requests sharing an adapter read it only once. So the cost grows with the number of different adapters in the batch, not the number of requests.
       </p>
-      <Figure caption="Drag the number of different adapters in one batch. Notice that eight rank-16 adapters add only about 1.4% to the bytes of a decode step, while 64 rank-64 adapters add over 40%. Distinct adapters, not requests, are what cost you.">
+      <Figure title="Many small adapters cost little" caption="Drag the number of different adapters in one batch. Notice that eight rank-16 adapters add only about 1.4% to the bytes of a decode step, while 64 rank-64 adapters add over 40%. Distinct adapters, not requests, are what cost you.">
         <MixedBatchCost />
       </Figure>
       <p>
@@ -502,7 +502,7 @@ export default function Chapter() {
         Compare these times with swapping a whole 16 GB model, which took over two seconds from disk. Adapters are small enough that loading one on demand costs about as much as a few decode steps.
         Popular adapters stay in GPU slots, the long tail waits in CPU memory, and a cold adapter costs one load and then stays cached.
       </p>
-      <Figure caption={<>Notice that this is a cache hierarchy, with adapters in place of cache lines: a few on the GPU, more in CPU RAM, all of them on disk, and the least recently used one evicted.</>}>
+      <Figure title="Keep the busy adapters close" caption={<>Notice that this is a cache hierarchy, with adapters in place of cache lines: a few on the GPU, more in CPU RAM, all of them on disk, and the least recently used one evicted.</>}>
         <AdapterTiers />
       </Figure>
       <p>
@@ -524,7 +524,7 @@ export default function Chapter() {
           ["4", "R4 (medical)", "legal, medical", "R4 joins the batch. Its wait was one or two steps, not seconds."],
         ]}
       />
-      <Figure caption={<>Notice that R4 waits because both adapter slots are taken, not because the GPU is out of compute. The load itself takes about a millisecond.</>}>
+      <Figure title="A request waits for an adapter slot" caption={<>Notice that R4 waits because both adapter slots are taken, not because the GPU is out of compute. The load itself takes about a millisecond.</>}>
         <SchedulerTimeline />
       </Figure>
       <p>
@@ -557,7 +557,7 @@ export default function Chapter() {
         The same idea applies when one server is not enough and you run several copies of it, called <strong>replicas</strong>. It pays to send requests for the same adapter to the same replicas, where the adapter is already in a GPU slot
         and its prefixes are already cached. This is called <strong>adapter-affinity routing</strong>. You will see how requests are shared out between replicas in <em>Request routing and load balancing</em>.
       </p>
-      <Figure caption={<>Notice that each request goes to a replica that already holds its colour, so no load is needed; only the new retail adapter pays a cold load, on the least-busy replica.</>}>
+      <Figure title="Send each request where its adapter lives" caption={<>Notice that each request goes to a replica that already holds its colour, so no load is needed; only the new retail adapter pays a cold load, on the least-busy replica.</>}>
         <AdapterRouting />
       </Figure>
 

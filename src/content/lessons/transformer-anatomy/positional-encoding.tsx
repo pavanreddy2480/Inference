@@ -263,9 +263,9 @@ function RopePlane() {
         <Slider label="Key position n" value={n} min={0} max={30} onChange={setN} />
       </div>
       <div className="mt-3 flex flex-wrap gap-2 font-sans text-sm">
-        <button onClick={() => record(m, n)} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Record this score</button>
-        <button onClick={shift} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Shift both +3</button>
-        <button onClick={() => setLog([])} className="rounded-full border border-line2 px-3 py-1 text-soft hover:bg-hover">Clear</button>
+        <button onClick={() => record(m, n)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Record this score</button>
+        <button onClick={shift} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Shift both +3</button>
+        <button onClick={() => setLog([])} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Clear</button>
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ export default function Chapter() {
         product between the query of “dog” and the key of “man” does not care which word came first. Softmax gives each score its share, wherever
         it stands in the row. And a weighted sum does not care about the order of its terms: 2 + 3 is 3 + 2.
       </p>
-      <Figure caption="Flip between the two sentences. The words move, but what “dog” computes (weights and output) does not change by even one digit.">
+      <Figure title="Without positions, order is invisible" caption="Flip between the two sentences. The words move, but what “dog” computes (weights and output) does not change by even one digit.">
         <OrderBlind />
       </Figure>
       <p>
@@ -371,7 +371,7 @@ export default function Chapter() {
         slot”, and so on. Before the first layer, add the position&apos;s row to the word&apos;s row. Now “dog in slot 1” and “dog in slot 3” are different
         vectors, and attention can tell the two sentences apart.
       </p>
-      <Figure caption="Flip the order again. The position rows (yellow) stay put while the words move, so the sums (purple) for “dog” now differ between the sentences. Numbers are made up.">
+      <Figure title="Add a position and order matters" caption="Flip the order again. The position rows (yellow) stay put while the words move, so the sums (purple) for “dog” now differ between the sentences. Numbers are made up.">
         <LearnedPositions />
       </Figure>
       <p>
@@ -398,7 +398,7 @@ export default function Chapter() {
           more hands than three, and each is slower than the last by a constant factor rather than by 60.
         </p>
       </Analogy>
-      <Figure caption="Drag the position. Pair 1 spins fast (a full turn every 6.3 positions); pair 8 barely moves. The 16 numbers below (each hand's sine and cosine) are added to the word vector.">
+      <Figure title="Position as a set of clock hands" caption="Drag the position. Pair 1 spins fast (a full turn every 6.3 positions); pair 8 barely moves. The 16 numbers below (each hand's sine and cosine) are added to the word vector.">
         <SinClocks />
       </Figure>
       <p>Written as a formula, for position <Tex>{"p"}</Tex> and hand number <Tex>{"i"}</Tex> in a vector of length <Tex>{"d"}</Tex>:</p>
@@ -408,7 +408,7 @@ export default function Chapter() {
         moving from position 7 to 8 looks exactly like moving from 107 to 108: every hand turns by the same amount. So the similarity between two
         positions depends on how far apart they are, not on where they are.
       </p>
-      <Figure caption="Top: each column is one position's encoding (red positive, blue negative). Bottom: how similar the chosen position is to every other. Slide it and watch the curve keep its shape: only distance matters.">
+      <Figure title="Every position has its own pattern" caption="Top: each column is one position's encoding (red positive, blue negative). Bottom: how similar the chosen position is to every other. Slide it and watch the curve keep its shape: only distance matters.">
         <SinHeatmap />
       </Figure>
       <p>
@@ -431,7 +431,7 @@ export default function Chapter() {
         Why rotate? Because of one simple fact about dot products of arrows: the score depends only on the arrows&apos; lengths and on the angle
         <em> between</em> them. Turn both arrows by the same extra amount and the angle between them does not change, so neither does the score.
       </p>
-      <Figure caption="Move the two positions. Press “Shift both +3” a few times, or record several pairs with the same gap: the score depends only on m − n. (Toy setting: 20° per position.)">
+      <Figure title="Only the gap between words counts" caption="Move the two positions. Press “Shift both +3” a few times, or record several pairs with the same gap: the score depends only on m − n. (Toy setting: 20° per position.)">
         <RopePlane />
       </Figure>
       <p>
@@ -448,7 +448,7 @@ export default function Chapter() {
         <Tex>{"\\theta_i = \\text{base}^{-2i/d}"}</Tex>. Fast pairs notice the difference between neighbouring words. Slow pairs change only over
         thousands of tokens, so they can tell “a little way back” from “very far back”.
       </p>
-      <Figure caption="Drag both positions. In every dial the angle between the red (query) and blue (key) hands is set by the gap alone. Fast pairs (left) wrap around quickly; slow pairs (right) need large gaps to move.">
+      <Figure title="Every pair turns at its own speed" caption="Drag both positions. In every dial the angle between the red (query) and blue (key) hands is set by the gap alone. Fast pairs (left) wrap around quickly; slow pairs (right) need large gaps to move.">
         <RopePairs />
       </Figure>
       <Picture>
@@ -469,7 +469,7 @@ export default function Chapter() {
         slowest hands turn only a degree or so. Go past 8,192 and those slow hands point in directions the model never saw during training,
         and quality falls apart quickly.
       </p>
-      <Figure caption="Five of Llama 3's 64 RoPE pairs (base 500,000). Green: angles reached during 8K-token training. Drag past 8,192 and the slow hands (right) leave the green and turn red.">
+      <Figure title="Past the training length, new angles appear" caption="Five of Llama 3's 64 RoPE pairs (base 500,000). Green: angles reached during 8K-token training. Drag past 8,192 and the slow hands (right) leave the green and turn red.">
         <ContextLimit />
       </Figure>
       <p>

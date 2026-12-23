@@ -197,7 +197,7 @@ function PowerOfTwo() {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <Choice value={d} onChange={setD} options={[{ value: 1, label: "Pick 1 at random" }, { value: 2, label: "Pick 2, take the lighter" }, { value: 50, label: "Check all 50" }]} />
-        <button onClick={() => setSeed(seed + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">↻ New run</button>
+        <button onClick={() => setSeed(seed + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">New run</button>
       </div>
       <Svg w={660} h={226} label="Two hundred requests spread over fifty replicas; each column is one replica's load">
         <line x1={L} x2={L + NB * cell} y1={base - 4 * cell - 1} y2={base - 4 * cell - 1} stroke={palette.sage} strokeDasharray="4 3" />
@@ -384,7 +384,7 @@ function HashRing() {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <Choice value={method} onChange={(v) => { setMethod(v); setAdded(false); }} options={[{ value: "mod", label: "hash mod N" }, { value: "ring", label: "Consistent-hash ring" }]} />
-        <button onClick={() => setAdded(!added)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">
+        <button onClick={() => setAdded(!added)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">
           {added ? "Remove replica 5" : "+ Add replica 5"}
         </button>
       </div>
@@ -502,7 +502,7 @@ export default function Chapter() {
         In front of them sits a <strong>router</strong> (also called a load balancer): a small, fast program whose only job is to choose a replica for each
         incoming request. Let&apos;s watch the simplest possible router at work.
       </p>
-      <Figure caption="Step through four requests. Notice that round robin hands out equal numbers of requests, not equal amounts of work.">
+      <Figure title="Equal turns are not equal work" caption="Step through four requests. Notice that round robin hands out equal numbers of requests, not equal amounts of work.">
         <FirstScenario />
       </Figure>
       <p>
@@ -527,7 +527,7 @@ export default function Chapter() {
         work queued</strong> (for example, the fewest prompt tokens waiting, or the emptiest KV cache). The simulation below sends the same stream of requests
         through four policies. Most requests are short; one in five is long, as in real chat traffic.
       </p>
-      <Figure caption="Pick a policy and drag the fleet load. Watch the ochre backlogs: round robin and random let one replica pile up while others idle. The bars compare everyone's 99th-percentile wait on the identical request stream (illustrative units).">
+      <Figure title="A smarter pick stops the pile-ups" caption="Pick a policy and drag the fleet load. Watch the ochre backlogs: round robin and random let one replica pile up while others idle. The bars compare everyone's 99th-percentile wait on the identical request stream (illustrative units).">
         <PolicySim />
       </Figure>
       <p>
@@ -553,7 +553,7 @@ export default function Chapter() {
         roughly <Tex>{"\\ln n / \\ln \\ln n"}</Tex> extra requests; with two choices that drops to about <Tex>{"\\ln \\ln n / \\ln 2"}</Tex>, an exponential
         improvement for almost no extra effort.
       </p>
-      <Figure caption="Throw 200 requests at 50 replicas. Switch from one random choice to two and watch the tallest column shrink; checking all 50 is only a little better than checking two. Click “New run” to reroll.">
+      <Figure title="Two choices beat one" caption="Throw 200 requests at 50 replicas. Switch from one random choice to two and watch the tallest column shrink; checking all 50 is only a little better than checking two. Click “New run” to reroll.">
         <PowerOfTwo />
       </Figure>
       <p>
@@ -574,7 +574,7 @@ export default function Chapter() {
         (a 200-token user message and a 400-token reply). Time to first token is estimated at 20,000 prefill tokens per second, a rough figure for an 8B model
         on one H100.
       </p>
-      <Figure caption="Toggle between round robin and prefix-aware routing. With round robin, each turn lands on a replica that has not seen this conversation recently, so most of the history is prefilled again (clay). Sticking to one replica turns almost every token sage.">
+      <Figure title="Send the chat back to its cache" caption="Toggle between round robin and prefix-aware routing. With round robin, each turn lands on a replica that has not seen this conversation recently, so most of the history is prefilled again (clay). Sticking to one replica turns almost every token sage.">
         <CacheAffinity />
       </Figure>
       <p>
@@ -622,7 +622,7 @@ python -m sglang_router.launch_router \\
         the cache and move. The simulation below uses 30 conversations with skewed popularity and 4 replicas that each cache only their 6 most recent
         conversations. A cache hit cuts a request&apos;s work by about half.
       </p>
-      <Figure caption="Drag “Leave the cache owner” from always (pure balance) to never (pure affinity). The tail wait is worst at both ends and lowest in the middle. At 90% load, watch one replica's share climb past 25% as affinity takes over. Simulated, illustrative units.">
+      <Figure title="Too much loyalty overloads one server" caption="Drag “Leave the cache owner” from always (pure balance) to never (pure affinity). The tail wait is worst at both ends and lowest in the middle. At 90% load, watch one replica's share climb past 25% as affinity takes over. Simulated, illustrative units.">
         <AffinityTradeoff />
       </Figure>
       <Callout>
@@ -669,7 +669,7 @@ schedulingProfiles:
         gives, and assign every conversation to the next replica clockwise. Adding a replica only steals the conversations in the arcs just before its points;
         everyone else stays put. On average only about <Tex>{"1/(N+1)"}</Tex> of conversations move.
       </p>
-      <Figure caption="Pick a method, then add a fifth replica. With hash mod N most dots change colour (their caches are stranded); on the ring only the outlined few move.">
+      <Figure title="A ring moves few keys when servers change" caption="Pick a method, then add a fifth replica. With hash mod N most dots change colour (their caches are stranded); on the ring only the outlined few move.">
         <HashRing />
       </Figure>
       <p>
@@ -683,7 +683,7 @@ schedulingProfiles:
         chat should jump ahead of a nightly batch job, a request for a fine-tuned variant must go where that LoRA adapter is loaded (remember <em>Multi-LoRA serving</em>),
         and with disaggregated serving each request needs <em>two</em> workers, one for prefill and one for decode.
       </p>
-      <Figure caption="Step through the layers a request passes before it reaches a GPU.">
+      <Figure title="The path to a GPU" caption="Step through the layers a request passes before it reaches a GPU.">
         <Stack />
       </Figure>
       <p>A few more jobs land on the router because it is the one place that sees every request:</p>

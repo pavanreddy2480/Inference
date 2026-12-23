@@ -378,7 +378,7 @@ export default function Chapter() {
         Sixty milliseconds sounds small. Now multiply. At 20 requests per second, the GPU spends 20 × 60 ms = 1.2 seconds of compute <em>every second</em> recomputing the identical system prompt.
         One H100 cannot keep up with the system prompt alone, before it has written a single word for anyone. And every one of those customers waits an extra 60 ms for their first token.
       </p>
-      <Figure caption="Notice that the long blue system prompt is the same in all three requests, so two thirds of this GPU work repeats a computation that was already done.">
+      <Figure title="Three requests repeat the same work" caption="Notice that the long blue system prompt is the same in all three requests, so two thirds of this GPU work repeats a computation that was already done.">
         <ThreeRequests />
       </Figure>
 
@@ -396,7 +396,7 @@ export default function Chapter() {
         The words &ldquo;You are a helpful assistant&rdquo; are the same, but the attention in layer 1 mixes &ldquo;Monday&rdquo; or &ldquo;Tuesday&rdquo; into them, so from layer 2 on their keys and values are different.
         So from token 3 onwards nothing can be reused, even though most of the text is identical. Identical text in the middle of a prompt is not reusable; only a shared <em>beginning</em> is.
       </p>
-      <Figure caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
+      <Figure title="The match ends at the first difference" caption="Notice that the key and value columns match only for the tokens before the first difference; &ldquo;You are a helpful assistant&rdquo; is identical text, yet its K/V differs because attention mixed in Monday or Tuesday.">
         <CausalBoundary />
       </Figure>
       <Quiz
@@ -454,7 +454,7 @@ export default function Chapter() {
         parent = h
     num_cached = len(table) * block_size
     return table, num_cached                            # prefill runs only on tokens[num_cached:]`}</Code>
-      <Figure caption="Notice that each hash feeds into the next, so blocks 0–2 hit and point straight at existing physical blocks, while matching stops at the first miss and the partial last block is never hashed.">
+      <Figure title="Each hash includes the one before it" caption="Notice that each hash feeds into the next, so blocks 0–2 hit and point straight at existing physical blocks, while matching stops at the first miss and the partial last block is never hashed.">
         <HashChain />
       </Figure>
       <p>
@@ -475,7 +475,7 @@ export default function Chapter() {
         <li><strong>R2 = system prompt + question 2.</strong> The lookup walks down from the root and matches the system prompt, then diverges. The edge is <em>split</em> at that point into a shared &ldquo;system prompt&rdquo; edge with two children, &ldquo;question 1&rdquo; and &ldquo;question 2&rdquo;. Only question 2 is prefilled.</li>
         <li><strong>R3 = R1&rsquo;s conversation, next turn:</strong> system prompt + question 1 + the bot&rsquo;s answer + a follow-up. It matches all the way down the &ldquo;question 1&rdquo; branch, and only the answer (already generated, so its KV was already stored when it was decoded) and follow-up hang off as a new child. In practice only the follow-up needs prefill.</li>
       </ol>
-      <Figure caption="Step through the three requests. Notice the edge split in step 2, and how the shared trunk serves every branch below it.">
+      <Figure title="The shared start becomes one trunk" caption="Step through the three requests. Notice the edge split in step 2, and how the shared trunk serves every branch below it.">
         <RadixGrowth />
       </Figure>
       <p>
@@ -487,7 +487,7 @@ export default function Chapter() {
         The paper proves that visiting requests in depth-first order of the tree maximises the hit rate (when the cache can hold the longest request), and warns that pure greedy ordering can starve unlucky requests, so real schedulers mix in fairness.
         Across agent, few-shot, reasoning, JSON, RAG and multi-turn chat benchmarks, SGLang reported hit rates of 50–99% and <strong>up to 6.4× higher throughput</strong> than the engines it was compared against.
       </p>
-      <Figure caption="Notice that only leaves with a reference count of 0 are evicted, oldest first, so the widely shared system prompt is the last thing to go.">
+      <Figure title="Remove the oldest leaf first" caption="Notice that only leaves with a reference count of 0 are evicted, oldest first, so the widely shared system prompt is the last thing to go.">
         <RadixEviction />
       </Figure>
       <DataTable
@@ -514,7 +514,7 @@ export default function Chapter() {
         A cache hit removes prefill work for the matched tokens. That cuts two things: <strong>time to first token</strong> (TTFT) for the user, and <strong>GPU compute</strong> that the server can spend on other requests.
         It does nothing for decode. The output tokens still have to be generated one by one, and each decode step still reads the full KV cache, shared part included (recall from <em>Why decode is memory-bound</em> that decode cost grows with context length, not with how the context was computed).
       </p>
-      <Figure caption="Drag the shared prefix, the unique part and the hit rate. Notice that a long shared prefix with a short question gives the biggest win, that the cached prefill can never drop below the 4.8 ms weight read, and how quickly an uncached system prompt saturates the GPU as requests per second rise.">
+      <Figure title="Long shared starts save the most" caption="Drag the shared prefix, the unique part and the hit rate. Notice that a long shared prefix with a short question gives the biggest win, that the cached prefill can never drop below the 4.8 ms weight read, and how quickly an uncached system prompt saturates the GPU as requests per second rise.">
         <Savings />
       </Figure>
       <p>
@@ -540,7 +540,7 @@ export default function Chapter() {
       <p>
         Because matching stops at the first differing token, the <em>order</em> of a prompt decides the hit rate. The rule is simple: <strong>stable content first, variable content last</strong>.
       </p>
-      <Figure caption="Notice that the same content, reordered so the stable parts come first, moves the first difference from token 1 to after 3,500+ tokens.">
+      <Figure title="Put what never changes first" caption="Notice that the same content, reordered so the stable parts come first, moves the first difference from token 1 to after 3,500+ tokens.">
         <PromptLayouts />
       </Figure>
       <p>Common ways teams accidentally get a hit rate of zero:</p>

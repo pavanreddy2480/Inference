@@ -321,7 +321,7 @@ export default function Chapter() {
         For short prompts the quadratic part hides behind the ordinary weight multiplications, which are linear in <Tex>{"n"}</Tex>. But a
         square always overtakes a line eventually.
       </p>
-      <Figure caption="Prefill FLOPs for Llama 3 8B. Drag the length: below about 60K tokens the weight matmuls dominate; beyond it, attention takes over and keeps growing 4× per doubling. (Remember FlashAttention from Part C: it fixes attention's memory traffic, not these FLOPs.)">
+      <Figure title="Attention takes over on long prompts" caption="Prefill FLOPs for Llama 3 8B. Drag the length: below about 60K tokens the weight matmuls dominate; beyond it, attention takes over and keeps growing 4× per doubling. (Remember FlashAttention from Part C: it fixes attention's memory traffic, not these FLOPs.)">
         <CostCurves />
       </Figure>
       <p>
@@ -335,7 +335,7 @@ export default function Chapter() {
         that a rule. Each token attends only to the last <Tex>{"W"}</Tex> tokens. Older keys and values can be dropped from that layer&apos;s
         cache, so its cache never holds more than <Tex>{"W"}</Tex> entries, and each new token costs the same no matter how long the text gets.
       </p>
-      <Figure caption="Drag the window. Each row is a token; coloured cells are what it may look at. Notice the cost per row stops growing once the window is full.">
+      <Figure title="A window stops the cost from growing" caption="Drag the window. Each row is a token; coloured cells are what it may look at. Notice the cost per row stops growing once the window is full.">
         <SlidingWindow />
       </Figure>
       <p>
@@ -343,7 +343,7 @@ export default function Chapter() {
         fixed-size cache, and a theoretical attention span of about 128K tokens. How can a model see further than its window? Because layers
         stack.
       </p>
-      <Figure caption="Change the layers and the window. In each layer a token gathers information from W tokens; the next layer gathers from tokens that already gathered. The reach grows by about W per layer.">
+      <Figure title="Stacked layers see further than one window" caption="Change the layers and the window. In each layer a token gathers information from W tokens; the next layer gathers from tokens that already gathered. The reach grows by about W per layer.">
         <Reach />
       </Figure>
       <Analogy>
@@ -360,7 +360,7 @@ export default function Chapter() {
         handful of special tokens be seen by everyone; some add a sparse set of far-away positions; some work in blocks, which fit GPU tiles
         nicely.
       </p>
-      <Figure caption="Switch between patterns. All of them compute far fewer than the full triangle's 136 cells while keeping some route to distant tokens.">
+      <Figure title="Four ways to skip most of the grid" caption="Switch between patterns. All of them compute far fewer than the full triangle's 136 cells while keeping some route to distant tokens.">
         <Patterns />
       </Figure>
       <p>
@@ -383,7 +383,7 @@ export default function Chapter() {
         dump a large share of attention onto the first few tokens, whatever they say. Softmax weights must add up to 1, so when a head has
         nothing useful to look at, it parks its weight on those early tokens. They called them <strong>attention sinks</strong>.
       </p>
-      <Figure caption="Illustrative weights for one head. Toggle the three cache policies: evicting the sink forces its weight onto other tokens; keeping just four sink tokens restores normal behaviour.">
+      <Figure title="Throw away the first token and the model breaks" caption="Illustrative weights for one head. Toggle the three cache policies: evicting the sink forces its weight onto other tokens; keeping just four sink tokens restores normal behaviour.">
         <Sinks />
       </Figure>
       <p>
@@ -411,7 +411,7 @@ export default function Chapter() {
         <li><strong>NTK-aware scaling</strong> (2023, first shared online; NTK, short for neural tangent kernel, is the theory that inspired it): raise the base instead. That barely changes the fast dials and slows the slow ones by about <Tex>{"s"}</Tex>, keeping local detail sharp.</li>
         <li><strong>YaRN</strong> (Peng et al., 2023): treat each dial by its speed. Dials that complete many turns in training are left alone; dials that never complete a turn are interpolated fully; those in between are blended. It also slightly sharpens the softmax at long lengths. The paper reports needing about 10× fewer tokens and 2.5× fewer training steps than earlier methods.</li>
       </ul>
-      <Figure caption="Pick a method and a target length, then drag the position to the far end. Watch the slowest dial: with no scaling its needle turns red (an angle never seen); every method brings it back into the green arc. Then compare the fast dial's degrees per token: position interpolation blurs it, NTK and YaRN keep it. Notice NTK still leaves the middle dial out of range, one reason YaRN treats each band separately.">
+      <Figure title="Stretch the dials to reach longer texts" caption="Pick a method and a target length, then drag the position to the far end. Watch the slowest dial: with no scaling its needle turns red (an angle never seen); every method brings it back into the green arc. Then compare the fast dial's degrees per token: position interpolation blurs it, NTK and YaRN keep it. Notice NTK still leaves the middle dial out of range, one reason YaRN treats each band separately.">
         <RopeDials />
       </Figure>
       <p>
@@ -445,7 +445,7 @@ export default function Chapter() {
         one form of what frameworks call <strong>context parallelism</strong>, splits the sequence across GPUs. Each GPU keeps its own chunk of
         queries and passes its chunk of keys and values around a ring, so every query chunk eventually meets every key chunk. The online softmax you met in <em>FlashAttention</em> combines the pieces exactly.
       </p>
-      <Figure caption="Step through the rounds. The coloured K,V block moves one GPU around the ring each round; after four rounds every query chunk has attended to the whole sequence.">
+      <Figure title="Pass the blocks round a ring of GPUs" caption="Step through the rounds. The coloured K,V block moves one GPU around the ring each round; after four rounds every query chunk has attended to the whole sequence.">
         <Ring />
       </Figure>
       <p>

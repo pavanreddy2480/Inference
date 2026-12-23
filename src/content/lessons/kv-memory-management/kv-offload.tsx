@@ -265,7 +265,7 @@ export default function Chapter() {
       <p>
         The GPU holds only a sliver of what the machine could keep. Recall from <em>Memory hierarchy and the von Neumann bottleneck</em> that this is the familiar shape: every step down is bigger, cheaper and slower. The question is whether &ldquo;slower&rdquo; is still fast enough.
       </p>
-      <Figure caption="Notice that each step down holds about 4× and then 15× more tokens, while bandwidth falls about 65× from HBM to PCIe and 7× again to one SSD.">
+      <Figure title="Each step down holds more and moves slower" caption="Notice that each step down holds about 4× and then 15× more tokens, while bandwidth falls about 65× from HBM to PCIe and 7× again to one SSD.">
         <MemoryLadder />
       </Figure>
 
@@ -294,7 +294,7 @@ export default function Chapter() {
         For Llama 3 8B: 2 × 8.03 × 10⁹ ÷ 131,072 ≈ 123,000 FLOPs per byte. An H100 achieving about 540 TFLOP/s therefore produces KV at about 540 × 10¹² ÷ 123,000 ≈ <strong>4.4 GB/s</strong>. Any link faster than 4.4 GB/s brings KV back faster than the GPU could recompute it.
         PCIe, the network and even a single NVMe drive all clear that bar. And the attention term, which the formula leaves out, grows with the square of the context, so at long context recomputing gets worse still.
       </p>
-      <Figure caption="Pick a model and drag the context length. Watch the clay recompute bar pull away from the load bars as context grows, and watch the break-even bandwidth fall from Llama 3 8B to 70B to DeepSeek-V3: the better a model compresses its KV, the more offloading wins.">
+      <Figure title="Load the old cache or compute it again?" caption="Pick a model and drag the context length. Watch the clay recompute bar pull away from the load bars as context grows, and watch the break-even bandwidth fall from Llama 3 8B to 70B to DeepSeek-V3: the better a model compresses its KV, the more offloading wins.">
         <LoadOrRecompute />
       </Figure>
       <p>
@@ -338,7 +338,7 @@ with cuda.stream(compute_stream):               # tensor cores
     for layer in range(num_layers):
         compute_stream.wait_event(ready[layer])  # waits only if this layer is not here yet
         h = model.layers[layer](h, kv=gpu_kv[layer])`}</Code>
-      <Figure caption="Notice that with layer-by-layer loading the only visible wait is the first copy, so the request ends at about 24 ms instead of 42 ms, close to the 21 ms that compute alone would take (assuming each layer computes about as long as it copies).">
+      <Figure title="Start working as soon as the first layer lands" caption="Notice that with layer-by-layer loading the only visible wait is the first copy, so the request ends at about 24 ms instead of 42 ms, close to the 21 ms that compute alone would take (assuming each layer computes about as long as it copies).">
         <OverlapTimeline />
       </Figure>
       <p>
@@ -390,7 +390,7 @@ export LMCACHE_CHUNK_SIZE=256           # tokens per stored chunk: big, efficien
 
 vllm serve meta-llama/Llama-3.1-8B-Instruct \\
   --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}'`}</Code>
-      <Figure caption="Notice that the request landed on server 3 but its conversation&rsquo;s KV came from server 1&rsquo;s DRAM over RDMA, so it did not need the server that computed it.">
+      <Figure title="Fetch the cache from another server" caption="Notice that the request landed on server 3 but its conversation&rsquo;s KV came from server 1&rsquo;s DRAM over RDMA, so it did not need the server that computed it.">
         <ClusterPool />
       </Figure>
 
@@ -426,7 +426,7 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \\
         <li>When a request arrives whose prefix lives in a lower tier, its blocks are <strong>loaded back</strong> layer by layer, overlapped with compute.</li>
         <li>Underneath, the cache is made as <strong>small</strong> as the model and accuracy budget allow: GQA or MLA, then FP8 KV.</li>
       </ol>
-      <Figure caption="Notice that every cached level has a way back to &ldquo;in use&rdquo;, and each is cheaper than the dashed path from &ldquo;deleted&rdquo;, which means recomputing.">
+      <Figure title="Every saved block has a way back" caption="Notice that every cached level has a way back to &ldquo;in use&rdquo;, and each is cheaper than the dashed path from &ldquo;deleted&rdquo;, which means recomputing.">
         <BlockLifecycle />
       </Figure>
       <Picture>

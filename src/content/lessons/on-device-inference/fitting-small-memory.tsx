@@ -317,7 +317,7 @@ export default function Chapter() {
         <li><strong>The KV cache.</strong> From <em>The KV cache</em>: 2 (K and V) × layers × KV heads × head size × bytes, per token of context.</li>
         <li><strong>Working buffers.</strong> Activations and scratch space for one step, a few hundred megabytes.</li>
       </ul>
-      <Figure caption="Pick a device, a model and a weight type, then drag the context. Notice how differently the same model fits on a Mac (shared memory) and on an 8 GB GPU (the OS lives elsewhere), and how the KV cache creeps up as context grows.">
+      <Figure title="What fits in your device?" caption="Pick a device, a model and a weight type, then drag the context. Notice how differently the same model fits on a Mac (shared memory) and on an 8 GB GPU (the OS lives elsewhere), and how the KV cache creeps up as context grows.">
         <Budget />
       </Figure>
       <p>
@@ -332,7 +332,7 @@ export default function Chapter() {
         llama.cpp allocates the cache for the context size you ask for (<code>-c</code>), so asking for less saves memory immediately. The cache can also use fewer bits (<em>KV cache quantization</em>): Q8_0 or Q4_0, the same
         block formats as the weights (<code>--cache-type-k</code> and <code>--cache-type-v</code>).
       </p>
-      <Figure caption="Drag the context and switch the cache type. Notice that at 128K tokens the 8B model's F16 cache alone is 16 GB, twice the whole device; Q8_0 halves every line.">
+      <Figure title="The cache grows with every word" caption="Drag the context and switch the cache type. Notice that at 128K tokens the 8B model's F16 cache alone is 16 GB, twice the whole device; Q8_0 halves every line.">
         <KvGrowth />
       </Figure>
       <Callout kind="warn" title="Grouped-query attention is why this works at all">
@@ -349,7 +349,7 @@ export default function Chapter() {
         where <Tex>{"\\eta"}</Tex> (eta) is the efficiency, the share of peak bandwidth the engine actually achieves, typically 60–85%. For the 8B model at Q4_K_M on an M2 (100 GB/s; it needs the 16 GB version, as you just saw) with a 4K
         context in use: 100 ÷ (4.9 + 0.5) ≈ 18.5 tokens/s bound, about 13 tokens/s expected. On an 8 GB RTX 4060 (272 GB/s): about 50 bound, 35 expected.
       </p>
-      <Figure caption="Change the device, model and weight type. Notice that the clay bar moves almost exactly in proportion to bytes: Q8_0 is about half the speed of Q4_K_M, and the 3B model is about 2.5× faster than the 8B.">
+      <Figure title="Speed follows the size of the file" caption="Change the device, model and weight type. Notice that the clay bar moves almost exactly in proportion to bytes: Q8_0 is about half the speed of Q4_K_M, and the 3B model is about 2.5× faster than the 8B.">
         <Speed />
       </Figure>
       <p>
@@ -365,7 +365,7 @@ export default function Chapter() {
         from its own memory:
       </p>
       <Tex block>{"t_{\\text{token}} \\approx \\frac{\\text{bytes on GPU}}{B_{\\text{GPU}}} + \\frac{\\text{bytes on CPU}}{B_{\\text{CPU}}}"}</Tex>
-      <Figure caption="Drag the layer count up from 0. The speed barely moves at first, then rises steeply near the end: the slow CPU part dominates the time until almost nothing is left on it. Notice where GPU memory runs out.">
+      <Figure title="A small part on the CPU slows everything" caption="Drag the layer count up from 0. The speed barely moves at first, then rises steeply near the end: the slow CPU part dominates the time until almost nothing is left on it. Notice where GPU memory runs out.">
         <Offload />
       </Figure>
       <Analogy title="A relay race with one slow runner">
@@ -388,7 +388,7 @@ export default function Chapter() {
         If the model is bigger than all your RAM, mmap from <em>llama.cpp and GGUF</em> still lets it run: pages are read from the SSD as needed and evicted to make room for others. But every token
         then re-reads most of the model from storage, which is tens to hundreds of times slower than memory.
       </p>
-      <Figure caption="Drag the bytes per token. Notice the cliff between memory (tens to hundreds of GB/s) and storage (a few GB/s): the same 4.9 GB model goes from tens of tokens per second to over half a second per token.">
+      <Figure title="Falling out of memory is a cliff" caption="Drag the bytes per token. Notice the cliff between memory (tens to hundreds of GB/s) and storage (a few GB/s): the same 4.9 GB model goes from tens of tokens per second to over half a second per token.">
         <Tiers />
       </Figure>
       <p>
@@ -401,7 +401,7 @@ export default function Chapter() {
       <p>
         Now you can plan the whole thing. For your device and context, list each model at each quantization, cross out what does not fit, and estimate the speed of the rest:
       </p>
-      <Figure caption="Pick a device, then drag the context and the speed you need. Notice the diagonal frontier: moving right (fewer bits) lets a bigger model fit. On a phone only the 1B and 3B survive; the 8 GB GPU fits the 8B model up to Q4_K_M and runs it fast.">
+      <Figure title="Find a setting that fits and is fast enough" caption="Pick a device, then drag the context and the speed you need. Notice the diagonal frontier: moving right (fewer bits) lets a bigger model fit. On a phone only the 1B and 3B survive; the 8 GB GPU fits the 8B model up to Q4_K_M and runs it fast.">
         <Planner />
       </Figure>
       <DataTable

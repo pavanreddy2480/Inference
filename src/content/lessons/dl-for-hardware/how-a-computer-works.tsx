@@ -167,7 +167,7 @@ function RippleAdder() {
         <Label x={560} y={244} anchor="start" size={13} tone="clay" bold>= {val(sum)}{carry[0] ? " (+16 overflow)" : ""}</Label>
       </Svg>
       <div className="mt-2 flex items-center gap-3 font-sans text-sm text-soft">
-        <button onClick={() => setRun(run + 1)} className="rounded-full border border-line2 px-3 py-1 transition hover:bg-hover">▶ Watch the carry ripple</button>
+        <button onClick={() => setRun(run + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">Watch the carry ripple</button>
         <span className="text-xs text-muted">Click any bit of A or B to change the numbers.</span>
       </div>
     </div>
@@ -346,7 +346,7 @@ export default function Chapter() {
         Keep one image in your head for the rest of the course: a <strong>kitchen</strong>. A chef cooks by following a recipe. The chef
         works on a small counter. Ingredients live in a big pantry down the hall, and everything has to come through one door.
       </p>
-      <Figure caption="Click any part of the kitchen to see the computer part it stands for.">
+      <Figure title="A computer is a kitchen" caption="Click any part of the kitchen to see the computer part it stands for.">
         <KitchenMap />
       </Figure>
       <Analogy>
@@ -360,7 +360,7 @@ export default function Chapter() {
       <p>
         Open the case of a real desktop computer and you can point at the same parts. This is what the kitchen looks like:
       </p>
-      <Picture3D scene="computer" caption="Tap the numbers. Notice that the graphics card is almost a second computer, with its own processor and memory under the fans." />
+      <Picture3D scene="computer" title="The parts inside a real computer" caption="Tap the numbers. Notice that the graphics card is almost a second computer, with its own processor and memory under the fans." />
       <h2>The smallest part: a switch</h2>
       <p>
         A computer chip is made of <strong>transistors</strong>. A transistor is an electrically controlled switch: put a voltage on its
@@ -370,7 +370,7 @@ export default function Chapter() {
         One switch cannot do much. But wire a few together and you get <strong>logic gates</strong>, tiny circuits that take bits in and
         give a bit out according to a simple rule. A typical gate needs between 2 and 12 transistors.
       </p>
-      <Figure caption="Click A and B to flip them. Each gate applies its rule instantly. Red wires carry a 1.">
+      <Figure title="A few switches make a rule" caption="Click A and B to flip them. Each gate applies its rule instantly. Red wires carry a 1.">
         <Gates />
       </Figure>
 
@@ -380,7 +380,7 @@ export default function Chapter() {
         exactly <strong>XOR</strong>, and the carry is exactly <strong>AND</strong>. So two gates can add two bits. Chain one such adder per
         column, each passing its carry to the next column on the left, and you can add whole numbers, as you did on paper at school.
       </p>
-      <Figure caption="A 4-bit adder. Click bits to change A and B, then watch the carry ripple from right to left.">
+      <Figure title="The carry walks from right to left" caption="A 4-bit adder. Click bits to change A and B, then watch the carry ripple from right to left.">
         <RippleAdder />
       </Figure>
       <p>
@@ -404,7 +404,7 @@ export default function Chapter() {
         The &quot;nm&quot; numbers you hear (5 nm, 4 nm, 3 nm) name a manufacturing generation. They once measured a transistor feature; today they
         are mostly marketing labels, but each generation still packs more transistors into the same area.
       </p>
-      <Figure caption="Transistors per chip, log scale (each tick is 10×). From a 1971 calculator chip to a 2024 AI accelerator: about 100 million times more.">
+      <Figure title="A hundred million times more transistors" caption="Transistors per chip, log scale (each tick is 10×). From a 1971 calculator chip to a 2024 AI accelerator: about 100 million times more.">
         <Bars log format={(v) => fmt(v)} items={[
           { label: "Intel 4004 (1971), first single-chip CPU", value: 2300, tone: "blue" },
           { label: "Intel Pentium (1993)", value: 3.1e6, tone: "blue" },
@@ -422,7 +422,7 @@ export default function Chapter() {
         its results on. The tick rate is the <strong>clock frequency</strong>, measured in hertz. 1 GHz means one billion ticks per second, so
         one tick every nanosecond.
       </p>
-      <Figure caption="Drag the clock speed. Modern CPUs run at about 3–6 GHz; GPUs at about 1.5–2 GHz.">
+      <Figure title="Every tick is one beat of work" caption="Drag the clock speed. Modern CPUs run at about 3–6 GHz; GPUs at about 1.5–2 GHz.">
         <Clock />
       </Figure>
       <p>
@@ -445,7 +445,7 @@ export default function Chapter() {
         Here is a real-looking program for the most important operation in AI, one multiply-accumulate: <Tex>{"y = y_{\\text{old}} + w \\times x"}</Tex>.
         The running total (10) is already in register r0.
       </p>
-      <Figure caption="Step through all 15 beats, or press Play. Watch how many beats involve the bus versus the ALU.">
+      <Figure title="Most beats are spent carrying" caption="Step through all 15 beats, or press Play. Watch how many beats involve the bus versus the ALU.">
         <FetchDecodeExecute />
       </Figure>
       <p>
@@ -469,7 +469,7 @@ export default function Chapter() {
       <p>
         &quot;Lanes&quot; means how many numbers one instruction works on at once, which is explained in <em>Doing many things at once</em>, three chapters from now. A <strong>core</strong> is one complete processor; a chip can hold many. The final 2 is there because each unit does a multiply and an add. Try the presets.
       </p>
-      <Figure caption="Peak FP32 arithmetic. Desktop CPU = a 16-core chip with AVX-512 (e.g. Ryzen 9 9950X). Presets are approximate: real all-core clocks are lower than the boost clock, and the H100 reaches about 990 TFLOP/s in BF16 using its tensor cores, far above this FP32 figure.">
+      <Figure title="Cores × lanes × clock gives the peak" caption="Peak FP32 arithmetic. Desktop CPU = a 16-core chip with AVX-512 (e.g. Ryzen 9 9950X). Presets are approximate: real all-core clocks are lower than the boost clock, and the H100 reaches about 990 TFLOP/s in BF16 using its tensor cores, far above this FP32 figure.">
         <FlopsCalc />
       </Figure>
       <p>

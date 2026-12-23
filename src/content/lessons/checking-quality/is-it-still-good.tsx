@@ -191,7 +191,7 @@ export default function Chapter() {
       <p>
         Here <Tex>p</Tex> is the original&apos;s chance for a word and <Tex>q</Tex> is the new model&apos;s. If they agree on everything, each term is ln(1) = 0. A small example: the original says 80% and 20% for two words, the new one says 70% and 30%. Then KL = 0.8 × ln(0.8/0.7) + 0.2 × ln(0.2/0.3) = 0.107 − 0.081 = <strong>0.026</strong>.
       </p>
-      <Figure caption="Increase the damage. The KL rises straight away, long before the top word changes. That is why it is a good early warning. The chances are illustrative.">
+      <Figure title="The warning rises before the answers change" caption="Increase the damage. The KL rises straight away, long before the top word changes. That is why it is a good early warning. The chances are illustrative.">
         <KL />
       </Figure>
       <p>
@@ -207,7 +207,7 @@ export default function Chapter() {
         KL says how much the model has changed, not whether the change matters. For that, give it work with known answers. Standard tests, called <strong>benchmarks</strong>, cover general knowledge (MMLU), school maths (GSM8K), writing code (HumanEval) and more. One large study by Kurtic and colleagues (2024) ran over 500,000 evaluations on
         quantized Llama 3.1 models:
       </p>
-      <Figure caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and the small model loses the most at 4 bits. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
+      <Figure title="Most scores barely move" caption="Pick a test and a model size. Most differences are under one point, some go up instead of down, and the small model loses the most at 4 bits. General is Open LLM Leaderboard v1, harder is v2, and code is HumanEval. Scores from the paper's tables.">
         <Published />
       </Figure>
       <p>
@@ -222,7 +222,7 @@ export default function Chapter() {
       <p>
         HumanEval has 164 problems. With <Tex>p</Tex> = 0.8 that gives ±6.1 points. A two-point drop on such a test means nothing. With 14,000 questions, about the size of MMLU, it is ±0.7, and two points is a clear signal. To halve the wobble you need four times as many questions.
       </p>
-      <Figure caption="Set the drop to 2 points and increase the number of questions. The same measurement goes from meaningless to convincing.">
+      <Figure title="Few questions cannot prove a small drop" caption="Set the drop to 2 points and increase the number of questions. The same measurement goes from meaningless to convincing.">
         <Noise />
       </Figure>
 
@@ -237,7 +237,7 @@ export default function Chapter() {
       <p>
         Anything above about 2 is unlikely to be luck. So a drop of 1.8 points on 1,000 questions is probably real. If you had compared only the two totals, you would have called it noise. (Statisticians know this as McNemar&apos;s test.)
       </p>
-      <Figure caption="Change how many answers broke and how many were fixed. The same score change can be a strong signal or a weak one: try 40 and 22, then 90 and 72.">
+      <Figure title="Compare the same questions side by side" caption="Change how many answers broke and how many were fixed. The same score change can be a strong signal or a weak one: try 40 and 22, then 90 and 72.">
         <Paired />
       </Figure>
       <p>
@@ -248,7 +248,7 @@ export default function Chapter() {
       <p>
         Optimizations rarely hurt everything evenly. They hurt whatever was already fragile: rare languages, long documents, exact formats, long chains of reasoning. An average over many easy questions buries all of that. The last one is worth seeing in numbers, because small errors multiply:
       </p>
-      <Figure caption="A loss of one point per step sounds like nothing. Drag the number of steps to see what an agent or a long reasoning chain makes of it. Assumes any wrong step ruins the task.">
+      <Figure title="Small losses add up over many steps" caption="A loss of one point per step sounds like nothing. Drag the number of steps to see what an agent or a long reasoning chain makes of it. Assumes any wrong step ruins the task.">
         <Compound />
       </Figure>
       <p>So choose your tests to match what you changed:</p>
@@ -269,7 +269,7 @@ export default function Chapter() {
 
       <h2>Putting it together: a ladder of checks</h2>
       <p>Go from cheap to expensive, and stop at the first failure. There is no point in running a day of tests on a model whose predictions are already wrong.</p>
-      <Figure caption="Step up the ladder. Each rung costs more time than the one before and catches problems the lower rungs miss.">
+      <Figure title="Start with cheap checks, end with real users" caption="Step up the ladder. Each rung costs more time than the one before and catches problems the lower rungs miss.">
         <Ladder />
       </Figure>
       <Code title="Rung 2: the same test on both versions, saving each answer for a paired comparison">{`

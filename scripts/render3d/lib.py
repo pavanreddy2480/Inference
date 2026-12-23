@@ -128,4 +128,4 @@ def render(name, out, eye, look, lens, size, parts, floor=0, width=1800, samples
     for k, v in parts.items():
         q = world_to_camera_view(sc, cam, Vector(v)); pts[k] = [round(q[0], 4), round(1 - q[1], 4)]
     json.dump(pts, open(f'{out}/{name}.json', 'w'))
-    bpy.ops.render.render(write_still=True)
+    if samples: bpy.ops.render.render(write_still=True)  # samples = 0 only works out the marker positions

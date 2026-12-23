@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * Deterministic "random" numbers (no Math.random: the page is pre-rendered).
@@ -501,7 +502,7 @@ export default function Chapter() {
         Start with the payoff, because it explains why people go to so much trouble. Pick a model, a GPU and a weight format below. The bar is the weights;
         the boxes are GPU memory. The number on the right is the <em>ceiling</em> on decode speed for one user: weight bytes divided by bandwidth.
       </p>
-      <Figure caption="Pick Llama 3 70B on an H100 and step the weights from BF16 down to 4-bit. Watch the bar drop from two GPUs to one, and the time per token fall roughly in proportion to the bits.">
+      <Figure title="From two GPUs to one" caption="Pick Llama 3 70B on an H100 and step the weights from BF16 down to 4-bit. Watch the bar drop from two GPUs to one, and the time per token fall roughly in proportion to the bits.">
         <ModelFit />
       </Figure>
       <p>
@@ -510,6 +511,10 @@ export default function Chapter() {
         Both come from the same place: fewer bits per weight. The catch is that each weight becomes slightly wrong, and the rest of this chapter is about keeping
         &ldquo;slightly&rdquo; small.
       </p>
+      <p>
+        This is what &ldquo;slightly wrong&rdquo; looks like. The bars on the left are the exact weights. On the right, each one is rounded to the nearest level that its bits allow:
+      </p>
+      <Picture3D scene="rounding" title="Fewer bits mean fewer places to stop" caption="Drag from 16 bits down to 2. Down to 4 bits the shape hardly changes. At 2 bits, many different weights end up at the same height." />
 
       <h2>Quantizing eight weights by hand</h2>
       <p>
@@ -517,7 +522,7 @@ export default function Chapter() {
         back by <Tex>{"s"}</Tex> when you need the value. Let&apos;s do it once more on real-looking numbers and keep track of every bit, because the same worksheet
         underlies every method in this lesson.
       </p>
-      <Figure caption="Step through the worksheet. Notice which rows are stored (only q and the one scale), and watch what one outlier does to everyone else in step 6.">
+      <Figure title="Eight weights share one scale" caption="Step through the worksheet. Notice which rows are stored (only q and the one scale), and watch what one outlier does to everyone else in step 6.">
         <HandWorked />
       </Figure>
       <Tex block>{"q = \\operatorname{clamp}\\!\\Big(\\operatorname{round}\\big(\\tfrac{w}{s}\\big),\\,-q_{\\max},\\,q_{\\max}\\Big), \\qquad \\hat w = s\\,q, \\qquad s = \\frac{\\text{clip}}{q_{\\max}}"}</Tex>
@@ -540,7 +545,7 @@ export default function Chapter() {
           matter a lot (you will meet them shortly), so you cannot always blow them out.
         </p>
       </Analogy>
-      <Figure caption="Drag the clip range down from 100%. The blue dashed rounding error falls, the ochre clipping error rises, and their sum (red) has a minimum well inside the maximum. Switch to 8-bit: with 255 levels the best clip moves out toward the max. Data are synthetic.">
+      <Figure title="Clip a little to round better" caption="Drag the clip range down from 100%. The blue dashed rounding error falls, the ochre clipping error rises, and their sum (red) has a minimum well inside the maximum. Switch to 8-bit: with 255 levels the best clip moves out toward the max. Data are synthetic.">
         <ClipTradeoff />
       </Figure>
       <p>
@@ -559,7 +564,7 @@ export default function Chapter() {
         <li><strong>Per group</strong>: one scale per block of consecutive weights along the row, usually 32 to 128. The standard for 4-bit weights; the GGUF files that people run on laptops, which you will meet in
           <em> llama.cpp and GGUF</em>, use groups of 32.</li>
       </ul>
-      <Figure caption="Choose a granularity and watch the dark (coarse) region shrink around the purple outliers. Then read the cost: each step down halves the blast radius of an outlier but adds scale bytes.">
+      <Figure title="Smaller groups, less damage" caption="Choose a granularity and watch the dark (coarse) region shrink around the purple outliers. Then read the cost: each step down halves the blast radius of an outlier but adds scale bytes.">
         <Granularity />
       </Figure>
       <p>
@@ -587,7 +592,7 @@ export default function Chapter() {
         or per <em>output column</em> of <Tex>{"W"}</Tex> is constant within each sum and factors out, exactly as in <em>Integer formats</em>. A scale per <em>input channel</em> changes
         inside the sum, so it cannot be pulled out, and the fast integer matmul no longer works.
       </p>
-      <Figure caption="Each cell is one activation value; red cells are badly rounded. Start with one scale for the whole tensor, then try one per token: nothing improves, because every token contains the outliers. Per channel fixes the error but puts the scales on the summed dimension.">
+      <Figure title="One hot token spoils the whole scale" caption="Each cell is one activation value; red cells are badly rounded. Start with one scale for the whole tensor, then try one per token: nothing improves, because every token contains the outliers. Per channel fixes the error but puts the scales on the summed dimension.">
         <ActHeat />
       </Figure>
       <Callout>
@@ -608,7 +613,7 @@ export default function Chapter() {
           or fixed ahead of time from sample data (<Term tip="Scale measured once on calibration data and frozen. Free at run time, but a surprising input can overflow it.">static</Term>).</li>
         <li><strong>The KV cache</strong> is a third target, with its own tricks, covered in <em>KV cache quantization</em>.</li>
       </ul>
-      <Figure caption="Drag the batch size up from 1. At small batches the 4-bit weight-only scheme wins (fewest bytes). Past roughly 150 tokens the BF16 math becomes the limit and W8A8 FP8, the only scheme with faster arithmetic, takes over.">
+      <Figure title="The best scheme depends on the batch" caption="Drag the batch size up from 1. At small batches the 4-bit weight-only scheme wins (fewest bytes). Past roughly 150 tokens the BF16 math becomes the limit and W8A8 FP8, the only scheme with faster arithmetic, takes over.">
         <SchemeRace />
       </Figure>
       <p>
@@ -645,7 +650,7 @@ export default function Chapter() {
         roughly, how surprised the model is by each next token (lower is better; a change of a few hundredths is usually invisible, a change of 1 is serious).
         Serious evaluations add task accuracy (MMLU, GSM8K, code benchmarks), because perplexity can hide damage to reasoning or rare skills.
       </p>
-      <Figure caption="Switch between models. Plain rounding with groups of 128 costs little at 4 bits and noticeably more at 3. Then look at OPT-175B with one scale per row: 4-bit hurts, and 3-bit destroys the model (log scale).">
+      <Figure title="Small groups keep the quality" caption="Switch between models. Plain rounding with groups of 128 costs little at 4 bits and noticeably more at 3. Then look at OPT-175B with one scale per row: 4-bit hurts, and 3-bit destroys the model (log scale).">
         <Quality />
       </Figure>
       <p>

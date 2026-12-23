@@ -294,7 +294,7 @@ export default function Chapter() {
         sees, subtract some of it, and repeat. The piece of code that decides how much to subtract at each step is called the <strong>sampler</strong>{" "}
         (or scheduler).
       </p>
-      <Figure caption="Step through a toy denoising run on a 12 × 12 canvas. Notice that every step sends the whole canvas through the network, so every step costs the same. The picture and noise are illustrative.">
+      <Figure title="Noise becomes a picture, step by step" caption="Step through a toy denoising run on a 12 × 12 canvas. Notice that every step sends the whole canvas through the network, so every step costs the same. The picture and noise are illustrative.">
         <Denoise />
       </Figure>
       <Analogy title="Drawing in passes, not in words">
@@ -319,7 +319,7 @@ export default function Chapter() {
         12-billion-parameter DiT, turns a 1024 × 1024 image into a 128 × 128 × 16 latent and then into 64 × 64 = 4,096 tokens, joined by up to 512 text tokens
         from the prompt. Video models such as Wan 2.1 compress time as well (4× fewer frames) and end up with tens of thousands of tokens per step.
       </p>
-      <Figure caption="Pick a model. Notice how much the VAE shrinks the problem, and how the video model still ends up with almost 20× more tokens per step than an image. Log scale.">
+      <Figure title="Shrink the image before the hard work" caption="Pick a model. Notice how much the VAE shrinks the problem, and how the video model still ends up with almost 20× more tokens per step than an image. Log scale.">
         <Latents />
       </Figure>
 
@@ -330,7 +330,7 @@ export default function Chapter() {
         FLOP per byte. A diffusion step pushes all 4,608 tokens of the image and prompt through the same weights in one pass. Each weight is read once
         and used 4,608 times. That is a prefill, and like a prefill it is <strong>compute-bound</strong>.
       </p>
-      <Figure caption="Drag the tokens per step. LLM decode sits on the sloped, memory-bound part of the roof; a single image already sits far to the right, where only the tensor cores' peak matters. H100: 989 TFLOP/s dense BF16, 3.35 TB/s.">
+      <Figure title="Images are limited by math, not memory" caption="Drag the tokens per step. LLM decode sits on the sloped, memory-bound part of the roof; a single image already sits far to the right, where only the tensor cores' peak matters. H100: 989 TFLOP/s dense BF16, 3.35 TB/s.">
         <Roof />
       </Figure>
       <Picture>
@@ -345,7 +345,7 @@ export default function Chapter() {
         the hidden size. For FLUX.1 at 1024 × 1024 (12B parameters, 57 transformer blocks, hidden size 3072, 4,608 tokens) that is about 110 TFLOP for the
         linear layers plus about 15 TFLOP of attention: roughly 125 TFLOP per step. At half of an H100&apos;s peak, a step takes about a quarter of a second, and 28 steps take about 7 seconds.
       </p>
-      <Figure caption="Change the resolution, steps and guidance mode. Notice that doubling the side length quadruples the tokens, and attention, which grows with tokens squared, takes a much bigger share. A FLUX.1-sized model on one H100; the share of peak achieved is an assumption.">
+      <Figure title="Double the size, four times the tokens" caption="Change the resolution, steps and guidance mode. Notice that doubling the side length quadruples the tokens, and attention, which grows with tokens squared, takes a much bigger share. A FLUX.1-sized model on one H100; the share of peak achieved is an assumption.">
         <ImageTime />
       </Figure>
 
@@ -356,7 +356,7 @@ export default function Chapter() {
         prompt points: <Tex>{"u + w\\,(c - u)"}</Tex>, with a guidance scale <Tex>w</Tex> often between 3 and 8. Engines run the two passes as a batch of 2,
         but it is still twice the FLOPs, and the step is already compute-bound, so it costs nearly twice the time.
       </p>
-      <Figure caption="Toggle between the two designs and move the guidance scale. Notice that the guided version pays for a second full pass at every step.">
+      <Figure title="Guidance doubles the work" caption="Toggle between the two designs and move the guidance scale. Notice that the guided version pays for a second full pass at every step.">
         <Cfg />
       </Figure>
       <p>
@@ -372,7 +372,7 @@ export default function Chapter() {
         bigger, smarter jumps. <strong>Distillation</strong> goes further: a student model is trained to jump in 1 to 4 steps to where the teacher would
         land after many.
       </p>
-      <Figure caption="Steps per image for well-known samplers and distilled models (log scale). The step count is the single biggest lever on cost, often at some cost in quality or diversity.">
+      <Figure title="Fewer steps, lower cost" caption="Steps per image for well-known samplers and distilled models (log scale). The step count is the single biggest lever on cost, often at some cost in quality or diversity.">
         <StepHistory />
       </Figure>
       <h3>Cheaper steps</h3>
@@ -402,7 +402,7 @@ image = pipe(
         patches becomes 21 × 45 × 80 = 75,600 tokens per pass. Attention, growing with the square of that, now outweighs everything else. Run the numbers for the
         14B model (40 layers, hidden size 5120) with 50 steps and guidance, and a single clip needs hundreds of PFLOPs.
       </p>
-      <Figure caption="Change the length, resolution and number of GPUs. Notice that doubling the length roughly quadruples the attention work. Rough estimate: 50 steps, 2 passes each, half of H100 peak, a little efficiency lost per doubling of GPUs; real systems differ.">
+      <Figure title="Twice the length, four times the attention" caption="Change the length, resolution and number of GPUs. Notice that doubling the length roughly quadruples the attention work. Rough estimate: 50 steps, 2 passes each, half of H100 peak, a little efficiency lost per doubling of GPUs; real systems differ.">
         <Video />
       </Figure>
       <p>

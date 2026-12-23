@@ -302,7 +302,7 @@ export default function Chapter() {
         where <Tex>{"T"}</Tex> is the number of tokens in the iteration, all requests together. The two terms cross when <Tex>{"T"}</Tex> reaches about 300 tokens
         for this model and GPU: the ridge point (about 295 FLOP per byte on an H100) shows up again, this time counted in tokens per iteration.
       </p>
-      <Figure caption="Notice the long flat part, where extra tokens are almost free, and how far up the line the whole 8K prompt sits. Switch to the zoom to see the knee."><IterCurve /></Figure>
+      <Figure title="A few extra tokens are almost free" caption="Notice the long flat part, where extra tokens are almost free, and how far up the line the whole 8K prompt sits. Switch to the zoom to see the knee."><IterCurve /></Figure>
 
       <h2>The stall: one prefill freezes thirty streams</h2>
       <p>
@@ -314,7 +314,7 @@ export default function Chapter() {
         (ITL), jumps from about 6 ms to about 133 ms: more than 20 times longer. If prompts like Dee&apos;s arrive every second, every stream on the server
         stutters every second. This is called a <strong>generation stall</strong>, and it is the main way prefill and decode <em>interfere</em> with each other.
       </p>
-      <Figure caption="Notice the hole that opens in every stream at once while Dee's prompt runs as one long iteration."><StallFig /></Figure>
+      <Figure title="One long prompt freezes everyone" caption="Notice the hole that opens in every stream at once while Dee's prompt runs as one long iteration."><StallFig /></Figure>
       <p>
         Older engines tried a policy choice instead: <strong>prefill-first</strong> (admit new prompts as soon as possible, which gives good time-to-first-token but
         causes stalls) or <strong>decode-first</strong> (finish decoding before taking new prompts, which keeps streams smooth but leaves newcomers waiting in the
@@ -350,7 +350,7 @@ export default function Chapter() {
         query tokens attend to the 482 cached keys from chunk 1 plus their own, with the causal mask. The result is mathematically the same as processing the whole
         prompt at once. Only the last chunk&apos;s final position produces Dee&apos;s first output token.
       </p>
-      <Figure caption="Notice that the ticks never stop: each 8.3 ms iteration carries the 30 decode tokens plus one slice of Dee's prompt, and she starts only 8 ms later than before."><ChunkedFig /></Figure>
+      <Figure title="Small slices keep the ticks coming" caption="Notice that the ticks never stop: each 8.3 ms iteration carries the 30 decode tokens plus one slice of Dee's prompt, and she starts only 8 ms later than before."><ChunkedFig /></Figure>
       <Analogy title="One oven, many dishes">
         <p>
           A kitchen has one big oven that goes in for a fixed round every few minutes. Thirty tables each need a small reheated plate every round. A banquet order
@@ -364,7 +364,7 @@ export default function Chapter() {
         The budget is the one knob that controls this trade-off. Try it with the calculator below; the numbers use the same ideal roofline model as
         <em> Why batching works</em>.
       </p>
-      <Figure caption="Change the budget and watch the two prefill times and the decoders' gap. Around 256 tokens (below the ridge) the gap is the bare decode step, but the prompt needs many iterations and the newcomer waits longest. From about 512 upward each extra token costs the same, so the newcomer's prefill time barely changes while the decoders' gap grows with the budget. Ideal peak numbers; attention FLOPs ignored.">
+      <Figure title="Pick a slice size" caption="Change the budget and watch the two prefill times and the decoders' gap. Around 256 tokens (below the ridge) the gap is the bare decode step, but the prompt needs many iterations and the newcomer waits longest. From about 512 upward each extra token costs the same, so the newcomer's prefill time barely changes while the decoders' gap grows with the budget. Ideal peak numbers; attention FLOPs ignored.">
         <ChunkCalc />
       </Figure>
       <p>Three regions appear, and each connects to something you already know:</p>
@@ -409,7 +409,7 @@ export default function Chapter() {
         <em> piggyback</em> on the prefill. This was the observation of the first Sarathi paper (2023), which called it &ldquo;piggybacking decodes with chunked
         prefills&rdquo;. A mixed batch fills both halves of the roofline: the memory traffic of decode and the arithmetic of prefill overlap in the same pass.
       </p>
-      <Figure caption="Notice that each pure iteration leaves one meter nearly empty, while the mixed iteration fills both in the same 6 ms."><MixedMeters /></Figure>
+      <Figure title="Mixing both jobs fills the whole chip" caption="Notice that each pure iteration leaves one meter nearly empty, while the mixed iteration fills both in the same 6 ms."><MixedMeters /></Figure>
       <p>
         This is why chunked prefill is not only a latency fix. Sarathi-Serve, which combined chunked prefills with what it called <strong>stall-free
         scheduling</strong> (decode tokens are always admitted first, and prefill chunks only use the leftover budget), reported <strong>2.6× higher serving
@@ -436,7 +436,7 @@ llm = LLM(
         The other engines have the same knob under their own names: SGLang exposes a chunked-prefill size, and TensorRT-LLM supports chunked context together with
         its in-flight batching. In all of them the shape is identical: a per-iteration token budget, decode first, prefill in slices.
       </p>
-      <Figure caption="Notice the fixed-size bar and the order it is filled in: decode tokens, then unfinished prefills, then new prefills."><BudgetPack /></Figure>
+      <Figure title="Running answers get their place first" caption="Notice the fixed-size bar and the order it is filled in: decode tokens, then unfinished prefills, then new prefills."><BudgetPack /></Figure>
 
       <h2>What chunking costs</h2>
       <p>Chunking is not entirely free. Three costs are worth knowing:</p>

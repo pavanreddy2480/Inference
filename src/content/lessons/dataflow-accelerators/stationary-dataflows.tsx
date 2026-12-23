@@ -324,7 +324,7 @@ export default function Chapter() {
         hundred-fold gap between those is what a dataflow is trying to close. The goal is simple to state: <strong>serve as many accesses as possible from the
         cheap levels</strong>, by reusing each value many times once it has climbed down the hierarchy.
       </p>
-      <Figure caption="Notice how lopsided the ladder is: on the log scale the DRAM bar dwarfs the rest, because one DRAM fetch costs as much as two hundred multiply-adds.">
+      <Figure title="One trip to DRAM costs as much as hundreds of multiplies" caption="Notice how lopsided the ladder is: on the log scale the DRAM bar dwarfs the rest, because one DRAM fetch costs as much as two hundred multiply-adds.">
         <EnergyLadder />
       </Figure>
 
@@ -385,7 +385,7 @@ export default function Chapter() {
         of the input past it, and passes rows of partial sums to its neighbour. It tries to exploit all three kinds of reuse a little. It gets its own
         section below.
       </p>
-      <Figure caption="Notice that in every panel exactly one thing is pinned in the PEs and the other two move; the dataflows differ only in which tensor gets to stay.">
+      <Figure title="One thing stays, the other two move" caption="Notice that in every panel exactly one thing is pinned in the PEs and the other two move; the dataflows differ only in which tensor gets to stay.">
         <ThreeDataflows />
       </Figure>
 
@@ -433,7 +433,7 @@ export default function Chapter() {
           of output stationary.</li>
       </ul>
       <p>Try it yourself, including the case that matters most for LLM serving, a single decode token:</p>
-      <Figure caption="Start at M = 1 (one decode token): all three dataflows land on the same floor, the cost of reading every weight once. Then raise M to 4,096 and switch the accumulator on and off. Notice that the dataflows only differ once there is reuse to exploit.">
+      <Figure title="With one token, every choice costs the same" caption="Start at M = 1 (one decode token): all three dataflows land on the same floor, the cost of reading every weight once. Then raise M to 4,096 and switch the accumulator on and off. Notice that the dataflows only differ once there is reuse to exploit.">
         <TrafficCalc />
       </Figure>
       <Callout title="What the calculator shows">
@@ -449,7 +449,7 @@ export default function Chapter() {
         each loaded tile is used for only <Tex>{"M"}</Tex> ticks before the next one is needed, so the array waits on weight loading (the TPU v1 bottleneck from
         <em> TPU architecture</em>).
       </p>
-      <Figure caption="Drag M from 1 upwards. Notice that output and input stationary cannot even occupy the array until M reaches the array side, while weight stationary occupies it but starves for weights.">
+      <Figure title="A thin job cannot fill the array" caption="Drag M from 1 upwards. Notice that output and input stationary cannot even occupy the array until M reaches the array side, while weight stationary occupies it but starves for weights.">
         <FillCalc />
       </Figure>
       <Quiz
@@ -492,7 +492,7 @@ export default function Chapter() {
         <em> one</em> new input, because the window slides by one and two of its three values are already in the registers (input reuse). And the partial
         sum for each output stayed in the PE while its three products were added (partial-sum reuse). All of it from the cheapest level, the register file.
       </p>
-      <Figure caption="Notice that the filter never moves and each new output needs just one new input, because two of the three window values are already in the PE.">
+      <Figure title="The filter stays and one new value arrives" caption="Notice that the filter never moves and each new output needs just one new input, because two of the three window values are already in the PE.">
         <RowStationaryPE />
       </Figure>
       <h3>Many PEs: a 2D convolution</h3>
@@ -508,7 +508,7 @@ export default function Chapter() {
         <li>Filter rows are reused <strong>horizontally</strong>: all three PEs in grid row <Tex>{"r"}</Tex> hold the same filter row.</li>
         <li>Input rows are reused <strong>diagonally</strong>: input row 2 is needed by PEs (2,0), (1,1) and (0,2), so it is sent to all three.</li>
       </ul>
-      <Figure caption="Notice the three directions of reuse: filter rows shared across each grid row, input rows shared along the diagonals, partial sums summed up each column.">
+      <Figure title="Three kinds of reuse at once" caption="Notice the three directions of reuse: filter rows shared across each grid row, input rows shared along the diagonals, partial sums summed up each column.">
         <RowStationaryArray />
       </Figure>
       <p>

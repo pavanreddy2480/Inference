@@ -337,7 +337,7 @@ export default function Chapter() {
         so <Tex>{"65{,}536 / 16{,}384 = 4"}</Tex> blocks fit. That is 32 warps: 50% occupancy. Raise the kernel to 128 registers per thread and only 2 blocks fit, 25%.
         Drop it to 32 and the register file would allow 8 blocks, which also exactly fills the 64 warp slots: 100%.
       </p>
-      <Figure caption="Defaults are 256 threads, 64 registers, 16 KB of shared memory: 50% occupancy, limited by registers. Drag registers up and down and watch the limit move; then try 1,024 threads with 100 registers, which does not fit at all. Limits are an H100's.">
+      <Figure title="Registers limit how many warps fit" caption="Defaults are 256 threads, 64 registers, 16 KB of shared memory: 50% occupancy, limited by registers. Drag registers up and down and watch the limit move; then try 1,024 threads with 100 registers, which does not fit at all. Limits are an H100's.">
         <OccupancyCalc />
       </Figure>
       <p>
@@ -373,7 +373,7 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         together on an H100&apos;s 132 SMs, and the rest wait for slots to free up. When the number of blocks is not a multiple of the wave size, the last wave runs
         partly empty. This <strong>tail effect</strong> matters most for small kernels, which is exactly what decode produces.
       </p>
-      <Figure caption="Start at 140 blocks with 1 block per SM: the second wave runs 8 blocks while 124 SMs sit idle, so the kernel takes nearly twice as long as a perfect fit. Try 132, 264 and 133.">
+      <Figure title="A nearly empty second wave" caption="Start at 140 blocks with 1 block per SM: the second wave runs 8 blocks while 124 SMs sit idle, so the kernel takes nearly twice as long as a perfect fit. Try 132, 264 and 133.">
         <Waves />
       </Figure>
       <p>
@@ -387,7 +387,7 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         No, and this is the most common misunderstanding about occupancy. Warps are one way to have work in flight; independent instructions inside one warp are
         another. Recall Little&apos;s law from the previous chapter: what matters is the bytes in flight, not the number of warps that carry them.
       </p>
-      <Figure caption="Each curve shows the fraction of HBM bandwidth one SM can pull as occupancy grows (toy model: 480-cycle latency, H100 numbers). With one float per thread you need about 48 warps; switch to four independent loads or one 16-byte load and 12 warps, under 20% occupancy, are already enough.">
+      <Figure title="More warps hide more waiting" caption="Each curve shows the fraction of HBM bandwidth one SM can pull as occupancy grows (toy model: 480-cycle latency, H100 numbers). With one float per thread you need about 48 warps; switch to four independent loads or one 16-byte load and 12 warps, under 20% occupancy, are already enough.">
         <OccVsBw />
       </Figure>
       <p>
@@ -406,14 +406,14 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         Now the second way to waste an SM. All 32 lanes of a warp issue the same instruction. If a branch sends some lanes one way and some the other, the warp cannot
         do both at once. It runs one path with the other lanes switched off, then the other path, then the lanes meet up again. This is <strong>branch divergence</strong>.
       </p>
-      <Figure caption="Step through one divergent if/else. Notice that the warp spends time on both A and B, and in each pass a part of the lanes does nothing.">
+      <Figure title="A split warp pays for both paths" caption="Step through one divergent if/else. Notice that the warp spends time on both A and B, and in each pass a part of the lanes does nothing.">
         <MaskStepper />
       </Figure>
       <p>
         The cost depends entirely on how the condition lines up with warps. Divergence happens <em>inside</em> a warp only; different warps can take different branches for free,
         because they are scheduled independently.
       </p>
-      <Figure caption="Try each condition on a block of 128 threads. Branching on lane parity makes every warp pay for both paths; branching on the warp index costs nothing; i < k only hurts the one warp that straddles k. Random data diverges almost everywhere. (Assumes A and B take equal time.)">
+      <Figure title="Branch by warp and nobody waits" caption="Try each condition on a block of 128 threads. Branching on lane parity makes every warp pay for both paths; branching on the warp index costs nothing; i < k only hurts the one warp that straddles k. Random data diverges almost everywhere. (Assumes A and B take equal time.)">
         <DivergenceGrid />
       </Figure>
       <p>
@@ -427,7 +427,7 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         lane waits with its mask off. This is the common case in inference: one lane per request with a different number of tokens, one thread per expert with a
         different number of routed tokens, a sampler that scans a different number of candidates for each request.
       </p>
-      <Figure caption="Each bar is one lane's loop length (illustrative, seeded random). Widen the spread and utilisation falls; then sort the work by length so that each warp holds similar lanes, and most of it comes back.">
+      <Figure title="The longest loop holds up the warp" caption="Each bar is one lane's loop length (illustrative, seeded random). Widen the spread and utilisation falls; then sort the work by length so that each warp holds similar lanes, and most of it comes back.">
         <LoopDivergence />
       </Figure>
       <p>
@@ -444,7 +444,7 @@ cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, my_kernel, 256, smem_byte
         ones lane by lane. Instead, whole tiles above the diagonal are skipped by the block that would have computed them, tiles below are computed with no mask at all, and
         only the tiles on the diagonal need a per-element mask.
       </p>
-      <Figure caption="Change the sequence length and the tile size. Almost half the tiles are skipped outright, and the per-element masking that remains wastes only a few percent of the computed work, less with longer sequences.">
+      <Figure title="Skip the tiles nobody needs" caption="Change the sequence length and the tile size. Almost half the tiles are skipped outright, and the per-element masking that remains wastes only a few percent of the computed work, less with longer sequences.">
         <CausalTiles />
       </Figure>
       <p>

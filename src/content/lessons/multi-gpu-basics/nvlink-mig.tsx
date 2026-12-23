@@ -236,7 +236,7 @@ function Sharing() {
         <Label x={210} y={194} size={11}>{mode === "time" ? "one tenant at a time; the others wait for their turn" : mode === "mps" ? "everyone at once, but they compete for the same memory" : "unused slice (dashed) stays idle; nobody can borrow it"}</Label>
       </Svg>
       <div className="mt-2 flex items-center gap-3 font-sans text-sm">
-        <button onClick={() => setBurst(!burst)} className="rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover">{burst ? "Calm tenant B down" : "Give tenant B a traffic burst"}</button>
+        <button onClick={() => setBurst(!burst)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{burst ? "Calm tenant B down" : "Give tenant B a traffic burst"}</button>
         <span className="text-xs text-muted">A’s latency: {burst && mode !== "mig" ? "gets worse" : mode === "mig" && burst ? "unchanged" : "normal"}</span>
       </div>
     </div>
@@ -365,7 +365,7 @@ export default function Chapter() {
         (send plus receive, added together). Vendors like the bigger, bidirectional number. In this course we always compare per-direction numbers,
         because that is what limits how fast one GPU can push data to another.
       </p>
-      <Figure caption="Each bar is one road data can take, per direction. Switch to “time to move 1 GB” and notice how each step down the ladder costs roughly 5–10×. Log scale.">
+      <Figure title="Every step down is a slower road" caption="Each bar is one road data can take, per direction. Switch to “time to move 1 GB” and notice how each step down the ladder costs roughly 5–10×. Log scale.">
         <Ladder />
       </Figure>
       <p>
@@ -385,7 +385,7 @@ export default function Chapter() {
         seven times a PCIe slot, on wires that carry nothing but GPU traffic. The links do not go to another GPU directly; they go into an{" "}
         <strong>NVSwitch</strong>, a switch chip whose only job is to forward GPU traffic.
       </p>
-      <Figure caption="Pick a road, then press Play to send 1 GB from GPU 0 to GPU 2. On PCIe the data climbs the tree through the CPU; on NVLink it crosses one switch.">
+      <Figure title="Through the CPU or straight across" caption="Pick a road, then press Play to send 1 GB from GPU 0 to GPU 2. On PCIe the data climbs the tree through the CPU; on NVLink it crosses one switch.">
         <PathDemo />
       </Figure>
       <p>
@@ -405,8 +405,8 @@ export default function Chapter() {
         GPU, not to a pair: GPU 0 can aim its full 450 GB/s at GPU 1, or split it seven ways when everyone talks to everyone. The switch can even do
         arithmetic on the data passing through it (NVIDIA calls this NVLink SHARP), which you will use in <em>Collectives and NCCL</em>.
       </p>
-      <Picture3D scene="server" caption="A simplified board with eight GPUs. One cooler is removed so that you can see the chip. Notice how much of the space is there only to remove heat." />
-      <Figure caption="Compare the two fabrics with the two traffic patterns. The switch wins big when one pair talks; for everyone-to-everyone, both give each flow about 64 GB/s.">
+      <Picture3D scene="server" title="Eight GPUs on one board" caption="A simplified board with eight GPUs. One cooler is removed so that you can see the chip. Notice how much of the space is there only to remove heat." />
+      <Figure title="A switch gives one pair the full speed" caption="Compare the two fabrics with the two traffic patterns. The switch wins big when one pair talks; for everyone-to-everyone, both give each flow about 64 GB/s.">
         <NodeFabric />
       </Figure>
       <p>
@@ -435,7 +435,7 @@ GPU1    NV18   X    NV18  ...  NV18
         switch trays, each GPU with 1.8 TB/s of NVLink bandwidth counting both directions (900 GB/s each way), 130 TB/s for the rack.
         A model that needs 16 GPUs is two separate servers in an HGX world but one fabric in an NVL72 world.
       </p>
-      <Figure caption="Drag how many GPUs a model needs. With 8-GPU servers, anything past 8 crosses the network; an NVL72 rack keeps up to 72 on NVLink.">
+      <Figure title="Past the edge, traffic slows down" caption="Drag how many GPUs a model needs. With 8-GPU servers, anything past 8 crosses the network; an NVL72 rack keeps up to 72 on NVLink.">
         <Domain />
       </Figure>
       <Analogy>
@@ -470,7 +470,7 @@ GPU1    NV18   X    NV18  ...  NV18
         </li>
         <li><strong>MIG</strong> (Multi-Instance GPU): the hardware is cut into separate instances with walls between them.</li>
       </ul>
-      <Figure caption="Switch between the three modes, then give tenant B a burst of traffic. Only MIG keeps tenant A’s latency steady. In time-slicing, click the turn strip to step through turns. Latencies are illustrative.">
+      <Figure title="Only a real wall keeps neighbours quiet" caption="Switch between the three modes, then give tenant B a burst of traffic. Only MIG keeps tenant A’s latency steady. In time-slicing, click the turn strip to step through turns. Latencies are illustrative.">
         <Sharing />
       </Figure>
 
@@ -482,7 +482,7 @@ GPU1    NV18   X    NV18  ...  NV18
         roughly 3.35 / 8 ≈ 0.42 TB/s per memory slice, so a neighbour cannot steal it. A crash or a memory error in one instance does not touch the
         others. To the software inside, an instance looks like a smaller, separate GPU.
       </p>
-      <Figure caption="Pick a layout (all are valid on an H100 80 GB). Notice the leftovers: 7 × 1g.10gb leaves a memory slice unused, 2 × 3g.40gb leaves a compute slice idle.">
+      <Figure title="Cut one GPU into slices" caption="Pick a layout (all are valid on an H100 80 GB). Notice the leftovers: 7 × 1g.10gb leaves a memory slice unused, 2 × 3g.40gb leaves a compute slice idle.">
         <MigLayout />
       </Figure>
       <Code title="carving an H100 into two 3g.40gb instances">{`$ sudo nvidia-smi -i 0 -mig 1                         # enable MIG mode on GPU 0
@@ -508,7 +508,7 @@ $ CUDA_VISIBLE_DEVICES=MIG-<uuid> vllm serve <model>  # each server sees one ins
         4.5 GB once, at the full 3.35 TB/s, and produces a token for all seven users: about 745 steps/s × 7 users ≈ 5,200 tokens/s. That is 8× more,
         because the seven MIG instances each read their own copy of the weights, through one-eighth of the pipe.
       </p>
-      <Figure caption="Drag the model size. Several MIG instances, one user each, versus one big GPU batching the same users. Batch-1 decode, bandwidth-bound estimate (bytes ÷ bandwidth), KV reads ignored.">
+      <Figure title="One big GPU still beats several slices" caption="Drag the model size. Several MIG instances, one user each, versus one big GPU batching the same users. Batch-1 decode, bandwidth-bound estimate (bytes ÷ bandwidth), KV reads ignored.">
         <MigFit />
       </Figure>
       <Picture>

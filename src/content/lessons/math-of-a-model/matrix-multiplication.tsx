@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, Code, palette, fmt,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Bars, Term, usePlay, type Tone,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * 1. Dot product = a shopping bill.
@@ -333,7 +334,7 @@ export default function Chapter() {
         You met the dot product briefly with integers. Now let&apos;s look at it properly, because you have been doing them for years. At the shop you buy 3 apples, 2 bottles of milk,
         1 loaf and 12 eggs. Each item has a price. The bill is: each quantity times its price, all added together.
       </p>
-      <Figure caption="Press Play. Multiply pair by pair, then add everything: that is a dot product.">
+      <Figure title="A shopping bill is a dot product" caption="Press Play. Multiply pair by pair, then add everything: that is a dot product.">
         <ShoppingBill />
       </Figure>
       <p>
@@ -354,7 +355,7 @@ export default function Chapter() {
         The shared size <Tex>{"K"}</Tex> must match: each row of <Tex>{"A"}</Tex> has <Tex>{"K"}</Tex> numbers, and each column of
         <Tex>{"B"}</Tex> has <Tex>{"K"}</Tex> numbers, so they can be paired up.
       </p>
-      <Figure caption="Step through all nine cells (or press Play). Each output cell is one row of A dotted with one column of B.">
+      <Figure title="Each answer is one row times one column" caption="Step through all nine cells (or press Play). Each output cell is one row of A dotted with one column of B.">
         <MatMulCells />
       </Figure>
       <Analogy>
@@ -390,9 +391,13 @@ for i in range(M):          # each row of A  (each output row)
         A good way to picture this is as a <strong>box of little cubes</strong>. The front face is the output <Tex>{"C"}</Tex>, with
         <Tex>{"M \\times N"}</Tex> cells. Behind each output cell is a row of <Tex>{"K"}</Tex> cubes, one per multiply-add.
       </p>
-      <Figure caption="The work of a matrix multiply is a box of M × N × K MACs. Drag the sliders and watch the volume grow.">
+      <Figure title="The work is a box you can fill" caption="The work of a matrix multiply is a box of M × N × K MACs. Drag the sliders and watch the volume grow.">
         <WorkCube />
       </Figure>
+      <p>
+        Here is that box with a side of 5, so 5 × 5 × 5 = 125 multiply-adds. Turn it to see how the three matrices sit on its sides:
+      </p>
+      <Picture3D scene="matcube" title="Every small block is one multiply" caption="Drag the cube to turn it. Follow the bright line from its row in A and its column in B to its square in C." />
       <Picture>
         <p>
           A matmul is a <strong>box of work</strong>. The work is the box&apos;s volume (<Tex>{"MNK"}</Tex>), but the data you need are only
@@ -412,7 +417,7 @@ for i in range(M):          # each row of A  (each output row)
         for every output cell in row <Tex>{"i"}</Tex> of <Tex>{"C"}</Tex>: that is <Tex>{"N"}</Tex> different dot products. Likewise each
         number in <Tex>{"B"}</Tex> is needed by all <Tex>{"M"}</Tex> rows.
       </p>
-      <Figure caption="Click a number in A or B. The red cells of C all need it.">
+      <Figure title="Every input is used again and again" caption="Click a number in A or B. The red cells of C all need it.">
         <ReuseExplorer />
       </Figure>
       <p>
@@ -432,7 +437,7 @@ for i in range(M):          # each row of A  (each output row)
         matrix-vector multiplies (reading the weights four times), stack the four input vectors into a 4-row matrix and do one
         matrix-matrix multiply. The weights are read <strong>once</strong> and each is used 4 times.
       </p>
-      <Figure caption="Press Play in each mode. Same answers, same arithmetic, but very different memory traffic.">
+      <Figure title="A batch reads the weights once" caption="Press Play in each mode. Same answers, same arithmetic, but very different memory traffic.">
         <Batching />
       </Figure>
       <Callout>
@@ -446,7 +451,7 @@ for i in range(M):          # each row of A  (each output row)
         to them. The fix is the <strong>tiling</strong> we met with caches: cut the matrices into <strong>tiles</strong> (blocks), load a few tiles into fast memory, do all the work
         those tiles allow, and only then move on.
       </p>
-      <Figure caption="Step through a 4×4 matmul done as four 2×2 output tiles.">
+      <Figure title="Four small tiles make one big answer" caption="Step through a 4×4 matmul done as four 2×2 output tiles.">
         <Tiling />
       </Figure>
       <Analogy>
@@ -460,7 +465,7 @@ for i in range(M):          # each row of A  (each output row)
         Every high-performance matmul library (cuBLAS on NVIDIA GPUs, oneDNN on Intel CPUs, and many others) is built around tiling,
         often with several levels: tiles for the cache, smaller tiles for registers. Try how much tiling saves:
       </p>
-      <Figure caption="Bytes moved to and from main memory for an n×n matmul in FP16. Bigger tiles approach the ideal of reading each matrix once.">
+      <Figure title="Bigger tiles, less traffic" caption="Bytes moved to and from main memory for an n×n matmul in FP16. Bigger tiles approach the ideal of reading each matrix once.">
         <TileTraffic />
       </Figure>
 
@@ -471,7 +476,7 @@ for i in range(M):          # each row of A  (each output row)
         <li><strong>Massive reuse.</strong> Work grows like <Tex>{"n^3"}</Tex> while data grows like <Tex>{"n^2"}</Tex>, so with tiling, compute units can be kept busy without drowning the memory.</li>
         <li><strong>A completely regular pattern.</strong> No surprises, no branches: the same multiply-add, in the same order, over and over. So it can be built directly into silicon.</li>
       </ol>
-      <Figure caption="Best-case arithmetic intensity, log scale. Only the matrix-matrix product grows with size.">
+      <Figure title="Only matrix times matrix keeps improving" caption="Best-case arithmetic intensity, log scale. Only the matrix-matrix product grows with size.">
         <IntensityCompare />
       </Figure>
       <p>

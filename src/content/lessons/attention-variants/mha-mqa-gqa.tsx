@@ -348,7 +348,7 @@ export default function Chapter() {
         <Tex>{"2 \\times 80 \\times 64 \\times 128 \\times 2"}</Tex> ≈ 2.6 MB. A single 4,000-token conversation is then about 10.5 GB. The model&apos;s weights
         are 140 GB, so 14 such conversations outweigh the model itself.
       </p>
-      <Figure caption="Drag the slider: the red bar (every head with its own K,V) overtakes the weights after only about 54K cached tokens. The green bar is the same 70B model with 8 shared KV heads, which is how Llama 3 70B is actually built.">
+      <Figure title="With MHA, the cache outgrows the GPU" caption="Drag the slider: the red bar (every head with its own K,V) overtakes the weights after only about 54K cached tokens. The green bar is the same 70B model with 8 shared KV heads, which is how Llama 3 70B is actually built.">
         <TheProblem />
       </Figure>
       <p>
@@ -390,7 +390,7 @@ export default function Chapter() {
         group one shared K,V head. With 32 query heads and 8 KV heads, each KV head serves a group of 4. MHA and MQA are just the two
         ends of this dial: <Tex>{"g = h"}</Tex> is MHA, <Tex>{"g = 1"}</Tex> is MQA.
       </p>
-      <Figure caption="Move the slider from 16 KV heads (MHA) down to 1 (MQA). Lines show which shared K,V head each query head reads. The strip at the bottom is what one token adds to the cache in one layer.">
+      <Figure title="Query heads can share keys and values" caption="Move the slider from 16 KV heads (MHA) down to 1 (MQA). Lines show which shared K,V head each query head reads. The strip at the bottom is what one token adds to the cache in one layer.">
         <Sharing />
       </Figure>
       <Picture>
@@ -407,7 +407,7 @@ export default function Chapter() {
         That is roughly <strong>1 FLOP per byte</strong>, hopelessly below the H100&apos;s ridge point of about 295 FLOP/byte. With GQA, a
         K,V head read once is used by every query head in its group while it sits on chip.
       </p>
-      <Figure caption="Step through one decode step for four query heads. Watch the number of trips to HBM: four in MHA, one in GQA, for the same arithmetic.">
+      <Figure title="Same math, one trip instead of four" caption="Step through one decode step for four query heads. Watch the number of trips to HBM: four in MHA, one in GQA, for the same arithmetic.">
         <FetchStepper />
       </Figure>
       <Callout>
@@ -422,7 +422,7 @@ export default function Chapter() {
         are in the batch (that is why batching helps), but every request brings its own cache. Try a long context with a big batch, then
         drag the KV heads to the MHA end.
       </p>
-      <Figure caption="Defaults are Llama 3 8B's real setup (8 KV heads). Step time assumes the step is purely limited by one H100's 3.35 TB/s; the 70B model really spans several GPUs, but the proportions are the same.">
+      <Figure title="Fewer KV heads, faster steps" caption="Defaults are Llama 3 8B's real setup (8 KV heads). Step time assumes the step is purely limited by one H100's 3.35 TB/s; the 70B model really spans several GPUs, but the proportions are the same.">
         <Calculator />
       </Figure>
       <p>
@@ -436,7 +436,7 @@ export default function Chapter() {
         Sharing is a constraint: heads in a group can no longer look at different versions of the past. The GQA paper measured this on
         T5-XXL (an 11-billion-parameter encoder-decoder model). Their results fit in one picture:
       </p>
-      <Figure caption="Hover or tap the points. Data from the GQA paper (Table 1, average over summarisation and translation tasks; time is per sample on their TPU setup). GQA-8 sits almost on top of MQA in speed and almost level with MHA in quality.">
+      <Figure title="GQA is almost as fast as MQA and almost as good as MHA" caption="Hover or tap the points. Data from the GQA paper (Table 1, average over summarisation and translation tasks; time is per sample on their TPU setup). GQA-8 sits almost on top of MQA in speed and almost level with MHA in quality.">
         <Tradeoff />
       </Figure>
       <p>
@@ -461,7 +461,7 @@ export default function Chapter() {
         Training a large model from scratch is expensive. If you already have an MHA model, can you turn it into GQA? The GQA paper showed
         a cheap recipe they called <Term tip="Continuing to train an existing checkpoint for a short while after changing its architecture, rather than training from scratch.">uptraining</Term>:
       </p>
-      <Figure caption="Step through the conversion of four key heads into two shared ones. Numbers are illustrative; the same is done for the value projections.">
+      <Figure title="Average the old heads, then keep training" caption="Step through the conversion of four key heads into two shared ones. Numbers are illustrative; the same is done for the value projections.">
         <Uptrain />
       </Figure>
       <p>

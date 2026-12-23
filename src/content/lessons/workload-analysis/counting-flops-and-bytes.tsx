@@ -294,7 +294,7 @@ export default function Chapter() {
       <p>
         Multiply two lists pairwise and add up the results. Watch the counters: each pair costs 4 bytes to bring in (two FP16 numbers) and buys 2 FLOPs of work.
       </p>
-      <Figure caption="Step through a 6-element dot product. Each pair is fetched, used once and discarded.">
+      <Figure title="Fetch, use once, throw away" caption="Step through a 6-element dot product. Each pair is fetched, used once and discarded.">
         <DotCounter />
       </Figure>
       <p>
@@ -307,7 +307,7 @@ export default function Chapter() {
         A layer of neurons multiplies an activation matrix <Tex>{"A"}</Tex> (<Tex>{"M"}</Tex> tokens × <Tex>{"K"}</Tex> inputs) by a weight matrix
         <Tex>{"B"}</Tex> (<Tex>{"K"}</Tex> inputs × <Tex>{"N"}</Tex> outputs). Each output element is one dot product of length <Tex>{"K"}</Tex>.
       </p>
-      <Figure caption="Step through where 2MNK comes from. Notice how each row of A is used again and again.">
+      <Figure title="Every row is used again and again" caption="Step through where 2MNK comes from. Notice how each row of A is used again and again.">
         <MatmulSteps />
       </Figure>
       <Tex block>{"\\text{FLOPs} = 2MNK \\qquad \\text{bytes} = s\\,(MK + KN + MN)"}</Tex>
@@ -329,7 +329,7 @@ export default function Chapter() {
         Now push 2,048 tokens through the same weights at once (a long prompt). FLOPs grow 2,048×, but the weights are still read only once:
         intensity jumps to about <strong>1,000 FLOP/byte</strong>. Same layer, a thousand times more &ldquo;cooking per bag&rdquo;. Try it:
       </p>
-      <Figure caption="Matmul calculator. Click the presets, then watch where the bytes go: at M = 1 almost all traffic is weights.">
+      <Figure title="Count the work and the bytes" caption="Matmul calculator. Click the presets, then watch where the bytes go: at M = 1 almost all traffic is weights.">
         <MatmulCalc />
       </Figure>
       <Callout>
@@ -341,7 +341,7 @@ export default function Chapter() {
       <p>
         Remember the sliding filter of a CNN: at each position it does a little dot product with the pixels underneath. A real layer has many filters, and each one makes its own output image, called a <strong>channel</strong>. The next layer&apos;s filters look through all of those channels at once.
       </p>
-      <Figure caption="Press Play: one 3×3 filter visits 16 positions. Its 9 weights are reused at every stop.">
+      <Figure title="The same nine weights at every stop" caption="Press Play: one 3×3 filter visits 16 positions. Its 9 weights are reused at every stop.">
         <ConvSlide />
       </Figure>
       <p>
@@ -353,7 +353,7 @@ export default function Chapter() {
         Bytes are counted from the real tensors (input image, filters, output image), not the unrolled copy, because good kernels never build it in memory.
         Early layers have big images and few channels, so <em>activations</em> dominate traffic; late layers have tiny images and many channels, so <em>weights</em> dominate.
       </p>
-      <Figure caption="Convolution calculator (batch 1, FP16). Compare an early layer with a late one.">
+      <Figure title="Early and late layers differ" caption="Convolution calculator (batch 1, FP16). Compare an early layer with a late one.">
         <ConvCalc />
       </Figure>
 
@@ -362,7 +362,7 @@ export default function Chapter() {
         Element-wise operations, such as activation functions, adding two tensors and scaling, touch every number but do only a handful of FLOPs each. They look free on a FLOP count,
         but they are pure grocery runs:
       </p>
-      <Figure caption="Adding two tensors: 1 FLOP for every 6 bytes. On a GPU this is limited entirely by memory speed.">
+      <Figure title="One addition for every six bytes" caption="Adding two tensors: 1 FLOP for every 6 bytes. On a GPU this is limited entirely by memory speed.">
         <Elementwise />
       </Figure>
       <p>This is why the fusion from <em>Models as computational graphs</em> pays off: if the data is already on-chip, the extra trip disappears.</p>

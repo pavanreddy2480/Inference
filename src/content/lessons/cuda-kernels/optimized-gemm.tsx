@@ -376,7 +376,7 @@ __global__ void sgemm_naive(int M, int N, int K,
     }
 }
 `}</Code>
-      <Figure caption="Click any cell of C. Its thread reads a whole row of A and a whole column of B: two loads for every multiply-add. The numbers are for 4096 × 4096 FP32 matrices on an H100 SXM if no load were ever reused.">
+      <Figure title="Two reads for every multiply" caption="Click any cell of C. Its thread reads a whole row of A and a whole column of B: two loads for every multiply-add. The numbers are for 4096 × 4096 FP32 matrices on an H100 SXM if no load were ever reused.">
         <NaiveCell />
       </Figure>
       <p>
@@ -395,7 +395,7 @@ __global__ void sgemm_naive(int M, int N, int K,
         the same column, which is exactly the uncoalesced pattern from the previous chapter: at each step of <code>k</code> they read 32 values of A
         that are a whole row apart.
       </p>
-      <Figure caption="Toggle the mapping and look at what one warp reads in one step of the loop. Putting threadIdx.x on the column turns the B reads into one contiguous run and the A read into a single broadcast value. In the worklog this alone was worth 6.4×.">
+      <Figure title="Swap the loop, fix the reads" caption="Toggle the mapping and look at what one warp reads in one step of the loop. Putting threadIdx.x on the column turns the B reads into one contiguous run and the A read into a single broadcast value. In the worklog this alone was worth 6.4×.">
         <NaiveCoalesce />
       </Figure>
       <p>
@@ -410,7 +410,7 @@ __global__ void sgemm_naive(int M, int N, int K,
         in <em>GPU memory hierarchy</em>; now we measure what it buys. We make each block responsible for a <Tex>{"T \\times T"}</Tex> tile of C and walk along K in steps, staging one tile
         of A and one tile of B at a time.
       </p>
-      <Figure caption="Step through one block's life. Blue and purple are the tiles sitting in shared memory at that moment; red is the C tile accumulating in registers; green means written to global memory.">
+      <Figure title="One tile walks across the answer" caption="Step through one block's life. Blue and purple are the tiles sitting in shared memory at that moment; red is the C tile accumulating in registers; green means written to global memory.">
         <TileWalk />
       </Figure>
       <Code title="sgemm_smem.cu: the inner loop (T = 32)">{`
@@ -432,7 +432,7 @@ C[row * N + col] = acc;
       </p>
       <Tex block>{"I_{\\text{global}} \\approx \\frac{2T^2 \\cdot BK}{2T \\cdot BK \\cdot b} = \\frac{T}{b}\\ \\text{FLOP/byte}"}</Tex>
       <p>where <Tex>{"b"}</Tex> is bytes per number (4 for FP32, 2 for BF16) and <Tex>{"BK"}</Tex> is the depth of each tile along K.</p>
-      <Figure caption="Drag the tile size and watch the dot move along the intensity axis. In FP32, a 128 × 128 tile already clears the H100's ridge of 20. Switch to BF16 Tensor Cores: the ridge jumps to about 295, and you need much larger tiles, or more reuse inside the chip, to stay compute-bound.">
+      <Figure title="Bigger tiles earn more math per byte" caption="Drag the tile size and watch the dot move along the intensity axis. In FP32, a 128 × 128 tile already clears the H100's ridge of 20. Switch to BF16 Tensor Cores: the ridge jumps to about 295, and you need much larger tiles, or more reuse inside the chip, to stay compute-bound.">
         <TileIntensity />
       </Figure>
       <p>
@@ -446,7 +446,7 @@ C[row * N + col] = acc;
         up to 255 of them. So let each thread compute not one output but a small <Tex>{"TM \\times TN"}</Tex> patch. At every step of k it
         loads <Tex>{"TM"}</Tex> values of A and <Tex>{"TN"}</Tex> values of B into registers and multiplies <em>every pair</em>: an outer product.
       </p>
-      <Figure caption="Drag TM and TN. Loads grow like TM + TN, multiply-adds like TM × TN. At 8 × 8 a thread does 4 FMAs per shared-memory read instead of 0.5, at the cost of about 80 registers.">
+      <Figure title="A square block of registers reuses the most" caption="Drag TM and TN. Loads grow like TM + TN, multiply-adds like TM × TN. At 8 × 8 a thread does 4 FMAs per shared-memory read instead of 0.5, at the cost of about 80 registers.">
         <RegisterTile />
       </Figure>
       <Code title="the register-tiled inner loop (TM = TN = 8)">{`
@@ -466,7 +466,7 @@ for (int k = 0; k < BK; ++k) {
         autotuning the tile sizes, and adding a <strong>warp tile</strong> level so that each warp works on a compact region and its shared-memory
         reads do not collide in the same memory banks.
       </p>
-      <Figure caption="The whole ladder, from Simon Boehm's SGEMM worklog (FP32, 4092 × 4092). Bars are throughput as a share of cuBLAS on the same GPU. Notice that the big jumps come from reuse (kernels 3 to 5), not from cleverer arithmetic.">
+      <Figure title="Each idea closes part of the gap" caption="The whole ladder, from Simon Boehm's SGEMM worklog (FP32, 4092 × 4092). Bars are throughput as a share of cuBLAS on the same GPU. Notice that the big jumps come from reuse (kernels 3 to 5), not from cleverer arithmetic.">
         <Ladder />
       </Figure>
       <Picture>
@@ -495,7 +495,7 @@ for (int k = 0; k < BK; ++k) {
         memory without passing through registers, and Hopper adds the <Term tip="Tensor Memory Accelerator: a hardware unit on Hopper and Blackwell that copies whole multi-dimensional tiles between global and shared memory from a single instruction.">TMA</Term> engine
         that copies an entire tile from one instruction. Real kernels use three to five buffers (<em>stages</em>) to absorb variation in memory latency.
       </p>
-      <Figure caption="Toggle one buffer vs two, then drag the load time. With one buffer the time is load + math, every step. With two, the loads hide behind the math, and once a load takes longer than the math, the kernel is memory-bound again, so the math units idle anyway.">
+      <Figure title="With two buffers, loading hides behind math" caption="Toggle one buffer vs two, then drag the load time. With one buffer the time is load + math, every step. With two, the loads hide behind the math, and once a load takes longer than the math, the kernel is memory-bound again, so the math units idle anyway.">
         <Pipeline />
       </Figure>
 
@@ -506,7 +506,7 @@ for (int k = 0; k < BK; ++k) {
         a whole small matrix multiply. Remember the two instructions: <code>mma</code>, issued by one warp (2,048 multiply-adds), and Hopper&apos;s <code>wgmma</code>,
         issued by a warpgroup of four warps, with tiles up to 64 × 256 × 16.
       </p>
-      <Figure caption="Pick an instruction and count the squares needed for the same 64 × 64 × 16 piece of work. From 2,048 instructions to 32 to one. The math is the same; the issue rate is not.">
+      <Figure title="2,048 instructions become one" caption="Pick an instruction and count the squares needed for the same 64 × 64 × 16 piece of work. From 2,048 instructions to 32 to one. The math is the same; the issue rate is not.">
         <TensorCoreCount />
       </Figure>
       <p>
@@ -548,7 +548,7 @@ __global__ void tile_gemm(const half* A, const half* B, float* C, int K) {
         thousands and the tiles are full. During decode, M is the batch size: often 1 to 64 tokens. A 128-row tile then holds a handful of real rows,
         and, more importantly, every weight is read from HBM to be used only M times.
       </p>
-      <Figure caption="Drag the batch from 1 to 4,096 for one 4096 × 4096 BF16 weight matrix (the size of a Llama 3 8B attention projection). Below a few hundred tokens the layer is memory-bound no matter how well the kernel is tiled: intensity is roughly M FLOP per byte.">
+      <Figure title="Decode is too thin to tile" caption="Drag the batch from 1 to 4,096 for one 4096 × 4096 BF16 weight matrix (the size of a Llama 3 8B attention projection). Below a few hundred tokens the layer is memory-bound no matter how well the kernel is tiled: intensity is roughly M FLOP per byte.">
         <SkinnyGemm />
       </Figure>
       <p>

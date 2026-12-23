@@ -432,7 +432,7 @@ export default function Chapter() {
         For Llama 3.1 8B it is 4,096 × 128,256 ≈ 525M parameters, 1.05 GB. Any drafter that produces tokens has to read some output matrix at every step,
         and with a 128k vocabulary that alone costs <Tex>{"c \\approx 0.07"}</Tex>.
       </p>
-      <Figure caption="Switch the target between Llama 2 (32k vocabulary) and Llama 3.1 (128k). Notice how every method that reads a full vocabulary-sized matrix gets more expensive, Medusa most of all, and why EAGLE-3 drafts with a smaller 32k-token head.">
+      <Figure title="Reading the vocabulary makes drafting costly" caption="Switch the target between Llama 2 (32k vocabulary) and Llama 3.1 (128k). Notice how every method that reads a full vocabulary-sized matrix gets more expensive, Medusa most of all, and why EAGLE-3 drafts with a smaller 32k-token head.">
         <DraftCost />
       </Figure>
 
@@ -443,7 +443,7 @@ export default function Chapter() {
         after next, head 2 the one after that. Each head is one small residual layer plus its own output matrix:
       </p>
       <Tex block>{"p^{(k)} = \\mathrm{softmax}\\Big(W_2^{(k)}\\big(\\mathrm{SiLU}(W_1^{(k)} h) + h\\big)\\Big), \\qquad W_1 \\in \\mathbb{R}^{d\\times d},\\; W_2 \\in \\mathbb{R}^{d\\times V}"}</Tex>
-      <Figure caption="Step through one Medusa pass. Notice all heads read the same hidden state h in the same forward pass, so drafting costs no extra sequential steps. Notice too that confidence drops for heads further ahead (probabilities are illustrative).">
+      <Figure title="Several heads guess at once" caption="Step through one Medusa pass. Notice all heads read the same hidden state h in the same forward pass, so drafting costs no extra sequential steps. Notice too that confidence drops for heads further ahead (probabilities are illustrative).">
         <MedusaSteps />
       </Figure>
       <p>
@@ -457,7 +457,7 @@ export default function Chapter() {
         is right much less often, around 0.6 for the first head according to the EAGLE authors. Medusa&apos;s answer is not to trust a single guess per head but to
         keep the <strong>top few</strong> of each and try their combinations.
       </p>
-      <Figure caption="Choose how many guesses to keep from each head. Notice the tree grows multiplicatively (3 × 2 × 1 already gives 15 nodes) while expected tokens per round grow slowly. Notice too that keeping more of head 1 is the cheapest way to raise the expected tokens.">
+      <Figure title="Guesses branch into a tree" caption="Choose how many guesses to keep from each head. Notice the tree grows multiplicatively (3 × 2 × 1 already gives 15 nodes) while expected tokens per round grow slowly. Notice too that keeping more of head 1 is the cheapest way to raise the expected tokens.">
         <TreeBuilder />
       </Figure>
 
@@ -468,7 +468,7 @@ export default function Chapter() {
         generalised from a line to a tree: every node gets exactly the prediction it would have got had its branch been the only one. Siblings also share a
         position index, since they compete for the same slot in the text.
       </p>
-      <Figure caption="Click a node in the tree or a row of the mask. Notice that each row lights up exactly the node's path back to the root; siblings never see each other. One pass over all 6 nodes checks 4 different continuations.">
+      <Figure title="Each guess sees only its own path" caption="Click a node in the tree or a row of the mask. Notice that each row lights up exactly the node's path back to the root; siblings never see each other. One pass over all 6 nodes checks 4 different continuations.">
         <TreeMask />
       </Figure>
       <p>
@@ -498,7 +498,7 @@ export default function Chapter() {
         <li><strong>Feed the sampled token back in.</strong> After &ldquo;I&rdquo;, the target might write &ldquo;am&rdquo; or &ldquo;always&rdquo;; the feature alone cannot say which was sampled. EAGLE&apos;s input at each step is the feature <em>and</em> the embedding of the token that was actually chosen. On Vicuna-7B this one change raised the speedup from 1.9× to 2.8×.</li>
         <li><strong>Reuse the target&apos;s embedding and LM head.</strong> Only a fully connected layer (2<Tex>{"d"}</Tex> → <Tex>{"d"}</Tex>) and one transformer decoder layer are trained: about 0.24B parameters for a 7B target and 0.99B for a 70B one.</li>
       </ul>
-      <Figure caption="Step through EAGLE drafting. Compare step 2 (feature only, the guess is spread over two possible continuations) with step 3 (feature + sampled token, the guess is sharp). Probabilities are illustrative.">
+      <Figure title="The chosen word clears up the guess" caption="Step through EAGLE drafting. Compare step 2 (feature only, the guess is spread over two possible continuations) with step 3 (feature + sampled token, the guess is sharp). Probabilities are illustrative.">
         <EagleSteps />
       </Figure>
       <Analogy title="Finishing someone's sentence">
@@ -548,7 +548,7 @@ export default function Chapter() {
         layer&apos;s output to predict the next token through the shared LM head. It reports up to 2.16× on CNN/DailyMail summarization, 1.82× on coding and 2.0× on
         a semantic-parsing task.
       </p>
-      <Figure caption="Drag the exit layer. Notice the trade-off: exit too early and almost every guess is rejected (low α); exit too late and drafting costs nearly as much as the target (high c). The speedup peaks in between.">
+      <Figure title="Leave too early and the guess is wrong" caption="Drag the exit layer. Notice the trade-off: exit too early and almost every guess is rejected (low α); exit too late and drafting costs nearly as much as the target (high c). The speedup peaks in between.">
         <LayerSkip />
       </Figure>
       <h3>Copy from the prompt</h3>
@@ -557,7 +557,7 @@ export default function Chapter() {
         <strong> Prompt lookup decoding</strong> exploits this with no model at all. It takes the last few generated tokens, finds the same sequence earlier in
         the prompt, and proposes whatever followed it there.
       </p>
-      <Figure caption="Step through one round. Notice the drafting is a string search, so c ≈ 0. On text that copies the prompt, many guesses are accepted; on new text there is simply no match and nothing is lost.">
+      <Figure title="Copy the draft from the prompt" caption="Step through one round. Notice the drafting is a string search, so c ≈ 0. On text that copies the prompt, many guesses are accepted; on new text there is simply no match and nothing is lost.">
         <PromptLookup />
       </Figure>
       <Code title="prompt lookup: the whole drafter">{LOOKUP_CODE}</Code>
@@ -566,7 +566,7 @@ export default function Chapter() {
       </p>
 
       <h2>Choosing a method</h2>
-      <Figure caption="Published speedups at batch size 1, each from its own paper. They use different models, benchmarks and GPUs, so compare them only roughly.">
+      <Figure title="What the papers report" caption="Published speedups at batch size 1, each from its own paper. They use different models, benchmarks and GPUs, so compare them only roughly.">
         <Bars format={(v) => `${v.toFixed(2)}×`} items={[
           { label: "Medusa-1 (frozen target)", value: 2.18, tone: "teal", note: "Vicuna-7B, MT-bench (Cai et al., 2024)" },
           { label: "Medusa-2 (target fine-tuned too)", value: 2.83, tone: "teal", note: "Vicuna-7B, MT-bench" },

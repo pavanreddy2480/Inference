@@ -260,7 +260,7 @@ export default function Chapter() {
         A million tokens cost 640,000 J ≈ 0.18 kWh, about 1.4 cents of electricity at 8 cents per kWh. Hold that number; we will compare it to the price
         of the GPU itself later.
       </p>
-      <Figure caption="Drag tokens per second down to a small batch (say 100). Energy per token jumps 20×: the GPU burns almost the same power whether it serves one user or a hundred.">
+      <Figure title="A lonely user costs 20 times the energy" caption="Drag tokens per second down to a small batch (say 100). Energy per token jumps 20×: the GPU burns almost the same power whether it serves one user or a hundred.">
         <JoulesPerToken />
       </Figure>
       <p>
@@ -280,7 +280,7 @@ export default function Chapter() {
         so about 0.011 J. At batch 1, more than 97% of the energy goes into moving weights. At batch 64, the same weight read serves 64 tokens, and
         the split flips.
       </p>
-      <Figure caption="Drag the batch from 1 upward. The weight-reading share (ochre) shrinks as more tokens share each read, and the energy per token falls about 40× before the arithmetic dominates.">
+      <Figure title="Sharing the weights shares the energy" caption="Drag the batch from 1 upward. The weight-reading share (ochre) shrinks as more tokens share each read, and the energy per token falls about 40× before the arithmetic dominates.">
         <DecodeEnergy />
       </Figure>
       <p>
@@ -305,14 +305,14 @@ export default function Chapter() {
         A PUE of 1.0 would mean every watt reaches a computer. The Uptime Institute&rsquo;s 2025 survey put the global average around 1.54, while Google
         reports about 1.09 across its fleet. That difference is large: at 1.5, a third of the electricity never reaches a server.
       </p>
-      <Figure caption="Switch between a typical facility and a best-in-class one. Notice how little of the incoming power reaches the GPU chip, and how much a good facility saves.">
+      <Figure title="Little of the power reaches the chip" caption="Switch between a typical facility and a best-in-class one. Notice how little of the incoming power reaches the GPU chip, and how much a good facility saves.">
         <PowerChain />
       </Figure>
       <p>
         GPU power has also climbed every generation, because adding more math units and faster memory costs watts. Per-chip power has more than tripled
         since 2017:
       </p>
-      <Figure caption="Notice the trend: each generation does far more work per joule, but each chip draws more power. That is what pushes racks from air to liquid cooling.">
+      <Figure title="Better per joule, hungrier per chip" caption="Notice the trend: each generation does far more work per joule, but each chip draws more power. That is what pushes racks from air to liquid cooling.">
         <Bars format={(v) => `${v.toLocaleString("en-US")} W`} items={[
           { label: "V100 SXM2 (2017)", value: 300, tone: "sage" },
           { label: "A100 SXM (2020)", value: 400, tone: "sage" },
@@ -335,8 +335,8 @@ export default function Chapter() {
       <p>
         Here is a cold plate cut in half, sitting on its chip:
       </p>
-      <Picture3D scene="coldplate" caption="A cold plate cut open. Tap 1 to 6 to follow the heat from the transistors to the warm water." />
-      <Figure caption="Follow the heat from left to right: chip, cold plate, rack manifold, the coolant distribution unit (CDU) that hands heat to the building's water, and finally the outdoors.">
+      <Picture3D scene="coldplate" title="Water carries the heat away" caption="A cold plate cut open. Tap 1 to 6 to follow the heat from the transistors to the warm water." />
+      <Figure title="Follow the heat out of the building" caption="Follow the heat from left to right: chip, cold plate, rack manifold, the coolant distribution unit (CDU) that hands heat to the building's water, and finally the outdoors.">
         <CoolingLoop />
       </Figure>
       <p>
@@ -404,7 +404,7 @@ export default function Chapter() {
         hour is $2.35. That is close to what H100s rent for, which is a good sanity check. Notice where the money went: about two-thirds is the GPU
         servers themselves, and electricity is only around 6%.
       </p>
-      <Figure caption="Start with the defaults, then drag utilization down to 30%: the cost per token more than doubles while the electricity bill barely changes. Then raise the electricity price to $0.25 and see how slowly the total moves.">
+      <Figure title="Idle GPUs make expensive tokens" caption="Start with the defaults, then drag utilization down to 30%: the cost per token more than doubles while the electricity bill barely changes. Then raise the electricity price to $0.25 and see how slowly the total moves.">
         <Tco />
       </Figure>
       <p>

@@ -245,7 +245,7 @@ export default function Chapter() {
         A run gives you hundreds of slightly different times. Remember the two numbers to read: the <strong>p50</strong> is the typical request, the <strong>p99</strong> is the time that 99 of every 100 requests beat.
         The mean sits somewhere in between, pulled around by a few slow requests, and describes nobody.
       </p>
-      <Figure caption="2,000 simulated request latencies. Add slow outliers and watch p99 run away while the median barely moves.">
+      <Figure title="A few slow requests move only the tail" caption="2,000 simulated request latencies. Add slow outliers and watch p99 run away while the median barely moves.">
         <Distribution />
       </Figure>
       <Picture>
@@ -277,7 +277,7 @@ export default function Chapter() {
       <p>
         The server&apos;s real capacity, for you, is not 100. It is about 75, the highest rate that still meets the limit. Do this for each candidate engine and compare those numbers. For a language model, a rate only passes if TTFT and TPOT <em>both</em> meet their limits.
       </p>
-      <Figure caption="Toy single-server queue (random arrivals and service times). Raise the load toward capacity, then tighten the target and watch usable throughput shrink.">
+      <Figure title="Full load breaks the promise" caption="Toy single-server queue (random arrivals and service times). Raise the load toward capacity, then tighten the target and watch usable throughput shrink.">
         <LoadLatency />
       </Figure>
       <Callout>
@@ -298,7 +298,7 @@ export default function Chapter() {
         GPU timing invites exactly that mistake. When a program launches a kernel, the CPU drops the
         request in a queue and carries on immediately. The work happens later. A timer read right after the request measures only the shout, not the race.
       </p>
-      <Figure caption="Step through. The green line is where the timer stops.">
+      <Figure title="A GPU timer must wait for the GPU" caption="Step through. The green line is where the timer stops.">
         <TimingDemo />
       </Figure>
       <ul>
@@ -315,7 +315,7 @@ export default function Chapter() {
         fixes the rules: the same models, the same datasets, a minimum accuracy, and precise traffic patterns. Results are reviewed by other submitters before publication.
       </p>
       <p>The traffic patterns, called <strong>scenarios</strong>, mirror how systems are used in real life:</p>
-      <Figure caption="Pick a scenario to see how queries arrive. Each square is one query.">
+      <Figure title="Four ways for questions to arrive" caption="Pick a scenario to see how queries arrive. Each square is one query.">
         <Scenarios />
       </Figure>
       <DataTable

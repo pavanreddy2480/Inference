@@ -427,7 +427,7 @@ export default function Chapter() {
         every step. This is the <em>pipelining</em> you met in <em>Doing many things at once</em>, done with whole operations instead of instruction stages.
         Two things made it work: each station had its weights and its input right beside it, and results moved directly to the next station.
       </p>
-      <Figure caption="Notice that the ochre memory trips, which make up most of the GPU's 11 units, simply disappear on the right: each station has its weights beside it and hands its result straight to the next.">
+      <Figure title="Spread over space, the memory trips vanish" caption="Notice that the ochre memory trips, which make up most of the GPU's 11 units, simply disappear on the right: each station has its weights beside it and hands its result straight to the next.">
         <TimeVsSpace />
       </Figure>
 
@@ -481,8 +481,8 @@ export default function Chapter() {
         The cores form a 2D mesh: each one talks directly to its four neighbours over on-wafer wires. Data moving across the wafer never leaves
         silicon, which is why communication is cheap. A CS-3 system packages one wafer with its power delivery and water cooling.
       </p>
-      <Picture3D scene="wafer" caption="Everything here is drawn to the same scale. Compare the big square with the normal GPU die beside it." />
-      <Figure caption="Notice the scale: the WSE-3 square is about as big as all the usable dies of a normal wafer put together, and every tiny core in it has its own SRAM, so a defect costs one tile, not the chip.">
+      <Picture3D scene="wafer" title="A chip the size of a dinner plate" caption="Everything here is drawn to the same scale. Compare the big square with the normal GPU die beside it." />
+      <Figure title="One chip as big as a wafer" caption="Notice the scale: the WSE-3 square is about as big as all the usable dies of a normal wafer put together, and every tiny core in it has its own SRAM, so a defect costs one tile, not the chip.">
         <WaferScale />
       </Figure>
       <h3>The yield problem</h3>
@@ -520,7 +520,7 @@ export default function Chapter() {
         matrix math, data switching), and data streams horizontally across them, one hop per cycle, while instructions flow down each slice in
         lockstep.
       </p>
-      <Figure caption="Drag the cycle. Notice that the data value lands on a known column at every tick: the compiler fills in this grid of space (columns) by time (cycles) before the program runs.">
+      <Figure title="The compiler knows where every value is" caption="Drag the cycle. Notice that the data value lands on a known column at every tick: the compiler fills in this grid of space (columns) by time (cycles) before the program runs.">
         <GroqSlices />
       </Figure>
       <p>
@@ -556,7 +556,7 @@ export default function Chapter() {
         taken to the extreme: one &ldquo;kernel&rdquo; can span hundreds of operations. The paper reports 2× to 13× speedups from this fusion
         over running the same operations unfused.
       </p>
-      <Figure caption="Notice that one whole decoder layer runs as a single pipeline across ten tiles, each stage pairing compute with its own SRAM, while the slower, larger tiers below feed it.">
+      <Figure title="One layer runs as one pipeline" caption="Notice that one whole decoder layer runs as a single pipeline across ten tiles, each stage pairing compute with its own SRAM, while the slower, larger tiers below feed it.">
         <RduCheckerboard />
       </Figure>
       <p>
@@ -598,7 +598,7 @@ export default function Chapter() {
         Use the calculator below to feel the trade. It shows how many chips you need just to <em>hold</em> the model plus its KV cache, and a rough
         idealised memory time per token: if the weights are split evenly over that many chips and every chip reads its own slice at the same time, how long does that read take?
       </p>
-      <Figure caption="Drag the model size and the context. Notice how the Groq chip count explodes with context, while the memory time per token on the SRAM chips stays in microseconds instead of milliseconds. The KV cache is scaled from Llama 3 70B (320 KiB per token in FP16) in proportion to parameter count: an approximation. Capacities and bandwidths are vendor figures.">
+      <Figure title="Long contexts need many small-memory chips" caption="Drag the model size and the context. Notice how the Groq chip count explodes with context, while the memory time per token on the SRAM chips stays in microseconds instead of milliseconds. The KV cache is scaled from Llama 3 70B (320 KiB per token in FP16) in proportion to parameter count: an approximation. Capacities and bandwidths are vendor figures.">
         <FitCalc />
       </Figure>
       <p>
@@ -621,7 +621,7 @@ export default function Chapter() {
         from <em>Why batching works</em>, batching moves it towards the compute roof. Spatial chips need less batching to be efficient on bandwidth,
         but they need many more chips to hold a model.
       </p>
-      <Figure caption="Notice that the two chip families win on different axes: GPUs climb towards throughput per dollar by batching, SRAM spatial chips push far right on speed per user. Positions are illustrative.">
+      <Figure title="Each side wins at something different" caption="Notice that the two chip families win on different axes: GPUs climb towards throughput per dollar by batching, SRAM spatial chips push far right on speed per user. Positions are illustrative.">
         <SpeedVsThroughput />
       </Figure>
       <p>

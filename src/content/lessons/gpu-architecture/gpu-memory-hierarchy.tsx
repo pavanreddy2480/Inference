@@ -281,8 +281,8 @@ export default function Chapter() {
       <p>
         Here is where those levels sit in a real chip. Registers and shared memory are inside the processor, the L2 cache runs across its middle, and HBM stands beside it in towers:
       </p>
-      <Picture3D scene="hero" caption="An H100-style chip with its front sliced off. Tap the numbers. Notice that the levels get larger and farther away as you move out from the processor." />
-      <Figure caption="Click each level. Sizes are for an H100 SXM; latencies are microbenchmark measurements on a Hopper GPU and approximate. The bottom level is not on the GPU at all.">
+      <Picture3D scene="hero" title="Where the memory sits in a real chip" caption="An H100-style chip with its front sliced off. Tap the numbers. Notice that the levels get larger and farther away as you move out from the processor." />
+      <Figure title="Four levels of memory" caption="Click each level. Sizes are for an H100 SXM; latencies are microbenchmark measurements on a Hopper GPU and approximate. The bottom level is not on the GPU at all.">
         <LevelExplorer />
       </Figure>
       <Analogy title="Back in the kitchen">
@@ -296,9 +296,13 @@ export default function Chapter() {
           bend this rule a little, for neighbouring stations).
         </p>
       </Analogy>
-      <Figure caption="Switch between bandwidth, capacity and latency (log scales: each grid step is ×10). Notice that the levels trade places: the fastest level is the smallest, and the only level big enough for a model is the slowest on the GPU.">
+      <Figure title="The fastest level is the smallest" caption="Switch between bandwidth, capacity and latency (log scales: each grid step is ×10). Notice that the levels trade places: the fastest level is the smallest, and the only level big enough for a model is the slowest on the GPU.">
         <LevelBars />
       </Figure>
+      <p>
+        Numbers with this many zeros are hard to feel, so here are three of the levels as cubes:
+      </p>
+      <Picture3D scene="sizes" title="The closest memory is only a speck" caption="The volumes are to scale. Compare the big cube with the red speck in front of it." />
       <DataTable
         head={["Level", "Who can see it", "Who manages it", "Lifetime"]}
         rows={[
@@ -339,7 +343,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         passes until all have arrived. After that each thread reads 32 values of each tile from shared memory. Every element that came from outside the SM
         is used 32 times.
       </p>
-      <Figure caption="Grow the tile. Reuse (and arithmetic intensity measured against the bytes that enter shared memory) grows with the tile side T, but so does the shared memory needed. Past T = 128 the tiles no longer fit if you keep two copies of each (one in use, one being loaded, which is called double buffering).">
+      <Figure title="Bigger tiles reuse more" caption="Grow the tile. Reuse (and arithmetic intensity measured against the bytes that enter shared memory) grows with the tile side T, but so does the shared memory needed. Past T = 128 the tiles no longer fit if you keep two copies of each (one in use, one being loaded, which is called double buffering).">
         <TileCalc />
       </Figure>
       <p>
@@ -357,7 +361,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         different banks, all are served in one cycle. If several ask for <em>different</em> words in the <em>same</em> bank, the bank serves them one after another:
         a <strong>bank conflict</strong>.
       </p>
-      <Figure caption="Pick an access pattern. Watch the lines bunch into one bank when a warp reads down a column, and spread out again when the row is padded by one word.">
+      <Figure title="Reading down a column hits one bank" caption="Pick an access pattern. Watch the lines bunch into one bank when a warp reads down a column, and spread out again when the row is padded by one word.">
         <Banks />
       </Figure>
       <p>
@@ -371,7 +375,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         Every byte travelling between the SMs and HBM passes through the 50 MB L2 cache. It is shared by all 132 SMs, so it catches data that several blocks need
         at about the same time, like the tiles of a matmul that neighbouring blocks share. For inference, though, the sizes tell a clear story.
       </p>
-      <Figure caption="Sizes on a log scale against the H100's 50 MB L2. A single weight matrix can fit; a whole layer, a long KV cache and the model cannot.">
+      <Figure title="One matrix may fit, a model never does" caption="Sizes on a log scale against the H100's 50 MB L2. A single weight matrix can fit; a whole layer, a long KV cache and the model cannot.">
         <FitsL2 />
       </Figure>
       <p>
@@ -386,7 +390,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         128-byte cache line). When a warp issues a load, the hardware collects the 32 addresses and fetches every sector that any of them touches. If the 32 threads
         read 32 consecutive floats, that is exactly 128 bytes in 4 sectors, and nothing is wasted. This merging is called <strong>coalescing</strong>.
       </p>
-      <Figure caption="Increase the stride between neighbouring threads, then try a misaligned start. Notice that from stride 8 on, every thread drags in a whole 32-byte sector for one 4-byte float, and the effective bandwidth falls to an eighth of the peak.">
+      <Figure title="Scattered threads waste the bus" caption="Increase the stride between neighbouring threads, then try a misaligned start. Notice that from stride 8 on, every thread drags in a whole 32-byte sector for one 4-byte float, and the effective bandwidth falls to an eighth of the peak.">
         <Coalesce />
       </Figure>
       <p>
@@ -409,7 +413,7 @@ for (int k0 = 0; k0 < K; k0 += 32) {
         Per SM, at about 2 GHz: <Tex>{"3.35\\,\\text{TB/s} \\div 132 \\div 1.98\\,\\text{GHz} \\approx 12.8"}</Tex> bytes per cycle, times 480 cycles, is about
         <strong> 6 KB</strong> in flight per SM. If every thread loads one 4-byte float and then waits for it, that needs 1,536 threads, 48 warps per SM.
       </p>
-      <Figure caption="Start at 16 warps with 4-byte loads: only a third of the bandwidth. Then either add warps, or switch to 16-byte loads, or let each thread issue several loads before waiting. Each route reaches full bandwidth with a different number of warps.">
+      <Figure title="Enough requests keep the memory busy" caption="Start at 16 warps with 4-byte loads: only a third of the bandwidth. Then either add warps, or switch to 16-byte loads, or let each thread issue several loads before waiting. Each route reaches full bandwidth with a different number of warps.">
         <InFlight />
       </Figure>
       <p>

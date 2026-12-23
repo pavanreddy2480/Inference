@@ -62,7 +62,7 @@ function BusWidth() {
     <div>
       <div className="flex flex-wrap gap-2 text-sm">
         {CHIPS.map((c) => (
-          <button key={c.id} onClick={() => preset(c)} className="rounded-full border border-line2 px-3 py-1 text-soft transition hover:bg-hover">{c.short} ({c.memType})</button>
+          <button key={c.id} onClick={() => preset(c)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{c.short} ({c.memType})</button>
         ))}
       </div>
       <Svg w={620} h={190} label="Wires between the memory chips and the processor; more wires or a faster rate per wire give more bandwidth">
@@ -283,7 +283,7 @@ export default function Chapter() {
         The simplest difference is count. An H100 has 132 SMs. The Jetson Orin chips use the same Ampere-generation SM design as the A100 but have only 8 or 16 of them, and they
         clock lower to save power. Everything else scales down with them: fewer Tensor Cores, a smaller L2, a narrower memory bus.
       </p>
-      <Figure caption="Pick a chip. Each square is one SM, the unit you met in How a GPU is built. Notice how the memory bandwidth tile shrinks even faster than the SM count.">
+      <Figure title="A smaller chip has fewer cores and slower memory" caption="Pick a chip. Each square is one SM, the unit you met in How a GPU is built. Notice how the memory bandwidth tile shrinks even faster than the SM count.">
         <SmCount />
       </Figure>
       <p>
@@ -306,7 +306,7 @@ export default function Chapter() {
         <li><strong>GDDR</strong> (gaming cards and the L4, a small datacenter card): runs each wire very fast (12–28 Gbit/s) on a medium bus. Fast, but power-hungry per bit.</li>
         <li><strong>HBM</strong> (datacenter GPUs): stacks of DRAM dies placed beside the GPU on a silicon interposer, with thousands of short wires. Huge bandwidth, but expensive and limited in capacity per stack.</li>
       </ul>
-      <Figure caption="Click a preset or drag the sliders. Notice that HBM wins by having forty times more wires, not by running them faster: its rate per wire is lower than GDDR6.">
+      <Figure title="HBM wins with more wires" caption="Click a preset or drag the sliders. Notice that HBM wins by having forty times more wires, not by running them faster: its rate per wire is lower than GDDR6.">
         <BusWidth />
       </Figure>
       <Analogy title="Lanes on a highway">
@@ -321,7 +321,7 @@ export default function Chapter() {
         The second difference is where the memory lives. A server GPU is a separate card with its own memory, joined to the CPU by a PCIe link. A Jetson is a <Term tip="System-on-chip: CPU, GPU and other units built on one piece of silicon, sharing one memory controller.">system-on-chip</Term>:
         CPU, GPU, video encoders and camera processors share one chip and one pool of LPDDR. This is called <strong>unified memory</strong>, and you will see it again in phones and Macs in the next chapter.
       </p>
-      <Figure caption="Step through. Notice what disappears on the Jetson (the PCIe copy) and what appears (contention: every unit shares the same pool and the same bandwidth).">
+      <Figure title="Shared memory removes the copy" caption="Step through. Notice what disappears on the Jetson (the PCIe copy) and what appears (contention: every unit shares the same pool and the same bandwidth).">
         <Unified />
       </Figure>
       <p>
@@ -338,7 +338,7 @@ export default function Chapter() {
         <strong>Worked example.</strong> Llama 3 8B stored at about 4.5 bits per weight is 8.03 × 10⁹ × 4.5 ÷ 8 ≈ 4.5 GB. On the Orin Nano Super: 102 ÷ 4.5 ≈ 23 tokens/s at most. On an H100:
         3,350 ÷ 4.5 ≈ 740 tokens/s. In 16-bit (16 GB) the model does not even load on the Nano. Try it:
       </p>
-      <Figure caption="Drag the model size, the bits per weight and the context. Two different walls: capacity decides whether the model loads at all (grey bars); bandwidth decides how fast it runs once it does.">
+      <Figure title="It must fit first, then bandwidth sets the speed" caption="Drag the model size, the bits per weight and the context. Two different walls: capacity decides whether the model loads at all (grey bars); bandwidth decides how fast it runs once it does.">
         <DecodeBound />
       </Figure>
       <Callout>
@@ -351,7 +351,7 @@ export default function Chapter() {
         Decode is not the whole story. Before the first token appears, the model must read your prompt (the prefill from <em>Prefill vs decode</em>). Prefill processes all prompt tokens
         together, so it reuses each weight many times and is <strong>compute-bound</strong>. Here the 58× compute gap shows up directly: it is the time you wait before anything appears on screen.
       </p>
-      <Figure caption="Drag the prompt length. A short question is fine everywhere, but a long document makes the small Jetson wait many seconds before the first word, while the H100 finishes in a blink.">
+      <Figure title="Long documents make small chips wait" caption="Drag the prompt length. A short question is fine everywhere, but a long document makes the small Jetson wait many seconds before the first word, while the H100 finishes in a blink.">
         <Prefill />
       </Figure>
       <p>
@@ -369,7 +369,7 @@ export default function Chapter() {
         real advantage is <strong>batching</strong>. From <em>Why decode is memory-bound</em>: when 64 users share one pass over the weights, the bytes are read once and used 64 times.
         A single-user device cannot do that.
       </p>
-      <Figure caption="Drag the batch size from 1 to 256. At batch 1 all chips are within a few times of each other. Batching drives the H100's energy per token down about forty times, until it turns compute-bound; a phone or robot serving one person never gets that discount.">
+      <Figure title="Batching saves far more energy than a small chip" caption="Drag the batch size from 1 to 256. At batch 1 all chips are within a few times of each other. Batching drives the H100's energy per token down about forty times, until it turns compute-bound; a phone or robot serving one person never gets that discount.">
         <Energy />
       </Figure>
       <Picture>

@@ -345,7 +345,7 @@ export default function Chapter() {
         a larger L3 is shared by a group of cores. A load goes to L1 first; if the data is not there (a <strong>miss</strong>) it asks L2, then L3, then DRAM,
         each step slower. The simplest way to see the hierarchy is to measure how long one random access takes as the amount of data you touch grows.
       </p>
-      <Figure caption="Drag the working set from 4 KB to 1 GB. Notice the staircase: as long as the data fits in a level, accesses are cheap; one byte past the edge, you pay the next level's price.">
+      <Figure title="Each level is a step slower" caption="Drag the working set from 4 KB to 1 GB. Notice the staircase: as long as the data fits in a level, accesses are cheap; one byte past the edge, you pay the next level's price.">
         <Staircase />
       </Figure>
       <p>
@@ -362,7 +362,7 @@ export default function Chapter() {
         M-series). Read one float and you get its 15 neighbours for free. Read them next and they are already in L1; skip them and you paid for bytes you
         threw away.
       </p>
-      <Figure caption="Change the stride. Notice that the number of lines fetched never changes, but the useful share falls. At stride 16, only 1 float in 16 is used and the effective bandwidth drops 16×.">
+      <Figure title="Big jumps waste most of each line" caption="Change the stride. Notice that the number of lines fetched never changes, but the useful share falls. At stride 16, only 1 float in 16 is used and the effective bandwidth drops 16×.">
         <Stride />
       </Figure>
       <p>
@@ -377,7 +377,7 @@ export default function Chapter() {
         them. Modern cores have several: one that fetches the line after the current one, one that detects a constant stride per instruction, and others at
         L2. When they work, a streaming loop sees almost no miss latency at all; the misses still happen, but early enough to overlap with computation.
       </p>
-      <Figure caption="Switch between the access patterns. Notice that sequential and constant-stride streams become cheap after a couple of misses, while pointer chasing pays full latency every time.">
+      <Figure title="The CPU fetches ahead if it can guess" caption="Switch between the access patterns. Notice that sequential and constant-stride streams become cheap after a couple of misses, while pointer chasing pays full latency every time.">
         <Prefetch />
       </Figure>
       <p>
@@ -394,7 +394,7 @@ export default function Chapter() {
         The standard design, due to Kazushige Goto and used by OpenBLAS, BLIS, oneDNN and many others, wraps five loops around a tiny
         <strong> micro-kernel</strong>.
       </p>
-      <Figure caption="Step through the loop nest from the outside in. Each step picks a smaller block sized for a closer, faster level, until the innermost tile lives entirely in registers.">
+      <Figure title="Cut the problem to fit each cache" caption="Step through the loop nest from the outside in. Each step picks a smaller block sized for a closer, faster level, until the innermost tile lives entirely in registers.">
         <Stepper
           steps={[
             { title: "The whole problem", text: <>Compute <Tex>{"C = AB"}</Tex>. A prefill matmul in Llama 3 8B might be 2,048 tokens × 4,096 inputs × 14,336 outputs: far bigger than any cache.</> },
@@ -434,7 +434,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
         A bigger, squarer tile reuses each loaded value more, but must fit in the register file. The classic AVX2 kernel in BLIS is 6 × 16: 12 accumulator
         registers, 2 for B and 1 for a broadcast A value, 15 of 16 used.
       </p>
-      <Figure caption="Change the tile shape. Notice that the reuse number rises with tile size, but the register bar overflows past 32, and very thin tiles have too few accumulators to hide FMA latency.">
+      <Figure title="The best tile just fits the registers" caption="Change the tile shape. Notice that the reuse number rises with tile size, but the register bar overflows past 32, and very thin tiles have too few accumulators to hide FMA latency.">
         <RegisterTile />
       </Figure>
 
@@ -444,7 +444,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
         rows of thousands of values. Reading a narrow column band straight from a row-major matrix touches a new cache line for every row and uses only a
         sliver of it. <strong>Packing</strong> copies each block into a small buffer in exactly the order the micro-kernel will read it.
       </p>
-      <Figure caption="Switch to the packed layout. Notice that the same 32 values go from being scattered over 8 lines, each a quarter used, to filling 2 lines completely, in reading order.">
+      <Figure title="Pack the values you need side by side" caption="Switch to the packed layout. Notice that the same 32 values go from being scattered over 8 lines, each a quarter used, to filling 2 lines completely, in reading order.">
         <Packing />
       </Figure>
       <p>
@@ -479,7 +479,7 @@ for jc in 0..N step nc:          // 5: panel of B columns
         the same set. Once 13 such lines are needed at once, they evict each other even though the rest of the cache is empty. This is a
         <strong> conflict miss</strong>.
       </p>
-      <Figure caption="Read down a column of a matrix whose rows are 4096 floats (16 KB). Notice all lines pile into set 0 and overflow its 12 ways. Switch to the padded row length: the same column spreads over many sets and nothing is evicted.">
+      <Figure title="Bad spacing fills one set and wastes the rest" caption="Read down a column of a matrix whose rows are 4096 floats (16 KB). Notice all lines pile into set 0 and overflow its 12 ways. Switch to the padded row length: the same column spreads over many sets and nothing is evicted.">
         <Conflicts />
       </Figure>
       <Callout kind="warn" title="Power-of-two strides">

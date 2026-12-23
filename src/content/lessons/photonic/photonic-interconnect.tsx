@@ -279,7 +279,7 @@ export default function Chapter() {
         loses about 0.3 to 0.4 dB per <em>kilometre</em> at the usual infrared wavelengths, and that number does not care whether you send 50 or
         400 Gb/s.
       </p>
-      <Figure caption="Switch the lane rate. Each doubling roughly doubles copper's loss per metre and halves its reach: at 200 Gb/s about two metres, at 400 Gb/s about one. The fibre line stays flat. Copper slopes and budget are illustrative, chosen to match typical reaches.">
+      <Figure title="Faster signals reach less far" caption="Switch the lane rate. Each doubling roughly doubles copper's loss per metre and halves its reach: at 200 Gb/s about two metres, at 400 Gb/s about one. The fibre line stays flat. Copper slopes and budget are illustrative, chosen to match typical reaches.">
         <CopperReach />
       </Figure>
       <p>
@@ -294,7 +294,7 @@ export default function Chapter() {
         switch or network card. They are easy to replace, which is why the industry loves them. But follow a bit from one chip to another, and you
         will see where the energy goes.
       </p>
-      <Figure caption="Step through the link, then jump to the last step. Notice that the light itself is cheap; the cost is in the long electrical paths and the DSPs that repair them. Co-packaging deletes most of both.">
+      <Figure title="The electrical parts cost the most" caption="Step through the link, then jump to the last step. Notice that the light itself is cheap; the cost is in the long electrical paths and the DSPs that repair them. Co-packaging deletes most of both.">
         <LinkAnatomy />
       </Figure>
       <p>
@@ -313,7 +313,7 @@ export default function Chapter() {
       <p>
         The fix is geometric: shorten the electrical part. There are four rungs on this ladder, and the industry is climbing it now.
       </p>
-      <Figure caption="Read top to bottom: the red electrical path shrinks from tens of centimetres to millimetres, and the optics move from the panel into the package. Lengths are schematic.">
+      <Figure title="Move the light closer to the chip" caption="Read top to bottom: the red electrical path shrinks from tens of centimetres to millimetres, and the optics move from the panel into the package. Lengths are schematic.">
         <Packaging />
       </Figure>
       <DataTable
@@ -328,7 +328,7 @@ export default function Chapter() {
       <p>
         This is the third row of the table, co-packaged optics, as an object:
       </p>
-      <Picture3D scene="optics" caption="A simplified co-packaged switch. Notice how short the copper is: the data turns into light almost as soon as it leaves the chip." />
+      <Picture3D scene="optics" title="Light starts right beside the chip" caption="A simplified co-packaged switch. Notice how short the copper is: the data turns into light almost as soon as it leaves the chip." />
       <p>
         Broadcom&apos;s Davisson switch carries sixteen 6.4 Tb/s optical engines around the switch chip and claims about 70% lower optics power than
         pluggables. NVIDIA claims 3.5× better power efficiency, 4× fewer lasers and 10× better resiliency for its CPO switches, partly because there
@@ -341,7 +341,7 @@ export default function Chapter() {
         multi-tier network (the exact count depends on the network design from <em>Network fabrics and reliability</em>):
       </p>
       <p className="text-center">100,000 × 4 × 800 Gb/s × 19 pJ/bit ≈ <strong>6 MW</strong> for pluggables, against about <strong>1.8 MW</strong> with CPO.</p>
-      <Figure caption="Drag the cluster size. At 100,000 GPUs the gap between pluggable and co-packaged optics is about 4 MW, enough to power thousands more GPUs. Energy-per-bit values are vendor-reported (pluggable, CPO) or a rough estimate (LPO).">
+      <Figure title="Shorter copper saves megawatts" caption="Drag the cluster size. At 100,000 GPUs the gap between pluggable and co-packaged optics is about 4 MW, enough to power thousands more GPUs. Energy-per-bit values are vendor-reported (pluggable, CPO) or a rough estimate (LPO).">
         <ClusterPower />
       </Figure>
       <p>
@@ -362,7 +362,7 @@ export default function Chapter() {
         Light has an extra dimension to use: colour. With wavelength-division multiplexing (the same WDM idea as the microrings in the last chapter),
         one fibre carries many independent channels side by side.
       </p>
-      <Figure caption="Multiply the three sliders: wavelengths × rate × fibres. With 16 wavelengths at 200 Gb/s, about five fibres match a B200's whole NVLink bandwidth (1.8 TB/s, both directions together), from a small strip of chip edge. Settings are illustrative, not a specific product.">
+      <Figure title="More colours on every fibre" caption="Multiply the three sliders: wavelengths × rate × fibres. With 16 wavelengths at 200 Gb/s, about five fibres match a B200's whole NVLink bandwidth (1.8 TB/s, both directions together), from a small strip of chip edge. Settings are illustrative, not a specific product.">
         <WdmBandwidth />
       </Figure>
       <p>
@@ -371,7 +371,7 @@ export default function Chapter() {
         100 m, a scale-up domain need not stop at the edge of one rack. Hundreds or thousands of GPUs could share one fast NVLink-style fabric, which
         is exactly what tensor and expert parallelism want.
       </p>
-      <Figure caption="Read the scale left to right, a millimetre to a kilometre. Copper owns everything up to about two metres; optics owns everything beyond. The frontier is the arrow: bringing light inside the rack and the package.">
+      <Figure title="Copper for metres, light for the rest" caption="Read the scale left to right, a millimetre to a kilometre. Copper owns everything up to about two metres; optics owns everything beyond. The frontier is the arrow: bringing light inside the rack and the package.">
         <ReachMap />
       </Figure>
 

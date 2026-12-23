@@ -415,7 +415,7 @@ export default function Chapter() {
         <strong> significant digits</strong> and a <strong>power of ten</strong> that says where the decimal point goes. The point
         &ldquo;floats&rdquo; to wherever it is needed, which is where the name comes from.
       </p>
-      <Figure caption="Same three significant digits, very different sizes. Slide the exponent and watch the point float.">
+      <Figure title="The point floats, the digits stay" caption="Same three significant digits, very different sizes. Slide the exponent and watch the point float.">
         <FloatingPoint />
       </Figure>
       <Analogy>
@@ -453,7 +453,7 @@ export default function Chapter() {
         reserved: all zeros means zero (or a tiny <Term tip="Numbers smaller than the smallest normal value. They drop the hidden 1 so values can fade gradually to zero instead of jumping.">subnormal</Term> number),
         and in most formats all-ones in the exponent means infinity or <em>NaN</em> (&ldquo;not a number&rdquo;, the result of things like 0 ÷ 0).
       </p>
-      <Figure caption="Click bits to flip them, switch formats, or type a number to encode it. Try 0.1 (no binary format stores it exactly), 2049 in FP16, and 70000 in FP16 versus BF16.">
+      <Figure title="Sign, exponent and fraction" caption="Click bits to flip them, switch formats, or type a number to encode it. Try 0.1 (no binary format stores it exactly), 2049 in FP16, and 70000 in FP16 versus BF16.">
         <BitLayout />
       </Figure>
       <Picture>
@@ -468,14 +468,14 @@ export default function Chapter() {
         That shelf picture is the most important fact about floating point. Between any two powers of two (a <strong>binade</strong>) a format with
         <Tex>{"M"}</Tex> mantissa bits has exactly <Tex>{"2^M"}</Tex> evenly spaced values. Go up one binade and the gaps double:
       </p>
-      <Figure caption="Values between 1 and 8. Each binade (shelf) holds the same number of values; the gap doubles from one to the next.">
+      <Figure title="The gaps double at every shelf" caption="Values between 1 and 8. Each binade (shelf) holds the same number of values; the gap doubles from one to the next.">
         <Binades />
       </Figure>
       <p>
         So the <em>absolute</em> error grows with the size of the number, but the <em>relative</em> error (error divided by the value) stays about the same
         everywhere. Compare that with an integer grid, which has one fixed spacing. On a logarithmic axis, where every step is ×4, the difference is striking:
       </p>
-      <Figure caption="Both formats use 8 bits. The integer grid crowds its values at the top of its range and has nothing below its step size; the float spreads them evenly across 18 binades. Slide the integer scale: you can move its window, but not widen it.">
+      <Figure title="Floats keep detail near zero" caption="Both formats use 8 bits. The integer grid crowds its values at the top of its range and has nothing below its step size; the float spreads them evenly across 18 binades. Slide the integer scale: you can move its window, but not widen it.">
         <Density />
       </Figure>
       <Callout>
@@ -488,10 +488,10 @@ export default function Chapter() {
         Every floating-point format is the same recipe with a different split of bits. More exponent bits buy <strong>range</strong> (how big and how small);
         more mantissa bits buy <strong>precision</strong> (how many significant digits).
       </p>
-      <Figure caption="Bit budgets. BF16 keeps FP32's 8 exponent bits and cuts the mantissa; FP16 does the opposite; FP8 comes in two splits; FP4 has just 4 bits in total.">
+      <Figure title="Where each format spends its bits" caption="Bit budgets. BF16 keeps FP32's 8 exponent bits and cuts the mantissa; FP16 does the opposite; FP8 comes in two splits; FP4 has just 4 bits in total.">
         <FormatBars />
       </Figure>
-      <Figure caption="Range of each format (bars, log scale) and its precision in decimal digits. Note how FP16's range is tiny compared with BF16's, even though both use 16 bits.">
+      <Figure title="Range or precision, not both" caption="Range of each format (bars, log scale) and its precision in decimal digits. Note how FP16's range is tiny compared with BF16's, even though both use 16 bits.">
         <RangeChart />
       </Figure>
       <DataTable
@@ -511,7 +511,7 @@ export default function Chapter() {
         <li><strong>FP8</strong> has two variants standardised by the Open Compute Project (OCP), a group of hardware companies: <strong>E4M3</strong> (more precision, max 448) and <strong>E5M2</strong> (more range).</li>
         <li><strong>FP4 E2M1</strong> has only 15 distinct values: ±0, 0.5, 1, 1.5, 2, 3, 4, 6. It is only usable together with a scale shared by a small block of values.</li>
       </ul>
-      <Figure caption="Every value an FP4 E2M1 number can take. Even a 4-bit float keeps the 'denser near zero' shape.">
+      <Figure title="Even four bits are finer near zero" caption="Every value an FP4 E2M1 number can take. Even a 4-bit float keeps the 'denser near zero' shape.">
         <FP4Line />
       </Figure>
 
@@ -521,7 +521,7 @@ export default function Chapter() {
         give every block of 32 values one shared 8-bit power-of-two scale; NVIDIA&apos;s NVFP4 uses blocks of 16 with an FP8 scale. The block scale handles the
         range; each tiny element only has to handle the detail.
       </p>
-      <Figure caption="Block scaling: one shared scale per block, plus a small element per value. The scale costs only 8 bits ÷ 32 values = 0.25 extra bits per value in MXFP4.">
+      <Figure title="One scale shared by a whole block" caption="Block scaling: one shared scale per block, plus a small element per value. The scale costs only 8 bits ÷ 32 values = 0.25 extra bits per value in MXFP4.">
         <BlockScale />
       </Figure>
 
@@ -531,7 +531,7 @@ export default function Chapter() {
         In FP16, numbers between 2048 and 4096 are spaced <strong>2</strong> apart. So 2048 + 1 = 2049 rounds right back to 2048, and a running total
         that keeps adding 1 gets stuck there forever:
       </p>
-      <Figure caption="Adding the same small number over and over, rounding to FP16 after each step. The red line stalls once the gap between FP16 values grows larger than the increment.">
+      <Figure title="The sum gets stuck" caption="Adding the same small number over and over, rounding to FP16 after each step. The red line stalls once the gap between FP16 values grows larger than the increment.">
         <SumStall />
       </Figure>
       <Callout kind="warn" title="Multiply small, accumulate big">

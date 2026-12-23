@@ -351,7 +351,7 @@ export default function Chapter() {
         Count the work. The batches offered 4 slots × 14 steps = 56 slot-steps, and the requests needed 8 + 2 + 5 + 3 + 4 + 6 + 2 + 3 = 33 tokens. So 23 slot-steps,
         about 41% of the GPU&apos;s capacity, produced nothing. Worse, E, F, G and H could not even start until step 8.
       </p>
-      <Figure caption="Notice the staircase of idle cells after each short request: 23 of the 56 slot-steps do nothing, and E to H cannot start until step 9."><StaticGrid /></Figure>
+      <Figure title="Short requests leave holes in the batch" caption="Notice the staircase of idle cells after each short request: 23 of the 56 slot-steps do nothing, and E to H cannot start until step 9."><StaticGrid /></Figure>
 
       <h2>The fix: decide the batch at every step</h2>
       <p>
@@ -382,7 +382,7 @@ export default function Chapter() {
         The same 33 tokens now take <strong>9 steps</strong> instead of 14: 36 slot-steps offered, 33 used, about 92%. The only idle slots are at the very end,
         when the queue is empty. And the late requests start much sooner: E waits 2 steps instead of 8, F waits 3, G 5 and H 6.
       </p>
-      <Figure caption="Notice that every hole is filled the step after it appears, so the same 33 tokens finish in 9 steps instead of 14."><ContinuousGrid /></Figure>
+      <Figure title="Fill each hole at the next step" caption="Notice that every hole is filled the step after it appears, so the same 33 tokens finish in 9 steps instead of 14."><ContinuousGrid /></Figure>
       <Analogy title="A restaurant, not a bus">
         <p>
           Static batching is a tour bus: it leaves with a full load, and nobody new boards until everyone has come back from the last stop. Continuous batching is a
@@ -397,7 +397,7 @@ export default function Chapter() {
       <p>
         How much this matters depends on how different the reply lengths are. Real chat traffic has a long tail: most answers are short, a few are very long. Try it:
       </p>
-      <Figure caption="Pick a mix of reply lengths and a batch size. With all-similar lengths, static batching wastes little. With the chat-like long tail, most slot-steps are wasted, and the waste grows with the batch, because a bigger batch is more likely to contain one very long reply. (256 simulated requests, seeded, illustrative.)">
+      <Figure title="One long reply makes the batch wait" caption="Pick a mix of reply lengths and a batch size. With all-similar lengths, static batching wastes little. With the chat-like long tail, most slot-steps are wasted, and the waste grows with the batch, because a bigger batch is more likely to contain one very long reply. (256 simulated requests, seeded, illustrative.)">
         <StaticWaste />
       </Figure>
       <p>
@@ -448,7 +448,7 @@ export default function Chapter() {
         matrix for Llama 3 8B, and every weight matrix is read once and multiplied by all 603 rows. For attention, it passes a small table of where each request&apos;s
         tokens start and end, and the attention kernel treats each request separately.
       </p>
-      <Figure caption="Notice that only attention needs the request boundaries; every linear layer sees one 603-row matrix and reads its weights once."><FlattenFig /></Figure>
+      <Figure title="Only attention needs to know who is who" caption="Notice that only attention needs the request boundaries; every linear layer sees one 603-row matrix and reads its weights once."><FlattenFig /></Figure>
       <p>
         This &ldquo;ragged&rdquo; or &ldquo;variable-length&rdquo; layout is built into the kernels you met in <em>FlashAttention</em>. Its variable-length entry point
         takes the flattened queries and a cumulative-lengths array instead of a padded batch:
@@ -507,7 +507,7 @@ out = flash_attn_varlen_func(
 
     # 5. Stream the new tokens to users; append them to each sequence.
     stream(next_tokens)`}</Code>
-      <Figure caption="Notice that only step 4 runs on the GPU; the other four steps are CPU bookkeeping that must fit inside a few milliseconds."><LoopFig /></Figure>
+      <Figure title="The GPU does one step of five" caption="Notice that only step 4 runs on the GPU; the other four steps are CPU bookkeeping that must fit inside a few milliseconds."><LoopFig /></Figure>
       <p>Three limits decide whether a request <code>fits</code>, and you will see all three as settings in every engine:</p>
       <DataTable
         head={["Limit", "vLLM setting", "What it protects"]}
@@ -533,7 +533,7 @@ out = flash_attn_varlen_func(
         batch sizes (for example 1, 2, 4, 8, 16, … up to a limit) and pad each iteration up to the nearest captured size. Newer engines also prepare iteration{" "}
         <Tex>{"n+1"}</Tex> on the CPU while the GPU runs iteration <Tex>{"n"}</Tex>, so the two overlap.
       </p>
-      <Figure caption="Notice the dashed gaps in the serial GPU lane: preparing step n+1 while step n runs closes them."><OverlapFig /></Figure>
+      <Figure title="Plan the next step while this one runs" caption="Notice the dashed gaps in the serial GPU lane: preparing step n+1 while step n runs closes them."><OverlapFig /></Figure>
 
       <h3>2. Memory runs out mid-flight</h3>
       <p>

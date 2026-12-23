@@ -330,7 +330,7 @@ export default function Chapter() {
         some number of dimensions. Its <strong>shape</strong> lists the size of each dimension, and its <strong>dtype</strong> says how each
         number is stored (FP16, INT8, and so on, as in the number-format lesson).
       </p>
-      <Figure caption="Pick a number of dimensions. Same idea every time: a grid of numbers, and a shape that says how big each side is.">
+      <Figure title="A tensor is a grid with any number of sides" caption="Pick a number of dimensions. Same idea every time: a grid of numbers, and a shape that says how big each side is.">
         <TensorRanks />
       </Figure>
       <p>
@@ -350,7 +350,7 @@ export default function Chapter() {
         An <strong>operator</strong> (or <strong>op</strong>) takes one or more tensors in and produces tensors out. There are only a few
         families, and they behave very differently on hardware:
       </p>
-      <Figure caption="The four families of operators. Switch tabs and press Play.">
+      <Figure title="Four families of operations" caption="The four families of operators. Switch tabs and press Play.">
         <OpKinds />
       </Figure>
       <p>
@@ -370,7 +370,7 @@ g = gelu(h)         # element-wise
 z = g @ W2          # MatMul
 y = z + x           # element-wise Add (the "residual" or skip connection)
 `}</Code>
-      <Figure caption="Step through the block. The bar underneath shows which intermediate tensors must be kept in memory at each moment.">
+      <Figure title="Some results must wait in memory" caption="Step through the block. The bar underneath shows which intermediate tensors must be kept in memory at each moment.">
         <Graph />
       </Figure>
       <Analogy title="Think of it like a recipe">
@@ -391,7 +391,7 @@ y = z + x           # element-wise Add (the "residual" or skip connection)
         For our feed-forward block at realistic size (512 replaced by 4,096, as in Llama-class models, and 2,048 by 16,384), almost all the
         <em> arithmetic</em> is in the two matrix multiplies. But <em>memory traffic</em> is a different story. Drag the number of tokens:
       </p>
-      <Figure caption="Share of FLOPs and of bytes moved, per operator, FP16, with each op reading its inputs from memory and writing its output back.">
+      <Figure title="A few operations do most of the work" caption="Share of FLOPs and of bytes moved, per operator, FP16, with each op reading its inputs from memory and writing its output back.">
         <OpCosts />
       </Figure>
       <p>
@@ -415,7 +415,7 @@ y = z + x           # element-wise Add (the "residual" or skip connection)
         and read straight back by the next. For an element-wise op that is pure waste: the GELU could have been applied to each number while it
         was still sitting on the chip right after the matmul produced it. Merging operators into one kernel is called <strong>operator fusion</strong>.
       </p>
-      <Figure caption="Switch modes and press Play. Fusion gives the same answer with fewer trips to slow memory.">
+      <Figure title="Fused steps make fewer trips" caption="Switch modes and press Play. Fusion gives the same answer with fewer trips to slow memory.">
         <Fusion />
       </Figure>
       <Callout>
@@ -428,7 +428,7 @@ y = z + x           # element-wise Add (the "residual" or skip connection)
         You rarely draw the graph by hand. Frameworks record it from your code, compilers rewrite it, and the hardware only ever sees a list of
         kernels.
       </p>
-      <Figure caption="From Python to silicon. Step through.">
+      <Figure title="From Python down to the chip" caption="From Python to silicon. Step through.">
         <Toolchain />
       </Figure>
       <Picture>

@@ -365,7 +365,7 @@ export default function Chapter() {
       <p>
         To add two whole numbers, line up one full adder per bit, exactly like column addition at school:
       </p>
-      <Figure caption="Step through a 4-bit addition. One full adder per column; the carry passes leftward.">
+      <Figure title="Add column by column" caption="Step through a 4-bit addition. One full adder per column; the carry passes leftward.">
         <RippleAdder />
       </Figure>
       <Picture>
@@ -380,7 +380,7 @@ export default function Chapter() {
         is 0 or 1, so each row is either a copy of the top number or all zeros. Producing one bit of one row is a single AND gate. Then all the
         rows must be added together.
       </p>
-      <Figure caption="Step through 1011 × 1101 (11 × 13 = 143). The grid on the left counts the AND gates.">
+      <Figure title="Multiplying is a grid of tiny ANDs" caption="Step through 1011 × 1101 (11 × 13 = 143). The grid on the left counts the AND gates.">
         <LongMultiply />
       </Figure>
       <p>
@@ -401,14 +401,14 @@ export default function Chapter() {
         <strong> significands</strong> (the mantissa bits plus the hidden leading 1); the exponents are only <em>added</em>. So the width that matters is the
         significand: 24 for FP32, 11 for FP16, 8 for BF16, 4 for FP8 E4M3. That is why BF16, with the same 16 bits as FP16, needs a noticeably smaller multiplier.
       </p>
-      <Figure caption="Click a format to draw its multiplier grid. FP32's is about 36× the size of FP8 E4M3's, and about 9× BF16's.">
+      <Figure title="Half the bits, a quarter of the area" caption="Click a format to draw its multiplier grid. FP32's is about 36× the size of FP8 E4M3's, and about 9× BF16's.">
         <MultiplierArea />
       </Figure>
       <p>
         Floating-point <em>addition</em> has its own cost. Before two floats can be added, the one with the smaller exponent must be shifted
         to line up the binary points, and afterwards the result must be shifted again and rounded. Those shifters are a big part of a float adder.
       </p>
-      <Figure caption="Switch between the two operations. A float multiply's cost is its significand multiplier; a float add's cost is all the shifting.">
+      <Figure title="Floats pay for shifting" caption="Switch between the two operations. A float multiply's cost is its significand multiplier; a float add's cost is all the shifting.">
         <FloatPipelines />
       </Figure>
 
@@ -418,7 +418,7 @@ export default function Chapter() {
         from Mark Horowitz&apos;s 2014 ISSCC keynote, for a 45 nm chip manufacturing process. Modern processes use much less energy per operation,
         but the <strong>ratios</strong> between operations have stayed broadly similar, and the ratios are what matter here.
       </p>
-      <Figure caption="Energy per operation, 45 nm (Horowitz, ISSCC 2014). Log scale: each grid line is 10× more. Blue: adds; clay: multiplies; ochre: reading memory.">
+      <Figure title="Memory makes every calculation look cheap" caption="Energy per operation, 45 nm (Horowitz, ISSCC 2014). Log scale: each grid line is 10× more. Blue: adds; clay: multiplies; ochre: reading memory.">
         <EnergyChart />
       </Figure>
       <p>The unit is the picojoule (pJ), a millionth of a millionth of a joule. <strong>SRAM</strong> is small, fast memory on the chip itself. <strong>DRAM</strong> is the big main memory outside it. Read the chart top to bottom and three things stand out:</p>
@@ -440,7 +440,7 @@ export default function Chapter() {
         Remember that neural networks are mostly <strong>multiply-accumulate</strong> (MAC) operations: multiply a weight by an
         input and add it to a running total. In hardware, a MAC unit is a multiplier feeding an adder that keeps a running total in a tiny storage slot called the <strong>accumulator</strong>. AI chips contain thousands to hundreds of thousands of them, packed into grids.
       </p>
-      <Figure caption="Step through one MAC unit. Inputs are narrow; the accumulator is wide.">
+      <Figure title="Narrow inputs, a wide total" caption="Step through one MAC unit. Inputs are narrow; the accumulator is wide.">
         <MacUnit />
       </Figure>
 
@@ -448,7 +448,7 @@ export default function Chapter() {
       <p>
         Remember the stalled sum from the last chapter: in a narrow format, a large total swallows small additions and gets stuck. A layer adds up thousands of small products, so this would really happen. Here it is once more, with numbers the size of a typical product:
       </p>
-      <Figure caption="Add 0.001 again and again. The FP16 total stalls at 4, because near 4 the gap between FP16 values is about 0.004 and 0.001 rounds away to nothing.">
+      <Figure title="Small additions vanish in a big total" caption="Add 0.001 again and again. The FP16 total stalls at 4, because near 4 the gap between FP16 values is about 0.004 and 0.001 rounds away to nothing.">
         <Accumulate />
       </Figure>
       <p>
@@ -461,7 +461,7 @@ export default function Chapter() {
         A chip is full of these MAC units. Because multipliers shrink so fast with width, chip makers can pack in more of them for narrower formats. Peak matrix throughput
         roughly <strong>doubles each time the width halves</strong>. (The B200 is the generation after the H100. A tensor core is a block of the GPU made of many MAC units, and TF32 is an NVIDIA format that computes with FP32 numbers cut to 19 bits.)
       </p>
-      <Figure caption="Dense (non-sparse) tensor-core peaks from NVIDIA's published specs, H100 SXM and B200 (DGX configuration). Log scale.">
+      <Figure title="Smaller numbers, higher peak" caption="Dense (non-sparse) tensor-core peaks from NVIDIA's published specs, H100 SXM and B200 (DGX configuration). Log scale.">
         <Bars log format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} PFLOP/s` : `${v} TFLOP/s`)} items={[
           { label: "H100 · FP32 (no tensor cores)", value: 67, tone: "blue" },
           { label: "H100 · TF32", value: 495, tone: "blue" },
@@ -492,7 +492,7 @@ export default function Chapter() {
         far more than multiplying it. If the chip can keep the weight nearby and <strong>reuse</strong> it for many inputs (for example, many users&apos;
         requests at once), the fetch cost is shared and the arithmetic starts to matter.
       </p>
-      <Figure caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
+      <Figure title="Reuse makes the memory trip cheap" caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
         <MacEnergy />
       </Figure>
       <Callout>

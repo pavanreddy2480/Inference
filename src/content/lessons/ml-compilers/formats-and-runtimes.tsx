@@ -284,7 +284,7 @@ export default function Chapter() {
           ["Compiled engine", "kernels already chosen and tuned for one target", "TensorRT engine (.plan), AOTInductor package (.pt2)", "the file, as machine code for one GPU type"],
         ]}
       />
-      <Figure caption="Notice that each step to the right does more work before deployment (none, an export, a full compile) and buys speed by giving up portability.">
+      <Figure title="Do more work early, run faster later" caption="Notice that each step to the right does more work before deployment (none, an export, a full compile) and buys speed by giving up portability.">
         <FormatSpectrum />
       </Figure>
       <Analogy title="Ingredients, a recipe, or a ready meal">
@@ -375,10 +375,10 @@ for name, t in list(header.items())[:3]:
         The quantization formats live inside the file as block types, which is why one model comes in a dozen GGUF files of different sizes. The difference
         between packagings is mostly bits per weight. Try it:
       </p>
-      <Figure caption="Pick a model and a packaging. Notice that 8B fits a 24 GB card at any precision, while 70B needs 4-bit to fit one 80 GB card with room left for the KV cache; and that the GGUF rows go with a different runtime family from the safetensors rows.">
+      <Figure title="Will the file fit your GPU?" caption="Pick a model and a packaging. Notice that 8B fits a 24 GB card at any precision, while 70B needs 4-bit to fit one 80 GB card with room left for the KV cache; and that the GGUF rows go with a different runtime family from the safetensors rows.">
         <SizeCalc />
       </Figure>
-      <Figure caption="Notice that a GGUF file carries its architecture, tokenizer and chat template inside, while safetensors holds only tensors and needs the folder of config files around it. Sizes are not to scale; the small parts are enlarged.">
+      <Figure title="One file or a whole folder" caption="Notice that a GGUF file carries its architecture, tokenizer and chat template inside, while safetensors holds only tensors and needs the folder of config files around it. Sizes are not to scale; the small parts are enlarged.">
         <FileAnatomy />
       </Figure>
 
@@ -476,7 +476,7 @@ trtexec --loadEngine=model.plan`}</Code>
         Triton kernels as <code>torch.compile</code>, from the previous chapter), and the result is packaged as a <code>.pt2</code> file with a shared library inside, runnable from C++
         without Python. Like a TensorRT engine, it is compiled for one kind of device.
       </p>
-      <Figure caption="Notice that the builder times real kernels on the real GPU and keeps the fastest; that measurement is exactly why the finished plan is locked to one GPU and one TensorRT version. Timings are illustrative.">
+      <Figure title="The builder tries every kernel on your GPU" caption="Notice that the builder times real kernels on the real GPU and keeps the fastest; that measurement is exactly why the finished plan is locked to one GPU and one TensorRT version. Timings are illustrative.">
         <TrtBuild />
       </Figure>
       <Quiz

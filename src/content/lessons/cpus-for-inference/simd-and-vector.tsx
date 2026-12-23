@@ -373,7 +373,7 @@ export default function Chapter() {
         register cut into equal <strong>lanes</strong>, and a <strong>vector instruction</strong> does the same operation in every lane at once. The overhead
         is paid once; the work is multiplied by the number of lanes.
       </p>
-      <Figure caption="Pick a register width and a number format. Notice that halving the number size doubles the lanes: quantization gives the CPU more work per instruction, not just fewer bytes.">
+      <Figure title="Smaller numbers, more lanes" caption="Pick a register width and a number format. Notice that halving the number size doubles the lanes: quantization gives the CPU more work per instruction, not just fewer bytes.">
         <LaneDemo />
       </Figure>
 
@@ -428,7 +428,7 @@ float dot512(const float* a, const float* b, int n) {
         Worked example: a Xeon 6 core running AVX-512 at 3.2 GHz has two 512-bit FMA pipes, so 3.2 × 10⁹ × 2 × 16 × 2 ≈ <strong>205 GFLOP/s</strong> in FP32.
         Scalar code on the same core can use the pipes but only one lane: 3.2 × 2 × 1 × 2 ≈ 13 GFLOP/s, sixteen times less.
       </p>
-      <Figure caption="Pick a real core, then move the sliders. Notice that an Apple P-core gets its speed from four narrow pipes at a high clock, while x86 server cores use two wide ones.">
+      <Figure title="Peak speed is lanes × pipes × clock" caption="Pick a real core, then move the sliders. Notice that an Apple P-core gets its speed from four narrow pipes at a high clock, while x86 server cores use two wide ones.">
         <PeakCalc />
       </Figure>
       <p>
@@ -448,7 +448,7 @@ float dot512(const float* a, const float* b, int n) {
         <code> acc</code>. That is a <strong>dependency chain</strong>. The next FMA cannot start until the last one finishes, so the core issues one FMA every
         four cycles, while it could have issued two per cycle. That is 1/8 of peak, no matter how wide the vectors are.
       </p>
-      <Figure caption="Start with one accumulator and count the busy cycles. Then add accumulators one at a time. Notice that the pipes fill up at 8 = 2 pipes × 4 cycles of latency, and more than 8 gains nothing.">
+      <Figure title="Several sums at once keep the pipes full" caption="Start with one accumulator and count the busy cycles. Then add accumulators one at a time. Notice that the pipes fill up at 8 = 2 pipes × 4 cycles of latency, and more than 8 gains nothing.">
         <Accumulators />
       </Figure>
       <p>
@@ -485,7 +485,7 @@ float dot512(const float* a, const float* b, int n) {
         multiply-adds, four times the 16 of an FP32 FMA. Arm&apos;s equivalents are <code>SDOT</code>/<code>UDOT</code> (four products per lane) and the
         <code> I8MM</code> instructions such as <code>SMMLA</code>, which multiply a tiny 2×8 by 8×2 block in one go.
       </p>
-      <Figure caption="Step through one 32-bit lane of a VNNI instruction. The last step shows that all sixteen lanes do this in parallel: 64 multiply-adds from one instruction.">
+      <Figure title="One instruction, 64 multiply-adds" caption="Step through one 32-bit lane of a VNNI instruction. The last step shows that all sixteen lanes do this in parallel: 64 multiply-adds from one instruction.">
         <Stepper
           steps={[
             { title: "Two 64-byte registers", text: "One register holds 64 unsigned 8-bit activations, the other 64 signed 8-bit weights. They are viewed as 16 lanes of 4 bytes each. Look at lane 0." },
@@ -509,7 +509,7 @@ float dot512(const float* a, const float* b, int n) {
         work. Take the simplest format of llama.cpp, called Q4_0. Weights come in blocks of 32. Each block stores one 16-bit scale <Tex>{"d"}</Tex> and 16
         bytes, where every byte holds two 4-bit weights. A weight is recovered as <Tex>{"w = d \\times (q - 8)"}</Tex>.
       </p>
-      <Figure caption="Step through the unpack. Notice that it takes only a handful of vector instructions (AND, shift, subtract) for 32 weights, after which the dot-product instructions above take over.">
+      <Figure title="Unpacking 4-bit weights takes a few steps" caption="Step through the unpack. Notice that it takes only a handful of vector instructions (AND, shift, subtract) for 32 weights, after which the dot-product instructions above take over.">
         <Stepper
           steps={[
             { title: "The block in memory", text: "18 bytes: a 2-byte scale and 16 bytes of packed weights. Byte i holds weight i in its low 4 bits and weight i + 16 in its high 4 bits." },
@@ -546,7 +546,7 @@ float dot512(const float* a, const float* b, int n) {
           bites: a VLIW core stalls entirely when a load misses the cache, because the rota assumed it would not.
         </p>
       </Analogy>
-      <Figure caption="Increase the number of independent elements. With one element, most slots are wasted nops; with more, the compiler can overlap them and the words fill up.">
+      <Figure title="The compiler packs the slots" caption="Increase the number of independent elements. With one element, most slots are wasted nops; with more, the compiler can overlap them and the words fill up.">
         <Vliw />
       </Figure>
       <p>

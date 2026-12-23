@@ -394,14 +394,14 @@ export default function Chapter() {
         <li><strong>Merge.</strong> A small MLP merges each 2 × 2 group of neighbouring patches into one token, cutting the count by 4. Each final token now covers 28 × 28 pixels: about <strong>1,300 visual tokens</strong>.</li>
         <li><strong>Hand over.</strong> Those 1,300 vectors are placed into the prompt, between the text tokens, and the language model prefills them like any other tokens. From here on it is ordinary LLM inference.</li>
       </ol>
-      <Figure caption="Notice that one screenshot turns into about 1,300 plum tokens sitting between the text tokens: the picture becomes a long stretch of prompt that the language model must prefill.">
+      <Figure title="A picture becomes a thousand tokens" caption="Notice that one screenshot turns into about 1,300 plum tokens sitting between the text tokens: the picture becomes a long stretch of prompt that the language model must prefill.">
         <VlmPipeline />
       </Figure>
       <p>
         The same arithmetic shows up in commercial APIs. Anthropic documents that an image costs one visual token per 28 × 28-pixel block, so a 1,000 × 1,000 image is 36 × 36 = <strong>1,296 tokens</strong>; larger images are downscaled to a cap.
         A picture really is worth about a thousand words, roughly a page and a half of text.
       </p>
-      <Figure caption="Drag the image size and the number of images. Notice that tokens grow with the area, so doubling the width and height quadruples the cost, and that a handful of screenshots quickly adds up to a long prompt and gigabytes of KV cache.">
+      <Figure title="Cost follows the area of the image" caption="Drag the image size and the number of images. Notice that tokens grow with the area, so doubling the width and height quadruples the cost, and that a handful of screenshots quickly adds up to a long prompt and gigabytes of KV cache.">
         <ImageTokens />
       </Figure>
       <h3>What this does to a serving system</h3>
@@ -434,7 +434,7 @@ export default function Chapter() {
         <li><strong>Encode once.</strong> Two convolution layers halve the time axis to 1,500 positions, and a 32-layer transformer encoder processes all of them in one pass. Like the vision encoder, this is a compute-bound, prefill-like pass of fixed size.</li>
         <li><strong>Decode text.</strong> A transformer decoder writes the transcript token by token. Each step attends to its own previous tokens (a normal KV cache) and, through <Term tip="Attention where the queries come from the decoder but the keys and values come from the encoder's output.">cross-attention</Term>, to the 1,500 encoder outputs, whose keys and values are computed once per window and reused at every step.</li>
       </ol>
-      <Figure caption="Notice the contrast between one fixed-size encoder pass, whose cross-attention keys and values are computed once, and the many small decoder steps that reread them.">
+      <Figure title="Hear once, then write word by word" caption="Notice the contrast between one fixed-size encoder pass, whose cross-attention keys and values are computed once, and the many small decoder steps that reread them.">
         <WhisperPipeline />
       </Figure>
       <p>
@@ -470,7 +470,7 @@ export default function Chapter() {
           ["Network", "Round trips to the user", "tens of ms each way"],
         ]}
       />
-      <Figure caption="Notice that the LLM is only one slice of the roughly 750 ms, far above the 200 ms humans expect, so every stage has to stream (or the chain collapses into one end-to-end model).">
+      <Figure title="A voice reply has less than a second" caption="Notice that the LLM is only one slice of the roughly 750 ms, far above the 200 ms humans expect, so every stage has to stream (or the chain collapses into one end-to-end model).">
         <VoiceBudget />
       </Figure>
       <p>
@@ -511,7 +511,7 @@ export default function Chapter() {
         That brute-force search is a matrix–vector product, and you know what that means from <em>Matrix times vector, or matrix times matrix?</em> and <em>The roofline model</em>: two FLOPs per number read, so it is completely memory-bound.
         Ten million vectors of 768 numbers in FP16 is 15.4 GB. Every query must stream all of it: about 4.6 ms from an H100&rsquo;s HBM, and closer to 80 ms from a server CPU&rsquo;s DRAM.
       </p>
-      <Figure caption="Drag the corpus size and try the embedding sizes and storage formats. Notice that the scan time tracks the index size exactly, because brute-force search is memory-bound, and how 1-bit storage shrinks a 15 GB index to about 1 GB.">
+      <Figure title="Smaller vectors, faster search" caption="Drag the corpus size and try the embedding sizes and storage formats. Notice that the scan time tracks the index size exactly, because brute-force search is memory-bound, and how 1-bit storage shrinks a 15 GB index to about 1 GB.">
         <VectorIndex />
       </Figure>
       <p>Three ideas make retrieval cheaper, and each one maps onto something you have already learned:</p>
@@ -520,7 +520,7 @@ export default function Chapter() {
         <li><strong>Store fewer bits.</strong> Exactly the logic of <em>Quantization basics</em>: INT8 halves the FP16 index, 1-bit (binary) embeddings shrink it 16×, and <Term tip="Product quantization: split each vector into many short pieces and replace each piece with the index of its nearest entry in a small learned codebook, so a 768-number vector can be stored in about 96 bytes.">product quantization</Term> compresses each vector to tens of bytes. Some models are trained so a vector can be truncated to its first 256 numbers with little loss (Matryoshka embeddings). A coarse search on compressed vectors, followed by re-scoring the best few hundred at full precision, recovers most of the accuracy.</li>
         <li><strong>Do not look at everything.</strong> <em>Approximate nearest neighbour</em> (ANN) indexes read only a small fraction of the vectors. An <strong>IVF</strong> index clusters the vectors, say into 4,096 groups, and scans only the few groups nearest the question (probing 32 groups reads less than 1% of the data). A <strong>graph index</strong> such as HNSW links each vector to its near neighbours and walks the graph toward the question, touching a few thousand vectors instead of millions. GPU libraries (FAISS, NVIDIA cuVS with its CAGRA graph index) build and search these in parallel.</li>
       </ul>
-      <Figure caption="Notice the trade: IVF and the graph read far fewer vectors than brute force, at the cost of sometimes missing the true nearest neighbour (recall below 100%).">
+      <Figure title="Search fewer vectors, risk missing one" caption="Notice the trade: IVF and the graph read far fewer vectors than brute force, at the cost of sometimes missing the true nearest neighbour (recall below 100%).">
         <VectorSearch />
       </Figure>
       <p>
@@ -535,7 +535,7 @@ export default function Chapter() {
         <li><strong>Rerank</strong>: a <Term tip="A model that reads the question and one candidate document together and outputs a relevance score. More accurate than comparing two separate embeddings, but it needs one forward pass per candidate.">cross-encoder reranker</Term> reads the question together with each of the 100 candidates and scores them. With a 568-million-parameter reranker (such as bge-reranker-v2-m3) and about 300 tokens per pair, that is 30,000 tokens of prefill, about 34 TFLOP, tens of milliseconds even on an H100. Often the costliest retrieval step.</li>
         <li><strong>Generate</strong>: the top 5 chunks (about 2,500 tokens) go into the LLM&rsquo;s prompt, and the LLM prefills them and decodes the answer.</li>
       </ol>
-      <Figure caption="Notice that the three retrieval steps add tens of milliseconds, while the LLM&rsquo;s prefill of the long retrieved prompt and, above all, its decode take the most time.">
+      <Figure title="Searching is quick, reading the results is slow" caption="Notice that the three retrieval steps add tens of milliseconds, while the LLM&rsquo;s prefill of the long retrieved prompt and, above all, its decode take the most time.">
         <RagTimeline />
       </Figure>
       <p>

@@ -220,7 +220,7 @@ function Ecmp() {
       <div className="flex flex-wrap items-center gap-3">
         <Choice value={mode} onChange={setMode} options={[{ value: "ecmp", label: "ECMP hashing" }, { value: "adaptive", label: "Adaptive routing / spraying" }]} />
         {mode === "ecmp" && (
-          <button onClick={() => setSeed((s) => s + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">↻ New hash</button>
+          <button onClick={() => setSeed((s) => s + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">New hash</button>
         )}
       </div>
       <Svg w={680} h={250} label="Eight big flows assigned to eight equal uplinks; with hashing some links get two or three flows and others none">
@@ -342,7 +342,7 @@ export default function Chapter() {
         You know the first network already: the scale-up domain, where GPUs are one hop apart over NVLink. Beyond it, a large AI cluster has two
         more, kept apart on purpose.
       </p>
-      <Figure caption="Notice that each GPU has its own network card into the backend fabric. Storage and control traffic go over a separate frontend network so they never get in the way of a collective.">
+      <Figure title="Each GPU has its own way onto the network" caption="Notice that each GPU has its own network card into the backend fabric. Storage and control traffic go over a separate frontend network so they never get in the way of a collective.">
         <ThreeNetworks />
       </Figure>
       <ul>
@@ -371,20 +371,20 @@ export default function Chapter() {
         <strong> leaf</strong> switches. Every leaf connects to every <strong>spine</strong> switch above it. To go from a GPU on leaf 1 to a GPU on leaf 4,
         traffic climbs to any spine and comes back down: always three switch hops, and there are as many paths as there are spines.
       </p>
-      <Figure caption="Click a spine to fail it. Leaf 1 can still reach leaf 4 through the other spines: the network loses a quarter of its bandwidth but stays connected.">
+      <Figure title="Lose a spine and the network still works" caption="Click a spine to fail it. Leaf 1 can still reach leaf 4 through the other spines: the network loses a quarter of its bandwidth but stays connected.">
         <LeafSpine />
       </Figure>
       <p>
         On a diagram the links are thin lines. In the building they are thousands of cables that run above the racks:
       </p>
-      <Picture3D scene="hall" caption="A small, simplified datacenter hall. Tap the numbers and trace a cable from a rack to the plum switch racks." />
+      <Picture3D scene="hall" title="The network, seen from above" caption="A small, simplified datacenter hall. Tap the numbers and trace a cable from a rack to the plum switch racks." />
       <p>
         How many GPUs can such a tree hold? Work it out for a switch with <Tex>{"k"}</Tex> ports. For full speed, each leaf uses half its ports for
         GPUs and half for links up to spines, so <Tex>{"k/2"}</Tex> GPUs per leaf. Each spine has <Tex>{"k"}</Tex> ports, one per leaf, so there can be{" "}
         <Tex>{"k"}</Tex> leaves. That gives <Tex>{"k \\times k/2 = k^2/2"}</Tex> GPUs. With <Tex>{"k = 64"}</Tex>, that is 2,048 GPUs. Add a third tier
         of core switches above the spines and it grows to <Tex>{"k^3/4"}</Tex>: 65,536 GPUs with 64-port switches.
       </p>
-      <Figure caption="Drag the radix and switch tiers. Notice how fast capacity grows with a third tier, and how many optical transceivers that takes: every switch-to-switch link needs one at each end.">
+      <Figure title="A third layer of switches reaches far more GPUs" caption="Drag the radix and switch tiers. Notice how fast capacity grows with a third tier, and how many optical transceivers that takes: every switch-to-switch link needs one at each end.">
         <Radix />
       </Figure>
       <p>
@@ -404,7 +404,7 @@ export default function Chapter() {
         gets about a seventh of their speed.
       </p>
       <p>Here is a real example, from Meta&rsquo;s Llama 3 paper, describing one of their 24,000-GPU RoCE clusters:</p>
-      <Figure caption="Notice where the bandwidth is full and where it is cut: full bisection inside a 3,072-GPU pod, 1:7 between pods. The training job was laid out to match.">
+      <Figure title="Full speed inside a pod, less between pods" caption="Notice where the bandwidth is full and where it is cut: full bisection inside a 3,072-GPU pod, 1:7 between pods. The training job was laid out to match.">
         <Llama3Cluster />
       </Figure>
       <p>
@@ -425,7 +425,7 @@ export default function Chapter() {
         rings and trees that way, and the NVLink inside each server moves data between GPU numbers first. So many AI clusters are
         <strong> rail-optimized</strong>: GPU <em>i</em> of every server plugs into leaf switch <em>i</em>, its <strong>rail</strong>.
       </p>
-      <Figure caption="Follow one colour. All the GPU 0s share a leaf, so their traffic needs one switch hop instead of three; NVLink handles hops between colours inside each server.">
+      <Figure title="Same number, same switch" caption="Follow one colour. All the GPU 0s share a leaf, so their traffic needs one switch hop instead of three; NVLink handles hops between colours inside each server.">
         <Rails />
       </Figure>
       <p>
@@ -441,7 +441,7 @@ export default function Chapter() {
         <strong> elephant flows</strong>, all starting at the same moment. With only a few flows, hashing often puts two on the same link while another
         link sits idle.
       </p>
-      <Figure caption="Press “New hash” a few times. Some links nearly always end up with two or three flows; those flows run at half or a third of the speed. Then switch to adaptive routing.">
+      <Figure title="Unlucky flows share one link" caption="Press “New hash” a few times. Some links nearly always end up with two or three flows; those flows run at half or a third of the speed. Then switch to adaptive routing.">
         <Ecmp />
       </Figure>
       <p>
@@ -486,7 +486,7 @@ export default function Chapter() {
         <em> how many times per day</em>.
       </p>
       <p>What actually broke? Meta listed the root causes of those 419 interruptions:</p>
-      <Figure caption="Notice that GPUs and their HBM memory cause about half of all interruptions; the network (switches, cables, NICs) is a smaller but steady share. Counts from the Llama 3 paper, 54-day snapshot.">
+      <Figure title="GPUs and their memory fail the most" caption="Notice that GPUs and their HBM memory cause about half of all interruptions; the network (switches, cables, NICs) is a smaller but steady share. Counts from the Llama 3 paper, 54-day snapshot.">
         <Bars format={(v) => String(v)} items={[
           { label: "Faulty GPU (including NVLink)", value: 148, tone: "clay" },
           { label: "GPU HBM3 memory", value: 72, tone: "clay" },
@@ -512,7 +512,7 @@ export default function Chapter() {
         data position) to storage. When something fails, the job restarts on healthy machines from the last checkpoint. Everything computed since then
         is lost and must be redone.
       </p>
-      <Figure caption="Notice the two costs. Each blue save pauses training for C seconds; each failure throws away the clay stretch since the last save, half an interval on average.">
+      <Figure title="Save often, but not too often" caption="Notice the two costs. Each blue save pauses training for C seconds; each failure throws away the clay stretch since the last save, half an interval on average.">
         <Timeline />
       </Figure>
       <p>
@@ -530,7 +530,7 @@ export default function Chapter() {
         them. Try it by hand: <Tex>{"C = 60"}</Tex> s and <Tex>{"M = 3.1"}</Tex> h = 11,160 s give <Tex>{"\\tau_{\\text{best}} = \\sqrt{2 \\times 60 \\times 11{,}160} \\approx 1{,}157"}</Tex> s,
         about 19 minutes, and a loss of about 60/1,157 + 1,157/22,320 ≈ 10%. Halving the save time cuts the loss to about 7%.
       </p>
-      <Figure caption="Start at the defaults, then drag the GPU count up. Failures come faster, the best interval shrinks, and the lost time climbs; then shrink the save time and watch it recover.">
+      <Figure title="The bigger the cluster, the more it stops" caption="Start at the defaults, then drag the GPU count up. Failures come faster, the best interval shrinks, and the lost time climbs; then shrink the save time and watch it recover.">
         <Reliability />
       </Figure>
       <p>Because the loss grows with the square root of save time, large training systems work hard to make saving nearly free:</p>

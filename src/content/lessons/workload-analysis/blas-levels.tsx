@@ -272,7 +272,7 @@ export default function Chapter() {
         <li><strong>Level 2, matrix–vector</strong> (<strong>GEMV</strong>, general matrix-vector multiply): every matrix entry is loaded and used for exactly one multiply-add. Only the short vector gets reused.</li>
         <li><strong>Level 3, matrix–matrix</strong> (<strong>GEMM</strong>, general matrix-matrix multiply): each entry of A meets every column of B, and each entry of B meets every row of A.</li>
       </ul>
-      <Figure caption="Work grows faster than data only at level 3. That one difference decides whether a chip can be kept busy.">
+      <Figure title="Only level 3 does more work than reading" caption="Work grows faster than data only at level 3. That one difference decides whether a chip can be kept busy.">
         <Levels />
       </Figure>
 
@@ -280,7 +280,7 @@ export default function Chapter() {
       <p>
         Here is the same idea at a size you can count on your fingers. Every cell shows how many multiply-adds use that number. Remember that fetching a number costs the same whether it is then used once or a hundred times, so big numbers in the cells are what we want.
       </p>
-      <Figure caption="Switch levels. In a GEMV, the big matrix (the expensive part to fetch) is used once per entry; in a GEMM, every number is reused.">
+      <Figure title="Used once or used many times" caption="Switch levels. In a GEMV, the big matrix (the expensive part to fetch) is used once per entry; in a GEMM, every number is reused.">
         <ReuseMap />
       </Figure>
       <Analogy title="A bus and its passengers">
@@ -295,7 +295,7 @@ export default function Chapter() {
         At size 4 the difference is modest. At the sizes in real models it is enormous. For square size <Tex>{"n"}</Tex> in FP16:
       </p>
       <Tex block>{"I_{\\text{L1}} \\approx 0.5 \\qquad I_{\\text{L2}} \\approx 1 \\qquad I_{\\text{L3}} \\approx \\frac{2n^3}{2 \\cdot 3n^2} = \\frac{n}{3}"}</Tex>
-      <Figure caption="Drag n. Levels 1 and 2 are pinned near 1 FLOP/byte; level 3 rises with size and crosses the level an H100 needs (log scale).">
+      <Figure title="Only matrix times matrix climbs" caption="Drag n. Levels 1 and 2 are pinned near 1 FLOP/byte; level 3 rises with size and crosses the level an H100 needs (log scale).">
         <LevelScaling />
       </Figure>
       <DataTable
@@ -321,7 +321,7 @@ export default function Chapter() {
         Because the weights dominate the bytes and are read once however many vectors use them, intensity rises almost exactly in step with <Tex>{"N"}</Tex>:
         double the vectors, double the useful work per byte, at nearly no extra memory cost.
       </p>
-      <Figure caption="Drag N. Each weight is reused N times, and the dot walks up the intensity curve toward the line where an H100 stops waiting for memory.">
+      <Figure title="Stack the vectors and reuse the weights" caption="Drag N. Each weight is reused N times, and the dot walks up the intensity curve toward the line where an H100 stops waiting for memory.">
         <GemvToGemm />
       </Figure>
 
@@ -330,7 +330,7 @@ export default function Chapter() {
         These numbers are for a perfect kernel. If the processor computed each output of C separately, it would fetch a row of A and a column of B
         <em> from main memory</em> every time and throw them away, turning a GEMM back into a pile of dot products. The cure is the tiling you already know: bring a strip of A and a strip of B into fast on-chip memory, then compute a whole <Tex>{"T\\times T"}</Tex> block of outputs from them.
       </p>
-      <Figure caption="Pick a tile size and press Play. Bigger tiles mean each fetched number serves more outputs, so total memory traffic falls by a factor of T.">
+      <Figure title="Bigger tiles, fewer trips" caption="Pick a tile size and press Play. Bigger tiles mean each fetched number serves more outputs, so total memory traffic falls by a factor of T.">
         <Tiling />
       </Figure>
       <p>
@@ -346,7 +346,7 @@ export default function Chapter() {
 
       <h2>Where this shows up in language models</h2>
       <p>Reading a prompt and writing an answer, the two phases from <em>Anatomy of a request</em>, are these two levels:</p>
-      <Figure caption="Toggle between the two phases. Same weights, completely different behaviour.">
+      <Figure title="Same weights, two different jobs" caption="Toggle between the two phases. Same weights, completely different behaviour.">
         <DecodePrefill />
       </Figure>
       <ul>
@@ -354,7 +354,7 @@ export default function Chapter() {
         <li><strong>Decode for one user</strong> produces one token at a time: a GEMV against every weight matrix in the model, memory-bound.</li>
         <li><strong>Decode for many users at once</strong> (batching) stacks their tokens: the weight multiplies become GEMMs with <Tex>{"N"}</Tex> = batch size. This is why batching raises throughput almost for free, up to a point.</li>
       </ul>
-      <Figure caption="Batching helps the weights, not the caches. Each user's KV cache (the model's notes on that user's text) is private and must still be read in full for their token.">
+      <Figure title="The weights are shared, the caches are private" caption="Batching helps the weights, not the caches. Each user's KV cache (the model's notes on that user's text) is private and must still be read in full for their token.">
         <SharedVsPrivate />
       </Figure>
       <Callout kind="warn" title="Batching does not rescue attention">

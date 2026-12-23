@@ -383,7 +383,7 @@ export default function Chapter() {
         millimetres long. Short wires can be packed tightly and need little energy to drive, so you can afford a lot of them: 1,024 per stack. Five stacks
         give 5,120 wires. Each runs at a gentle 5.2 Gb/s, and 5,120 × 5.2 / 8 ≈ 3,330 GB/s. Same bandwidth, a quarter of the pin speed, a fraction of the area.
       </p>
-      <Figure caption="Switch between the two designs. Notice how many chips the board version needs and how far they sit from the GPU. The stacked version reaches the same 3.35 TB/s with five towers a few millimetres away. Power figures are rough estimates at about 4 pJ/bit for HBM and twice that for board-level GDDR.">
+      <Figure title="A stack replaces dozens of chips" caption="Switch between the two designs. Notice how many chips the board version needs and how far they sit from the GPU. The stacked version reaches the same 3.35 TB/s with five towers a few millimetres away. Power figures are rough estimates at about 4 pJ/bit for HBM and twice that for board-level GDDR.">
         <BoardVsStack />
       </Figure>
       <p>
@@ -401,7 +401,7 @@ export default function Chapter() {
         An HBM stack is made of ordinary DRAM (the same capacitor-and-transistor cells you know) arranged in a new way. A <strong>die</strong> is one
         cut piece of silicon. The new part is how the DRAM dies connect to each other and to the outside world.
       </p>
-      <Figure caption="Step through the build. Watch the die get thin, the orange vias appear, the stack grow, and finally the whole tower sit on the interposer beside the GPU. Notice in the last step that memory traffic never leaves the interposer.">
+      <Figure title="Build a memory tower" caption="Step through the build. Watch the die get thin, the orange vias appear, the stack grow, and finally the whole tower sit on the interposer beside the GPU. Notice in the last step that memory traffic never leaves the interposer.">
         <BuildStack />
       </Figure>
       <p>Three parts carry the weight:</p>
@@ -465,7 +465,7 @@ export default function Chapter() {
         Bigger packages use <strong>CoWoS-L</strong>, which replaces the full silicon slab with a cheaper organic layer containing small silicon <em>bridges</em> only where fine wires are needed;
         it has been in volume production at 3.5 reticles since 2024. Interposer area decides how many stacks fit around the compute dies, and so it caps both capacity and bandwidth.
       </p>
-      <Figure caption="Switch between three real packages. Notice that every design rings its compute silicon with stacks, and that adding stacks needs a bigger interposer. Layouts are simplified and not to scale.">
+      <Figure title="Towers crowd around every AI chip" caption="Switch between three real packages. Notice that every design rings its compute silicon with stacks, and that adding stacks needs a bigger interposer. Layouts are simplified and not to scale.">
         <Floorplans />
       </Figure>
       <p>
@@ -476,7 +476,7 @@ export default function Chapter() {
       <p>
         Now put the pieces together. This is a tower and a processor cut open side by side, with the path of a single weight drawn in red:
       </p>
-      <Picture3D scene="close" caption="Tap 1 to 5 in order to follow one weight from its memory die to the processor. Shapes are simplified and not to scale." />
+      <Picture3D scene="close" title="Follow one weight to the processor" caption="Tap 1 to 5 in order to follow one weight from its memory die to the processor. Shapes are simplified and not to scale." />
       <h2>Each generation: faster pins, then more wires</h2>
       <p>
         Every few years a new HBM generation raises the pin speed, and every so often it doubles the width. The bandwidth of one stack is always width × pin rate / 8:
@@ -499,7 +499,7 @@ export default function Chapter() {
         model that fills the memory can never be faster than the sweep time. Try the calculator below and watch what happens to the sweep time as you move
         between generations.
       </p>
-      <Figure caption="Pick a generation, the number of stacks and the stack capacity. Notice that bandwidth and capacity grow together, so the time to read all of memory once stays around 20–40 ms across generations.">
+      <Figure title="Speed and size grow together" caption="Pick a generation, the number of stacks and the stack capacity. Notice that bandwidth and capacity grow together, so the time to read all of memory once stays around 20–40 ms across generations.">
         <GenCalc />
       </Figure>
       <Callout kind="idea" title="Bandwidth comes from wires, capacity comes from floors">
@@ -528,7 +528,7 @@ export default function Chapter() {
         mounted), and each die carries spare rows and columns that the base die can swap in for broken ones. Both cost money: test time, spare silicon, and the
         stacks that are thrown away.
       </p>
-      <Figure caption="Lower the per-layer yield or raise the stack height and watch red failed layers appear. Notice how fast the untested-package yield collapses with eight stacks, and how testing each stack first rescues it.">
+      <Figure title="One bad layer ruins the stack" caption="Lower the per-layer yield or raise the stack height and watch red failed layers appear. Notice how fast the untested-package yield collapses with eight stacks, and how testing each stack first rescues it.">
         <StackYield />
       </Figure>
       <h3>Heat is trapped in the middle</h3>
@@ -554,7 +554,7 @@ export default function Chapter() {
         HBM is the best-known use of stacking, but the same idea, joining dies face to face with very short vertical wires, is spreading. What changes is the bonding
         method, and the number that matters is the pitch: one connection fits in each pitch × pitch square, so halving the pitch gives four times the wires per mm².
       </p>
-      <Figure caption="Each bar is how many connections fit in one square millimetre with a given bonding method. Log scale: each step is ×10. Notice the jump from microbumps to hybrid bonding, about 25×. Pitches are approximate.">
+      <Figure title="Finer joints, many more wires" caption="Each bar is how many connections fit in one square millimetre with a given bonding method. Log scale: each step is ×10. Notice the jump from microbumps to hybrid bonding, about 25×. Pitches are approximate.">
         <BondDensity />
       </Figure>
       <ul>

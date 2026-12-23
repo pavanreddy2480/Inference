@@ -343,7 +343,7 @@ export default function Chapter() {
         Take DeepSeek-V3&apos;s attention shape: 61 layers, 128 heads, each head 128 numbers wide. Count how many numbers one token
         adds to the cache in one layer under each design:
       </p>
-      <Figure caption="Numbers cached per token per layer at DeepSeek-V3's shape (log scale: each step is 10×). MLA lands between MQA and GQA-8 in size, yet unlike both it does not force heads to share.">
+      <Figure title="MLA stores less than GQA-8" caption="Numbers cached per token per layer at DeepSeek-V3's shape (log scale: each step is 10×). MLA lands between MQA and GQA-8 in size, yet unlike both it does not force heads to share.">
         <Ladder />
       </Figure>
       <p>
@@ -363,7 +363,7 @@ export default function Chapter() {
         thin ones, a <strong>down-projection</strong> (hidden → small latent) and an <strong>up-projection</strong> (latent → all keys). Let&apos;s
         see it with numbers small enough to check by hand.
       </p>
-      <Figure caption="Step through a toy MLA. Two stored numbers are enough to rebuild three different keys. The same latent is also expanded into values by a second up-projection.">
+      <Figure title="Two numbers can rebuild three keys" caption="Step through a toy MLA. Two stored numbers are enough to rebuild three different keys. The same latent is also expanded into values by a second up-projection.">
         <ToyLatent />
       </Figure>
       <Analogy>
@@ -379,7 +379,7 @@ export default function Chapter() {
         In DeepSeek-V3, the latent has <strong>512</strong> numbers. Next to it sits a small <strong>64-number</strong> key that carries
         position information (why it is separate is the last puzzle of this chapter). That is all the cache holds: 576 numbers per token per layer.
       </p>
-      <Figure caption="Step through one MLA layer with DeepSeek-V3's sizes. Only the dashed box is stored; the 128 per-head keys and values are rebuilt from it.">
+      <Figure title="Only the small latent is stored" caption="Step through one MLA layer with DeepSeek-V3's sizes. Only the dashed box is stored; the 128 per-head keys and values are rebuilt from it.">
         <Pipeline />
       </Figure>
       <p>
@@ -409,7 +409,7 @@ export default function Chapter() {
         q · k = 1·4 + 2·(−2) = 0. Absorbed: <Tex>{"W_{UK}^\\top q"}</Tex> = [1·1 + 1·2, 1·1 + (−1)·2] = [3, −1], and [3, −1] · c = 3·1 + (−1)·3 = 0. Same answer, and
         we never built the key.
       </p>
-      <Figure caption="Toggle between the two orders and drag the context length. Counts are for one layer and the key side only, at DeepSeek-V3's sizes. The gap grows with every cached token.">
+      <Figure title="Move the matrix once instead of every step" caption="Toggle between the two orders and drag the context length. Counts are for one layer and the key side only, at DeepSeek-V3's sizes. The gap grows with every cached token.">
         <Absorb />
       </Figure>
       <p>
@@ -429,7 +429,7 @@ export default function Chapter() {
         In <em>Position: telling the model where each word is</em> you met RoPE: before comparing, the query and key are rotated by an angle
         that depends on their position. Try to put that rotation on MLA&apos;s rebuilt key and the absorb trick breaks.
       </p>
-      <Figure caption="Toggle the two designs. A position-dependent rotation stuck between the query and the up-projection stops us from moving the up-projection onto the query, so MLA keeps position in a separate small key.">
+      <Figure title="A rotation in the middle blocks the shortcut" caption="Toggle the two designs. A position-dependent rotation stuck between the query and the up-projection stops us from moving the up-projection onto the query, so MLA keeps position in a separate small key.">
         <RopeProblem />
       </Figure>
       <p>
@@ -444,7 +444,7 @@ export default function Chapter() {
         Now multiply out over all 61 layers. In BF16, MLA stores 576 × 61 × 2 ≈ 70 KB per token. Full MHA at the same shape would store
         about 4 MB per token, 57× more. GQA with 8 KV heads would store 250 KB, about 3.6× more than MLA.
       </p>
-      <Figure caption="Drag the context and the number of requests. Bars use a log scale. The last tile shows how many tokens of MLA cache fit in 80 GB (ignoring the weights).">
+      <Figure title="How much cache does each design need?" caption="Drag the context and the number of requests. Bars use a log scale. The last tile shows how many tokens of MLA cache fit in 80 GB (ignoring the weights).">
         <CacheCalc />
       </Figure>
       <p>
@@ -464,7 +464,7 @@ export default function Chapter() {
         score and a 512-number weighted add for the output: <Tex>{"128 \\times 2 \\times (576 + 512) \\approx 279{,}000"}</Tex> FLOPs.
         That is about 240 FLOP per byte, close to the H100&apos;s ridge point.
       </p>
-      <Figure caption="Hover or tap each design. Decode attention's arithmetic intensity on an H100 roofline (log axes). MHA sits deep in the memory-bound zone; absorbed MLA lands near the ridge, where the GPU is used well.">
+      <Figure title="MLA pushes decode towards the compute limit" caption="Hover or tap each design. Decode attention's arithmetic intensity on an H100 roofline (log axes). MHA sits deep in the memory-bound zone; absorbed MLA lands near the ridge, where the GPU is used well.">
         <Intensity />
       </Figure>
       <Callout kind="warn">

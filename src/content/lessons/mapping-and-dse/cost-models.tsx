@@ -283,7 +283,7 @@ export default function Chapter() {
           a kitchen can cook several dishes at once, and the bill for time is set by the slowest station, not the sum.
         </p>
       </Analogy>
-      <Figure caption="Notice that energy is just a sum of count × price, with no cycle-by-cycle simulation anywhere, and that the DRAM line dwarfs the 64 useful MACs.">
+      <Figure title="Count the accesses, then price them" caption="Notice that energy is just a sum of count × price, with no cycle-by-cycle simulation anywhere, and that the DRAM line dwarfs the 64 useful MACs.">
         <CountThenPrice />
       </Figure>
 
@@ -307,7 +307,7 @@ export default function Chapter() {
         Notice also that a bigger SRAM costs more per access, because the signal travels down longer wires. Capacity is not free.
       </p>
 
-      <Figure caption="Notice that each ring outward costs several times more per access, and that DRAM sits two orders of magnitude above the arithmetic. Ratios from Horowitz (45 nm) and Eyeriss.">
+      <Figure title="Each step out costs several times more" caption="Notice that each ring outward costs several times more per access, and that DRAM sits two orders of magnitude above the arithmetic. Ratios from Horowitz (45 nm) and Eyeriss.">
         <EnergyLadder />
       </Figure>
 
@@ -342,7 +342,7 @@ export default function Chapter() {
         Now a 4096-cubed GEMM (about 69 billion MACs, the size of a big transformer projection at batch 4096) on a toy accelerator at 1 GHz with a square PE array, one on-chip buffer and DRAM at 64 bytes per cycle.
         The model below uses the counting rules you just applied: the tiled-GEMM formula for DRAM, values shared along one side of the PE array for the buffer, and four register-file accesses per MAC.
       </p>
-      <Figure caption="Drag the tile size from 8 up. Notice DRAM's share of energy collapse and the bound flip from memory to compute. Then switch to the 1 MiB buffer: larger tiles become legal, but every buffer access now costs five times more. The constants are Horowitz-style 45 nm numbers; the model is deliberately simple.">
+      <Figure title="Better tiles remove the DRAM bill" caption="Drag the tile size from 8 up. Notice DRAM's share of energy collapse and the bound flip from memory to compute. Then switch to the 1 MiB buffer: larger tiles become legal, but every buffer access now costs five times more. The constants are Horowitz-style 45 nm numbers; the model is deliberately simple.">
         <GemmCost />
       </Figure>
       <p>Three things to try, and what they show:</p>
@@ -398,7 +398,7 @@ mapping:
         Multiply each dimension&rsquo;s factors and you get back 1024. Usually you do not write the mapping by hand; you write <strong>constraints</strong> (for example &ldquo;weights must stay in the PEs&rdquo;)
         and let Timeloop&rsquo;s <strong>mapper</strong> search the legal mappings, evaluating each one in well under a millisecond.
       </p>
-      <Figure caption="Notice that the architecture description feeds both tools, and that the mapper calls Timeloop thousands of times while searching.">
+      <Figure title="Two tools share one description" caption="Notice that the architecture description feeds both tools, and that the mapper calls Timeloop thousands of times while searching.">
         <ToolFlow />
       </Figure>
 
@@ -433,7 +433,7 @@ mapping:
       <p>
         The compilers you will meet in the next lesson use the same trick for real GPUs and TPUs: rather than run every candidate kernel, they predict with a cost model (analytical or learned) and only measure the best few.
       </p>
-      <Figure caption="Notice that real design flows use the fast models on the left to prune millions of candidates and the slow ones on the right to confirm a handful. Positions are rough.">
+      <Figure title="Quick guesses first, slow truth last" caption="Notice that real design flows use the fast models on the left to prune millions of candidates and the slow ones on the right to confirm a handful. Positions are rough.">
         <SpeedFidelity />
       </Figure>
 

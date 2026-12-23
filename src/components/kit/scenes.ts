@@ -4,6 +4,7 @@ import computer from "@/figures/computer.webp";
 import computerAt from "@/figures/computer.json";
 import transistors from "@/figures/transistors.webp";
 import transistorsAt from "@/figures/transistors.json";
+import transistorsFrames from "@/figures/transistors.frames.json";
 import hero from "@/figures/hero.webp";
 import heroAt from "@/figures/hero.json";
 import close from "@/figures/close.webp";
@@ -12,12 +13,14 @@ import server from "@/figures/server.webp";
 import serverAt from "@/figures/server.json";
 import rack from "@/figures/rack.webp";
 import rackAt from "@/figures/rack.json";
+import rackFrames from "@/figures/rack.frames.json";
 import hall from "@/figures/hall.webp";
 import hallAt from "@/figures/hall.json";
 import coldplate from "@/figures/coldplate.webp";
 import coldplateAt from "@/figures/coldplate.json";
 import mi300x from "@/figures/mi300x.webp";
 import mi300xAt from "@/figures/mi300x.json";
+import mi300xFrames from "@/figures/mi300x.frames.json";
 import wafer from "@/figures/wafer.webp";
 import waferAt from "@/figures/wafer.json";
 import soc from "@/figures/soc.webp";
@@ -32,8 +35,33 @@ import optics from "@/figures/optics.webp";
 import opticsAt from "@/figures/optics.json";
 import torus from "@/figures/torus.webp";
 import torusAt from "@/figures/torus.json";
+import torusFrames from "@/figures/torus.frames.json";
+import kvcache from "@/figures/kvcache.webp";
+import kvcacheAt from "@/figures/kvcache.json";
+import kvcacheFrames from "@/figures/kvcache.frames.json";
+import rounding from "@/figures/rounding.webp";
+import roundingAt from "@/figures/rounding.json";
+import roundingFrames from "@/figures/rounding.frames.json";
+import systolic from "@/figures/systolic.webp";
+import systolicAt from "@/figures/systolic.json";
+import systolicFrames from "@/figures/systolic.frames.json";
+import matcube from "@/figures/matcube.webp";
+import matcubeAt from "@/figures/matcube.json";
+import matcubeFrames from "@/figures/matcube.frames.json";
+import core from "@/figures/core.webp";
+import coreAt from "@/figures/core.json";
+import layers from "@/figures/layers.webp";
+import layersAt from "@/figures/layers.json";
+import sizes from "@/figures/sizes.webp";
+import sizesAt from "@/figures/sizes.json";
+import defects from "@/figures/defects.webp";
+import defectsAt from "@/figures/defects.json";
 
-type Scene = { image: StaticImageData; points: object; alt: string; parts: [string, string, string][] };
+/** A picture that moves: drag to turn it, or step it with a slider. `points` holds the marker places in every frame. */
+type Move = { how: "turn" | "slide"; first: number; label: string; show?: string[]; points: object[] };
+type Scene = { image: StaticImageData; points: object; alt: string; parts: [string, string, string][]; move?: Move };
+
+const move = (points: object[], how: Move["how"], first: number, label: string, show?: string[]): Move => ({ how, first, label, show, points });
 
 const all = {
   computer: {
@@ -49,7 +77,7 @@ const all = {
     ],
   },
   transistors: {
-    image: transistors, points: transistorsAt,
+    image: transistors, points: transistorsAt, move: move(transistorsFrames, "turn", 6, "Turn them"),
     alt: "Three transistor shapes side by side: a flat one, one with upright fins, and one with stacked sheets",
     parts: [
       ["channel1", "Flat channel", "Current runs along this blue strip. In the older, flat design the strip is part of the silicon surface."],
@@ -96,7 +124,7 @@ const all = {
     ],
   },
   rack: {
-    image: rack, points: rackAt,
+    image: rack, points: rackAt, move: move(rackFrames, "slide", 8, "Slide the tray out"),
     alt: "A tall server rack full of flat trays, with one tray pulled out to show four GPUs and two CPUs",
     parts: [
       ["tray", "A compute tray, pulled out", "Four B200 GPUs (orange) and two Grace CPUs (blue). Pipes bring cool water in and take warm water away."],
@@ -130,7 +158,7 @@ const all = {
     ],
   },
   mi300x: {
-    image: mi300x, points: mi300xAt,
+    image: mi300x, points: mi300xAt, move: move(mi300xFrames, "slide", 10, "Pull it apart"),
     alt: "An MI300X-style chip pulled apart: eight compute dies floating above four larger dies, with eight memory towers around them",
     parts: [
       ["xcd", "Compute dies (XCD)", "Eight small dies do the arithmetic, with 38 working compute units on each."],
@@ -211,13 +239,100 @@ const all = {
     ],
   },
   torus: {
-    image: torus, points: torusAt,
+    image: torus, points: torusAt, move: move(torusFrames, "turn", 8, "Turn the cube"),
     alt: "Sixty-four chips joined in a four by four by four grid, with curved links joining opposite ends of a row",
     parts: [
       ["chip", "One TPU", "A chip with six links: left, right, front, back, up and down. The cube holds 4 × 4 × 4 = 64 chips."],
       ["x", "Links to neighbours", "Short direct links. A message hops from chip to chip, with no switch in between."],
       ["y", "The next direction", "Plum links go front to back and grey ones go up and down."],
       ["wrap", "Wrap-around links", "The gold links join the two ends of a line, so no chip is on an edge. Every line has one. Only four are drawn to keep the picture clear."],
+    ],
+  },
+  kvcache: {
+    image: kvcache, points: kvcacheAt, move: move(kvcacheFrames, "slide", 5, "Tokens saved", ["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"]),
+    alt: "A block of small cubes in two layers, with one bright new column at the end and empty places after it",
+    parts: [
+      ["prompt", "Old tokens", "Each column of blocks belongs to one token. Once it is saved, it never changes."],
+      ["new", "The newest token", "The model adds one bright column per step. It writes this column and only reads the others."],
+      ["key", "Keys", "The ochre blocks. A new token compares its question with every key."],
+      ["value", "Values", "The plum blocks. They hold what each old token has to say."],
+      ["layer", "One row per layer", "Every layer of the model keeps its own keys and values. Six rows are drawn. Llama 3 8B has 32."],
+      ["free", "Free space", "Room for tokens still to come. When it is full, no more can be added."],
+    ],
+  },
+  rounding: {
+    image: rounding, points: roundingAt, move: move(roundingFrames, "slide", 2, "Bits per weight", ["16", "8", "4", "3", "2"]),
+    alt: "Two groups of bars, one with exact heights and one with heights rounded to fixed lines on a wall",
+    parts: [
+      ["exact", "The exact weights", "54 weights before rounding. Each bar's height is one weight. They can have any height."],
+      ["rounded", "The same weights, rounded", "Each bar must now stop at the nearest line on the wall."],
+      ["levels", "The allowed levels", "4 bits give 16 lines, 3 bits give 8 and 2 bits give 4. With 8 bits there would be 256, too close together to draw."],
+      ["one", "Compare one bar", "Match a bar here with the same bar on the left. The difference in height is the rounding error."],
+    ],
+  },
+  systolic: {
+    image: systolic, points: systolicAt, move: move(systolicFrames, "slide", 4, "Clock tick", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]),
+    alt: "A four by four grid of cells with balls moving in from the left and small bars moving down",
+    parts: [
+      ["cell", "A cell", "Each square multiplies and adds once per tick. Orange squares are busy and grey ones are waiting."],
+      ["weight", "A stored weight", "The ochre post is a weight. It is loaded once and does not move."],
+      ["input", "Inputs move right", "The balls are input numbers. Each colour is one token. Each row starts one tick after the row above it."],
+      ["sum", "Sums move down", "The bar grows in every cell, because each cell adds its own product before passing the sum on."],
+      ["out", "Answers drop out", "A finished sum leaves at the bottom of its column. The first one leaves after four ticks."],
+    ],
+  },
+  matcube: {
+    image: matcube, points: matcubeAt, move: move(matcubeFrames, "turn", 6, "Turn the cube"),
+    alt: "A cube made of small blocks with one grid of numbers on each of three sides",
+    parts: [
+      ["a", "Matrix A", "The blue wall. Its bright row is used for one answer."],
+      ["b", "Matrix B", "The green floor. Its bright column is used for the same answer."],
+      ["c", "The answer, C", "The ochre wall at the back. Each square is one finished number."],
+      ["one", "One answer, five multiplies", "The bright line of blocks runs through the cube to its square in C. Each block multiplies one number of A by one number of B."],
+      ["tile", "A tile", "Chips cannot hold the whole cube, so they work on a smaller box such as the orange one."],
+    ],
+  },
+  core: {
+    image: core, points: coreAt,
+    alt: "A GPU core laid open: four identical groups of small blocks and one long shared strip",
+    parts: [
+      ["quarter", "Warp scheduler", "The core has four equal quarters. In each one, a scheduler picks which warp runs next."],
+      ["regs", "Registers", "The numbers that threads are using right now. 64 KB in each quarter."],
+      ["lanes", "Regular math units", "32 lanes, one for each thread of a warp. Each does one small sum per tick."],
+      ["tensor", "Tensor core", "It multiplies whole small matrices at once. Most of the speed for AI comes from here."],
+      ["loads", "Load and store units", "They send reads and writes out to memory and bring the data back."],
+      ["shared", "Shared memory and L1", "One 256 KB strip for all four quarters. Kernels copy their working data here."],
+    ],
+  },
+  layers: {
+    image: layers, points: layersAt,
+    alt: "Five columns rising through a stack of alternating thin blue and thick orange slabs",
+    parts: [
+      ["tokens", "Tokens go in", "Five words, each turned into a vector at the bottom."],
+      ["stream", "The stream", "Each word's vector runs straight up through the stack. Every slab adds something to it."],
+      ["attn", "Attention", "The thin blue slabs. This is the only place where the words share information."],
+      ["mlp", "MLP", "The thick orange slabs. Each word is processed alone. Most of the weights are here."],
+      ["last", "The last word", "Its vector has collected information from all the words before it."],
+      ["out", "The next word", "Only the last vector is turned into scores. The tallest bar is the most likely next word."],
+    ],
+  },
+  sizes: {
+    image: sizes, points: sizesAt,
+    alt: "A very large green cube of memory beside a small blue cube and a tiny red one",
+    parts: [
+      ["hbm", "HBM: 80 GB", "The big cube. A whole model fits here, but every read is a long trip."],
+      ["l2", "L2 cache: 50 MB", "The blue cube, shared by all the cores. HBM holds 1,600 times more."],
+      ["sm", "Shared memory of one core: 256 KB", "The red speck. This is all the space one core has for its working data."],
+    ],
+  },
+  defects: {
+    image: defects, points: defectsAt,
+    alt: "Two round wafers with red specks in the same places, one cut into 12 large chips and one into 68 small chips",
+    parts: [
+      ["big", "Large chips", "This wafer is cut into 12 large chips."],
+      ["bigbad", "A lost large chip", "One speck of dust ruins the whole chip. Here 7 of the 12 are lost, so only 5 work."],
+      ["small", "Small chips", "The same wafer size, cut into chips a quarter as large. There are 68."],
+      ["smallbad", "A lost small chip", "The specks are in the same places, but each one ruins less. 14 are lost and 54 work."],
     ],
   },
 } satisfies Record<string, Scene>;

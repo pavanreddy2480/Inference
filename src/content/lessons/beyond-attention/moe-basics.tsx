@@ -167,7 +167,7 @@ export default function Chapter() {
       </Analogy>
 
       <h2>One token, by hand</h2>
-      <Figure caption="Step through a layer with four experts where each token uses two. Real layers do exactly this, with vectors of thousands of numbers and up to hundreds of experts.">
+      <Figure title="A router sends each token to two experts" caption="Step through a layer with four experts where each token uses two. Real layers do exactly this, with vectors of thousands of numbers and up to hundreds of experts.">
         <RouteByHand />
       </Figure>
       <p>In one line, with <Tex>{"W_r"}</Tex> the router&apos;s matrix and <Tex>{"g_i"}</Tex> the shares:</p>
@@ -178,7 +178,7 @@ export default function Chapter() {
       </p>
 
       <h2>Big to store, small to run</h2>
-      <Figure caption="Switch between three real models. The blue bar decides how many GPUs you need to hold the model. The terracotta bar decides how much arithmetic a token takes. Totals are the published figures.">
+      <Figure title="Store a lot, use a little" caption="Switch between three real models. The blue bar decides how many GPUs you need to hold the model. The terracotta bar decides how much arithmetic a token takes. Totals are the published figures.">
         <StoredUsed />
       </Figure>
       <p>
@@ -206,7 +206,7 @@ export default function Chapter() {
         At the start of training the router is random, and by luck some experts get a few more tokens. They get more practice, so they improve faster. The router notices they are better and sends them even more. Soon two experts do all the work and the others have learned nothing. You are paying to
         store a big model and using a small one.
       </p>
-      <Figure caption="A small simulation with 8 experts and 400 tokens per step, each token choosing 2. Drag the training step with balancing off and watch the crowd form. Then switch it on. The dashed line is a fair share, 100 tokens.">
+      <Figure title="Without balancing, a few experts do all the work" caption="A small simulation with 8 experts and 400 tokens per step, each token choosing 2. Drag the training step with balancing off and watch the crowd form. Then switch it on. The dashed line is a fair share, 100 tokens.">
         <Balance />
       </Figure>
       <p>There are two common cures:</p>
@@ -227,7 +227,7 @@ export default function Chapter() {
       <p>
         Early designs had a few large experts. Mixtral has 8. Newer ones have hundreds of small ones. The reason is neat: cut every expert into smaller pieces and choose more of them, and the work per token stays the same, but the number of possible <em>teams</em> explodes.
       </p>
-      <Figure caption="Cut the 16 experts into smaller pieces. The terracotta area, which is the work, never changes. The number of different teams goes from 120 to over 4 billion. This is the example from the DeepSeekMoE paper.">
+      <Figure title="Smaller experts make more teams" caption="Cut the 16 experts into smaller pieces. The terracotta area, which is the work, never changes. The number of different teams goes from 120 to over 4 billion. This is the example from the DeepSeekMoE paper.">
         <Finer />
       </Figure>
       <p>

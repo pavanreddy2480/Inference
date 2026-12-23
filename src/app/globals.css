@@ -17,3 +17,10 @@
   }
   .svg-scroll > svg { min-width: var(--svg-min); }
 }
+
+/* Flat colour in drawings, as in the Foundations chapters: a filled shape needs no outline of the same colour.
+   Dashed and thick outlines carry meaning ("reserved", "picked"), so they stay. */
+.svg-scroll :is(rect, path, circle):is([fill="var(--clay)"][stroke="var(--clay)"], [fill="var(--ochre)"][stroke="var(--ochre)"], [fill="var(--sage)"][stroke="var(--sage)"], [fill="var(--blue)"][stroke="var(--blue)"], [fill="var(--plum)"][stroke="var(--plum)"], [fill="var(--teal)"][stroke="var(--teal)"], [fill="var(--bg-sunken)"][stroke="var(--line-strong)"]):not([stroke-dasharray], [stroke-width^="2"], [stroke-width^="3"]) { stroke: none; }
+/* Small notes under a drawing line up with its caption. */
+.fig-card p.text-center { margin-top: 0.9rem; text-align: left; }
+@media (min-width: 640px) { .svg-scroll > svg { overflow: visible; } }

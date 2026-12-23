@@ -267,7 +267,7 @@ export default function Chapter() {
           their time walking. With twenty, the same walk serves twenty diners, and each diner waits only a little longer.
         </p>
       </Analogy>
-      <Figure caption="The pantry walk is reading the weights; each dish is a user's request. Add dishes and watch the output per minute climb while the wait per step barely moves.">
+      <Figure title="One trip can serve many dishes" caption="The pantry walk is reading the weights; each dish is a user's request. Add dishes and watch the output per minute climb while the wait per step barely moves.">
         <Kitchen />
       </Figure>
       <p>
@@ -283,7 +283,7 @@ export default function Chapter() {
         <li><strong>TTFT, time to first token</strong>: from pressing Enter to seeing the first word. It covers network, queueing and prefill. This is the "is it responding?" feeling.</li>
         <li><strong>TPOT, time per output token</strong> (also called inter-token latency): the gap between words as the answer streams. Its inverse, tokens per second per user, is the "how fast is it typing?" feeling.</li>
       </ul>
-      <Figure caption="Both latency metrics on one request's timeline. Each green block is one decode step that produced one token.">
+      <Figure title="Two waits: the first word and the next" caption="Both latency metrics on one request's timeline. Each green block is one decode step that produced one token.">
         <MetricsTimeline />
       </Figure>
       <p>For an answer of <Tex>{"n"}</Tex> tokens, the total time the user waits is about:</p>
@@ -316,7 +316,7 @@ export default function Chapter() {
         about 5 ms, no matter the batch. Each request in the batch also reads its own KV cache (the model&apos;s notes on that conversation), about 128 KB per token of context for this model.
           The <strong>context</strong> is all the text so far. With 2,000 tokens of context that is 256 MB, or about 0.08 ms more per request. The chart below is built from those facts alone.
       </p>
-      <Figure caption="A simple estimate for an 8B model (2 bytes per weight) on one H100 (weights read + KV-cache reads, or compute time if that is larger). Drag the batch size and the context length.">
+      <Figure title="Faster for one or cheaper for all" caption="A simple estimate for an 8B model (2 bytes per weight) on one H100 (weights read + KV-cache reads, or compute time if that is larger). Drag the batch size and the context length.">
         <Tradeoff />
       </Figure>
       <p>Three regions are worth noticing:</p>
@@ -337,7 +337,7 @@ export default function Chapter() {
         Cost follows directly from throughput. The same GPU at the same hourly price produces tokens many times cheaper at batch 32 than at batch 1,
         and an idle GPU (no requests to serve at 3 a.m.) still costs money, which is why the busy fraction matters too.
       </p>
-      <Figure caption="Same model and assumptions as above, 2K tokens of context per request. Change the price, batch and how busy the GPU is.">
+      <Figure title="What does a million tokens cost?" caption="Same model and assumptions as above, 2K tokens of context per request. Change the price, batch and how busy the GPU is.">
         <CostCalc />
       </Figure>
 
@@ -347,7 +347,7 @@ export default function Chapter() {
         therefore report <strong>percentiles</strong>: <Term tip="The 50th percentile, or median: half the requests were faster than this.">p50</Term> is the typical request,
         and <Term tip="99% of requests were faster than this; 1 in 100 was slower.">p99</Term> is the slow tail that 1 in 100 users hit.
       </p>
-      <Figure caption="1,000 simulated requests. Switch on a few huge prompts: the typical (p50) barely moves, the average shifts a bit, and p99 explodes.">
+      <Figure title="A few slow requests hide in the average" caption="1,000 simulated requests. Switch on a few huge prompts: the typical (p50) barely moves, the average shifts a bit, and p99 explodes.">
         <Percentiles />
       </Figure>
       <Callout kind="warn">
@@ -361,7 +361,7 @@ export default function Chapter() {
         40 tokens per second for 99% of requests". Then it runs the largest batch that still keeps that promise, because that gives the cheapest tokens.
         Throughput that meets the SLO is sometimes called <strong>goodput</strong>: tokens that arrived fast enough to count.
       </p>
-      <Figure caption="Each dot is one batch size. Dots in the red zone break the promise. The green dot is the cheapest choice that keeps it. Raise the promise and watch the best batch shrink.">
+      <Figure title="Pick the cheapest that keeps the promise" caption="Each dot is one batch size. Dots in the red zone break the promise. The green dot is the cheapest choice that keeps it. Raise the promise and watch the best batch shrink.">
         <SloPicker />
       </Figure>
       <Callout>

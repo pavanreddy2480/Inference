@@ -199,7 +199,7 @@ export default function Chapter() {
       <p>
         That is a small electric heater, squeezed into a square the size of a fingernail. Notice which letter is squared. Voltage is the strongest lever by far.
       </p>
-      <Figure caption="Drag the voltage and the clock. Raising the clock alone costs power in proportion. Now raise the voltage with it, as a real chip must to switch faster, and watch the power run away. The chip is a made-up round-number example.">
+      <Figure title="A faster clock needs more voltage and much more power" caption="Drag the voltage and the clock. Raising the clock alone costs power in proportion. Now raise the voltage with it, as a real chip must to switch faster, and watch the power run away. The chip is a made-up round-number example.">
         <PowerCalc />
       </Figure>
 
@@ -218,7 +218,7 @@ export default function Chapter() {
         Half the heat each, twice as many of them: the patch of silicon gives off <strong>exactly the same heat</strong>, while doing twice as many things,
         1.4 times as often. That was the free lunch. Now see what happens when the voltage refuses to follow.
       </p>
-      <Figure caption="Shrink the transistors a few generations. With the voltage following, the heat never moves. Then switch to 'Voltage stuck': four generations give 17 times the heat from the same patch. Even with the clock held still, the heat still grows.">
+      <Figure title="When voltage stopped falling, heat took over" caption="Shrink the transistors a few generations. With the voltage following, the heat never moves. Then switch to 'Voltage stuck': four generations give 17 times the heat from the same patch. Even with the clock held still, the heat still grows.">
         <ShrinkLab />
       </Figure>
       <Picture>
@@ -238,7 +238,7 @@ export default function Chapter() {
         <em> far</em> more get over. Even an ideal transistor at room temperature leaks <strong>ten times more</strong> for every 0.06 volts you remove, and real ones are a
         little worse. This is set by temperature, not by size, so making the transistor smaller does not help at all.
       </p>
-      <Figure caption="Lower the threshold and watch the leak. Going from 0.40 V to 0.22 V, less than a fifth of a volt, leaks 100 times more current, and it leaks all day long, even when the chip is doing nothing.">
+      <Figure title="A small drop in the threshold, a hundredfold leak" caption="Lower the threshold and watch the leak. Going from 0.40 V to 0.22 V, less than a fifth of a volt, leaks 100 times more current, and it leaks all day long, even when the chip is doing nothing.">
         <Leak />
       </Figure>
       <p>
@@ -250,7 +250,7 @@ export default function Chapter() {
       <p>
         Engineers also attacked the leak itself, by changing the shape of the transistor. The more sides of the channel the gate can hold, the better it shuts off the current:
       </p>
-      <Picture3D scene="transistors" caption="Go from left to right. The gate (ochre) touches more and more sides of the channel (blue), so less current slips past when the switch is off." />
+      <Picture3D scene="transistors" title="Better switches wrap the gate around" caption="Drag to turn them, and go from left to right. The gate (ochre) touches more and more sides of the channel (blue), so less current slips past when the switch is off." />
       <h2>The power wall</h2>
       <p>
         The end came quickly. Intel had planned a chip called Tejas that would push clocks far higher, and cancelled it in May 2004. In October it cancelled the 4 GHz
@@ -272,7 +272,7 @@ export default function Chapter() {
         Take one core at full speed, using 1 unit of power. Now use two cores at 80% speed. Each uses 0.8 × 0.8 × 0.8 ≈ 0.51 units, so together they use
         about 1.02, the same as before. But together they do 2 × 0.8 = <strong>1.6 times the work</strong>.
       </p>
-      <Figure caption="Add cores while the total power stays fixed. Work climbs quickly at first. Notice that it stops climbing after about five cores: the voltage has reached its floor, and slowing down no longer saves enough. The floor of 60% is illustrative.">
+      <Figure title="Many slow cores beat one fast one" caption="Add cores while the total power stays fixed. Work climbs quickly at first. Notice that it stops climbing after about five cores: the voltage has reached its floor, and slowing down no longer saves enough. The floor of 60% is illustrative.">
         <CoresVsClock />
       </Figure>
       <p>
@@ -294,7 +294,7 @@ export default function Chapter() {
       <p>
         The fix is to put more words in each envelope. If one instruction starts 8 multiply-adds at once, the 70 pJ is shared by 8. If it starts 256, the overhead almost disappears.
       </p>
-      <Figure caption="Widen the instruction. The arithmetic costs the same each time (4.6 pJ for a 32-bit floating-point multiply and add), but its share of the bill goes from 6% to over 90%. Simplified: it uses one overhead figure for every width and ignores memory.">
+      <Figure title="Wide instructions share the overhead" caption="Widen the instruction. The arithmetic costs the same each time (4.6 pJ for a 32-bit floating-point multiply and add), but its share of the bill goes from 6% to over 90%. Simplified: it uses one overhead figure for every width and ignores memory.">
         <Overhead />
       </Figure>
       <p>

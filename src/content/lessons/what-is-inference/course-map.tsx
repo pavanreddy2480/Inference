@@ -87,7 +87,7 @@ export default function Chapter() {
 
       <h2>The whole story in four steps</h2>
       <p>If you remember only one thing from this page, make it this story. Everything else in the course fills in the details.</p>
-      <Figure caption="Step through the story. Notice which part of the picture each step is about. The road between memory and chip will come back in almost every chapter.">
+      <Figure title="The whole course in one picture" caption="Step through the story. Notice which part of the picture each step is about. The road between memory and chip will come back in almost every chapter.">
         <Story />
       </Figure>
 
@@ -95,7 +95,7 @@ export default function Chapter() {
       <p>
         The course has {parts.length} parts. Each part answers one question, and each one only uses ideas from the parts before it. A part is made of lessons, and a lesson is made of chapters. There are {flatChapters.length} chapters, and each chapter is one idea.
       </p>
-      <Figure caption="Press a part to see its question, why it comes at that point, and its lessons in reading order.">
+      <Figure title="Eight parts, one question each" caption="Press a part to see its question, why it comes at that point, and its lessons in reading order.">
         <CourseMap />
       </Figure>
       <Picture>

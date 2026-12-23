@@ -351,8 +351,8 @@ function KVPreview() {
         <Label x={300} y={245} size={11}>head columns 1–8 · one row per token generated so far</Label>
       </Svg>
       <div className="mt-2 flex gap-2">
-        <button disabled={n >= GEN.length} onClick={() => setN(n + 1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover disabled:opacity-40">+ Generate next token</button>
-        <button onClick={() => setN(1)} className="rounded-full border border-line2 px-3 py-1 font-sans text-sm text-soft transition hover:bg-hover">↺ Reset</button>
+        <button disabled={n >= GEN.length} onClick={() => setN(n + 1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover disabled:opacity-40">+ Generate next token</button>
+        <button onClick={() => setN(1)} className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">↺ Reset</button>
       </div>
       <Stats items={[["Numbers kept per token, per layer", "2 × 8 × 128 = 2,048"], ["Bytes per token, all 32 layers (BF16)", "128 KiB"], [`Cache after ${n} token${n > 1 ? "s" : ""}`, `${n * 128} KiB`], ["After 8,192 tokens", "1 GiB"]]} />
     </div>
@@ -392,7 +392,7 @@ export default function Chapter() {
         an <strong>attention head</strong>. Below are three toy heads, each specialised in one job. (Their patterns are made up for illustration, but
         researchers really do find heads like a &quot;previous-word head&quot; in trained models.)
       </p>
-      <Figure caption="Switch between heads and slide the asking word. Each head has a crisp pattern for its own job. Then pick “Only one head”: the same word must spread its attention over all three targets, and the result is a smear.">
+      <Figure title="Several heads can each do one job" caption="Switch between heads and slide the asking word. Each head has a crisp pattern for its own job. Then pick “Only one head”: the same word must spread its attention over all three targets, and the result is a smear.">
         <ThreeHeads />
       </Figure>
       <Analogy title="Think of it like a research team">
@@ -415,7 +415,7 @@ export default function Chapter() {
         Head 1 compares only the first slice of the query with the first slice of each key; head 2 the second slice; and so on. Each head&apos;s dot
         products are shorter, so the total number of multiplies stays the same. You get many small, independent questions for the price of one big one.
       </p>
-      <Figure caption="Change the number of heads. The 16 numbers never change; only how they are grouped. Notice the total work per query–key pair stays at 16 multiplies.">
+      <Figure title="Cut the vector into groups" caption="Change the number of heads. The 16 numbers never change; only how they are grouped. Notice the total work per query–key pair stays at 16 multiplies.">
         <SplitHeads />
       </Figure>
       <p>
@@ -428,7 +428,7 @@ export default function Chapter() {
         Now put it together. Almost everything is the single-head recipe you already know; the only new parts are the &quot;cut into slices&quot; step
         (which is free) and one extra matrix at the end.
       </p>
-      <Figure caption="Step through multi-head attention with 4 heads. Watch Q, K and V get cut into coloured slices, each head work alone, and W_O mix the results back together.">
+      <Figure title="Split, work apart, join" caption="Step through multi-head attention with 4 heads. Watch Q, K and V get cut into coloured slices, each head work alone, and W_O mix the results back together.">
         <MHAPipeline />
       </Figure>
       <p>Written as math, for each head <Tex>{"i"}</Tex>:</p>
@@ -455,7 +455,7 @@ export default function Chapter() {
         heads shares one key head and one value head. This is called <Term tip="Grouped-query attention: several query heads share one key/value head. Covered in the 'MHA, MQA and GQA' chapter.">grouped-query attention</Term> (GQA),
         and it shrinks <Tex>{"W_K"}</Tex> and <Tex>{"W_V"}</Tex> to <Tex>{"4096 \\times 1024"}</Tex>. The reason it exists is the KV cache, as the next section shows; the details get their own chapter in Part D.
       </p>
-      <Figure caption="The four attention matrices of one Llama 3 8B layer, drawn to the same scale. Toggle to classic multi-head attention and watch W_K and W_V grow fourfold.">
+      <Figure title="Four matrices, and two can shrink" caption="The four attention matrices of one Llama 3 8B layer, drawn to the same scale. Toggle to classic multi-head attention and watch W_K and W_V grow fourfold.">
         <WeightMatrices />
       </Figure>
       <DataTable head={["Matrix", "Shape (Llama 3 8B)", "Numbers", "Job"]} rows={[
@@ -471,7 +471,7 @@ export default function Chapter() {
         Think of the model writing its answer one token at a time, the phase called <strong>decode</strong>. When a new token arrives, it needs the keys and values of <em>every earlier token</em>, for every key/value head, in every
         layer. As you saw in the last chapter, those earlier keys and values never change, so the model <strong>stores</strong> them. A token&apos;s query, on the other hand, is only used once, for its own row of scores.
       </p>
-      <Figure caption="Press “Generate next token” a few times. Each new token adds one row of keys and one row of values (8 heads each); its query is used and discarded. That growing store is the KV cache.">
+      <Figure title="Every token leaves a row behind" caption="Press “Generate next token” a few times. Each new token adds one row of keys and one row of values (8 heads each); its query is used and discarded. That growing store is the KV cache.">
         <KVPreview />
       </Figure>
       <p>
@@ -499,7 +499,7 @@ export default function Chapter() {
         fat matrices, lots of arithmetic per byte of weight. In <strong>decode</strong> each sequence adds just one token, so <Tex>{"M = B"}</Tex> and the
         projections become thin. This shape difference is the seed of the &quot;decode is memory-bound&quot; story in the next lesson.
       </p>
-      <Figure caption="Pick a phase and move the sliders. Watch the projection row count M collapse from B × T in prefill to just B in decode, while the attention matmuls keep growing with the context.">
+      <Figure title="Decode shrinks the job to one row" caption="Pick a phase and move the sliders. Watch the projection row count M collapse from B × T in prefill to just B in decode, while the attention matmuls keep growing with the context.">
         <GpuShapes />
       </Figure>
       <Callout kind="warn">
@@ -523,7 +523,7 @@ export default function Chapter() {
         </li>
       </ul>
       <Tex block>{"\\underbrace{2 \\times 41.9\\text{M}}_{\\text{projections}} \\;=\\; \\underbrace{4 \\times 4096 \\times S}_{\\text{attention}} \\quad\\Longrightarrow\\quad S \\approx 5{,}120 \\text{ tokens}"}</Tex>
-      <Figure caption="Slide the context length. Below about 5K tokens the weight matrices dominate this layer's attention work; beyond it, comparing against all past tokens takes over.">
+      <Figure title="Long texts make attention the larger cost" caption="Slide the context length. Below about 5K tokens the weight matrices dominate this layer's attention work; beyond it, comparing against all past tokens takes over.">
         <FlopCrossover />
       </Figure>
       <p>

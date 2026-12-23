@@ -291,8 +291,8 @@ function Partition() {
       </Svg>
       <Stats items={[["Hand-offs per block", switches], ["Per token (32 layers)", handoffs], ["Overhead at ~50 µs each", `${((handoffs * usPer) / 1000).toFixed(1)} ms/token`]]} />
       <div className="mt-3 flex gap-2 text-sm">
-        <button className="rounded-full border border-line2 px-3 py-1 text-soft transition hover:bg-hover" onClick={() => setSup(OPS.map(() => true))}>Everything on the NPU</button>
-        <button className="rounded-full border border-line2 px-3 py-1 text-soft transition hover:bg-hover" onClick={() => setSup(OPS.map((o) => o.npu))}>Reset</button>
+        <button className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover" onClick={() => setSup(OPS.map(() => true))}>Everything on the NPU</button>
+        <button className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover" onClick={() => setSup(OPS.map((o) => o.npu))}>Reset</button>
       </div>
       <p className="mt-2 text-center text-xs text-muted">The 50 µs hand-off cost is an illustrative round number; real costs vary widely by chip and driver.</p>
     </div>
@@ -323,7 +323,7 @@ export default function Chapter() {
         What it does <em>not</em> have matters just as much: no instruction fetched per operation, no branch predictor, no out-of-order machinery, no thousands of thread contexts. The
         sequence of operations is fixed ahead of time by a compiler.
       </p>
-      <Figure caption="Step through one tile of a matrix-vector product on a tiny 4 × 4 MAC array. Notice that no instructions appear anywhere: the data simply flows, and the results stay on chip for the next layer.">
+      <Figure title="The data flows with no instructions" caption="Step through one tile of a matrix-vector product on a tiny 4 × 4 MAC array. Notice that no instructions appear anywhere: the data simply flows, and the results stay on chip for the next layer.">
         <MacArray />
       </Figure>
 
@@ -333,7 +333,7 @@ export default function Chapter() {
         CPU core costs tens of picojoules, and reading DRAM costs thousands. A CPU spends most of its energy deciding <em>what</em> to do and moving data, not doing arithmetic. SIMD amortizes
         the instruction cost over 16 lanes; a GPU tensor core over hundreds of MACs; an NPU array over thousands, and it keeps operands in tiny local buffers.
       </p>
-      <Figure caption="First compare the four processors with data already on chip: the NPU is about a hundred times cheaper per MAC than a scalar CPU. Then switch on DRAM. Notice how fetching the weight from main memory swamps everything, and the gap shrinks to the ratio of bytes per weight.">
+      <Figure title="The NPU's edge vanishes if data comes from far away" caption="First compare the four processors with data already on chip: the NPU is about a hundred times cheaper per MAC than a scalar CPU. Then switch on DRAM. Notice how fetching the weight from main memory swamps everything, and the gap shrinks to the ratio of bytes per weight.">
         <EnergyPerMac />
       </Figure>
       <Callout>
@@ -347,8 +347,8 @@ export default function Chapter() {
         and the memory controllers all on one die, with LPDDR memory packaged right beside it. Like the Jetson in <em>Small chips and big chips</em>, every unit reads the same physical memory,
         which Apple calls <strong>unified memory</strong>. There is no separate &ldquo;video memory&rdquo; to copy into, so the model is loaded once and any unit can use it.
       </p>
-      <Picture3D scene="soc" caption="A laptop-style chip, simplified. Notice that every engine reaches memory through the same narrow strip of controllers (5)." />
-      <Figure caption="Choose who reads the model. Each unit has its own path into the shared cache, but they all drink from the same 120 GB/s. Two units decoding at once each get only part of it.">
+      <Picture3D scene="soc" title="Every engine shares one memory" caption="A laptop-style chip, simplified. Notice that every engine reaches memory through the same narrow strip of controllers (5)." />
+      <Figure title="One memory feeds every engine" caption="Choose who reads the model. Each unit has its own path into the shared cache, but they all drink from the same 120 GB/s. Two units decoding at once each get only part of it.">
         <Soc />
       </Figure>
       <Analogy title="One fridge, three cooks">
@@ -368,7 +368,7 @@ export default function Chapter() {
         The unusual thing is the <em>capacity</em>. A gaming GPU like the RTX 4090 has twice the bandwidth of an M4 Max but only 24 GB of memory. A Mac with 128 or 512 GB of unified memory can
         hold models that otherwise need several datacenter GPUs, at a fraction of the bandwidth.
       </p>
-      <Figure caption="Slide the model size. Devices above the green line can hold the model; their label shows the single-user speed bound. Try 70B at 4.5 bits: only the bigger Macs and the H100 fit, and their speeds differ more than ten-fold. Then try 8B: almost everything fits.">
+      <Figure title="Does it fit, and how fast is it?" caption="Slide the model size. Devices above the green line can hold the model; their label shows the single-user speed bound. Try 70B at 4.5 bits: only the bigger Macs and the H100 fit, and their speeds differ more than ten-fold. Then try 8B: almost everything fits.">
         <FitMap />
       </Figure>
       <p>
@@ -381,7 +381,7 @@ export default function Chapter() {
         Here is the puzzle from the start. If the Neural Engine has ten times the compute of the GPU, why do popular Mac inference engines (llama.cpp and Apple&apos;s MLX) run LLMs on the GPU?
         Draw all three units on one roofline, using what you learned in <em>The roofline model</em>:
       </p>
-      <Figure caption="Start at 1 token per weight read (decode): all three dots sit at the same height on the shared memory roof. Drag right (a longer prompt in prefill). Notice where each dot leaves the slope: only then does the bigger roof pay off.">
+      <Figure title="One token at a time, all three are equal" caption="Start at 1 token per weight read (decode): all three dots sit at the same height on the shared memory roof. Drag right (a longer prompt in prefill). Notice where each dot leaves the slope: only then does the bigger roof pay off.">
         <SharedRoof />
       </Figure>
       <p>
@@ -407,7 +407,7 @@ export default function Chapter() {
         <li><strong>Hand-offs.</strong> Anything unsupported falls back to the CPU or GPU, and every switch costs synchronisation and sometimes a data-layout conversion.</li>
         <li><strong>Closed toolchains.</strong> Each vendor has its own compiler (Core ML for Apple, QNN for Qualcomm, OpenVINO for Intel), and low-level access is limited.</li>
       </ul>
-      <Figure caption="Click ops to move them on or off the NPU. Notice that the number of hand-offs, not the number of unsupported ops, drives the overhead, and that it is multiplied by every layer for every token.">
+      <Figure title="Every hand-off costs time" caption="Click ops to move them on or off the NPU. Notice that the number of hand-offs, not the number of unsupported ops, drives the overhead, and that it is multiplied by every layer for every token.">
         <Partition />
       </Figure>
       <Callout kind="warn" title="TOPS is not tokens per second">

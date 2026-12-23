@@ -350,7 +350,7 @@ export default function Chapter() {
       <p>The H100 can do about 989 trillion FLOP/s and read about 3.35 trillion bytes/s. So:</p>
       <Tex block>{"t_{\\text{math}} = \\frac{16 \\times 10^9}{989 \\times 10^{12}} \\approx 0.016\\ \\text{ms} \\qquad t_{\\text{read}} = \\frac{16 \\times 10^9}{3.35 \\times 10^{12}} \\approx 4.8\\ \\text{ms}"}</Tex>
       <p>The reading takes about 300 times longer than the math. Both happen at once, so the step takes as long as the slower one.</p>
-      <Figure caption="Press Play. Both jobs start together; the math is done in a blink and then the chip sits idle, waiting for the last bytes to arrive.">
+      <Figure title="The math ends early and the chip waits" caption="Press Play. Both jobs start together; the math is done in a blink and then the chip sits idle, waiting for the last bytes to arrive.">
         <Race />
       </Figure>
       <Analogy>
@@ -376,7 +376,7 @@ export default function Chapter() {
         The rule says what helps: fewer bytes (smaller numbers, smaller model) or more bandwidth (a newer GPU, or several GPUs each
         reading their share). Compute speed does not appear at all.
       </p>
-      <Figure caption="Change the model, precision and GPU. Halving the bytes (8-bit, then 4-bit) doubles the speed limit; a faster-memory GPU raises it in proportion to its bandwidth.">
+      <Figure title="Memory speed sets the top decode speed" caption="Change the model, precision and GPU. Halving the bytes (8-bit, then 4-bit) doubles the speed limit; a faster-memory GPU raises it in proportion to its bandwidth.">
         <SpeedLimit />
       </Figure>
 
@@ -393,7 +393,7 @@ export default function Chapter() {
         stack their 16 token vectors into one small matrix and push them through the model <em>together</em>. Every weight is
         fetched from memory once and then used 16 times, once per user.
       </p>
-      <Figure caption="Pick a batch size and press Play. The weight tile makes one trip from memory, then fans out to every user's token. Same bytes, more useful work.">
+      <Figure title="One read of the weights serves everyone" caption="Pick a batch size and press Play. The weight tile makes one trip from memory, then fans out to every user's token. Same bytes, more useful work.">
         <BatchReuse />
       </Figure>
       <p>
@@ -402,7 +402,7 @@ export default function Chapter() {
         the slanted memory roof: twice the tokens for the same step time. This keeps working until the point reaches the ridge
         near <Tex>{"B \\approx 300"}</Tex>, where the step finally becomes compute-bound.
       </p>
-      <Figure caption="Drag the batch size and watch the point climb the slanted roof. Up to the ridge, the step time stays near 4.8 ms while total tokens per second grows almost in proportion to the batch.">
+      <Figure title="Batching climbs the slope for free" caption="Drag the batch size and watch the point climb the slanted roof. Up to the ridge, the step time stays near 4.8 ms while total tokens per second grows almost in proportion to the batch.">
         <Roofline />
       </Figure>
       <Picture>
@@ -429,7 +429,7 @@ export default function Chapter() {
         cache, about 50 GB, and takes about 15 ms instead of 4.8. The cache is now two-thirds of the traffic, and the intensity is
         only about 13 FLOP/byte, still far below the ridge.
       </p>
-      <Figure caption="Drag the context length up with a large batch: the purple (per-user cache) part takes over, the intensity stalls, and memory soon runs out.">
+      <Figure title="Each user's cache is a cost that batching cannot share" caption="Drag the context length up with a large batch: the purple (per-user cache) part takes over, the intensity stalls, and memory soon runs out.">
         <KvBytes />
       </Figure>
       <Callout kind="warn" title="Long contexts stay memory-bound">
@@ -445,7 +445,7 @@ export default function Chapter() {
         slower (more cache to read, eventually more math), so each user gets slightly fewer tokens per second, but many more users
         are served at once, so the total climbs steeply.
       </p>
-      <Figure caption="Switch the context length. Total throughput (green) climbs with batch size while per-user speed (red) falls, gently at first and steeply once the step turns compute-bound. The shaded region is out of reach: the caches don't fit.">
+      <Figure title="More users, less speed for each" caption="Switch the context length. Total throughput (green) climbs with batch size while per-user speed (red) falls, gently at first and steeply once the step turns compute-bound. The shaded region is out of reach: the caches don't fit.">
         <Curves />
       </Figure>
       <p>
@@ -468,7 +468,7 @@ export default function Chapter() {
           ["Faster memory (a newer GPU, or more GPUs)", "More bytes per second", "Directly proportional while memory-bound"],
         ]}
       />
-      <Figure caption="Combine the levers. Try 4-bit weights alone, then add a batch of 64, then turn on speculative decoding and watch which number each one moves.">
+      <Figure title="Every lever cuts bytes" caption="Combine the levers. Try 4-bit weights alone, then add a batch of 64, then turn on speculative decoding and watch which number each one moves.">
         <Levers />
       </Figure>
       <p>

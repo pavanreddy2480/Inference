@@ -296,7 +296,7 @@ export default function Chapter() {
         and it computes complete dot products on its own. Or give each thread a band of <strong>input columns</strong>, and every thread produces a partial
         sum for every output, which then have to be added together.
       </p>
-      <Figure caption="Switch between the two splits and change the thread count. Notice that the row split needs no communication at all, while the column split adds a reduction step that grows with the thread count.">
+      <Figure title="Split by rows and nobody has to talk" caption="Switch between the two splits and change the thread count. Notice that the row split needs no communication at all, while the column split adds a reduction step that grows with the thread count.">
         <SplitWork />
       </Figure>
       <p>
@@ -329,7 +329,7 @@ for (int r = 0; r < rows; r++) {
         a dozen or two at L1, a few dozen more at L2 with the help of prefetchers). This is <strong>Little&apos;s law</strong>, the same rule that set the number of accumulators in <em>SIMD: one instruction, many numbers</em>:
       </p>
       <Tex block>{"\\text{bandwidth} = \\frac{\\text{bytes in flight}}{\\text{latency}} = \\frac{16 \\times 64\\ \\text{B}}{100\\ \\text{ns}} \\approx 10\\ \\text{GB/s}"}</Tex>
-      <Figure caption="Change the number of misses a core can keep in flight and the memory latency. Notice how many cores it takes before the socket's 614 GB/s is used up.">
+      <Figure title="It takes many cores to use all the memory" caption="Change the number of misses a core can keep in flight and the memory latency. Notice how many cores it takes before the socket's 614 GB/s is used up.">
         <LittlesLaw />
       </Figure>
       <Analogy title="A post office with a few pigeonholes">
@@ -353,7 +353,7 @@ for (int r = 0; r < rows; r++) {
         ceiling is about 20 tokens per second. On a 12-channel server socket at 614 GB/s it is about 136. In BF16 (16 GB) the same server manages at most
         about 38.
       </p>
-      <Figure caption="Pick a machine and a model, then drag the thread count. Notice the knee: after a few dozen threads the curve goes flat, because the memory system is full, not the cores.">
+      <Figure title="After a while, more threads do nothing" caption="Pick a machine and a model, then drag the thread count. Notice the knee: after a few dozen threads the curve goes flat, because the memory system is full, not the cores.">
         <DecodeScaling />
       </Figure>
       <p>
@@ -372,7 +372,7 @@ for (int r = 0; r < rows; r++) {
         a <strong>barrier</strong>: nobody starts the next piece until everybody has finished this one. The time of each step is the time of the
         <em> slowest</em> thread, not the average.
       </p>
-      <Figure caption="Toggle 'one thread gets interrupted'. Notice that one delayed thread makes every other thread idle for the whole delay. Then raise the thread count: the random spread wastes a bigger share as pieces get smaller.">
+      <Figure title="Everyone waits for the slowest thread" caption="Toggle 'one thread gets interrupted'. Notice that one delayed thread makes every other thread idle for the whole delay. Then raise the thread count: the random spread wastes a bigger share as pieces get smaller.">
         <Barriers />
       </Figure>
       <p>
@@ -401,7 +401,7 @@ for (int r = 0; r < rows; r++) {
         On Linux, a page of memory is placed on the node of the thread that <strong>first touches</strong> it. If one thread loads the whole model, all of it
         lands on that thread&apos;s socket, and the other socket&apos;s cores must pull every byte across the link.
       </p>
-      <Figure caption="Try the three placements. Notice that the hardware is identical in all three; only where the weights live and which cores read them changes, and the decode ceiling moves by about 3×.">
+      <Figure title="Keep the weights near the cores" caption="Try the three placements. Notice that the hardware is identical in all three; only where the weights live and which cores read them changes, and the decode ceiling moves by about 3×.">
         <Numa />
       </Figure>
       <Code title="keeping a process and its memory on one socket (Linux)">{`

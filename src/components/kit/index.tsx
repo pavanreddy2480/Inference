@@ -7,6 +7,8 @@ import katex from "katex";
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
+import { FigTitle, figSay, pill, ring } from "./plate";
+
 /* ------------------------------ text blocks ------------------------------ */
 
 export function Callout({ kind = "idea", title, children }: { kind?: "idea" | "warn" | "note"; title?: string; children: ReactNode }) {
@@ -40,11 +42,15 @@ export function Code({ children, title }: { children: string; title?: string }) 
   );
 }
 
-export function Figure({ caption, children }: { caption?: ReactNode; children: ReactNode }) {
+/** A drawing on the same card as a `Plate`: the point as its title, then the drawing, then what to do and notice. */
+export function Figure({ title, caption, children }: { title?: string; caption?: ReactNode; children: ReactNode }) {
   return (
-    <figure className="my-9 font-sans">
-      <div className="rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-md)] sm:p-6">{children}</div>
-      {caption && <figcaption className="mt-2 px-1 text-center text-sm text-muted">{caption}</figcaption>}
+    <figure className="my-12 font-sans">
+      <div className="fig-card rounded-2xl bg-card p-4 shadow-[var(--shadow-md)] ring-1 ring-line sm:p-7">
+        {title && <FigTitle>{title}</FigTitle>}
+        {children}
+        {caption && <figcaption className={figSay}>{caption}</figcaption>}
+      </div>
     </figure>
   );
 }
@@ -70,10 +76,10 @@ export function Slider({ label, value, min, max, step = 1, onChange, format }: {
   label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; format?: (v: number) => string;
 }) {
   return (
-    <label className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 text-sm text-soft sm:flex">
+    <label className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-[0.95rem] text-ink sm:flex">
       <span className="sm:w-36 sm:shrink-0">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="order-last col-span-2 h-1 w-full min-w-0 accent-[var(--clay)] sm:order-none sm:w-auto sm:flex-1" />
-      <span className="shrink-0 text-right font-mono text-xs sm:w-20 tabular-nums text-ink">{format ? format(value) : value}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className={`order-last col-span-2 h-6 w-full min-w-0 accent-[var(--ink)] sm:order-none sm:w-auto sm:flex-1 ${ring}`} />
+      <span className="shrink-0 text-right font-medium tabular-nums sm:min-w-20">{format ? format(value) : value}</span>
     </label>
   );
 }
@@ -82,10 +88,8 @@ export function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }
   const [i, setI] = useState(0);
   return (
     <div className="font-sans">
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-sunken p-1 text-sm [&>button]:shrink-0 [&>button]:whitespace-nowrap">
-        {tabs.map((t, k) => (
-          <button key={t.label} onClick={() => setI(k)} className={`rounded-full px-3 py-1 transition ${k === i ? "bg-[var(--card-strong)] text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{t.label}</button>
-        ))}
+      <div className="mb-5 flex flex-wrap gap-2">
+        {tabs.map((t, k) => <button key={t.label} type="button" aria-pressed={k === i} onClick={() => setI(k)} className={pill(k === i)}>{t.label}</button>)}
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -110,22 +114,22 @@ export function Stepper({ steps, render, autoPlayMs }: {
     const t = setInterval(() => setI((x) => (x + 1) % steps.length), autoPlayMs ?? 1800);
     return () => clearInterval(t);
   }, [playing, steps.length, autoPlayMs]);
-  const btn = "shrink-0 whitespace-nowrap rounded-full border border-line2 px-3 py-1 text-sm text-soft transition hover:bg-hover disabled:opacity-40";
+  const go = (k: number) => { setPlaying(false); setI(k); };
+  const last = i === steps.length - 1;
   return (
     <div className="font-sans">
       <div>{render(i)}</div>
-      <div className="mt-4 rounded-xl bg-sunken p-4">
-        <div className="text-sm font-semibold text-ink">{i + 1}. {steps[i].title}</div>
-        {steps[i].text && <div className="mt-1 text-sm leading-relaxed text-soft">{steps[i].text}</div>}
+      <div aria-live={playing ? "off" : "polite"} className="mt-4 min-h-[4.8em] text-[1rem] leading-relaxed text-soft">
+        <strong className="text-ink">{i + 1}. {steps[i].title}{/[.?!:]$/.test(steps[i].title) ? "" : "."}</strong> {steps[i].text}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button className={btn} disabled={i === 0} onClick={() => { setPlaying(false); setI(i - 1); }}>← Back</button>
-        <button className={btn} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
-        <button className={btn} disabled={i === steps.length - 1} onClick={() => { setPlaying(false); setI(i + 1); }}>Next →</button>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" className={pill(!last)} disabled={last} onClick={() => go(i + 1)}>Next step</button>
+        <button type="button" className={pill(false)} disabled={i === 0} onClick={() => go(i - 1)}>Back</button>
+        <button type="button" className={pill(false)} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
         <div className="ml-auto flex flex-wrap justify-end gap-1.5">
           {steps.map((_, k) => (
-            <button key={k} aria-label={`Step ${k + 1}`} onClick={() => { setPlaying(false); setI(k); }}
-              className={`h-2 rounded-full transition-all ${k === i ? "w-5 bg-clay" : "w-2 bg-line2"}`} />
+            <button key={k} type="button" aria-label={`Step ${k + 1}`} aria-current={k === i ? "step" : undefined} onClick={() => go(k)}
+              className={`h-2 cursor-pointer rounded-full transition-all ${ring} ${k === i ? "w-5 bg-[var(--ink)]" : "w-2 bg-line2"}`} />
           ))}
         </div>
       </div>
@@ -162,9 +166,9 @@ export function Box({ x, y, w, h, label, sub, tone = "line", fill, active = true
   const col = palette[tone];
   return (
     <motion.g animate={{ opacity: active ? 1 : 0.3 }} transition={{ duration: 0.3 }}>
-      <rect x={x} y={y} width={w} height={h} rx={10} fill={fill ? col : palette.card} fillOpacity={fill ? 0.18 : 1} stroke={col} strokeWidth={1.5} />
+      <rect x={x} y={y} width={w} height={h} rx={8} fill={tone === "line" || tone === "card" ? palette.sunken : col} fillOpacity={tone === "line" || tone === "card" || tone === "sunken" ? 1 : fill ? 0.24 : 0.13} />
       {label && <text x={x + w / 2} y={y + h / 2 + (sub ? -2 : 4)} textAnchor="middle" fontSize={size} fontWeight={600} fill={palette.ink}>{label}</text>}
-      {sub && <text x={x + w / 2} y={y + h / 2 + 14} textAnchor="middle" fontSize={size - 2} fill={palette.muted}>{sub}</text>}
+      {sub && <text x={x + w / 2} y={y + h / 2 + 14} textAnchor="middle" fontSize={size - 2} fill="var(--ink-soft, var(--ink))" fillOpacity={0.75}>{sub}</text>}
     </motion.g>
   );
 }
@@ -173,7 +177,7 @@ export function Arrow({ x1, y1, x2, y2, active = true, dashed = false, tone = "m
   x1: number; y1: number; x2: number; y2: number; active?: boolean; dashed?: boolean; tone?: Tone;
 }) {
   return (
-    <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke={palette[tone]} strokeWidth={1.8} strokeDasharray={dashed ? "5 4" : undefined}
+    <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke={palette[tone]} strokeWidth={1.6} strokeDasharray={dashed ? "5 4" : undefined}
       markerEnd="url(#arrow)" animate={{ opacity: active ? 1 : 0.25 }} transition={{ duration: 0.3 }} />
   );
 }
@@ -181,7 +185,7 @@ export function Arrow({ x1, y1, x2, y2, active = true, dashed = false, tone = "m
 export function Label({ x, y, children, anchor = "middle", size = 12, tone = "muted", bold = false }: {
   x: number; y: number; children: ReactNode; anchor?: "start" | "middle" | "end"; size?: number; tone?: Tone; bold?: boolean;
 }) {
-  return <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={palette[tone]} fontWeight={bold ? 600 : 400}>{children}</text>;
+  return <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={palette[tone]} fontWeight={bold ? 650 : 450} style={{ fontVariantNumeric: "tabular-nums" }}>{children}</text>;
 }
 
 /** A matrix drawn as a grid of cells; `hl(r,c)` may return a Tone to colour a cell. */
@@ -194,8 +198,8 @@ export function MatrixGrid({ x, y, rows, cols, cell = 22, hl, label, values }: {
         const t = hl?.(r, c);
         return (
           <g key={`${r}-${c}`}>
-            <motion.rect x={x + c * cell} y={y + r * cell} width={cell - 2} height={cell - 2} rx={4}
-              animate={{ fill: t ? palette[t] : palette.sunken, fillOpacity: t ? 0.55 : 1 }} stroke={palette.line} strokeWidth={0.8} transition={{ duration: 0.25 }} />
+            <motion.rect x={x + c * cell} y={y + r * cell} width={cell - 2} height={cell - 2} rx={3}
+              animate={{ fill: t ? palette[t] : palette.sunken, fillOpacity: t ? 0.6 : 1 }} transition={{ duration: 0.25 }} />
             {values && <text x={x + c * cell + (cell - 2) / 2} y={y + r * cell + cell / 2 + 3} textAnchor="middle" fontSize={cell * 0.42} fill={palette.ink}>{values(r, c)}</text>}
           </g>
         );

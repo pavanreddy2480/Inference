@@ -227,7 +227,7 @@ function AttentionHeads() {
 function DecodeTimeline() {
   // per layer, per GPU at TP 8: attention weights ≈ 38 MB (≈ 11 µs), MLP ≈ 176 MB (≈ 53 µs), each all-reduce ≈ 10 µs
   const X0 = 30, S = 3.5; // px per µs in the zoom
-  const parts: [string, number, Tone, string][] = [["attn", 11, "blue", "attn 11 µs"], ["ar", 10, "clay", ""], ["mlp", 53, "blue", "MLP 53 µs"], ["ar", 10, "clay", ""]];
+  const parts: [string, number, Tone, string][] = [["attn", 11, "blue", "11 µs"], ["ar", 10, "clay", ""], ["mlp", 53, "blue", "MLP 53 µs"], ["ar", 10, "clay", ""]];
   let x = X0;
   const blocks: { x: number; w: number; t: Tone; l: string; k: string; ar: boolean }[] = [];
   for (let L = 0; L < 2; L++) for (const [k, us, t, l] of parts) { blocks.push({ x, w: us * S, t, l, k: `${L}${k}${x}`, ar: k === "ar" }); x += us * S; }
@@ -356,7 +356,7 @@ export default function Chapter() {
         Neither is the answer, but their sum is: <Tex>{"[1,2,4,5] + [11,3,4,3] = [12,5,8,8]"}</Tex>. Each GPU holds a full-size <em>partial sum</em>, and
         the GPUs must add them with an all-reduce. This is a <strong>row-parallel</strong> layer.
       </p>
-      <Figure caption={<>Notice that the column split leaves each GPU with a finished half of y, while the row split leaves each GPU with a full-size partial sum that must be added by an all-reduce.</>}>
+      <Figure title="Split by columns or by rows" caption={<>Notice that the column split leaves each GPU with a finished half of y, while the row split leaves each GPU with a full-size partial sum that must be added by an all-reduce.</>}>
         <ColumnVsRow />
       </Figure>
       <p>
@@ -391,7 +391,7 @@ export default function Chapter() {
         produces the output. The rule is the same: <code>gate</code> and <code>up</code> are split by columns (the same columns, so each GPU can multiply its
         slices together), <code>down</code> by rows.
       </p>
-      <Figure caption={<>Notice that both GPUs run gate/up, the activation and down without talking to each other; the only exchange is the single all-reduce at the very end.</>}>
+      <Figure title="Two GPUs work alone and meet once" caption={<>Notice that both GPUs run gate/up, the activation and down without talking to each other; the only exchange is the single all-reduce at the very end.</>}>
         <MegatronMlp />
       </Figure>
 
@@ -415,7 +415,7 @@ export default function Chapter() {
         is larger than the number of KV heads. At TP 16 there are only 8 KV heads for 16 GPUs, so each KV head must be copied onto two GPUs, and the KV
         cache per GPU stops shrinking. The TP degree should divide the number of KV heads (or be a multiple that you are willing to pay for with copies).
       </p>
-      <Figure caption={<>Notice that the 64 query heads, the 8 KV heads and the KV cache all divide evenly across 8 GPUs; at TP 16 the KV heads have to be copied instead.</>}>
+      <Figure title="Heads divide neatly, up to eight GPUs" caption={<>Notice that the 64 query heads, the 8 KV heads and the KV cache all divide evenly across 8 GPUs; at TP 16 the KV heads have to be copied instead.</>}>
         <AttentionHeads />
       </Figure>
 
@@ -490,10 +490,10 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
         Going from TP 4 to TP 8 doubles the GPUs but speeds a token up by only 1.75×, because the weight read halves and the all-reduces do not. The
         communication slice is a fixed tax per token: 160 small messages, each paying the latency you met in the last chapter.
       </p>
-      <Figure caption={<>Notice that every layer ends its attention and its MLP with a clay all-reduce; over 80 layers those slivers add up to about 1.6 ms of the 6.9 ms step.</>}>
+      <Figure title="Every layer ends with a short chat" caption={<>Notice that every layer ends its attention and its MLP with a clay all-reduce; over 80 layers those slivers add up to about 1.6 ms of the 6.9 ms step.</>}>
         <DecodeTimeline />
       </Figure>
-      <Figure caption="Start at TP 4, batch 16. Switch to TP 8 and notice the step time drops less than half. Raise the all-reduce cost to 30 µs and watch TP 8’s advantage shrink. Then try TP 2 with a long context: it runs out of memory almost immediately.">
+      <Figure title="Twice the GPUs, less than twice the speed" caption="Start at TP 4, batch 16. Switch to TP 8 and notice the step time drops less than half. Raise the all-reduce cost to 30 µs and watch TP 8’s advantage shrink. Then try TP 2 with a long context: it runs out of memory almost immediately.">
         <TpCalc />
       </Figure>
       <h3>The hidden win: room for the KV cache</h3>
@@ -587,7 +587,7 @@ python -m sglang.launch_server --model-path meta-llama/Llama-3.1-70B-Instruct --
           than decode, where there is little compute to hide behind.
         </li>
       </ul>
-      <Figure caption={<>Notice that the blue weight time halves with each doubling while the clay 1.6 ms stays put, so its share grows from 7% to 23%.</>}>
+      <Figure title="The math shrinks, the talking stays" caption={<>Notice that the blue weight time halves with each doubling while the clay 1.6 ms stays put, so its share grows from 7% to 23%.</>}>
         <ScalingBars />
       </Figure>
       <Picture>

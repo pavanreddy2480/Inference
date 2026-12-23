@@ -321,7 +321,7 @@ export default function Chapter() {
         Suppose a restaurant must cook 16 dishes and each takes one minute. One chef needs 16 minutes. Sixteen chefs need one minute. This works
         because the dishes are <strong>independent</strong>: no dish needs another one to be finished first.
       </p>
-      <Figure caption="Pick a number of chefs and press Play. Colours show which chef cooks which dish; dishes of the same round finish together.">
+      <Figure title="More chefs, fewer rounds" caption="Pick a number of chefs and press Play. Colours show which chef cooks which dish; dishes of the same round finish together.">
         <ChefsRace />
       </Figure>
       <p>
@@ -334,7 +334,7 @@ export default function Chapter() {
         Laundry has three stages: wash, dry, fold, an hour each. Doing four loads one at a time takes 12 hours. But the washer is free as soon as load 1
         moves to the dryer, so start load 2 immediately. Every stage stays busy on a different load. That is a <strong>pipeline</strong>.
       </p>
-      <Figure caption="Switch between the two schedules. Pipelining does not make any single load faster; it finishes more loads per hour.">
+      <Figure title="Overlap the steps to finish more per hour" caption="Switch between the two schedules. Pipelining does not make any single load faster; it finishes more loads per hour.">
         <Laundry />
       </Figure>
       <p>
@@ -349,7 +349,7 @@ export default function Chapter() {
         instructions. <strong>SIMD</strong> (single instruction, multiple data) widens the registers and the ALU so one instruction adds several pairs at
         once. Each position is a <strong>lane</strong>.
       </p>
-      <Figure caption="Choose the number of lanes and press Play. Each colour is one instruction doing several additions at once.">
+      <Figure title="One instruction, many additions" caption="Choose the number of lanes and press Play. Each colour is one instruction doing several additions at once.">
         <Simd />
       </Figure>
       <p>
@@ -376,7 +376,7 @@ export default function Chapter() {
         possible. A GPU gives most of that up and fills the chip with <strong>simple arithmetic units</strong> instead, betting that there is so much
         independent work that some of it is always ready to run.
       </p>
-      <Figure caption="Schematic floor plans, not to scale. Numbers are for a 16-core desktop CPU (Zen 5 class) and an NVIDIA H100 SXM; approximate.">
+      <Figure title="A CPU is for haste, a GPU is for volume" caption="Schematic floor plans, not to scale. Numbers are for a 16-core desktop CPU (Zen 5 class) and an NVIDIA H100 SXM; approximate.">
         <CpuVsGpu />
       </Figure>
       <DataTable
@@ -403,7 +403,7 @@ export default function Chapter() {
         shrink at all:
       </p>
       <Tex block>{"\\text{speedup} = \\frac{1}{(1-p) + \\dfrac{p}{N}} \\quad\\xrightarrow{N\\to\\infty}\\quad \\frac{1}{1-p}"}</Tex>
-      <Figure caption="Drag the parallel fraction. Even at 95% parallel, no number of workers gets you past 20×.">
+      <Figure title="The slow part sets the limit" caption="Drag the parallel fraction. Even at 95% parallel, no number of workers gets you past 20×.">
         <Amdahl />
       </Figure>
       <p>
@@ -418,7 +418,7 @@ export default function Chapter() {
           The next chapter builds this step by step. What matters here is that <strong>no output depends on any other output</strong>. An 8×8 output has 64 independent jobs; a real layer has millions. Problems like this are
         called <strong>embarrassingly parallel</strong>, and the parallel fraction is extremely close to 100%.
       </p>
-      <Figure caption="Choose how many workers share the output and press Play. Each colour is one worker filling in its block of cells.">
+      <Figure title="Each worker takes a block of the answer" caption="Choose how many workers share the output and press Play. Each colour is one worker filling in its block of cells.">
         <MatmulParallel />
       </Figure>
       <p>
@@ -435,7 +435,7 @@ export default function Chapter() {
         Here is where the von Neumann bottleneck comes back. Each worker needs operands. One lane doing one multiply-add per tick at 1.8 GHz, with a
         fresh 2-byte number each time, needs 3.6 GB/s. Multiply by 16,384 lanes and the army wants about <strong>59 TB/s</strong>. HBM delivers 3.35 TB/s.
       </p>
-      <Figure caption="More lanes means more hunger. Without reuse, adding workers only adds idle workers.">
+      <Figure title="More workers are hungrier workers" caption="More lanes means more hunger. Without reuse, adding workers only adds idle workers.">
         <FeedingProblem />
       </Figure>
       <p>

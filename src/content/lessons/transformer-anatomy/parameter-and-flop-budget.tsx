@@ -396,7 +396,7 @@ export default function Chapter() {
         A parameter is one learned number. Every weight matrix with shape <Tex>{"a \\times b"}</Tex> holds <Tex>{"a \\cdot b"}</Tex> of them. So we just
         walk through the model you built in this lesson and multiply.
       </p>
-      <Figure caption="Step through the count. The top bar fills in one layer; the bottom bar shows the whole model. Notice how the 32 layers (mostly MLP) swamp everything else.">
+      <Figure title="Count one layer, then all 32" caption="Step through the count. The top bar fills in one layer; the bottom bar shows the whole model. Notice how the 32 layers (mostly MLP) swamp everything else.">
         <CountSteps />
       </Figure>
       <p>As one formula, with <Tex>{"d_h = d / h_q"}</Tex> the head size:</p>
@@ -404,7 +404,7 @@ export default function Chapter() {
       <p>
         Our count gives 8,030,261,248, which matches the roughly 8.0B that Meta reports. Now try it yourself: move any slider and the total updates.
       </p>
-      <Figure caption="The calculator reproduces the official sizes for all three presets. Try: halve the KV heads (tiny change), or double d_ff (big change). Which settings move the total most?">
+      <Figure title="Build a model and count its weights" caption="The calculator reproduces the official sizes for all three presets. Try: halve the KV heads (tiny change), or double d_ff (big change). Which settings move the total most?">
         <Calculator />
       </Figure>
 
@@ -445,7 +445,7 @@ export default function Chapter() {
         multi-head attention chapter: comparing the new token&apos;s query with every past key and mixing every past value, in every layer. It has no weights
         at all, and it grows with the context length <Tex>{"S"}</Tex>.
       </p>
-      <Figure caption="Drag the context length. For short chats the weights dominate and “2 × parameters” is a fine estimate. For very long contexts the attention term catches up: around 29K tokens for 8B, 53K for 70B.">
+      <Figure title="Twice the parameters is a good estimate" caption="Drag the context length. For short chats the weights dominate and “2 × parameters” is a fine estimate. For very long contexts the attention term catches up: around 29K tokens for 8B, 53K for 70B.">
         <FlopsPerToken />
       </Figure>
       <p>
@@ -465,7 +465,7 @@ export default function Chapter() {
         <em> Numbers inside the machine</em> lesson. Llama 3 8B in BF16 is 8.03B × 2 bytes ≈ <strong>16 GB</strong>. Llama 3 70B in BF16 is about
         <strong> 141 GB</strong>: too big for one 80 GB H100.
       </p>
-      <Figure caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part D).">
+      <Figure title="Halve the bits, halve the memory" caption="Pick a model and compare formats. The dashed line is one 80 GB H100. Each halving of bytes per number halves the memory, which is the whole appeal of quantization (Part D).">
         <MemoryFormats />
       </Figure>
       <p>
@@ -490,7 +490,7 @@ export default function Chapter() {
         <strong> experts</strong>, plus a tiny <strong>router</strong>: a <Tex>{"d \\times E"}</Tex> matrix that scores each expert for the current token.
         The token goes to the top <Tex>{"k"}</Tex> scorers only, and their outputs are blended using the router&apos;s scores. Attention is unchanged. (This is a first look, to see what it does to the count. Part D has a whole chapter on how it works inside.)
       </p>
-      <Figure caption="Step through a short sentence. Each token lights up a different pair of experts. Watch the dots on the right: after only five tokens, most experts have been used by someone.">
+      <Figure title="Each token wakes two experts" caption="Step through a short sentence. Each token lights up a different pair of experts. Watch the dots on the right: after only five tokens, most experts have been used by someone.">
         <MoERouter />
       </Figure>
       <Analogy title="Think of it like a hospital">
@@ -507,7 +507,7 @@ export default function Chapter() {
         token actually computes with. Let us count Mixtral 8x7B, which uses the same layer shapes as our 8B model (d = 4,096, 32 layers, 8 KV heads,{" "}
         <Tex>{"d_{ff}"}</Tex> = 14,336), a 32,000-token vocabulary, and <strong>8 experts per layer with top-2 routing</strong>.
       </p>
-      <Figure caption="Toggle between the two models. Mixtral stores 46.7B parameters but uses about 12.9B per token, matching Mistral's published figures. DeepSeek-V3 goes much further: 671B stored, 37B used.">
+      <Figure title="Large on disk, small per token" caption="Toggle between the two models. Mixtral stores 46.7B parameters but uses about 12.9B per token, matching Mistral's published figures. DeepSeek-V3 goes much further: 671B stored, 37B used.">
         <TotalVsActive />
       </Figure>
       <p>
@@ -524,7 +524,7 @@ export default function Chapter() {
         The subtle one is batching. A server processes many users&apos; tokens at once, and each picks its own experts. Even if one token touches 2 of 8,
         a batch of a few dozen tokens almost certainly touches every expert, so every expert&apos;s weights are read from memory in that step anyway.
       </p>
-      <Figure caption="Increase the batch. For Mixtral, just 8 tokens already need about 90% of the experts. DeepSeek-V3's many small experts hold out longer, but by a couple of hundred tokens nearly all of them are needed too.">
+      <Figure title="A few users wake nearly all experts" caption="Increase the batch. For Mixtral, just 8 tokens already need about 90% of the experts. DeepSeek-V3's many small experts hold out longer, but by a couple of hundred tokens nearly all of them are needed too.">
         <ExpertsTouched />
       </Figure>
       <Callout>

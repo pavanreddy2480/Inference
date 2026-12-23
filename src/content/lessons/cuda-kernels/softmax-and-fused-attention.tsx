@@ -343,7 +343,7 @@ export default function Chapter() {
         A concrete inference case: after the last layer, the model produces one logit per vocabulary entry for every sequence in the batch.
         Llama 3 has 128,256 entries, so each row is about 513 KB in FP32. Sampling divides by a temperature and applies softmax to every row.
       </p>
-      <Figure caption="Pick a kernel design and watch the number of trips per element. Separate kernels move each logit six times; the best possible is two (read once, write once). Then switch to the vocabulary row and try 'Row kept on chip': a 513 KB row is too big for one SM.">
+      <Figure title="Read each score once, not six times" caption="Pick a kernel design and watch the number of trips per element. Separate kernels move each logit six times; the best possible is two (read once, write once). Then switch to the vocabulary row and try 'Row kept on chip': a 513 KB row is too big for one SM.">
         <SoftmaxPasses />
       </Figure>
       <p>
@@ -358,7 +358,7 @@ export default function Chapter() {
         Agreement is a reduction, like the block sum in <em>Threads, blocks and grids</em>. But a warp has a faster tool than shared memory:
         the <strong>warp shuffles</strong> from <em>SIMT, warps and SMs</em>. There the total ended up in lane 0 only. Here every lane needs the answer, so the lanes swap values in pairs.
       </p>
-      <Figure caption="Step through a butterfly reduction. Each round, lanes swap values with a partner and keep the larger one. After three rounds all eight lanes hold the max; a 32-lane warp needs five.">
+      <Figure title="Swap and keep the larger" caption="Step through a butterfly reduction. Each round, lanes swap values with a partner and keep the larger one. After three rounds all eight lanes hold the max; a 32-lane warp needs five.">
         <WarpShuffle />
       </Figure>
       <Code title="warp_reduce.cuh">{`
@@ -379,14 +379,14 @@ __device__ float warp_sum(float v) {
         through shared memory, and a barrier separates the stages. Very long rows (like a vocabulary row at batch 1) can be split across several
         blocks so that more than one SM works on them.
       </p>
-      <Figure caption="Choose a row length and an owner. Notice when the per-thread share outgrows the registers (a rough limit of 64 values per thread here): from then on the row must be read twice.">
+      <Figure title="One row may be too long for one thread" caption="Choose a row length and an owner. Notice when the per-thread share outgrows the registers (a rough limit of 64 values per thread here): from then on the row must be read twice.">
         <RowOwner />
       </Figure>
       <p>
         Splitting a row across blocks raises a question: how do two blocks that each saw half a row combine their answers? Each block reports only its own max and its own sum; the merge rescales each sum to the common max:
       </p>
       <Tex block>{"m = \\max(m_1, m_2), \\qquad \\ell = \\ell_1\\, e^{m_1 - m} + \\ell_2\\, e^{m_2 - m}"}</Tex>
-      <Figure caption="Drag block 2's values up and down. Whichever block holds the larger max, the merged sum matches the direct sum over all eight values exactly.">
+      <Figure title="Merge two half-done softmaxes" caption="Drag block 2's values up and down. Whichever block holds the larger max, the merged sum matches the direct sum over all eight values exactly.">
         <MergePartials />
       </Figure>
       <Analogy title="Two scorekeepers">
@@ -403,7 +403,7 @@ __device__ float warp_sum(float v) {
         <Tex>{"P = \\text{softmax}(S)"}</Tex> row by row, output <Tex>{"O = PV"}</Tex>. Written as three separate operations, each one reads its
         inputs from HBM and writes its result back, because the score matrix is far too big to stay on the chip.
       </p>
-      <Figure caption="Step through one head of naive attention on a 4,096-token prompt. Watch the traffic counter: the inputs and output are about 4 MB, but S and P cause over 130 MB of reads and writes.">
+      <Figure title="The score table costs the most traffic" caption="Step through one head of naive attention on a 4,096-token prompt. Watch the traffic counter: the inputs and output are about 4 MB, but S and P cause over 130 MB of reads and writes.">
         <NaiveTrips />
       </Figure>
       <p>
@@ -411,7 +411,7 @@ __device__ float warp_sum(float v) {
         <Tex>{"n \\times d"}</Tex>. With <Tex>{"d = 128"}</Tex>, as soon as <Tex>{"n"}</Tex> is more than a few hundred tokens, S is the biggest thing
         in the room, and it keeps getting bigger faster.
       </p>
-      <Figure caption="Drag the length. Each step doubles n: Q, K, V and O grow 2×, the score matrix grows 4×. At 128K tokens one layer's scores (all 32 heads) would take over 1 TB, more than ten H100s hold.">
+      <Figure title="Double the length, four times the scores" caption="Drag the length. Each step doubles n: Q, K, V and O grow 2×, the score matrix grows 4×. At 128K tokens one layer's scores (all 32 heads) would take over 1 TB, more than ten H100s hold.">
         <ScoreSize />
       </Figure>
       <p>
@@ -436,7 +436,7 @@ __device__ float warp_sum(float v) {
         Remember from <em>The KV cache</em> that some models let a few query heads share one key/value head (grouped-query attention, GQA). With <Tex>{"g"}</Tex> query heads per KV head:
       </p>
       <Tex block>{"I_{\\text{decode attention}} \\approx \\frac{4d \\cdot g}{4d} = g \\ \\text{FLOP per byte}"}</Tex>
-      <Figure caption="Drag the group size. Plain multi-head attention sits at 1 FLOP per byte; Llama 3 8B's GQA at 4. Even sharing one KV head across all 32 query heads stays ten times below the ridge. Then drag the context: memory time grows linearly with it.">
+      <Figure title="Decode attention reads far more than it computes" caption="Drag the group size. Plain multi-head attention sits at 1 FLOP per byte; Llama 3 8B's GQA at 4. Even sharing one KV head across all 32 query heads stays ten times below the ridge. Then drag the context: memory time grows linearly with it.">
         <DecodeAttention />
       </Figure>
       <p>

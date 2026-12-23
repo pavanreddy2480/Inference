@@ -106,7 +106,7 @@ Refer to other chapters by **title in italics**, not by URL.
 
 - **Opening paragraph(s)** (no heading): what this chapter is about, why it matters, what the reader will be able to do after.
 - **4–8 `<h2>` sections** (these build the page outline in the right-hand rail). `<h3>` for sub-points.
-- **5–9 figures**, at least one per key idea, mostly interactive. Every figure sits in `<Figure caption="…">`.
+- **5–9 figures**, at least one per key idea, mostly interactive. Every figure sits in `<Figure title="…" caption="…">`. The title is the claim the figure makes, in 3–7 plain words.
 - **1–4 `<Analogy>` / `<Picture>` blocks** (only where they help).
 - **1–3 `<Callout>`**: `idea` for the single biggest takeaway, `warn` for pitfalls or simplifications.
 - **1–3 `<Quiz>`**: test understanding, not recall; the `explain` teaches.
@@ -129,18 +129,22 @@ Do not start with an `<h1>`; the page renders the title and summary from `curric
 
 ### 3D pictures: what the real thing looks like
 Use one when the chapter talks about a physical object that the reader has probably never seen: a chip, a rack, a memory cell.
-`<Picture3D scene="rack" caption="…" />` (from `@/components/kit/picture3d`) shows a still image with numbered markers.
+`<Picture3D scene="rack" title="…" caption="…" />` (from `@/components/kit/picture3d`) shows an image with numbered markers.
 Tapping a marker, or its name, explains that part. The text stays outside the image, so it is readable on phones and by screen readers.
 
 - Images are made with Blender: `pip install bpy` (Python 3.13), then `python scripts/render3d/scenes.py <name>`. Each takes about two minutes.
   Shared materials, light and camera live in `scripts/render3d/lib.py`, so every picture matches. `scripts/render3d/chip.py` makes the cut-open chip.
 - For a new one: write a scene function, try it small first (`<name> 640 10 /tmp/preview`), render it into `src/figures`, then add its words to `src/components/kit/scenes.ts`.
-- Backgrounds are transparent, so one image works in light and dark. No animation. Four to seven markers, one or two short sentences each.
+- Backgrounds are transparent, so one image works in light and dark. Nothing moves by itself. Four to seven markers, one or two short sentences each.
 - Colours mean the same as in the drawings: clay = compute, green = memory, blue = cache, plum = switches, ochre = control or wires.
+- Some pictures move when the reader drags them: they turn, or a slider steps them (a tray slides out, a cache fills). These are ready-made frames,
+  not live 3D, so they stay detailed. List the scene in `MOVES` in `scenes.py`, run `scenes.py <name> 1100 16 public/3d frames`, and add `move(…)` to its words.
+  Do this only when turning or stepping teaches something a still cannot. A frame takes about 25 seconds to render.
 - Say when something is simplified or not to scale.
 
 ### Plates: large hands-on drawings
-The first two chapters of Foundations use this style. The other chapters keep the normal `Figure` card. Both are fine.
+The first two chapters of Foundations use this for whole hands-on drawings. Every other `Figure` shares its look: a claim as the title,
+the caption inside the card, flat coloured shapes without outlines, dark pill buttons (`pill`), ink sliders. Use the kit parts and you get it for free.
 It replaced a first version that copied eight example drawings, each in its own loud colour. Three ideas matter more than the look:
 
 1. **One running example per lesson, and make it real.** These chapters share a tiny digit-reading network (`src/lib/digit-net`,
@@ -216,7 +220,7 @@ Text and structure:
 - `Recap({ items: ReactNode[], title? })`
 - `Quiz({ q, choices: ReactNode[], answer: number, explain })`
 - `Term({ tip, children })`: inline hover/tap definition
-- `Tex({ children: string, block? })`, `Code({ children, title? })`, `DataTable({ head, rows })`, `Figure({ caption, children })`
+- `Tex({ children: string, block? })`, `Code({ children, title? })`, `DataTable({ head, rows })`, `Figure({ title, caption, children })`
 
 Interaction:
 - `Slider({ label, value, min, max, step?, onChange, format? })`
@@ -233,7 +237,7 @@ SVG primitives:
 - `Arrow({ x1, y1, x2, y2, active?, dashed?, tone? })`
 - `Label({ x, y, children, anchor?, size?, tone?, bold? })`
 - `MatrixGrid({ x, y, rows, cols, cell?, hl?: (r,c) => Tone | undefined, values?, label? })`
-- `Picture3D({ scene, caption })` from `@/components/kit/picture3d`: a 3D picture with numbered markers
+- `Picture3D({ scene, title, caption })` from `@/components/kit/picture3d`: a 3D picture with numbered markers
 - `palette` (tone → CSS var), `type Tone`, `fmt(n, unit)` → "1.20T"
 
 ### Skeleton
@@ -262,7 +266,7 @@ export default function Chapter() {
       <p>Opening: the question this chapter answers and why it matters.</p>
       <h2>First idea</h2>
       <p>…</p>
-      <Figure caption="Drag X. Notice Y."><MyDiagram /></Figure>
+      <Figure title="More X means less Y" caption="Drag X. Notice Y."><MyDiagram /></Figure>
       <Picture><p>The picture to keep in your head.</p></Picture>
       <Quiz q="…" choices={["…", "…"]} answer={1} explain="…" />
       <Recap items={[<>…</>, <>…</>]} />

@@ -390,7 +390,7 @@ export default function Chapter() {
         for every chip. A compiler <em>generates</em> the fused kernel for whatever chain it finds. That is the job XLA, TVM and MLIR-based compilers share.
       </p>
 
-      <Figure caption="Count the lines in each panel. Notice that the shared IR in the middle turns a product (4 × 6 = 24 bridges) into a sum (4 + 6 = 10), and every optimization on the shared IR helps all 24 pairs.">
+      <Figure title="One shared middle saves many bridges" caption="Count the lines in each panel. Notice that the shared IR in the middle turns a product (4 × 6 = 24 bridges) into a sum (4 + 6 = 10), and every optimization on the shared IR helps all 24 pairs.">
         <NByM />
       </Figure>
 
@@ -420,7 +420,7 @@ export default function Chapter() {
         elementwise kind of fusion. On a GPU, the output differs: XLA may fold the bias and relu into the matmul call itself. The exact text varies between versions; the shape of the idea does not.
       </p>
 
-      <Figure caption="Follow a first call left to right, then the green dashed path of a second call. Notice that compilation happens once per distinct shape: same shapes hit the cache, a new shape compiles again.">
+      <Figure title="Compile once, reuse afterwards" caption="Follow a first call left to right, then the green dashed path of a second call. Notice that compilation happens once per distinct shape: same shapes hit the cache, a new shape compiles again.">
         <XlaPipeline />
       </Figure>
 
@@ -433,7 +433,7 @@ export default function Chapter() {
         The standard fix is <strong>bucketing</strong>: compile a handful of sizes ahead of time and pad each real batch up to the next bucket. A batch of 37 requests runs as a batch of 64 with 27 rows of padding.
         That padding is pure waste, so the bucket choice is a trade between <em>compile time and memory for programs</em> (more buckets) and <em>wasted computation</em> (fewer buckets).
       </p>
-      <Figure caption="Pick a bucket policy and drag the batch size. Notice that powers of two need only 9 programs for 1 to 256 requests but waste up to half the work just above a power of two; multiples of 16 need 16 programs and waste far less.">
+      <Figure title="Fewer sizes, more padding" caption="Pick a bucket policy and drag the batch size. Notice that powers of two need only 9 programs for 1 to 256 requests but waste up to half the work just above a power of two; multiples of 16 need 16 programs and waste far less.">
         <Buckets />
       </Figure>
       <p>
@@ -451,7 +451,7 @@ export default function Chapter() {
         This is the same column split as in <em>Tensor parallelism</em>, but you did not write the all-gather or the all-reduce; the compiler did, because it could see every operator that consumes <code>y</code>.
       </p>
 
-      <Figure caption="Notice that the user wrote only the one-line annotation on W; the eight per-chip programs and the all-gather that rebuilds y were derived by the compiler.">
+      <Figure title="Write one line, the compiler splits the work" caption="Notice that the user wrote only the one-line annotation on W; the eight per-chip programs and the all-gather that rebuilds y were derived by the compiler.">
         <SpmdAnnotation />
       </Figure>
 
@@ -481,7 +481,7 @@ export default function Chapter() {
         operator and shape is saved in a log so it never needs tuning again. You will see this measure-and-keep loop again, in miniature, in Triton&rsquo;s autotuner in the next chapter.
       </p>
 
-      <Figure caption="Notice that the blue definition of C never changes; only the ochre schedule is rewritten per chip, and the loop on the right searches for the best one by measuring.">
+      <Figure title="Say what to compute, then how" caption="Notice that the blue definition of C never changes; only the ochre schedule is rewritten per chip, and the loop on the right searches for the best one by measuring.">
         <ComputeSchedule />
       </Figure>
 
@@ -525,7 +525,7 @@ export default function Chapter() {
         or <code>gpu</code> kernels, and finally everything into the <code>llvm</code> or <code>nvvm</code> dialect, which becomes machine code. Each pass is small, testable and reusable by every project that uses those dialects.
       </p>
 
-      <Figure caption="Follow the flow from top to bottom. Notice that many projects enter at different points but share the lower half of the same road of dialects and passes.">
+      <Figure title="Many front doors, one shared lower half" caption="Follow the flow from top to bottom. Notice that many projects enter at different points but share the lower half of the same road of dialects and passes.">
         <MlirDialects />
       </Figure>
 

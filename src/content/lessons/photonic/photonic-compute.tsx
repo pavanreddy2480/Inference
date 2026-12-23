@@ -380,7 +380,7 @@ export default function Chapter() {
         If one is at a crest while the other is at a trough, they cancel: the sum is zero. This adding and cancelling is called{" "}
         <strong>interference</strong>.
       </p>
-      <Figure caption="Drag the phase of wave B. At 0° the two waves reinforce and the detector sees 4× the power of one wave; at 180° they cancel to nothing. The adding is free: no circuit does it.">
+      <Figure title="Two waves can add or cancel" caption="Drag the phase of wave B. At 0° the two waves reinforce and the detector sees 4× the power of one wave; at 180° they cancel to nothing. The adding is free: no circuit does it.">
         <Interference />
       </Figure>
       <p>
@@ -397,8 +397,8 @@ export default function Chapter() {
         Most phase shifters are small heaters: silicon&apos;s refractive index rises with temperature, so warming the arm slows the light
         and shifts its phase. A second coupler then lets the two arms interfere, and the result leaves through two outputs.
       </p>
-      <Picture3D scene="photonic" caption="One interferometer on a chip. Tap 1 to 6 to follow the light. The guides are drawn much thicker than they really are." />
-      <Figure caption="Drag θ. At 0° all the light leaves through the bottom output; at 180° all of it leaves through the top; in between it splits. The total always stays 100%: the MZI only moves light around, it never adds or removes any.">
+      <Picture3D scene="photonic" title="Light splits, waits and meets again" caption="One interferometer on a chip. Tap 1 to 6 to follow the light. The guides are drawn much thicker than they really are." />
+      <Figure title="A heater steers the light" caption="Drag θ. At 0° all the light leaves through the bottom output; at 180° all of it leaves through the top; in between it splits. The total always stays 100%: the MZI only moves light around, it never adds or removes any.">
         <Mzi />
       </Figure>
       <p>
@@ -442,7 +442,7 @@ export default function Chapter() {
         <strong>singular value decomposition</strong> writes any matrix as rotation × stretch × rotation, <Tex>{"W = U\\Sigma V^\\dagger"}</Tex>.
         The two rotations become two meshes, and the stretch <Tex>{"\\Sigma"}</Tex> becomes a column of dimmers, one per waveguide.
       </p>
-      <Figure caption="Step through one pass. Light crosses the chip in tens of picoseconds and does all 16 multiply-adds on the way, but notice where the light starts and ends: in a DAC and an ADC, both electronic.">
+      <Figure title="A mesh of light multiplies in one pass" caption="Step through one pass. Light crosses the chip in tens of picoseconds and does all 16 multiply-adds on the way, but notice where the light starts and ends: in a DAC and an ADC, both electronic.">
         <MatrixMesh />
       </Figure>
       <p>
@@ -470,7 +470,7 @@ export default function Chapter() {
         Line up one ring per colour, then shine everything onto one photodetector, which adds all the remaining powers together: a dot
         product. This scheme is called <em>broadcast-and-weight</em> (Tait and colleagues, 2014).
       </p>
-      <Figure caption="Read the arithmetic under each ring: each one dims its own colour, and the detector adds what is left. 0.40 + 0.20 + 0.15 = 0.75, one dot product of length 3.">
+      <Figure title="Each colour carries one number" caption="Read the arithmetic under each ring: each one dims its own colour, and the detector adds what is left. 0.40 + 0.20 + 0.15 = 0.75, one dot product of length 3.">
         <RingBank />
       </Figure>
       <p>
@@ -478,7 +478,7 @@ export default function Chapter() {
         same thing that makes them useful: they are extremely picky about wavelength. A silicon ring&apos;s resonance moves by about 0.08 nm for
         every degree of temperature, and a good ring&apos;s dip is only about 0.1 nm wide.
       </p>
-      <Figure caption="Warm the ring by a fraction of a degree. The dip slides right and the weight at the fixed laser wavelength (red dot) changes sharply; by 1 K the weight is badly wrong. Curve shape is an idealised ring with a 0.1 nm wide dip.">
+      <Figure title="A tiny warm-up spoils the weight" caption="Warm the ring by a fraction of a degree. The dip slides right and the weight at the fixed laser wavelength (red dot) changes sharply; by 1 K the weight is badly wrong. Curve shape is an idealised ring with a 0.1 nm wide dip.">
         <RingDrift />
       </Figure>
       <p>
@@ -508,7 +508,7 @@ export default function Chapter() {
         An H100 spends about 700 W to deliver 989 TFLOP/s of dense BF16, which is about 1.4 pJ per multiply-add for the <em>whole chip</em>, memory included.
         Heaters alone almost use up the photonic advantage.
       </p>
-      <Figure caption="Start at 64×64 with heaters: about 1.1 pJ per multiply-add, barely better than a GPU. Switch to non-volatile phase shifters and the total drops about tenfold. Now push N to 512 and watch the laser bar explode: loss grows with path length. Add bits and every bar grows. All device energies are assumptions for illustration.">
+      <Figure title="The light is cheap, everything around it is not" caption="Start at 64×64 with heaters: about 1.1 pJ per multiply-add, barely better than a GPU. Switch to non-volatile phase shifters and the total drops about tenfold. Now push N to 512 and watch the laser bar explode: loss grows with path length. Add bits and every bar grows. All device energies are assumptions for illustration.">
         <EnergyBudget />
       </Figure>
       <p className="text-sm text-muted">
@@ -541,7 +541,7 @@ export default function Chapter() {
         so one weight takes thousands of times the area of a digital multiplier. Lightmatter&apos;s published tensor core holds a 128×128 matrix on
         a die about 14 × 25 mm, roughly 0.02 mm² per weight. The largest die a scanner can print is about 858 mm².
       </p>
-      <Figure caption="Drag N up. Around 200×200 the core no longer fits on one die. Then look at the reload count: an LLM's billions of weights have to be streamed through a core that holds thousands at a time.">
+      <Figure title="Big models do not fit in a small mesh" caption="Drag N up. Around 200×200 the core no longer fits on one die. Then look at the reload count: an LLM's billions of weights have to be streamed through a core that holds thousands at a time.">
         <SizeWall />
       </Figure>
       <p>

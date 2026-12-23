@@ -341,7 +341,7 @@ export default function Chapter() {
         same as a single token. That is exactly why prefill, which feeds the whole prompt in one pass, is so much faster per token than decode
         (<em>Prefill vs decode</em>).
       </p>
-      <Figure caption="Drag the number of tokens in the pass from 1 up to 256. Notice the pass time stays at about 4.8 ms while the time per token collapses. Only past the knee does arithmetic start to cost time.">
+      <Figure title="Five tokens cost about the same as one" caption="Drag the number of tokens in the pass from 1 up to 256. Notice the pass time stays at about 4.8 ms while the time per token collapses. Only past the knee does arithmetic start to cost time.">
         <PassCurve mode="one" />
       </Figure>
       <p>
@@ -369,7 +369,7 @@ export default function Chapter() {
         what the target would have predicted had it reached that point by normal decoding. One pass gives you the target&apos;s opinion at all five
         positions: after the last real token, after each of the first three guesses, and one more after the last guess.
       </p>
-      <Figure caption="Click a prediction (top row) or pick it below. The lines show what it can see: only the inputs to its left. That is why one pass gives the same answers as five separate decode steps. Predictions after the first mismatch are unused, because they were made on top of a wrong guess.">
+      <Figure title="One pass checks every guess" caption="Click a prediction (top row) or pick it below. The lines show what it can see: only the inputs to its left. That is why one pass gives the same answers as five separate decode steps. Predictions after the first mismatch are unused, because they were made on top of a wrong guess.">
         <CausalVerify />
       </Figure>
       <Callout>
@@ -385,7 +385,7 @@ export default function Chapter() {
         all in one target pass, keep the longest prefix the target agrees with plus one token from the target itself. Here it is with greedy
         decoding, where &ldquo;agree&rdquo; means &ldquo;the target&apos;s top token is the same&rdquo;.
       </p>
-      <Figure caption="Step through one round with k = 4. Green = accepted, red = first disagreement (replaced by the target's own token), faded = thrown away.">
+      <Figure title="Keep the good guesses, fix the first bad one" caption="Step through one round with k = 4. Green = accepted, red = first disagreement (replaced by the target's own token), faded = thrown away.">
         <Round />
       </Figure>
       <p>Three outcomes are possible in every round, and they set the rhythm of the whole method:</p>
@@ -398,7 +398,7 @@ export default function Chapter() {
         So a round never produces fewer than one token per target pass. What it costs on top is the drafting: <Tex>{"k"}</Tex> small sequential steps. Let&apos;s see
         what that adds up to over a whole sentence.
       </p>
-      <Figure caption="24 tokens, written two ways. Each red block is one target pass; small blue blocks are draft steps. Raise the draft's accuracy and watch the rounds get longer; make the draft expensive and watch the advantage vanish. (Accept/reject outcomes come from a fixed pseudo-random sequence.)">
+      <Figure title="Fewer big passes, the same text" caption="24 tokens, written two ways. Each red block is one target pass; small blue blocks are draft steps. Raise the draft's accuracy and watch the rounds get longer; make the draft expensive and watch the advantage vanish. (Accept/reject outcomes come from a fixed pseudo-random sequence.)">
         <Timeline />
       </Figure>
       <p>
@@ -434,7 +434,7 @@ export default function Chapter() {
         <li>The chance of a rejection is <Tex>{"1 - \\sum_x \\min(p, q) = 1 - (0.3 + 0.3 + 0.05 + 0.05) = 0.3"}</Tex>. The leftover is <Tex>{"\\max(0, p - q) = (0.2, 0, 0.1, 0)"}</Tex>, rescaled to <Tex>{"(2/3, 0, 1/3, 0)"}</Tex>.</li>
         <li>So &ldquo;the&rdquo; appears with probability 0.3 + 0.3 × 2/3 = 0.5, and &ldquo;its&rdquo; with 0.05 + 0.3 × 1/3 = 0.15. Every word comes out with exactly the target&apos;s probability.</li>
       </ul>
-      <Figure caption="Switch between drafts. The final column always equals the target's p, whatever the draft says. What changes is α, the overlap: a poor draft gets rejected often (slow) but never changes the output.">
+      <Figure title="The answer always follows the big model" caption="Switch between drafts. The final column always equals the target's p, whatever the draft says. What changes is α, the overlap: a poor draft gets rejected often (slow) but never changes the output.">
         <Rejection />
       </Figure>
       <Picture>
@@ -467,7 +467,7 @@ export default function Chapter() {
           the pass with tokens: 64 users × 5 tokens each is 320 tokens, past the ideal knee. Then each verification pass really does cost more than a plain step.
         </li>
       </ul>
-      <Figure caption="Raise the batch size. The blue dot is a plain decode step for all users; the red dot is a verification pass with k+1 tokens per user. At small batches they cost the same; at large batches verification gets expensive.">
+      <Figure title="With many users, checking is no longer free" caption="Raise the batch size. The blue dot is a plain decode step for all users; the red dot is a verification pass with k+1 tokens per user. At small batches they cost the same; at large batches verification gets expensive.">
         <PassCurve mode="batch" />
       </Figure>
       <Callout kind="warn" title="Where it helps, and where it does not">

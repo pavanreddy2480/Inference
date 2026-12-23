@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Callout, Figure, Slider, Stats, Tex, Code, DataTable, Svg, Box, Arrow, Label, palette, type Tone, Analogy, Picture, Recap, Quiz,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 /* ----------------------------------------------------------------------------
  * The running example: C = A·B for 3×3 matrices on an output-stationary array.
@@ -408,7 +409,7 @@ export default function Chapter() {
         cells touching it, so the wires are short, which keeps them fast and cheap in energy. All the cleverness lies in <em>when</em> each
         number enters the grid.
       </p>
-      <Figure caption="One PE. Notice that every wire goes to a neighbouring cell; the PE never touches memory.">
+      <Figure title="One cell talks only to its neighbours" caption="One PE. Notice that every wire goes to a neighbouring cell; the PE never touches memory.">
         <PeAnatomy />
       </Figure>
 
@@ -435,7 +436,7 @@ export default function Chapter() {
         enters <Tex>{"B"}</Tex>&rsquo;s third column, 2, 1, 0, starting on tick 3. The input matrices look like they have been pushed over into a
         parallelogram, which is why diagrams of systolic arrays always show slanted staircases of numbers waiting at the edges.
       </p>
-      <Figure caption="The array before tick 1. Notice the staircase: row i of A and column j of B each wait i or j extra slots, so the right pairs meet.">
+      <Figure title="The inputs arrive in a staircase" caption="The array before tick 1. Notice the staircase: row i of A and column j of B each wait i or j extra slots, so the right pairs meet.">
         <SkewedInputs />
       </Figure>
       <p>
@@ -463,7 +464,7 @@ export default function Chapter() {
       </ul>
       <p>The final accumulators hold the answer, which you can check with ordinary row-times-column arithmetic:</p>
       <Tex block>{"C = AB = \\begin{bmatrix}7&5&4\\\\16&11&13\\\\25&17&22\\end{bmatrix}"}</Tex>
-      <Figure caption="Notice the diagonal band that sweeps from top-left to bottom-right, thin at both ends (1, 3, 6, 7, 6, 3, 1 busy cells). Each PE fires exactly 3 times.">
+      <Figure title="Work sweeps across as a wave" caption="Notice the diagonal band that sweeps from top-left to bottom-right, thin at both ends (1, 3, 6, 7, 6, 3, 1 busy cells). Each PE fires exactly 3 times.">
         <WavefrontSnapshots />
       </Figure>
       <Callout title="Count the memory reads">
@@ -481,7 +482,7 @@ export default function Chapter() {
         memory feeds <Tex>{"N^2 / 2N = N/2"}</Tex> multiply-accumulates. Double the side of the array and you get four times the compute for only
         twice the memory traffic.
       </p>
-      <Figure caption="Drag the array size. Notice that MACs per tick grow like the square of N while the inputs per tick grow only linearly, so the reuse per fetched value keeps climbing.">
+      <Figure title="Work grows with the area, reading with the edge" caption="Drag the array size. Notice that MACs per tick grow like the square of N while the inputs per tick grow only linearly, so the reuse per fetched value keeps climbing.">
         <EdgeVsArea />
       </Figure>
       <p>
@@ -490,7 +491,7 @@ export default function Chapter() {
         efficient: compared with fetching operands per MAC, most of the energy that would go into moving data is saved by the short
         neighbour-to-neighbour wires.
       </p>
-      <Figure caption="Notice that doubling the side doubles the arrows at the edges but quadruples the busy cells inside.">
+      <Figure title="Double the side, four times the work" caption="Notice that doubling the side doubles the arrows at the edges but quadruples the busy cells inside.">
         <EdgeAreaGrids />
       </Figure>
       <Picture>
@@ -516,7 +517,7 @@ export default function Chapter() {
         The fill and drain cost <Tex>{"2(N-1)"}</Tex> is fixed, so it hurts most when the stream is short. Transformer matrices have <Tex>{"K"}</Tex> in the thousands,
         and real chips start the next block of work while the previous one drains, so in practice a well-fed array stays busy most of the time.
       </p>
-      <Figure caption="Set a 256×256 array and a stream of 64. Then raise the stream to 4096. The same fixed fill-and-drain cost becomes negligible.">
+      <Figure title="A long stream hides the start and end" caption="Set a 256×256 array and a stream of 64. Then raise the stream to 4096. The same fixed fill-and-drain cost becomes negligible.">
         <FillDrain />
       </Figure>
       <Quiz
@@ -558,9 +559,13 @@ export default function Chapter() {
         the first, then a third, one per tick. The weights never move. With <Tex>{"M"}</Tex> tokens streaming through, every weight that was loaded once is used{" "}
         <Tex>{"M"}</Tex> times.
       </p>
-      <Figure caption="Notice that only activations (right) and partial sums (down) move. The weights are loaded once and reused by every token that streams through.">
+      <Figure title="The weights stay, the rest flows" caption="Notice that only activations (right) and partial sums (down) move. The weights are loaded once and reused by every token that streams through.">
         <WeightStationaryFlow />
       </Figure>
+      <p>
+        Now let the clock run. Here the same idea is an object you can step through:
+      </p>
+      <Picture3D scene="systolic" title="Tick by tick, the numbers march through" caption="Drag the clock from 0 to 10. Three tokens (blue, plum and green) flow through a grid whose weights never move." />
       <p>
         That one sentence explains a lot about inference. During prefill, a prompt of thousands of tokens streams through each loaded weight block, and the
         array is busy. During decode, each sequence contributes one token per step, so a weight block is loaded, used for one row, and replaced. The
@@ -605,7 +610,7 @@ for n0 in range(0, N, P):                 # which 128 output columns
         Count the weight loads: each of the 16.8 million weights is loaded into the array exactly once per pass over <Tex>{"X"}</Tex>, and then used{" "}
         <Tex>{"M"}</Tex> times. With a 2,048-token prompt, each weight load pays for 2,048 MACs. With one decode token, it pays for one.
       </p>
-      <Figure caption="Notice that the tile is the unit that gets loaded, and the token rows are what streams through it.">
+      <Figure title="Load a tile, then stream the tokens" caption="Notice that the tile is the unit that gets loaded, and the token rows are what streams through it.">
         <TilingOntoArray />
       </Figure>
 

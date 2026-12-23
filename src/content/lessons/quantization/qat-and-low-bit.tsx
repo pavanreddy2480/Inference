@@ -453,7 +453,7 @@ export default function Chapter() {
         between levels is the largest weight divided by that number. Every bit you remove halves the number of levels and doubles the step, so the
         average rounding error doubles too. Try it on eight real-looking weights.
       </p>
-      <Figure caption="Drag the bits from 8 down to 2. Notice how the error grows: at 4 bits each weight moves a little, at 2 bits there are only three levels and five of the eight weights collapse to 0. Weights are illustrative.">
+      <Figure title="Two bits leave three levels" caption="Drag the bits from 8 down to 2. Notice how the error grows: at 4 bits each weight moves a little, at 2 bits there are only three levels and five of the eight weights collapse to 0. Weights are illustrative.">
         <RoundingDamage />
       </Figure>
       <p>
@@ -479,7 +479,7 @@ export default function Chapter() {
         converts them straight back to floats, and runs the normal computation. Because the stored numbers are still floats but only grid values are allowed,
         this is called <strong>fake quantization</strong>. Step through one training step:
       </p>
-      <Figure caption="Press Next to walk through one QAT step. Notice the two copies of each weight: a fine-grained FP32 latent weight that the optimizer updates, and its rounded version that the forward pass uses.">
+      <Figure title="Round going forward, learn on the exact copy" caption="Press Next to walk through one QAT step. Notice the two copies of each weight: a fine-grained FP32 latent weight that the optimizer updates, and its rounded version that the forward pass uses.">
         <FakeQuantStepper />
       </Figure>
 
@@ -494,7 +494,7 @@ export default function Chapter() {
         as if it were the identity function, slope 1. The forward pass still sees the staircase. The only exception is clipping: a weight pushed beyond the
         largest level gets gradient 0, so it cannot run off forever.
       </p>
-      <Figure caption="Switch between the true gradient and the straight-through estimate. Notice that the true gradient is useless (zero everywhere), while the estimate is the slope of the dotted diagonal the staircase follows.">
+      <Figure title="Pretend the stairs are a slope" caption="Switch between the true gradient and the straight-through estimate. Notice that the true gradient is useless (zero everywhere), while the estimate is the slope of the dotted diagonal the staircase follows.">
         <Staircase />
       </Figure>
       <p>Why does a lie work? Because the staircase follows the diagonal on average. Over many small updates, nudging the latent weight up does, eventually, push the rounded weight up. In PyTorch the whole trick is one line:</p>
@@ -522,7 +522,7 @@ class QATLinear(nn.Linear):
         Here is a tiny QAT run you can scrub through. The &quot;layer&quot; is our eight weights on a 2-bit grid (four levels), fed with correlated inputs.
         The goal is to make the quantized layer&apos;s outputs match the original layer&apos;s outputs. Plain rounding gives the dashed error. QAT starts from there and descends.
       </p>
-      <Figure caption="Drag the training step. Notice the error falling well below plain rounding. In this small example the biggest win comes from the learnable scale: the plum grid ticks slide inward until the rounding errors of correlated inputs cancel. In a real model, many latent weights also hop to a neighbouring level.">
+      <Figure title="Training with rounding shrinks the error" caption="Drag the training step. Notice the error falling well below plain rounding. In this small example the biggest win comes from the learnable scale: the plum grid ticks slide inward until the rounding errors of correlated inputs cancel. In a real model, many latent weights also hop to a neighbouring level.">
         <QatRun />
       </Figure>
 
@@ -551,7 +551,7 @@ class QATLinear(nn.Linear):
         Pick a grid below; the figure places it at the scale that gives the smallest average squared error, and reports the signal-to-noise ratio (how much louder
         the weights are than the rounding noise, in decibels; at high bit widths each extra bit adds about 6 dB).
       </p>
-      <Figure caption="Switch between grids. Notice that going from 4 to 3 to 2 bits costs about 4–6 dB each time, and that ternary (3 levels) gives up only about 2 dB against INT2 (4 levels) while gaining an exact zero on the crowded centre of the bell. The weights are a simulated bell curve.">
+      <Figure title="Each lost bit costs about the same" caption="Switch between grids. Notice that going from 4 to 3 to 2 bits costs about 4–6 dB each time, and that ternary (3 levels) gives up only about 2 dB against INT2 (4 levels) while gaining an exact zero on the crowded centre of the bell. The weights are a simulated bell curve.">
         <GridFit />
       </Figure>
       <p>
@@ -572,7 +572,7 @@ class QATLinear(nn.Linear):
         Recall from <em>Why decode is memory-bound</em>: generating one token for one user means reading every weight once, so the time per token is roughly
         the weight bytes divided by memory bandwidth. Halve the bits, halve the bytes, roughly double the single-user speed. Fewer bytes also means the model fits on fewer, cheaper GPUs.
       </p>
-      <Figure caption="Pick a model. Notice how 4-bit moves Llama 3 70B from two H100s to one, and how each halving of bits roughly doubles the decode ceiling. These are weight bytes only; the KV cache comes on top.">
+      <Figure title="Half the bits, about twice the speed" caption="Pick a model. Notice how 4-bit moves Llama 3 70B from two H100s to one, and how each halving of bits roughly doubles the decode ceiling. These are weight bytes only; the KV cache comes on top.">
         <SizeCalc />
       </Figure>
       <Callout kind="warn" title="Fewer bytes is not automatically faster">
@@ -588,7 +588,7 @@ class QATLinear(nn.Linear):
         <Tex>{"\\log_2 3 \\approx 1.58"}</Tex> bits, hence the name. The quantizer is called <strong>absmean</strong>:
       </p>
       <Tex block>{"\\gamma = \\frac{1}{nm}\\sum_{ij}|W_{ij}|, \\qquad \\widetilde W = \\operatorname{clip}\\big(\\operatorname{round}(W/\\gamma),\\,-1,\\,1\\big)"}</Tex>
-      <Figure caption="Step through absmean quantization of our eight weights. Notice that γ is set by the typical weight, not the largest, so the big weights clip to ±1 and the smallest ones become 0.">
+      <Figure title="The typical weight sets the scale" caption="Step through absmean quantization of our eight weights. Notice that γ is set by the typical weight, not the largest, so the big weights clip to ±1 and the smallest ones become 0.">
         <AbsmeanStepper />
       </Figure>
       <p>
@@ -601,7 +601,7 @@ class QATLinear(nn.Linear):
         Here is the hardware payoff. A dot product with ternary weights is a sum where each input is added, subtracted or skipped. No multiplier is needed per weight;
         the one scale multiplication happens once per output. Recall from <em>Hardware cost of multipliers and MACs</em> that an 8-bit add costs about 0.03 pJ versus 0.2 pJ for an 8-bit multiply.
       </p>
-      <Figure caption="Click the weights to change them. Notice the sum only ever adds or subtracts inputs, and zeros are skipped entirely: a real dot product with 0 multiplications.">
+      <Figure title="No multiplying, only adding and subtracting" caption="Click the weights to change them. Notice the sum only ever adds or subtracts inputs, and zeros are skipped entirely: a real dot product with 0 multiplications.">
         <TernaryDot />
       </Figure>
       <p>

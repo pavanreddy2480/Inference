@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt, type Tone,
   Analogy, Picture, Recap, Quiz, Stats, Choice, Term, usePlay,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const silu = (z: number) => z / (1 + Math.exp(-z));
 
@@ -429,7 +430,7 @@ export default function Chapter() {
         A transformer layer has a simple division of labour. <strong>Attention</strong> moves information <em>between</em> tokens. The
         <strong> feed-forward block</strong>, usually called the <strong>MLP</strong> (multi-layer perceptron, the plain network from <em>A neural network from zero</em>), then works on <em>each token by itself</em>, with the same weights for every token.
       </p>
-      <Figure caption="Toggle between the two halves. In attention, arrows connect words. In the MLP, each word goes through its own copy of the same little network, and no arrows cross.">
+      <Figure title="Attention talks, the MLP thinks" caption="Toggle between the two halves. In attention, arrows connect words. In the MLP, each word goes through its own copy of the same little network, and no arrows cross.">
         <TalkVsThink />
       </Figure>
       <p>
@@ -445,7 +446,7 @@ export default function Chapter() {
         off. Third, another matrix <strong>shrinks</strong> back to the original width. Each detector owns one column of that matrix, a small vector
         it writes into the output whenever it fires.
       </p>
-      <Figure caption="Pick a token, then step through. Watch which detectors light up for each word and which notes they write back. (Labels are illustrative: real detectors are rarely this tidy.)">
+      <Figure title="Widen, pick, shrink" caption="Pick a token, then step through. Watch which detectors light up for each word and which notes they write back. (Labels are illustrative: real detectors are rarely this tidy.)">
         <ExpandShrink />
       </Figure>
       <Analogy title="Think of it like a wall of sticky notes">
@@ -474,14 +475,14 @@ export default function Chapter() {
         <li>The two are multiplied channel by channel, and <Tex>{"W_{down}"}</Tex> shrinks the result back.</li>
       </ul>
       <Tex block>{"\\text{MLP}(x) = W_{down}\\,\\bigl(\\text{SiLU}(W_{gate}\\,x) \\odot W_{up}\\,x\\bigr)"}</Tex>
-      <Figure caption="Press Play to send one token through. The gate path (clay) and the up path (blue) run in parallel and meet at the ×; only then does W_down shrink the result.">
+      <Figure title="Two paths meet at a multiply" caption="Press Play to send one token through. The gate path (clay) and the up path (blue) run in parallel and meet at the ×; only then does W_down shrink the result.">
         <SwiGLUDiagram />
       </Figure>
       <p>
         The gate decides <em>how much</em> of each up value gets through, like a dimmer switch per channel. Training found this works better than a plain
         bend for the same number of weights, so it is now standard. The cost: <strong>three</strong> big matrices instead of two.
       </p>
-      <Figure caption="Drag the gate score. Strongly negative: SiLU is near 0 and the channel is silenced no matter how big the up value is. Strongly positive: SiLU ≈ z, and the up value is passed on, scaled.">
+      <Figure title="One value decides how much passes" caption="Drag the gate score. Strongly negative: SiLU is near 0 and the channel is silenced no matter how big the up value is. Strongly positive: SiLU ≈ z, and the up value is passed on, scaled.">
         <GateDemo />
       </Figure>
 
@@ -500,7 +501,7 @@ export default function Chapter() {
       <p>
         So the token&apos;s vector is a <strong>running total</strong> that flows from the bottom of the model to the top. Each half (called a <strong>sublayer</strong>) reads the current total and writes back a small correction. This flowing vector is called the <strong>residual stream</strong>.
       </p>
-      <Figure caption="Step through. Each sublayer adds one row of small changes; the stream (bottom row) is always the sum of everything above it. Nothing written earlier is ever erased.">
+      <Figure title="Every layer adds a note" caption="Step through. Each sublayer adds one row of small changes; the stream (bottom row) is always the sum of everything above it. Nothing written earlier is ever erased.">
         <ResidualLedger />
       </Figure>
       <Picture title="Mental picture: a shared notebook">
@@ -532,7 +533,7 @@ export default function Chapter() {
         gain <Tex>{"g_i"}</Tex>:
       </p>
       <Tex block>{"\\text{RMSNorm}(x)_i = \\frac{x_i}{\\sqrt{\\tfrac{1}{d}\\sum_j x_j^2 + \\epsilon}} \\cdot g_i"}</Tex>
-      <Figure caption="Scale the whole vector up or down: the right side does not change at all, because only the shape of the vector matters after normalising. Spike one number and watch the others shrink to make room. Turn on the gain to see the learned per-dimension stretch.">
+      <Figure title="Only the shape of the vector matters" caption="Scale the whole vector up or down: the right side does not change at all, because only the shape of the vector matters after normalising. Spike one number and watch the others shrink to make room. Turn on the gain to see the learned per-dimension stretch.">
         <RMSNormDemo />
       </Figure>
       <p>
@@ -547,7 +548,7 @@ export default function Chapter() {
         We now have every piece. One layer of a Llama-style model (this arrangement, with the norm <em>before</em> each sublayer, is called
         <strong> pre-norm</strong>) does exactly this, in this order:
       </p>
-      <Figure caption="Step through one decoder layer and follow the yellow dot. Notice it always returns to the stream on the left, and the shape coming out is exactly the shape going in.">
+      <Figure title="One full layer, step by step" caption="Step through one decoder layer and follow the yellow dot. Notice it always returns to the stream on the left, and the shape coming out is exactly the shape going in.">
         <DecoderLayer />
       </Figure>
       <Callout>
@@ -561,9 +562,13 @@ export default function Chapter() {
         RMSNorm, and multiply by the <strong>output head</strong>, a matrix that turns the 4,096-number vector into one score per vocabulary token. The next
         lesson turns those scores into an actual word.
       </p>
-      <Figure caption="Choose a model size and press Play to send a token from the embedding to the output head. Bigger models are mostly taller (more layers) and wider (bigger d), not different in kind.">
+      <Figure title="Same layer, stacked many times" caption="Choose a model size and press Play to send a token from the embedding to the output head. Bigger models are mostly taller (more layers) and wider (bigger d), not different in kind.">
         <Stack />
       </Figure>
+      <p>
+        Put the pieces together and the whole model is a tower:
+      </p>
+      <Picture3D scene="layers" title="Five words climb through the layers" caption="Four of the many layers are drawn. Follow the bright column from the bottom to the top." />
       <p>
         One property matters enormously for inference: <strong>layers run strictly one after another</strong>. Layer 20 cannot start until layer 19 has
         finished, because it needs layer 19&apos;s output. So generating one token on Llama 3 70B means 80 rounds of &quot;attention then MLP&quot;, in sequence,
@@ -576,7 +581,7 @@ export default function Chapter() {
         attention has <Tex>{"4d^2"}</Tex> weights and the MLP has <Tex>{"2 \\times d \\times 4d = 8d^2"}</Tex>: the MLP is exactly <strong>two thirds</strong> of
         the layer. Llama shifts the balance further towards the MLP, because GQA shrinks two of attention&apos;s four matrices.
       </p>
-      <Figure caption="Switch between models. The MLP is two thirds of a classic layer and about four fifths of a Llama 3 layer; the norms barely register.">
+      <Figure title="Most weights are in the MLP" caption="Switch between models. The MLP is two thirds of a classic layer and about four fifths of a Llama 3 layer; the norms barely register.">
         <WhereParams />
       </Figure>
       <p>

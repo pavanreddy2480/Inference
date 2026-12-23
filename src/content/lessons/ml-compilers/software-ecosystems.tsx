@@ -237,7 +237,7 @@ export default function Chapter() {
         Notice how many boxes there are. A new chip is not usable for inference when its first wafer comes back. It is usable when <em>every</em> row of this table has a fast, correct, well-documented entry for it.
         NVIDIA has been filling its column since CUDA&rsquo;s first release in 2007 and cuDNN in 2014. AMD&rsquo;s ROCm started in 2016. That gap of nearly a decade is the subject of this chapter.
       </p>
-      <Figure caption={<>Notice that only the top row (sage) is shared: every layer below it, down to the silicon, has to be built again for each chip. The thicker NVIDIA outlines stand for the decade-long head start of its column.</>}>
+      <Figure title="Only the top layer is shared" caption={<>Notice that only the top row (sage) is shared: every layer below it, down to the silicon, has to be built again for each chip. The thicker NVIDIA outlines stand for the decade-long head start of its column.</>}>
         <StackLayers />
       </Figure>
 
@@ -278,7 +278,7 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
       <p>
         The lesson of the three paths: the line of Python is portable; what it turns into is not. Each platform needs its own library kernels or its own compiler backend, and the speed you get depends on how good those are <em>for your exact shapes</em>.
       </p>
-      <Figure caption={<>Notice that the three paths split right below the Python line, and that on each one a single box (clay), the library kernel or the compiler, decides how fast the matmul runs.</>}>
+      <Figure title="Three paths from the same line of Python" caption={<>Notice that the three paths split right below the Python line, and that on each one a single box (clay), the library kernel or the compiler, decides how fast the matmul runs.</>}>
         <ThreePaths />
       </Figure>
 
@@ -300,7 +300,7 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
       <p>
         The step is <strong>10% slower</strong> on the chip with 30% more FLOPs. The 15% of time you were not thinking about became 41% of the new step. Now drag the numbers yourself.
       </p>
-      <Figure caption="Set the new chip's advantage on big operators, then raise the long-tail slowdown. Notice how small a slowdown on a 15% slice cancels a 1.3× hardware advantage (about 2.3×), and that fixing the tail is a software job, not a hardware one.">
+      <Figure title="Slow small operations spoil a fast chip" caption="Set the new chip's advantage on big operators, then raise the long-tail slowdown. Notice how small a slowdown on a 15% slice cancels a 1.3× hardware advantage (about 2.3×), and that fixing the tail is a software job, not a hardware one.">
         <LongTail />
       </Figure>
       <p>
@@ -336,7 +336,7 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
           and a missing fused kernel is a real performance hole, not an unfamiliar key.
         </p>
       </Analogy>
-      <Figure caption={<>Notice that lock-in is a loop: each step feeds the next. The brakes (teal) all work the same way, by making the top of the stack portable so the chip underneath becomes a choice.</>}>
+      <Figure title="Popularity feeds itself" caption={<>Notice that lock-in is a loop: each step feeds the next. The brakes (teal) all work the same way, by making the top of the stack portable so the chip underneath becomes a choice.</>}>
         <Flywheel />
       </Figure>
 
@@ -377,7 +377,7 @@ print(scores.lower(q, k).as_text()[:300])   # the StableHLO handed to XLA
         For inference specifically, the most practical escape hatch is often the serving engine. vLLM, for example, runs on NVIDIA and AMD GPUs, Google TPUs, Intel Gaudi, AWS Neuron and CPUs, with hardware vendors contributing and maintaining their backends.
         If your service is written against the engine&rsquo;s OpenAI-compatible API, moving chips can be closer to a configuration change than a rewrite, provided the backend supports the features you depend on (quantisation formats, speculative decoding, LoRA, long context).
       </p>
-      <Figure caption={<>Notice the trade-off: the higher the hatch, the more chips your code can move to, and the less control you keep over what runs on each of them.</>}>
+      <Figure title="More control, less portability" caption={<>Notice the trade-off: the higher the hatch, the more chips your code can move to, and the less control you keep over what runs on each of them.</>}>
         <Hatches />
       </Figure>
       <Picture>

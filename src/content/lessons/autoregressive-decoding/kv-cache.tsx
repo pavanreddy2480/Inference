@@ -5,6 +5,7 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, Tex, palette, fmt, usePlay, type Tone,
   Picture, Recap, Quiz, Stats, Choice, Bars, Term, DataTable,
 } from "@/components/kit";
+import { Picture3D } from "@/components/kit/picture3d";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const GB = 1e9;
@@ -385,7 +386,7 @@ export default function Chapter() {
         So to generate token 1,001, attention in every layer needs the keys and values of tokens 1 to 1,000. The naive way to get
         them is to run all 1,001 tokens through the model again. Then for token 1,002, run all 1,002 again. And so on.
       </p>
-      <Figure caption="Press Play with “No cache”: each step redoes every earlier token, so the work forms a growing triangle. Switch to “With KV cache” and replay: only the diagonal is new work.">
+      <Figure title="Without a cache, every step repeats old work" caption="Press Play with “No cache”: each step redoes every earlier token, so the work forms a growing triangle. Switch to “With KV cache” and replay: only the diagonal is new work.">
         <Recompute />
       </Figure>
       <p>
@@ -405,7 +406,7 @@ export default function Chapter() {
         decode step, the new token computes its own Q, K and V, its query reads all the stored keys and values, and its own K and V
         are appended to the store. That store is the KV cache.
       </p>
-      <Figure caption="Step through. The new token (red) brings a query that reads every cached key; then its own K and V join the cache. Old tokens are never recomputed.">
+      <Figure title="The new token asks, the old ones are ready" caption="Step through. The new token (red) brings a query that reads every cached key; then its own K and V join the cache. Old tokens are never recomputed.">
         <CacheDemo />
       </Figure>
       <Callout title="Key idea">
@@ -427,9 +428,13 @@ export default function Chapter() {
         Each head works with vectors of 128 numbers.
       </p>
       <p>So for every token, in every layer, for every KV head, the cache holds one key vector and one value vector of 128 numbers each.</p>
-      <Figure caption="Drag the layer and head sliders (or click a head). Every layer, every KV head, every token: one key and one value of 128 numbers.">
+      <Figure title="One key and one value for every token, head and layer" caption="Drag the layer and head sliders (or click a head). Every layer, every KV head, every token: one key and one value of 128 numbers.">
         <WhatIsStored />
       </Figure>
+      <p>
+        Put all the layers and tokens together and the cache is a solid block of numbers that grows in one direction:
+      </p>
+      <Picture3D scene="kvcache" title="The cache grows by one column per token" caption="Drag the slider to write more tokens. Watch the free space shrink while the old columns stay the same." />
 
       <h2>How big does it get?</h2>
       <p>Multiply it out. Per token, the cache stores:</p>
@@ -445,7 +450,7 @@ export default function Chapter() {
         Worked example: one 8K-token conversation on Llama 3 8B holds <Tex>{"8192 \\times 128\\text{ KiB} = 1"}</Tex> GiB of cache.
         Sixteen such conversations: 16 GiB, already as big as the model&apos;s weights. One full 128K-token context: 16 GiB by itself.
       </p>
-      <Figure caption="Pick a model and drag the sliders. Find the point where the purple KV cache becomes bigger than the blue weights, and where it no longer fits.">
+      <Figure title="When does the cache outgrow the model?" caption="Pick a model and drag the sliders. Find the point where the purple KV cache becomes bigger than the blue weights, and where it no longer fits.">
         <SizeCalc />
       </Figure>
 
@@ -455,7 +460,7 @@ export default function Chapter() {
         <em>grows by one entry per token</em>, through the whole conversation. A request arrives, prefill writes its prompt&apos;s K
         and V in one go (a jump), and then every decode step adds 128 KiB more. When a request finishes, its cache is freed.
       </p>
-      <Figure caption="Press Play. Each request's cache starts with its prompt and grows a little every step. Watch the GPU fill up until a new request has to wait.">
+      <Figure title="Caches grow until the GPU is full" caption="Press Play. Each request's cache starts with its prompt and grows a little every step. Watch the GPU fill up until a new request has to wait.">
         <Growth />
       </Figure>
       <p>
@@ -463,7 +468,7 @@ export default function Chapter() {
         together in a batch. But every request in the batch needs its own cache in memory. So the batch size is capped by how many
         caches fit next to the weights.
       </p>
-      <Figure caption="How many requests fit on one 80 GB H100 next to Llama 3 8B's 16 GB of weights, if each request uses its full context (BF16 cache).">
+      <Figure title="Long contexts leave room for few users" caption="How many requests fit on one 80 GB H100 next to Llama 3 8B's 16 GB of weights, if each request uses its full context (BF16 cache).">
         <Bars log format={(v) => `${v} requests`} items={[
           { label: "2K tokens each (0.27 GB)", value: 238, tone: "sage" },
           { label: "8K tokens each (1.07 GB)", value: 59, tone: "teal" },
@@ -497,7 +502,7 @@ export default function Chapter() {
         (the idea behind vLLM) instead hands out small fixed-size blocks on demand, like pages of virtual memory in an operating
         system. Nothing is reserved that is not used.
       </p>
-      <Figure caption="Toggle between the two layouts. Reserving the maximum leaves most squares empty; paging gives every block to whoever needs it next.">
+      <Figure title="Paging fills the holes" caption="Toggle between the two layouts. Reserving the maximum leaves most squares empty; paging gives every block to whoever needs it next.">
         <Paging />
       </Figure>
       <p>

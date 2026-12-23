@@ -407,10 +407,10 @@ export default function Chapter() {
         The model still does all the thinking: it chooses the name, the age and the wording. The mask only removes choices that would break the format.
       </p>
       <p>Walk through one answer. The schema asks for an object with a string <code>name</code> and an integer <code>age</code>, in that order, with nothing else:</p>
-      <Figure caption="Click through the five moments. In each, compare the model's own probabilities with what is left after the mask. Notice step 1: the model's favourite token, 'Sure', is removed, and the 30% of probability on legal tokens is scaled up to 100%.">
+      <Figure title="The mask removes words that break the rules" caption="Click through the five moments. In each, compare the model's own probabilities with what is left after the mask. Notice step 1: the model's favourite token, 'Sure', is removed, and the 30% of probability on legal tokens is scaled up to 100%.">
         <MaskStep />
       </Figure>
-      <Figure caption="Notice that the blocked bars drop to zero and the two brace tokens, which held 30% between them, keep their 22 : 8 proportion when scaled up to 73% and 27%. Probabilities are illustrative.">
+      <Figure title="What remains keeps its proportions" caption="Notice that the blocked bars drop to zero and the two brace tokens, which held 30% between them, keep their 22 : 8 proportion when scaled up to 73% and 27%. Probabilities are illustrative.">
         <LogitMaskBars />
       </Figure>
       <Analogy title="A form with input rules">
@@ -435,7 +435,7 @@ export default function Chapter() {
         a set of numbered states with arrows between them, each arrow labelled with the characters that may come next. The machine starts in state 0, follows one arrow per character, and the text is
         valid if it ends in an accepting state. If no arrow fits a character, that character is illegal right now. The engine keeps one current state per request and moves it forward after every token.
       </p>
-      <Figure caption="Notice that most of the machine is forced text (the thick arrows); the model has a real choice only inside the string (state 1, where it is now) and inside the number.">
+      <Figure title="Most of the form fills itself" caption="Notice that most of the machine is forced text (the thick arrows); the model has a real choice only inside the string (state 1, where it is now) and inside the number.">
         <SchemaFsm />
       </Figure>
 
@@ -455,7 +455,7 @@ export default function Chapter() {
         A regex FSM has a modest number of states. So before generation starts, the engine walks every state, tries every token once, and stores the result: <em>state → allowed tokens</em>.
         At run time, building a mask is a table lookup. The expensive work happens once per schema, and engines cache compiled schemas so that the second request with the same schema pays nothing.
       </p>
-      <Figure caption="Notice that the expensive part, testing all 128,256 tokens, happens once per schema and per state; at run time the mask is a single table lookup. Bit patterns are schematic.">
+      <Figure title="Do the hard check once, then look it up" caption="Notice that the expensive part, testing all 128,256 tokens, happens once per schema and per state; at run time the mask is a single table lookup. Bit patterns are schematic.">
         <TokenIndex />
       </Figure>
 
@@ -508,10 +508,10 @@ ws     ::= [ \\t\\n]?
       <p>
         Step 2 is the important one, and it is the same CPU-GPU overlap you saw at the end of the last chapter: the mask is not needed until the logits come out, so its cost is hidden if it is shorter than the forward pass.
       </p>
-      <Figure caption="Drag the CPU time per mask from 10 µs to 10 ms. Notice that precomputed masks (tens of µs) hide completely behind the GPU even at batch 256, while millisecond masks make every request in the batch wait.">
+      <Figure title="A fast mask hides behind the GPU" caption="Drag the CPU time per mask from 10 µs to 10 ms. Notice that precomputed masks (tens of µs) hide completely behind the GPU even at batch 256, while millisecond masks make every request in the batch wait.">
         <MaskBudget />
       </Figure>
-      <Figure caption="Notice that fast masks finish well inside the forward pass and cost nothing, while masks slower than the forward pass leave the GPU idle and stretch every step. Bar lengths are illustrative.">
+      <Figure title="A slow mask makes the GPU wait" caption="Notice that fast masks finish well inside the forward pass and cost nothing, while masks slower than the forward pass leave the GPU idle and stretch every step. Bar lengths are illustrative.">
         <MaskOverlap />
       </Figure>
 
@@ -530,7 +530,7 @@ ws     ::= [ \\t\\n]?
         There is a catch, and it is the same token-boundary problem as before. The model might naturally have written <code>&quot;:</code> as one token and <code> &quot;</code> as another; if the engine tokenizes the forced string differently,
         the model sees a token split it rarely saw in training. Careful implementations re-tokenize at the boundary so the text looks the way the model would have produced it.
       </p>
-      <Figure caption="Notice that the forced stretches need no sampling: jump-forward appends each one whole and processes it in one pass, so 13 passes become 7. The tokenization shown is illustrative.">
+      <Figure title="Jump over the forced parts" caption="Notice that the forced stretches need no sampling: jump-forward appends each one whole and processes it in one pass, so 13 passes become 7. The tokenization shown is illustrative.">
         <JumpForward />
       </Figure>
 

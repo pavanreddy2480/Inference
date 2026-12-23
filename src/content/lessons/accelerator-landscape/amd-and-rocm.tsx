@@ -250,13 +250,13 @@ export default function Chapter() {
         <li>The XCDs sit on top of <strong>4 IODs</strong> (I/O dies) that hold the memory controllers, the links between dies and a 256 MB <strong>Infinity Cache</strong>, a last-level cache shared by everything.</li>
         <li><strong>8 stacks of HBM3</strong> around the edge, 24 GB each, for 192 GB and 5.3 TB/s.</li>
       </ul>
-      <Figure caption={<>Notice that one MI300X is really eight GPUs&apos; worth of compute dies (clay) sitting on a shared memory system: four I/O dies with one Infinity Cache, ringed by eight HBM stacks. The H100 is one big die.</>}>
+      <Figure title="One AMD GPU is many small dies sharing one memory" caption={<>Notice that one MI300X is really eight GPUs&apos; worth of compute dies (clay) sitting on a shared memory system: four I/O dies with one Infinity Cache, ringed by eight HBM stacks. The H100 is one big die.</>}>
         <Chiplets />
       </Figure>
       <p>
         The flat plan hides the best part: the chip is built upwards as well. Lift the top layer and you can see how it goes together:
       </p>
-      <Picture3D scene="mi300x" caption="The package pulled apart, simplified. The orange dies normally sit flat on the blue ones. Notice that the compute is on top and the links to memory are underneath." />
+      <Picture3D scene="mi300x" title="A GPU built in layers" caption="Drag the slider to close the package and open it again. The package pulled apart, simplified. The orange dies normally sit flat on the blue ones. Notice that the compute is on top and the links to memory are underneath." />
       <p>
         Why chiplets? Small dies have better manufacturing <Term tip="Yield: the fraction of dies on a wafer that work. A defect ruins the die it lands on, so smaller dies lose less silicon per defect.">yield</Term> than one huge die, different
         parts can use different processes (the compute dies use a newer, more expensive process than the I/O dies), and the same chiplets can be reused
@@ -376,7 +376,7 @@ float warp_sum(float v) {
         communication libraries in the table above, profilers, and the integrations with frameworks. Its 7.x releases arrived in 2025 and 2026.
         From the top down, a model served on AMD usually passes through these layers:
       </p>
-      <Figure caption={<>Notice that the two stacks share their upper layers (sage: PyTorch, JAX, Triton) and split further down, where every library, compiler and driver exists twice.</>}>
+      <Figure title="AMD and NVIDIA software split below PyTorch" caption={<>Notice that the two stacks share their upper layers (sage: PyTorch, JAX, Triton) and split further down, where every library, compiler and driver exists twice.</>}>
         <StackCompare />
       </Figure>
       <ul>
@@ -429,7 +429,7 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
         70.5 GB ÷ 3.35 TB/s ≈ 21 ms, faster per token, but using two GPUs plus the all-reduce cost from <em>Tensor parallelism</em>. Which is better
         depends on what you are paying for: per-user speed, or tokens per second per GPU.
       </p>
-      <Figure caption="Pick a GPU and drag the model size. Notice how the bigger memory lowers the GPU count and leaves room for KV cache (more users per GPU). The decode step assumes ideal tensor parallelism and peak bandwidth; real numbers are lower. KV per token is scaled from Llama 3 70B by parameter count, an approximation.">
+      <Figure title="More memory per GPU means fewer GPUs" caption="Pick a GPU and drag the model size. Notice how the bigger memory lowers the GPU count and leaves room for KV cache (more users per GPU). The decode step assumes ideal tensor parallelism and peak bandwidth; real numbers are lower. KV per token is scaled from Llama 3 70B by parameter count, an approximation.">
         <FitWidget />
       </Figure>
       <Callout kind="idea" title="Capacity buys batch size">
@@ -446,7 +446,7 @@ y = x @ x                            # dispatched to hipBLASLt, not cuBLAS`}</Co
         ship tuned ROCm kernels. The gap now depends on the workload: well-trodden paths (standard dense and MoE models, FP8, popular engines) are
         close; new models, new data types and custom kernels often arrive on CUDA first.
       </p>
-      <Figure caption={<>Notice that the software gap can eat most of the hardware lead: a 1.3–2.4× paper advantage becomes roughly 0.8–1.4× in practice, depending on the model, engine and kernels (illustrative range).</>}>
+      <Figure title="Software eats most of the lead on paper" caption={<>Notice that the software gap can eat most of the hardware lead: a 1.3–2.4× paper advantage becomes roughly 0.8–1.4× in practice, depending on the model, engine and kernels (illustrative range).</>}>
         <PaperVsDelivered />
       </Figure>
       <Callout kind="warn" title="Read benchmarks carefully">

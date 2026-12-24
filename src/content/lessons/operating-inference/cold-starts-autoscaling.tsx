@@ -596,7 +596,7 @@ spec:
         <>Autoscale on queue length, concurrency, KV usage or TTFT, never on nvidia-smi utilization or memory used.</>,
         <>The cold start sets the autoscaler&apos;s lag; fight it with headroom, prediction, a warm minimum and graceful load shedding, and scale in slowly.</>,
       ]} />
-      <p>Next: <em>Observability and debugging</em>, because a fleet that grows and shrinks by itself needs someone to notice when it is unwell, and to find out why.</p>
+      <p>Next: <em>Offline batch jobs: when nobody is waiting</em>, because there is another way to deal with idle GPUs at night: give them work that can wait.</p>
     </>
   );
 }

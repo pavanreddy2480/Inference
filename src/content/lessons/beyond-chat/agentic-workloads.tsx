@@ -378,7 +378,7 @@ export default function Chapter() {
         <>The cost is memory: tens of GB of KV cache per long session, which must be kept, offloaded or dropped while tools run.</>,
         <>Latency and tail risk compound across many calls, so per-call delays matter far more than in chat.</>,
       ]} />
-      <p>Next: <em>Reasoning models and test-time compute</em>, the opposite shape: instead of reading a lot over many calls, they write a lot inside a single one.</p>
+      <p>Next: <em>Prompt injection and keeping data safe</em>, because an agent reads text from strangers and can act on it, and someone will try to use that.</p>
     </>
   );
 }

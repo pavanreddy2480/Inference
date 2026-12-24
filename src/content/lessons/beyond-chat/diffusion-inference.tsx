@@ -445,7 +445,7 @@ image = pipe(
         <>Cost ≈ steps × passes per step × FLOPs per pass; guidance doubles passes, and samplers and distillation cut steps from 1,000 to 1–50.</>,
         <>Video multiplies tokens into the tens of thousands, attention dominates, and one request is split across GPUs with sequence parallelism.</>,
       ]} />
-      <p>Next: <em>Vision, speech and search</em>, because models also have to read pictures, hear sound and find documents, and each of those mixes the big steps and the small steps in its own way.</p>
+      <p>Next: <em>Writing text like a crossword: diffusion language models</em>, which ask whether the same trick, cleaning up everything at once, can write text faster too.</p>
     </>
   );
 }

@@ -463,13 +463,7 @@ def add_kernel(a, b):                       # a, b: [128, 512] tensors in HBM
         <>AWS NeuronCores expose a 128 × 128 systolic Tensor Engine and 128-partition SBUF; Trainium2/3 carry 96–144 GB of HBM; Gaudi 3 puts 24 × 200 Gb Ethernet on the chip.</>,
         <>The trade-off is availability and software: custom chips can be cheaper at scale, but model support arrives later and code ties you to one cloud.</>,
       ]} />
-      <p>
-        You now know the main chips on offer, and that nearly all of them are a few big matrix engines, a chip-wide SRAM and HBM. But a big layer does not fit in
-        that SRAM, so someone has to decide which piece goes where, and when.
-      </p>
-      <p>
-        Next: <em>Loop nests and tiling</em>, the way to write down those decisions so that you can count what each one costs.
-      </p>
+      <p>Next: <em>From FPGAs to one-model chips</em>, which looks past both ends of this list: a chip you can rewire on your desk, and a chip that can only ever run one model.</p>
     </>
   );
 }

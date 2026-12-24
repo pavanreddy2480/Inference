@@ -23,7 +23,7 @@ The owner's goals, in his words and in order of importance:
 
 ### Status (update this when it changes)
 
-Every chapter in `curriculum.ts` is written (130 chapters). The course was reordered on 2026-12-23 so that nothing is used before it is taught.
+Every chapter in `curriculum.ts` is written (134 chapters). The course was reordered on 2026-12-23 so that nothing is used before it is taught.
 
 | Part | Title | The question it answers | Chapters |
 |---|---|---|---|
@@ -31,8 +31,8 @@ Every chapter in `curriculum.ts` is written (130 chapters). The course was reord
 | B | How a language model works | What does a chatbot do to write one word? | 11 |
 | C | CPUs and GPUs | How does a real chip do that quickly? | 18 |
 | D | Making models cheaper to run | Can the same model cost less? | 25 |
-| E | Serving many people | How do we serve thousands of people? | 28 |
-| F | Chips built for AI | What if the chip is designed around the math? | 16 |
+| E | Serving many people | How do we serve thousands of people? | 31 |
+| F | Chips built for AI | What if the chip is designed around the math? | 17 |
 | G | Datacenters | How do you build a machine from thousands of chips? | 6 |
 | H | What comes next | What might replace all this? | 7 |
 

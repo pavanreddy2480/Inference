@@ -375,7 +375,7 @@ export default function Chapter() {
   return (
     <>
       <p>
-        Diffusion models draw pictures. This chapter turns to the other jobs around a language model: seeing, hearing, speaking and searching. Plenty of real traffic looks like this.
+        Diffusion models draw pictures, and can even write. This chapter turns to the other jobs around a language model: seeing, hearing, speaking and searching. Plenty of real traffic looks like this.
         A user pastes a screenshot and asks what is wrong with it. A call-centre system transcribes thousands of hours of phone calls a day. A voice assistant must answer before the silence becomes awkward.
         A search system turns every document in a company into a list of numbers so that the right paragraph can be found in milliseconds.
       </p>

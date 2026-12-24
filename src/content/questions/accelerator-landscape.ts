@@ -2,6 +2,7 @@ import type { QuestionBlueprint } from "./types";
 
 const A = "amd-and-rocm";
 const C = "cloud-accelerators";
+const F = "fpga-to-asic";
 
 const questions: QuestionBlueprint[] = [
   // [title, difficulty, chapterSlug, prompt, answer, distractor, distractor, distractor, explanation, snippet?]
@@ -155,6 +156,17 @@ const questions: QuestionBlueprint[] = [
     "About 63%",
     "For 100 TFLOP: matrix time is 99 ÷ 1,835 ≈ 0.054 s and vector time 1 ÷ 29 ≈ 0.034 s, so vector is about 39%. A small share of FLOPs can be a large share of time.",
     "matrix engines: 1,835 TFLOP/s\nvector units:   29 TFLOP/s"],
+  // From FPGAs to one-model chips
+  ["What an FPGA is", "Easy", F, "What makes an FPGA different from a GPU?", "Its circuit can be changed after it leaves the factory", "It can only run programs that were written for a CPU", "It stores the weights of one model in its transistors", "It has more multipliers than any other kind of chip", "A GPU runs programs on fixed hardware. Loading a design into an FPGA changes the hardware itself."],
+  ["Inside a lookup table", "Easy", F, "How does a lookup table act as a logic gate?", "It stores the answer for every input and reads out the right one", "It sends the inputs to the CPU, which works out the right answer", "It holds one gate of every kind and turns off the ones not needed", "It adds the inputs and checks whether the sum is above a limit", "Two inputs have only four combinations, so four stored bits describe any two-input gate."],
+  ["Highest step", "Easy", F, "What is fixed in a chip made for one single model, such as the Taalas HC1?", "The kind of math, the shape of the model and its weights", "The kind of math only, while the model shape can change", "The kind of math and model shape, but not the weights", "Nothing, since a new model can be loaded from a file", "The weights are part of the circuit. Only small changes, such as LoRA adapters, are still possible."],
+  ["Why DSP blocks exist", "Medium", F, "Why do modern FPGAs contain ready-made multipliers?", "A multiplier made of lookup tables is far larger and slower", "Lookup tables cannot be used to build a multiplier at all", "They let the FPGA run GPU programs without any changes", "They are needed to load a new design from a file at start", "You can build a multiplier from tables, but it wastes a lot of area. Fixed blocks narrow the gap to a normal chip."],
+  ["Best chance against a GPU", "Medium", F, "For which language model job does an FPGA card with HBM come closest to a big GPU?", "Writing tokens for one user, which is limited by memory", "Reading very long prompts, which is limited by the math", "Serving a full batch of users, which is limited by math", "Training a model, which needs both the memory and math", "The gap in memory bandwidth is about 7 times, and the gap in math is in the hundreds."],
+  ["Why the weights matter", "Medium", F, "Why is a chip with the weights built in so fast for a single user?", "It does not have to fetch the weights from memory for each token", "It skips the layers that are not needed for the current question", "It answers from a list of replies that was stored at the factory", "It runs at a clock speed about a hundred times that of any GPU", "For one user a GPU spends nearly the whole step reading weights. Here there is nothing to read."],
+  ["Prototype first", "Medium", F, "Why do chip companies load a new design into FPGAs before having it made?", "Mistakes can still be fixed cheaply before the masks are paid for", "The factory can copy a working FPGA directly into a finished chip", "The FPGA version is faster, so it shows the best speed to expect", "FPGAs remove the need to design the wiring of the finished chip", "An FPGA runs the same logic, only slower. A mistake found after production means paying for new masks."],
+  ["Where the lines cross", "Hard", F, "From about how many pieces on is your own chip cheaper?", "10,000", "6,000", "30,000", "15,000", "Each piece saves $5,000 - $2,000 = $3,000, and $30 million / $3,000 = 10,000. Dividing by $5,000 forgets that your own chips cost money too.", "Programmable card: $5,000 each\nYour own chip:     $2,000 each\nDesign cost:       $30 million"],
+  ["Peak math of a card", "Hard", F, "Each block does one multiply and one add per tick. What is the peak of this card?", "2.4 trillion operations per second", "1.2 trillion operations per second", "240 billion operations per second", "24 trillion operations per second", "6,000 × 2 × 200 million = 2.4 × 10^12 per second. Leaving out the add gives 1.2 trillion.", "DSP blocks: 6,000\nClock:      200 MHz"],
+  ["Too late to matter", "Hard", F, "How much of the model's useful life is left when the one-model chip is ready, and what helps most?", "6 months; making the chip faster", "18 months; making the chip smaller", "24 months; adding more HBM to it", "6 months; raising the clock speed", "24 - 18 = 6 months remain. Every month saved in production is a month of real use, while the clock speed does not change the calendar.", "Time to make the chip:     18 months\nTime people want the model: 24 months"],
 ];
 
 export default questions;

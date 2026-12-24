@@ -15,7 +15,6 @@ import {
   FocusOutline, MobileOutline, ReaderFrame, ReaderOutline, ReaderToolbar,
   useDomOutline, useParagraphSpotlight, useReaderCommands, useReadingMinutes, useReadingProgress,
 } from "../reader/ReaderChrome";
-import { ChapterVideos } from "../reader/ChapterVideos";
 import { appendHighlight, parseHighlights, SelectionToolbar, useRenderedHighlights, type HighlightDraft } from "../reader/Highlights";
 import { Badge, CommandKey } from "../ui/Badge";
 import { Button, ButtonLink, IconButton } from "../ui/Button";
@@ -173,8 +172,6 @@ export function Reader({ lesson, chapter, children }: { lesson: string; chapter:
           <div data-reader-markdown className="prose-lesson">{children}</div>
         </div>
         <div ref={endRef} className="h-px" aria-hidden="true" />
-
-        <ChapterVideos chapter={chapter} />
 
         <div data-focus-hide>
           <ChapterFinish

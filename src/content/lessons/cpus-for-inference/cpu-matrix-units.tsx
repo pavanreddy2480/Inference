@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -446,6 +447,8 @@ _tile_release();`}</Code>
         experts, reports about 21 TFLOP/s BF16 from its tuned kernel on a 4th-gen Xeon, far below the paper peak but around 4× PyTorch&apos;s generic AMX
         path. It also <em>switches AMX off</em> when an expert sees only a few tokens, falling back to AVX-512, because a nearly empty tile wastes the unit.
       </Callout>
+
+      <Watch id="cR_uIKkT-Kk" />
 
       <h2>Arm SME: outer products into a big accumulator</h2>
       <p>

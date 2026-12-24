@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Code, DataTable, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Box, Arrow,
@@ -454,6 +455,8 @@ export default function Chapter() {
       <Figure title="Write one line, the compiler splits the work" caption="Notice that the user wrote only the one-line annotation on W; the eight per-chip programs and the all-gather that rebuilds y were derived by the compiler.">
         <SpmdAnnotation />
       </Figure>
+
+      <Watch id="3a8u6XeA9yo" />
 
       <h2>TVM: separate what from how, then search</h2>
       <p>

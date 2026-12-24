@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -424,6 +425,8 @@ export default function Chapter() {
         Smaller commercial chips aim the same ideas at the edge: BrainChip&apos;s Akida, and SynSense&apos;s Speck, which puts an
         event camera and a spiking processor on one chip, target always-on vision, audio and sensor tasks at milliwatts.
       </p>
+
+      <Watch id="XWds3FIVm0U" />
 
       <h2>Scale: how close to a brain?</h2>
       <p>

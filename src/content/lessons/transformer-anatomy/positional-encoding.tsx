@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -464,6 +465,8 @@ export default function Chapter() {
         RoPE is applied to queries and keys only, never to values, in every attention layer, right before the scores are computed. The base differs by model:
         10,000 in the original RoPE paper and Llama 2, 500,000 in Llama 3. A bigger base makes the slowest hands slower.
       </Callout>
+
+      <Watch id="qKUobBR5R1A" />
 
       <h2>How long can a sentence be?</h2>
       <p>

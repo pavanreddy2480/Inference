@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -371,6 +372,8 @@ export default function Chapter() {
         users, or several words of one sentence), stack them as rows of a matrix <Tex>{"X"}</Tex> of size <Tex>{"M \\times K"}</Tex>.
         Then the whole layer, for all of them at once, is <Tex>{"Y = XW"}</Tex>.
       </p>
+
+      <Watch id="XkY2DOUCWMU" />
 
       <h2>The triple loop, and how much work it is</h2>
       <p>Written as a program, a matrix multiply is three nested loops. This is the most important loop nest in computing:</p>

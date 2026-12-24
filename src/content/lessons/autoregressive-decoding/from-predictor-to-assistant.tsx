@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -288,6 +289,8 @@ export default function Chapter() {
           which kind of answer people come back for. The books barely change.
         </p>
       </Picture>
+
+      <Watch id="7xTGNNLPyMI" />
 
       <h2>How much did manners buy?</h2>
       <p>

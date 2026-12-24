@@ -1,6 +1,6 @@
 /**
- * YouTube videos shown at the end of a chapter, keyed by chapter slug.
- * Kept here, not in the chapter files, so links can be changed in one place.
+ * YouTube videos used in chapters, keyed by chapter slug. Titles and notes live here;
+ * the chapter file places each one with <Watch id="…" /> after the section it explains.
  *
  * Rules: at most two per chapter, only where watching adds something the page cannot.
  * `note` says in one line why to watch it. `id` is the part after `v=` in the address.

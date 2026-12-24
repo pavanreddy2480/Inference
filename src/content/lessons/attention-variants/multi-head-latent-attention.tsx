@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -392,6 +393,8 @@ export default function Chapter() {
           when it is read. The cache only ever sees the waist.
         </p>
       </Picture>
+
+      <Watch id="jaZgLWtIVkE" />
 
       <h2>But rebuilding every key sounds expensive</h2>
       <p>

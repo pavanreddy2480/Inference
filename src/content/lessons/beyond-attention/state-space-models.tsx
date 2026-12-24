@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -260,6 +261,8 @@ export default function Chapter() {
         The 2024 follow-up restructured the update so that most of the work is ordinary matrix multiplication, which is what GPUs do best. That made larger states affordable, typically 64 to 128 numbers per channel instead of 16. Its authors also showed that this kind of model and
         a kind of attention without softmax are two views of the same mathematics, which is where the next chapter begins.
       </Callout>
+
+      <Watch id="vrF3MtGwD0Y" />
 
       <h2>What it does to decoding</h2>
       <p>

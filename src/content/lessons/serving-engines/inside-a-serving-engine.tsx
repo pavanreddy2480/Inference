@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -508,6 +509,8 @@ export default function Chapter() {
         A real engine runs the same rule with numbers that are hundreds of times bigger: budgets of a few thousand tokens, a cap of a few hundred running requests
         (<code>max_num_seqs</code>), and one extra check that the toy hides: <em>memory</em>.
       </p>
+
+      <Watch id="oObhZfVdcpI" />
 
       <h2>Memory: the KV block manager</h2>
       <p>

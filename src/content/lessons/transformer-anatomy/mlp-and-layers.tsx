@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -567,6 +568,8 @@ export default function Chapter() {
         finished, because it needs layer 19&apos;s output. So generating one token on Llama 3 70B means 80 rounds of &quot;attention then MLP&quot;, in sequence,
         each reading its own slice of the weights. That sequential chain is a big part of why a single token takes milliseconds rather than microseconds.
       </p>
+
+      <Watch id="wjZofJX0v4M" />
 
       <h2>Where the parameters sit</h2>
       <p>

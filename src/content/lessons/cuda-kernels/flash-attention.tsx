@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import {
@@ -473,6 +474,8 @@ export default function Chapter() {
         what lets intermediate results stay on chip. In GPU terms, each query block is handled by one thread block on one streaming
         multiprocessor (SM), and many query blocks run on different SMs at once.
       </p>
+
+      <Watch id="gMOAud7hZg4" />
 
       <h2>Inside one thread block</h2>
       <p>

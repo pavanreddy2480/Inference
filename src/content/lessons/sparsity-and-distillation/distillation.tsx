@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -420,6 +421,8 @@ with torch.no_grad():                 # the teacher is frozen
     t_logits = teacher(x)
 loss = distill_loss(student(x), t_logits, y)
 loss.backward()                       # gradients flow into the student only`}</Code>
+
+      <Watch id="EkjVHToId7U" />
 
       <h2>Distilling a language model</h2>
       <p>

@@ -304,8 +304,8 @@ The practice pages (`/practice`, list, quiz, doubts, due reviews, mock round) fo
   You **may** add, rename, split or reorder chapters and lessons when it improves the learning order; keep slugs kebab-case,
   and keep existing slugs when a chapter keeps its topic (links and reading progress depend on them).
 - Chapter file: `src/content/lessons/<lesson-slug>/<chapter-slug>.tsx`. A chapter listed without a file shows a placeholder.
-- YouTube links: `src/content/videos.ts`, keyed by chapter slug, at most two per chapter. They play in the page, after the chapter text,
-  so chapter files need no links of their own. Run `node scripts/check-videos.mjs` after editing.
+- YouTube videos: list them in `src/content/videos.ts` (at most two per chapter) and place each with
+  `<Watch id="…" />` (from `@/components/reader/Watch`) after the section it explains. Run `node scripts/check-videos.mjs`.
 - The UI shell (`src/app`, `src/components/{shell,pages,ui,providers}`, `src/styles`) follows the **Pondr** design language and is
   maintained separately. **Content work must not change the shell or layout.**
 - Reading typography comes from `.prose-lesson` in `src/styles/lesson.css` (serif body, h2 for outline).

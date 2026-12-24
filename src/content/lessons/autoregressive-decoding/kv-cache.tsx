@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -419,6 +420,8 @@ export default function Chapter() {
         ever asks for an earlier token&apos;s query. Likewise the MLP outputs of old tokens are never needed again. Only K and V are
         looked up by the future, so only K and V are kept.
       </p>
+
+      <Watch id="7OrMFn86PlM" />
 
       <h2>Exactly what is stored</h2>
       <p>

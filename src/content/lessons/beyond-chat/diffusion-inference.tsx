@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -310,6 +311,8 @@ export default function Chapter() {
           redoes the full canvas.
         </p>
       </Analogy>
+
+      <Watch id="iv-5mZ_9CPY" />
 
       <h2>Shrinking the canvas: latent diffusion</h2>
       <p>

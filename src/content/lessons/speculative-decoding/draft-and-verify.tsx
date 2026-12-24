@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -406,6 +407,8 @@ export default function Chapter() {
         passes. Each round now takes 1.4 target-step times instead of 1, but delivers around three tokens, so the whole sentence finishes
         roughly twice as fast. The next chapter, <em>Acceptance rate and speedup</em>, turns this into a formula.
       </p>
+
+      <Watch id="l8gWQlrVOKQ" />
 
       <h2>Why the output is exactly the same</h2>
       <p>

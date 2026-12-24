@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -448,6 +449,8 @@ export default function Chapter() {
         Modern tokenizers start from the 256 possible <strong>bytes</strong> rather than letters. Any text in any language, emoji included, is
         bytes underneath, so in the worst case a strange word just splits into many small pieces. It can always be read.
       </Callout>
+
+      <Watch id="zduSFxRajkE" />
 
       <h2>How big should the dictionary be?</h2>
       <p>

@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Slider, Tex, Code, DataTable, Term,
@@ -492,6 +493,8 @@ export default function Chapter() {
           breaks in one place: in a kitchen the containers are cheap to carry, while a KV cache can weigh gigabytes, which is the next section.
         </p>
       </Analogy>
+
+      <Watch id="Bh-jlh5vlF0" />
 
       <h2>The price: moving the KV cache</h2>
       <p>

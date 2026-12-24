@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import {
   Callout, Code, DataTable, Figure, Slider, Stats, Choice, Tex, Analogy, Picture, Recap, Svg, Arrow, Label, palette, type Tone,
@@ -553,6 +554,8 @@ def matmul(a_ptr, b_ptr, c_ptr, M, N, K, ..., BM: tl.constexpr, BN: tl.constexpr
           buys a little more speed with a lot more effort, so you step down only for the few kernels where it pays.
         </p>
       </Picture>
+
+      <Watch id="o3DrHb-mVLM" />
 
       <h2>Putting it together for inference</h2>
       <p>

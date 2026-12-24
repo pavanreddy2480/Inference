@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -468,6 +469,8 @@ def lif_layer(spikes_in, W, beta=0.8, threshold=1.0):
         is all zeros and ones, it is really &ldquo;add up the rows of <code>W</code> for the inputs that fired&rdquo;. A
         neuromorphic chip does exactly that, and skips the rows of inputs that did not fire.
       </p>
+
+      <Watch id="ug92eUh_pYo" />
 
       <h2>Writing numbers as spikes</h2>
       <p>

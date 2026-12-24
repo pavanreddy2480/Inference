@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -448,6 +449,8 @@ export default function Chapter() {
           make the lifts crowded, but in HBM the stack&apos;s 1,024 wires are fixed, so extra dies add capacity, not bandwidth.
         </p>
       </Analogy>
+
+      <Watch id="yAw63F1W_Us" />
 
       <h2>The interposer: a circuit board made of silicon</h2>
       <p>

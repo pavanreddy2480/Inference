@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -436,6 +437,8 @@ int main() {
         Instead of one worker visiting a million elements, a million workers each visit one, and the only thing that differs between them is
         the number each one computes on its first line.
       </p>
+
+      <Watch id="K9anz4aB0S0" />
 
       <h2>Who am I? The thread index</h2>
       <p>

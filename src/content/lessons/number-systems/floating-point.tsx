@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -425,6 +426,8 @@ export default function Chapter() {
           and the <em>relative</em> precision (three digits) stays the same.
         </p>
       </Analogy>
+
+      <Watch id="f4ekifyijIg" />
 
       <h2>The same thing in binary: sign, exponent, mantissa</h2>
       <p>

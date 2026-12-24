@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -370,6 +371,8 @@ export default function Chapter() {
         Left of the ridge, adding compute does nothing; only moving fewer bytes, or faster memory, helps. Right of it, bandwidth is irrelevant and only more
         FLOP/s (or fewer FLOPs) helps. Knowing which side you are on tells you which optimisations are worth trying, and which are a waste of time.
       </Callout>
+
+      <Watch id="IrkNZG8MJ64" />
 
       <h2>Real chips, real ridges</h2>
       <p>

@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -530,6 +531,8 @@ export default function Chapter() {
         Two numbers decide the quality: the number of levels (set by the bits: <Tex>{"q_{\\max} = 7"}</Tex> for INT4, 127 for INT8) and the <strong>clip range</strong>, the
         largest magnitude the grid can reach. So far we set the clip range to the largest weight, which is called <strong>absmax</strong> scaling. That choice is not always best.
       </p>
+
+      <Watch id="TSc_BibWRhM" />
 
       <h2>Where to put the edges: clipping</h2>
       <p>

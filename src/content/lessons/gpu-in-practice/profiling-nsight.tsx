@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -425,6 +426,8 @@ nsys stats decode.nsys-rep`}</Code>
         amount of kernel tuning will fix them. Nsight Systems also gives you the list you need next: <code>nsys stats</code> ranks kernels by total time, and
         the top two or three usually account for most of a decode step.
       </p>
+
+      <Watch id="dUDGO66IadU" />
 
       <h2>Nsight Compute: one kernel under the microscope</h2>
       <p>

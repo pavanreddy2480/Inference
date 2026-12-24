@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -464,6 +465,8 @@ export default function Chapter() {
           accurate a network is costs training, which is why the accuracy side needs tricks of its own.
         </p>
       </Analogy>
+
+      <Watch id="gFi29IEHRGc" />
 
       <h2>Putting the chip in the loop</h2>
       <p>

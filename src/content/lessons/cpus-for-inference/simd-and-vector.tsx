@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -415,6 +416,8 @@ float dot512(const float* a, const float* b, int n) {
   }
   return _mm512_reduce_add_ps(acc);               // add the 16 lanes together
 }`}</Code>
+
+      <Watch id="AT5nuQQO96o" />
 
       <h2>FMA, and the peak speed of a core</h2>
       <p>

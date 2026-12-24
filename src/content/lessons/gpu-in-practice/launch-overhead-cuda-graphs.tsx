@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -479,6 +480,8 @@ for t in range(max_tokens):
         Launch overhead is a fixed cost per kernel, so it hurts most when kernels are short: decode, small batches, small models, fast GPUs, and models split
         across many GPUs. CUDA graphs turn hundreds of per-kernel costs into one per step.
       </Callout>
+
+      <Watch id="37w9hQb5gME" />
 
       <h2>What a graph freezes</h2>
       <p>

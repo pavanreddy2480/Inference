@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -502,6 +503,8 @@ export default function Chapter() {
         </p>
       </Picture>
 
+      <Watch id="eMlx5fFNoYc" />
+
       <h2>Why divide by √d?</h2>
       <p>
         A dot product adds up <Tex>{"d"}</Tex> products. With random-ish numbers, the total wanders further from zero as <Tex>{"d"}</Tex> grows: its typical size grows like{" "}
@@ -573,6 +576,8 @@ export default function Chapter() {
         Real models split attention into many heads (next chapter), tell attention where each word sits (the chapter after that), often share keys and values
         between heads (called GQA, which makes the K and V projections smaller than <Tex>{"d \\times d"}</Tex>), and skip the masked half of the work in optimised kernels.
       </Callout>
+
+      <Watch id="kCc8FmEb1nY" />
 
       <Recap items={[
         <>Self-attention is where tokens read each other. Each token&apos;s new vector is a weighted blend of the value vectors of the tokens it can see.</>,

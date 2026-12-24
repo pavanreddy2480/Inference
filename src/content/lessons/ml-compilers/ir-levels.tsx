@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import {
   Callout, Figure, Code, DataTable, Choice, Tex, Analogy, Picture, Recap, Term, Svg, Box, Arrow, Label, palette,
@@ -483,6 +484,8 @@ export default function Chapter() {
         The loop level knows loops and memories, but it has started to forget meaning. After tiling and unrolling, the fact that this was &ldquo;a matrix multiply&rdquo; is buried in index arithmetic.
         That matters, as you will see below.
       </p>
+
+      <Watch id="etlFyqSsmL0" />
 
       <h2>Level 3: the machine</h2>
       <p>

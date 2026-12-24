@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -505,6 +506,8 @@ export default function Chapter() {
         activations stay on the wafer. That is fine for training&apos;s huge batches, where each weight is used many times once it arrives, but it would
         throw away the bandwidth advantage at batch 1, which is why inference keeps the weights resident.
       </p>
+
+      <Watch id="Fcob512SJz0" />
 
       <h2>Groq: a chip where the compiler knows every cycle</h2>
       <p>

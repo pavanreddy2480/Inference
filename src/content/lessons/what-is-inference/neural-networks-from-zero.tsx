@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Figure,
   Callout, Tex, Analogy, Picture, Recap, Term,
@@ -366,6 +367,8 @@ export default function Chapter() {
         activation. Nothing more mysterious happens, even inside a chatbot. There are just far more layers and far bigger matrices.
       </Callout>
 
+      <Watch id="aircAruvnKk" />
+
       <h2>Where do the weights come from?</h2>
       <p>
         Nobody sets the weights by hand. They start as random numbers and are nudged, millions of times, until the network&apos;s answers
@@ -378,6 +381,8 @@ export default function Chapter() {
         The weights (and biases) together are called the model&apos;s <strong>parameters</strong>. When you hear "an 8-billion-parameter
         model", it means 8 billion of these numbers, which together <em>are</em> the model. The file you download is basically one long list of them.
       </p>
+
+      <Watch id="IHZwWFHWa-w" />
 
       <h2>How big do networks get?</h2>
       <p>

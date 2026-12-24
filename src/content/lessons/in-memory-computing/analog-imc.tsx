@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -356,6 +357,8 @@ export default function Chapter() {
           is the dot product of the inputs with that column&apos;s weights. One flash computes the whole layer.
         </p>
       </Picture>
+
+      <Watch id="GVsUOuSjvcg" />
 
       <h2>A real tile needs translators at both ends</h2>
       <p>

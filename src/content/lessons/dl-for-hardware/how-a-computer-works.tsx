@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -457,6 +458,8 @@ export default function Chapter() {
         Real processors fuse the multiply and add into one <strong>FMA</strong> (fused multiply-add) instruction, run many instructions at
         once, and keep instructions in fast caches. But the shape of the problem stays: the ALU is only useful if the data arrives in time.
       </Callout>
+
+      <Watch id="Ml3-kVYLNr8" />
 
       <h2>Measuring speed: FLOP/s</h2>
       <p>

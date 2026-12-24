@@ -1,4 +1,5 @@
 "use client";
+import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -440,6 +441,8 @@ export default function Chapter() {
           what is left. Fine-tuning is the regrowth. The analogy breaks in one place: a network never regrows the cut weights, only the remaining ones get stronger.
         </p>
       </Analogy>
+
+      <Watch id="w5WiUcDJosM" />
 
       <h2>Pruning a large language model in one shot</h2>
       <p>

@@ -1,0 +1,23 @@
+/* The Anatomy kit's tokens, drawn in the site's own ink and paper, so figures follow light, dark and every palette. */
+.iso.iso-site{
+  --anatomy-paper:var(--card);--anatomy-card:var(--card);--anatomy-weight:.85px;
+  --anatomy-face:var(--card-strong);--anatomy-top:color-mix(in srgb,var(--ink) 2%,var(--card-strong));
+  --anatomy-shade-0:color-mix(in srgb,var(--ink) 19%,var(--card));--anatomy-shade-1:color-mix(in srgb,var(--ink) 14%,var(--card));
+  --anatomy-shade-2:color-mix(in srgb,var(--ink) 9%,var(--card));--anatomy-shade-3:color-mix(in srgb,var(--ink) 5%,var(--card));
+  --anatomy-hi:color-mix(in srgb,var(--ink) 88%,var(--card));--anatomy-mid:color-mix(in srgb,var(--ink) 55%,var(--card));
+  --anatomy-lo:color-mix(in srgb,var(--ink) 36%,var(--card));--anatomy-faint:color-mix(in srgb,var(--ink) 21%,var(--card));
+  --anatomy-lit:color-mix(in srgb,var(--ochre) 85%,var(--ink));--anatomy-lit-top:color-mix(in srgb,var(--ochre) 38%,var(--card-strong));--anatomy-lit-shade:color-mix(in srgb,var(--ochre) 62%,var(--card));--anatomy-dot:var(--ink);--anatomy-halo:#000;--anatomy-halo-opacity:.16;
+  --anatomy-mono:var(--font-ui);
+}
+.iso-site .iso-solid[class*="hue-"]{
+  --anatomy-paper:color-mix(in srgb,var(--hue) 60%,var(--card));--anatomy-top:color-mix(in srgb,var(--hue) 52%,var(--card-strong));
+  --anatomy-shade-0:color-mix(in srgb,var(--hue) 92%,#000);--anatomy-shade-1:color-mix(in srgb,var(--hue) 95%,var(--card));
+  --anatomy-shade-2:color-mix(in srgb,var(--hue) 82%,var(--card));--anatomy-shade-3:color-mix(in srgb,var(--hue) 70%,var(--card));
+  --anatomy-hi:color-mix(in srgb,var(--hue) 55%,var(--ink));--anatomy-faint:color-mix(in srgb,var(--hue) 70%,var(--ink));
+}
+.iso-site .hue-clay{--hue:var(--clay)}
+.iso-site .hue-blue{--hue:var(--ink-blue)}
+.iso-site .hue-ochre{--hue:var(--ochre)}
+.iso-site .hue-sage{--hue:var(--sage)}
+.iso-site .iso-hole{fill:color-mix(in srgb,var(--ink) 42%,var(--card));stroke:var(--anatomy-mid);stroke-width:var(--anatomy-weight)}
+.iso-site .iso-face-text{font-weight:600;letter-spacing:.02em}

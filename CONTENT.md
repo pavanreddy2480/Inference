@@ -154,6 +154,17 @@ Give it a list of blocks (corner, size, colour, optional cell lines) and short l
 Use it when the shape itself changes with a slider, such as a cache that grows or volumes drawn to scale. For a detailed picture of a real object, use `Picture3D`.
 Keep it under about 600 blocks: draw a large grid as one block with `cells`.
 
+### Anatomy figures: an idea as a machine
+The Anatomy skill (`.claude/skills/anatomy`) draws an idea as a solid machine whose working *is* the idea: a neuron as a balance, training as knobs that an error rod turns.
+The first chapters of lesson 1 use it: `src/components/figures/anatomy/`. Read the skill's `craft.md` before drawing a new one.
+
+- `src/components/iso/` holds copies of the skill's `iso-kit.ts`, `lathe.mjs` and `iso.css`, plus our own `parts.ts` (bench, screws, knobs, slabs), `scene.tsx` (`Scene`, `Art`, `Name`, `useClip`) and
+  `site.css`, which maps the skill's colours to the theme. Do not edit the copies.
+- Put it in a `Plate`. Ink and paper for the machine; colour only for the thing being explained; ochre for the one part to watch.
+- The numbers must be real: the same small model moves the parts and writes the sentence below.
+- Unlike the skill's own examples, nothing moves until the reader acts, and parts are named with `Name`, which stays readable on a phone.
+- Use one when a machine makes the mechanism clearer than a chart would. Do not replace a figure that already works.
+
 ### Plates: large hands-on drawings
 The first two chapters of Foundations use this for whole hands-on drawings. Every other `Figure` shares its look: a claim as the title,
 the caption inside the card, flat coloured shapes without outlines, dark pill buttons (`pill`), ink sliders. Use the kit parts and you get it for free.

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Callout, Figure, Picture, Recap, Stepper, Svg, Box, Arrow, Label, palette, type Tone } from "@/components/kit";
+import { Callout, Figure, Picture, Recap, Stepper, palette } from "@/components/kit";
+import { CourseMachine } from "@/components/figures/anatomy/course";
 import { flatChapters, partColor, parts } from "@/content/curriculum";
 
 const tint = (c: string, p = 14) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
@@ -61,18 +62,7 @@ const STEPS = [
   { title: "So we shrink, share and split", text: "Use smaller numbers (Part D), let many people share one read, and split the model over several chips (Part E). Or build a different chip (Parts F, G and H)." },
 ];
 function Story() {
-  const items: [string, string, Tone][] = [["weights", "billions of numbers", "clay"], ["memory", "holds them", "ochre"], ["chip", "multiplies and adds", "blue"], ["one token", "a piece of a word", "sage"]];
-  return (
-    <Stepper steps={STEPS} render={(s) => (
-      <Svg w={640} h={176} label="Weights sit in memory, travel to the chip, and one token comes out">
-        {items.map(([a, b, t], i) => <Box key={a} x={12 + i * 160} y={56} w={128} h={58} label={a} sub={b} tone={t} active={s === 0 ? i === 0 : s === 1 ? i !== 1 : true} />)}
-        {[0, 1, 2].map((i) => <Arrow key={i} x1={142 + i * 160} y1={85} x2={170 + i * 160} y2={85} active={s >= 2 || (s === 1 && i === 2)} tone={s === 2 && i === 1 ? "clay" : "muted"} />)}
-        {s === 1 && <Label x={556} y={140} size={13} tone="sage" bold>again, for every token</Label>}
-        {s === 2 && <Label x={316} y={36} size={13} tone="clay" bold>the slow part is this road</Label>}
-        {s === 3 && <><Label x={76} y={140} size={13} tone="clay" bold>shrink (D)</Label><Label x={316} y={36} size={13} tone="ochre" bold>share and split (E)</Label><Label x={396} y={140} size={13} tone="blue" bold>new chips (F, G, H)</Label></>}
-      </Svg>
-    )} />
-  );
+  return <Stepper autoPlayMs={7500} steps={STEPS} render={(s) => <CourseMachine step={s} />} />;
 }
 
 export default function Chapter() {
@@ -87,7 +77,7 @@ export default function Chapter() {
 
       <h2>The whole story in four steps</h2>
       <p>If you remember only one thing from this page, make it this story. Everything else in the course fills in the details.</p>
-      <Figure title="The whole course in one picture" caption="Step through the story. Notice which part of the picture each step is about. The road between memory and chip will come back in almost every chapter.">
+      <Figure title="The whole course as one machine" caption="Press Next step and watch the trolley. The cabinet is the memory, the red blocks are the weights, and the press is the chip that multiplies. The road between them comes back in almost every chapter.">
         <Story />
       </Figure>
 

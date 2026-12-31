@@ -4,6 +4,8 @@ import {
   Callout, Tex, DataTable, Analogy, Picture, Recap, Term,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, num, sign, POS, NEG, LOOK,
 } from "@/components/kit";
+import { TrainOrUse } from "@/components/figures/anatomy/console";
+import { WeightDrawers } from "@/components/figures/anatomy/drawers";
 import { backward, decode, forward, randomNet, rasterize, SAMPLES, update, type Net } from "@/lib/digit-net";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -289,7 +291,11 @@ export default function Chapter() {
         </p>
       </Analogy>
       <p>
-        You can watch both jobs happen. Below is the digit reader from the last chapter, wiped clean: all 910 of its numbers are random.
+        Here is the same story as a machine. Its six knobs are the weights. Train it until the error is small, then lock the knobs and use it.
+      </p>
+      <TrainOrUse />
+      <p>
+        Now watch both jobs happen in a real network. Below is the digit reader from the last chapter, wiped clean: all 910 of its numbers are random.
         It has 700 labelled digits to practise on. Train it, then stop and use it.
       </p>
       <WatchItLearn />
@@ -343,7 +349,10 @@ export default function Chapter() {
         Inference needs to keep only the weights in memory. Training needs much more for every parameter: its gradient, a high-precision
         master copy of the weight (small nudges vanish when added to a low-precision number), and two running averages kept by the popular
         <strong> Adam</strong> optimizer to choose a good step size for each weight. Add it up and it is about 16 bytes per parameter, versus 2 for inference.
+        Picture one weight with its own chest of drawers. Open each drawer to see what training keeps in it.
       </p>
+      <WeightDrawers />
+      <p>That is one weight. A model has billions of them, and every one brings its own chest.</p>
       <MemoryRoom />
       <p>
         For a model with 70 billion parameters (people write 70B), that is 1,120 GB for training and 140 GB for inference. A <strong>GPU</strong>, the

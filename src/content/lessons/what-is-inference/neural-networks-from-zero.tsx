@@ -6,6 +6,7 @@ import { Figure,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, ink, sign, num, POS, NEG, LOOK,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
+import { NeuronBalance } from "@/components/figures/anatomy/balance";
 import { TwoCosts } from "@/components/figures/basics";
 import { forward, PARAMS, TRAINED } from "@/lib/digit-net";
 
@@ -325,6 +326,12 @@ export default function Chapter() {
         <strong> bend</strong>. The most common one today is <strong>ReLU</strong>: "if the total is negative, output 0; otherwise pass it through".
         It is about the simplest bend possible, and it is enough. With many bending neurons working together, a network can trace out any shape it needs.
       </p>
+      <p>
+        Here is the whole neuron as a machine you can touch. Each stack of discs is one input, and its place on the board is its weight. More discs,
+        or a place further out, means a harder push: that is the <strong>multiply</strong>. The board feels all the pushes at once: that is the <strong>add</strong>.
+        The stop under the left end is the <strong>bend</strong>. (The bias is left out here. It would be one more disc that never leaves the board.)
+      </p>
+      <NeuronBalance />
       <WhyBend />
 
       <h2>A layer is many neurons side by side</h2>

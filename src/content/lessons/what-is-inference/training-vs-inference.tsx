@@ -6,6 +6,7 @@ import {
 } from "@/components/kit";
 import { TrainOrUse } from "@/components/figures/anatomy/console";
 import { WeightDrawers } from "@/components/figures/anatomy/drawers";
+import { SavedForTheWayBack } from "@/components/figures/anatomy/saved";
 import { backward, decode, forward, randomNet, rasterize, SAMPLES, update, type Net } from "@/lib/digit-net";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -336,7 +337,11 @@ export default function Chapter() {
           walks backwards, layer by layer, asking each weight &ldquo;how much of this was your fault?&rdquo;. (The tool for that is the chain rule from
           calculus.) One right-to-left sweep gives the gradient of every weight. To do it, it needs the <strong>activations</strong>, the outputs of every layer,
           which were saved during the forward pass.
-        It costs about twice the forward pass, which gives a famous rule of thumb:
+      </p>
+      <p>Here is what that saving looks like. Run the same four layers both ways and count the cards.</p>
+      <SavedForTheWayBack />
+      <p>
+        The backward pass costs about twice the forward pass, which gives a famous rule of thumb:
       </p>
       <Tex block>{"\\text{training FLOPs per token} \\approx 6N \\qquad \\text{inference FLOPs per token} \\approx 2N"}</Tex>
       <p>

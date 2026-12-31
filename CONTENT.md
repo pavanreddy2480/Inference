@@ -156,7 +156,7 @@ Keep it under about 600 blocks: draw a large grid as one block with `cells`.
 
 ### Anatomy figures: an idea as a machine
 The Anatomy skill (`.claude/skills/anatomy`) draws an idea as a solid machine whose working *is* the idea: a neuron as a balance, training as knobs that an error rod turns.
-The first chapters of lesson 1 use it: `src/components/figures/anatomy/`. Read the skill's `craft.md` before drawing a new one.
+All of lesson 1 uses it: 17 figures in `src/components/figures/anatomy/`. Read the skill's `craft.md` before drawing a new one.
 
 - `src/components/iso/` holds copies of the skill's `iso-kit.ts`, `lathe.mjs` and `iso.css`, plus our own `parts.ts` (bench, screws, knobs, slabs), `scene.tsx` (`Scene`, `Art`, `Name`, `useClip`) and
   `site.css`, which maps the skill's colours to the theme. Do not edit the copies.

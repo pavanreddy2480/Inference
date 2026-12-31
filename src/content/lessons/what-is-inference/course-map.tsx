@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Callout, Figure, Picture, Recap, Stepper, palette } from "@/components/kit";
 import { CourseMachine } from "@/components/figures/anatomy/course";
+import { CourseTower } from "@/components/figures/anatomy/tower";
 import { flatChapters, partColor, parts } from "@/content/curriculum";
 
 const tint = (c: string, p = 14) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
@@ -25,7 +26,8 @@ function CourseMap() {
   const color = partColor(p);
   return (
     <div className="font-sans">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <CourseTower sel={sel} onSelect={setSel} />
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {parts.map((x) => {
           const on = x.id === sel;
           return (
@@ -85,7 +87,7 @@ export default function Chapter() {
       <p>
         The course has {parts.length} parts. Each part answers one question, and each one only uses ideas from the parts before it. A part is made of lessons, and a lesson is made of chapters. There are {flatChapters.length} chapters, and each chapter is one idea.
       </p>
-      <Figure title="Eight parts, one question each" caption="Press a part to see its question, why it comes at that point, and its lessons in reading order.">
+      <Figure title="Eight parts, one question each" caption="Every part stands on the ones below it. Press a storey or a button to pull it out and see its question, what it needs, and its lessons in reading order.">
         <CourseMap />
       </Figure>
       <Picture>

@@ -1,18 +1,10 @@
 "use client";
 /** Small drawings for the first half of the course: foundations, the language model, and CPUs and GPUs. */
 import { useState } from "react";
-import { Arrow, Bars, Box, Choice, fmt, Label, palette, Slider, Stats, Stepper, Svg, type Tone } from "@/components/kit";
+import { Arrow, Box, Choice, fmt, Label, palette, Slider, Stats, Stepper, Svg, type Tone } from "@/components/kit";
 
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const soft = (t: Tone, on = true, strong = 0.6) => ({ fill: on ? palette[t] : palette.sunken, fillOpacity: on ? strong : 1 });
-
-/** One decode step of an 8B model on an H100: 16 GB to read, 16 GFLOP to compute. */
-export function TwoCosts() {
-  return <Bars format={(v) => `${v < 0.1 ? v.toFixed(3) : v.toFixed(1)} ms`} items={[
-    { label: "Fetching the 16 GB of weights from memory", value: 4.8, tone: "teal", note: "16 GB ÷ 3.35 TB per second" },
-    { label: "Doing the multiply-adds", value: 0.016, tone: "clay", note: "16 billion operations ÷ 989 trillion per second" },
-  ]} />;
-}
 
 const BILLS = {
   add: { name: "Add two lists", flops: 1e6, bytes: 12e6, say: "1 million numbers in each list" },

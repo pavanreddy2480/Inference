@@ -1,13 +1,15 @@
 "use client";
 import { Watch } from "@/components/reader/Watch";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Figure,
+import { 
   Callout, Tex, Analogy, Picture, Recap, Term,
   Plate, Btn, Range, Draw, Text, Cells, DrawPad, Samples, NetView, useDigit, useEase, ink, sign, num, POS, NEG, LOOK,
 } from "@/components/kit";
 import { Picture3D } from "@/components/kit/picture3d";
 import { NeuronBalance } from "@/components/figures/anatomy/balance";
-import { TwoCosts } from "@/components/figures/basics";
+import { DigitPins } from "@/components/figures/anatomy/pins";
+import { LayerMachine } from "@/components/figures/anatomy/layer";
+import { FetchVersusMath } from "@/components/figures/anatomy/fetch";
 import { forward, PARAMS, TRAINED } from "@/lib/digit-net";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -283,6 +285,10 @@ export default function Chapter() {
       </ul>
       <DrawADigit />
       <p>
+        Here is the same drawing as an object. Each square becomes a pin, and the more ink in the square, the higher the pin stands. Lay the rows end to end and you see what the network really receives: one list of 64 numbers.
+      </p>
+      <DigitPins />
+      <p>
         Text works the same way: in one common dictionary "cat" might be number 8415, and a sentence becomes a short list of such numbers.
         The output is numbers too: a score for "cat" versus "dog", or a score for every possible next word. A neural network is a machine that turns <em>input numbers</em> into <em>output numbers</em>. Everything interesting is in how it does that.
       </p>
@@ -340,6 +346,10 @@ export default function Chapter() {
         <em> same</em> inputs but each with its own weights. That group is a <strong>layer</strong>. If a layer has 4 neurons and
         3 inputs, it has <Tex>{"4 \\times 3 = 12"}</Tex> weights.
       </p>
+      <p>
+        Here is a layer as a machine. One tray of inputs stops at four neurons, and each neuron has its own dials.
+      </p>
+      <LayerMachine />
       <p>
         Here is the key move for everything that follows. Write each neuron&apos;s weights as a row, stack the rows into a grid, and you have
         a <strong>matrix</strong>. The inputs are one plain list of numbers, which is
@@ -410,7 +420,10 @@ export default function Chapter() {
       <h2>The two costs that this whole course is about</h2>
       <p>Everything you just saw boils down to two kinds of work, and every later chapter is about one or both:</p>
 
-      <Figure title="The fetching takes far longer than the math" caption="One word from an 8-billion-parameter model on an H100, at the chip's best possible speeds."><TwoCosts /></Figure>
+      <p>
+        Watch both costs for one word. Each peg is the time the chip needs for all of the math. To keep the picture simple, the math waits until all the fetching is done.
+      </p>
+      <FetchVersusMath />
       <ul>
         <li><strong>Arithmetic:</strong> doing the multiply-adds. Hardware measures this in operations per second.</li>
         <li><strong>Data movement:</strong> getting the weights (and inputs) from memory to where the arithmetic happens. Hardware measures this in bytes per second.</li>

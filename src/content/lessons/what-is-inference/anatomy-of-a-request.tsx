@@ -2,44 +2,15 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, DataTable, palette, type Tone,
-  Analogy, Picture, Recap, Stats, Term, Packet, usePlay,
+  Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, type Tone,
+  Analogy, Picture, Recap, Stats, Term, usePlay,
 } from "@/components/kit";
+import { RequestTrip } from "@/components/figures/anatomy/trip";
+import { TokenCutter } from "@/components/figures/anatomy/cutter";
+import { WaitingInLine } from "@/components/figures/anatomy/queue";
+import { ReadOnceThenWrite } from "@/components/figures/anatomy/readwrite";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
-
-/* ----------------------------------------------------------------------------
- * 1. The map: from your screen to the GPU and back.
- * ------------------------------------------------------------------------- */
-function JourneyMap() {
-  const [n, btn] = usePlay();
-  const play = n > 0;
-  const there: [number, number][] = [[60, 110], [170, 110], [300, 110], [420, 110], [560, 70]];
-  const back: [number, number][] = [[560, 150], [420, 110], [300, 110], [170, 110], [60, 110]];
-  return (
-    <div>
-      <Svg w={660} h={240} label="A request travels from your device over the internet to a datacenter gateway, a server CPU and a GPU, and the answer streams back">
-        <Box x={10} y={80} w={100} h={60} label="Your app" sub="browser / phone" tone="blue" fill />
-        <Box x={130} y={80} w={80} h={60} label="Internet" sub="10–100 ms" tone="line" />
-        <Box x={235} y={80} w={130} h={60} label="Gateway" sub="login, rate limit, route" tone="ochre" fill />
-        <rect x={385} y={20} width={265} height={200} rx={14} fill="none" stroke={palette.line} strokeDasharray="5 4" />
-        <Label x={517} y={38} size={11} bold>one inference server</Label>
-        <Box x={395} y={80} w={100} h={60} label="CPU" sub="tokenize, schedule" tone="plum" fill />
-        <Box x={515} y={50} w={125} h={46} label="GPU: prefill" sub="read the prompt" tone="clay" fill />
-        <Box x={515} y={125} w={125} h={46} label="GPU: decode" sub="one token at a time" tone="clay" fill />
-        <Arrow x1={110} y1={110} x2={128} y2={110} /><Arrow x1={210} y1={110} x2={233} y2={110} />
-        <Arrow x1={365} y1={110} x2={393} y2={110} /><Arrow x1={495} y1={100} x2={513} y2={80} />
-        <Arrow x1={577} y1={96} x2={577} y2={123} />
-        <motion.path d="M 640 160 C 660 190, 640 200, 600 185" fill="none" stroke={palette.clay} strokeWidth={1.6} strokeDasharray="4 3" markerEnd="url(#arrow)" />
-        <Label x={600} y={205} size={11} tone="clay">loop until done</Label>
-        <Label x={190} y={180} size={12} tone="sage" bold>words stream back, one by one ←</Label>
-        <Packet key={`a${n}`} points={there} play={play} duration={2} tone="blue" label="prompt" />
-        {[0, 1, 2, 3].map((k) => <Packet key={`b${n}-${k}`} points={back} play={play} delay={2.1 + k * 0.45} duration={1.6} tone="sage" r={5} />)}
-      </Svg>
-      <div className="mt-2 flex items-center gap-3">{btn}<span className="font-sans text-xs text-muted">Blue: your prompt going in. Green: answer tokens streaming out.</span></div>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * 2. Tokenizer playground (illustrative splitter, not a real vocabulary).
@@ -86,116 +57,6 @@ function Tokenizer() {
       </div>
       <Stats items={[["Characters", text.length], ["Tokens (this toy splitter)", toks.length], ["Characters per token", toks.length ? (text.length / toks.length).toFixed(1) : "–"]]} />
     </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 3. Queue and batch: requests wait, then join the running batch.
- * ------------------------------------------------------------------------- */
-function QueueAndBatch() {
-  const steps = [
-    { title: "Requests arrive at random times", text: "Users don't coordinate. Requests trickle in: A, then B, then C, D and E almost together." },
-    { title: "The GPU is already busy", text: "Two older requests (X and Y) are mid-answer. New requests wait in a queue for a free slot. Time spent here is pure waiting." },
-    { title: "The scheduler admits a group", text: "When there is room (memory for their KV cache, a slot in the batch), the scheduler pulls A, B and C in. D and E keep waiting." },
-    { title: "Everyone shares each step", text: "Each GPU step now produces one token for every request in the batch: X, Y, A, B and C all move forward together. Sharing the step is what makes serving affordable." },
-    { title: "A request finishes, another joins", text: "X has finished its answer and leaves; D slides into its slot right away, without waiting for the others. This is called continuous batching." },
-  ];
-  const slotX = (i: number) => 360 + i * 56;
-  return (
-    <Stepper steps={steps} render={(s) => {
-      const queue = s === 0 ? ["A", "B", "C", "D", "E"] : s === 1 ? ["A", "B", "C", "D", "E"] : s <= 3 ? ["D", "E"] : ["E"];
-      const batch = s <= 1 ? ["X", "Y"] : s <= 3 ? ["X", "Y", "A", "B", "C"] : ["D", "Y", "A", "B", "C"];
-      return (
-        <Svg w={660} h={220} label="A queue of waiting requests feeding a batch running on the GPU">
-          <Label x={130} y={34} size={12} bold tone="ink">Queue (waiting)</Label>
-          <rect x={20} y={50} width={230} height={70} rx={12} fill={palette.sunken} stroke={palette.ochre} strokeDasharray="5 4" />
-          <AnimatePresence>
-            {queue.map((q, i) => (
-              <motion.g key={q} layout initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 60 }}>
-                <motion.circle animate={{ cx: 220 - i * 44 }} cy={85} r={18} fill={palette.card} stroke={palette.blue} strokeWidth={2} />
-                <motion.text animate={{ x: 220 - i * 44 }} y={90} textAnchor="middle" fontSize={13} fontWeight={700} fill={palette.ink}>{q}</motion.text>
-              </motion.g>
-            ))}
-          </AnimatePresence>
-          <Arrow x1={256} y1={85} x2={330} y2={85} active={s >= 2} />
-          <Label x={293} y={74} size={11}>scheduler</Label>
-          <Label x={500} y={34} size={12} bold tone="ink">GPU batch (5 slots)</Label>
-          <rect x={335} y={50} width={300} height={70} rx={12} fill="none" stroke={palette.clay} strokeWidth={1.5} />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <g key={i}>
-              <rect x={slotX(i) - 22} y={63} width={44} height={44} rx={8} fill={batch[i] ? palette.card : palette.sunken} stroke={palette.line} />
-              <AnimatePresence mode="wait">
-                {batch[i] && (
-                  <motion.text key={batch[i]} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} x={slotX(i)} y={91} textAnchor="middle" fontSize={14} fontWeight={700}
-                    fill={["X", "Y"].includes(batch[i]) ? palette.muted : palette.clay}>{batch[i]}</motion.text>
-                )}
-              </AnimatePresence>
-            </g>
-          ))}
-          {s >= 3 && [0, 1, 2, 3, 4].map((i) => (
-            <motion.rect key={`t${s}-${i}`} x={slotX(i) - 10} width={20} height={10} rx={3} fill={palette.sage}
-              initial={{ y: 112, opacity: 0 }} animate={{ y: [112, 140, 150], opacity: [0, 1, 0.9] }} transition={{ duration: 0.8, delay: i * 0.05 }} />
-          ))}
-          {s >= 3 && <Label x={485} y={185} size={11} tone="sage" bold>one new token per request, per step</Label>}
-          {s === 4 && <Label x={slotX(0)} y={210} size={11} tone="clay">X done → D joins</Label>}
-        </Svg>
-      );
-    }} />
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 4. Prefill then decode: the core of the request.
- * ------------------------------------------------------------------------- */
-const PROMPT = ["The", " capital", " of", " France", " is"];
-const ANSWER = [" Paris", ".", " It", " is", " famous", "…"];
-function PrefillDecode() {
-  const steps = [
-    { title: "Prefill: read the whole prompt at once", text: "All 5 prompt tokens go through the network together in one big pass. Every weight is fetched once and used for all 5 tokens. As a side effect, each layer stores a summary of each token (the KV cache) so it never has to re-read the prompt." },
-    { title: "First token pops out", text: "The end of prefill produces scores for every word in the vocabulary; one is picked: ' Paris'. The time until now is the time to first token (TTFT)." },
-    ...ANSWER.slice(1, 5).map((w, i) => ({
-      title: `Decode step ${i + 1}: '${w.trim() || w}'`,
-      text: i === 0
-        ? "To get the next token, the model runs a full forward pass for just the newest token, reading all the weights again, plus the KV cache of everything before it. One pass, one token."
-        : i === 1 ? "Why not produce many tokens at once? Because each token depends on the one before it. The model cannot know the 3rd word until it has picked the 2nd." : "And again. Each step adds one entry to the KV cache, so the cache grows as the answer grows.",
-    })),
-  ];
-  return (
-    <Stepper steps={steps} render={(s) => {
-      const nOut = s === 0 ? 0 : s; // tokens generated so far
-      const all = [...PROMPT, ...ANSWER.slice(0, nOut)];
-      const isPrefill = s === 0;
-      return (
-        <Svg w={660} h={260} label="Prefill processes the whole prompt in one pass; decode then generates one token per pass">
-          {all.map((t, i) => {
-            const out = i >= PROMPT.length, newest = i === all.length - 1 && !isPrefill;
-            return (
-              <motion.g key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <rect x={10 + i * 64} y={20} width={60} height={30} rx={7} fill={out ? palette.sage : palette.blue} fillOpacity={newest ? 0.45 : 0.15}
-                  stroke={out ? palette.sage : palette.blue} strokeWidth={newest ? 2.5 : 1} />
-                <text x={40 + i * 64} y={40} textAnchor="middle" fontSize={12} fill={palette.ink}>{t.trim() || t}</text>
-              </motion.g>
-            );
-          })}
-          {/* the model */}
-          <rect x={180} y={95} width={300} height={70} rx={14} fill={palette.card} stroke={palette.clay} strokeWidth={2} />
-          <text x={330} y={125} textAnchor="middle" fontSize={14} fontWeight={700} fill={palette.ink}>Model: all layers, all weights</text>
-          <text x={330} y={146} textAnchor="middle" fontSize={12} fill={palette.muted}>{isPrefill ? "5 tokens in one pass (matrix × matrix)" : "1 token in this pass (matrix × vector)"}</text>
-          {isPrefill
-            ? PROMPT.map((_, i) => <motion.line key={`p${i}`} x1={40 + i * 64} y1={52} x2={220 + i * 55} y2={93} stroke={palette.blue} strokeWidth={2} markerEnd="url(#arrow)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />)
-            : <motion.line key={`d${s}`} x1={40 + (all.length - 2) * 64} y1={52} x2={330} y2={93} stroke={palette.sage} strokeWidth={2.5} markerEnd="url(#arrow)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />}
-          {/* KV cache */}
-          <Label x={20} y={196} anchor="start" size={12} bold tone="ink">KV cache (GPU memory)</Label>
-          {all.slice(0, isPrefill ? PROMPT.length : all.length - 1).map((_, i) => (
-            <motion.rect key={`kv${i}`} x={20 + i * 34} y={206} width={30} height={22} rx={4} fill={palette.ochre} fillOpacity={0.5}
-              initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + (isPrefill ? i * 0.08 : 0) }} />
-          ))}
-          <Label x={20} y={248} anchor="start" size={11}>one entry per token seen so far, in every layer</Label>
-          {!isPrefill && <Label x={560} y={130} size={12} tone="sage" bold>→ next token</Label>}
-          {s === 1 && <Label x={560} y={150} size={11} tone="clay" bold>first token: TTFT</Label>}
-        </Svg>
-      );
-    }} />
   );
 }
 
@@ -289,9 +150,10 @@ export default function Chapter() {
       </p>
 
       <h2>The whole trip at a glance</h2>
-      <Figure title="The path of one request" caption="Press play to send a prompt. Only the two GPU boxes run the neural network; everything else is ordinary computing.">
-        <JourneyMap />
-      </Figure>
+      <RequestTrip />
+      <p>
+        Follow the blue letter out and the green words back. The red blocks are the weights. They sit on two machines only, because only prefill and decode run the neural network.
+      </p>
       <Analogy>
         <p>
           It is a restaurant. The waiter (gateway) checks you in and passes your order to the kitchen. The order is written in the
@@ -314,6 +176,9 @@ export default function Chapter() {
         200,000 pieces, chosen so that common words are one token and rare words are split into a few. In English a token averages about
         4 characters, or about three-quarters of a word. A small program called the <strong>tokenizer</strong> does the split on the CPU, in a millisecond or two.
       </p>
+      <p>Pick a sentence and cut it. Watch which words stay whole.</p>
+      <TokenCutter />
+      <p>Now try it with your own text.</p>
       <Figure title="Text becomes numbered pieces" caption="Type anything. This toy splitter mimics the idea (common words whole, rare long words in pieces); real tokenizers learn their pieces from data, so exact splits and IDs differ.">
         <Tokenizer />
       </Figure>
@@ -327,9 +192,10 @@ export default function Chapter() {
         a queue and decides when each request joins the group, called the <strong>batch</strong>, that the GPU is working on. If the server is
         busy, your request waits. That waiting is invisible to the user except as a slower first word, and under heavy load it can be the largest delay of all.
       </p>
-      <Figure title="Join the batch between steps" caption="Step through how requests are admitted. Modern servers let requests join and leave the batch between any two steps.">
-        <QueueAndBatch />
-      </Figure>
+      <WaitingInLine />
+      <p>
+        Letting requests join and leave between any two steps is called <strong>continuous batching</strong>. The number of seats did not change. The seats were empty less often.
+      </p>
 
       <h2>Stage 4: prefill and decode, the heart of it</h2>
       <p>
@@ -345,9 +211,8 @@ export default function Chapter() {
         one is picked, appended to the text, and fed back in to produce the next. Each pass handles just one new token per request, yet still
         reads <em>all</em> of the weights from memory.
       </p>
-      <Figure title="Read once, then write token by token" caption="Step through prefill and the first few decode steps. Blue: prompt. Green: generated tokens. Yellow: the KV cache growing.">
-        <PrefillDecode />
-      </Figure>
+      <p>Press the button a few times. Watch how many tokens go under the press, and how often the weights make the trip.</p>
+      <ReadOnceThenWrite />
       <Picture>
         <p>
           Prefill is a wide, single gulp: many tokens, one pass. Decode is a long, thin straw: one token per pass, hundreds of passes. The

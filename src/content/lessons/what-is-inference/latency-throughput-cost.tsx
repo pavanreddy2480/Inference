@@ -2,9 +2,13 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Svg, Box, Label, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
+  Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, 
 } from "@/components/kit";
+import { OneTripManyDishes } from "@/components/figures/anatomy/kitchen";
+import { SpeedOrOutput } from "@/components/figures/anatomy/seesaw";
+import { TokenMeter } from "@/components/figures/anatomy/meter";
+import { SlowFew } from "@/components/figures/anatomy/slowfew";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -22,39 +26,6 @@ const stepMs = (b: number, ctx: number) => {
   return Math.max(mem, comp) * 1000 + 0.5; // +0.5 ms fixed overhead per step
 };
 const maxBatch = (ctx: number) => Math.floor((HBM * 0.9 - WEIGHT_B) / (ctx * KV_PER_TOK));
-
-/* ----------------------------------------------------------------------------
- * 1. The kitchen: one trip to the pantry per step, shared by every dish.
- * ------------------------------------------------------------------------- */
-function Kitchen() {
-  const [dishes, setDishes] = useState(1);
-  const [n, btn] = usePlay();
-  const trip = 4, perDish = 0.25; // seconds, illustrative
-  const round = trip + perDish * dishes;
-  return (
-    <div>
-      <Svg w={660} h={220} label="A cook walks to the pantry and back once per round, then adds one ingredient to every dish on the counter">
-        <Box x={20} y={60} w={140} h={90} label="Pantry" sub="all ingredients (= weights)" tone="ochre" fill />
-        <Box x={440} y={40} w={200} h={130} tone="clay" />
-        <Label x={540} y={30} size={12} bold tone="ink">Counter: dishes in progress</Label>
-        {Array.from({ length: dishes }).map((_, i) => (
-          <motion.circle key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} cx={470 + (i % 6) * 30} cy={70 + Math.floor(i / 6) * 32} r={11}
-            fill={palette.sage} fillOpacity={0.5} stroke={palette.sage} />
-        ))}
-        <line x1={160} y1={180} x2={440} y2={180} stroke={palette.line} strokeDasharray="4 4" />
-        <Label x={300} y={205} size={11}>the long walk (reading all the weights from memory)</Label>
-        <motion.g key={n} initial={{ x: 0 }} animate={n ? { x: [0, -250, -250, 0, 0] } : { x: 0 }}
-          transition={{ duration: 3, times: [0, 0.35, 0.5, 0.85, 1], ease: "easeInOut" }}>
-          <circle cx={420} cy={164} r={16} fill={palette.plum} />
-          <text x={420} y={168} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--card-strong)">cook</text>
-        </motion.g>
-      </Svg>
-      <div className="mt-2 flex items-center gap-3">{btn}<span className="font-sans text-xs text-muted">One round: walk to the pantry, come back, add one step to every dish.</span></div>
-      <div className="mt-3"><Slider label="Dishes on the counter" value={dishes} min={1} max={24} onChange={setDishes} /></div>
-      <Stats items={[["One round takes", `${round.toFixed(2)} s`], ["Each diner waits per step", `${round.toFixed(2)} s`], ["Dish-steps per minute", (60 * dishes / round).toFixed(0)]]} />
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * 2. The metrics, drawn on one request's timeline.
@@ -264,12 +235,11 @@ export default function Chapter() {
         <p>
           A cook must walk to a far-away pantry and back before adding the next ingredient to <em>any</em> dish. The walk takes the same time whether
           there is one dish on the counter or twenty. Once back, adding an ingredient to each dish is quick. With one dish, the cook spends nearly all
-          their time walking. With twenty, the same walk serves twenty diners, and each diner waits only a little longer.
+          their time walking. With twenty, the same walk serves twenty diners. Each diner waits about twice as long, but the kitchen serves about nine times as many dishes.
         </p>
       </Analogy>
-      <Figure title="One trip can serve many dishes" caption="The pantry walk is reading the weights; each dish is a user's request. Add dishes and watch the output per minute climb while the wait per step barely moves.">
-        <Kitchen />
-      </Figure>
+      <p>In the picture, the walk to the pantry is reading the weights, and each dish is one user&apos;s request.</p>
+      <OneTripManyDishes />
       <p>
         Sharing one step among several requests is called <strong>batching</strong>, and it is the most important lever in inference. But the kitchen
         also hints at the catch: every extra dish adds a little time to every round, so each diner&apos;s food arrives a bit slower. That is the trade-off
@@ -325,10 +295,14 @@ export default function Chapter() {
         <li><strong>Large batches</strong> (right): KV-cache reads (and eventually arithmetic) grow with every request, so each step slows down and every user&apos;s stream gets slower. Throughput gains flatten.</li>
         <li><strong>The wall</strong> (grey): each request&apos;s KV cache takes GPU memory. Longer contexts mean fewer requests fit at all. Memory capacity, not speed, often caps the batch.</li>
       </ul>
+      <p>
+        The scale below uses the same estimate, with 2,000 tokens of context for each request. Slide the block to add requests, and read both ends.
+      </p>
+      <SpeedOrOutput />
       <Picture>
         <p>
           Picture a see-saw. On one side sits each user&apos;s speed, on the other the machine&apos;s total output (and so the cost). Batching pushes
-          the see-saw toward cheap and high-throughput; small batches push it toward snappy and expensive. You choose where it rests.
+          the see-saw toward cheap and high-throughput; small batches push it toward snappy and expensive. The low end is the side you favour, and you choose where it rests.
         </p>
       </Picture>
 
@@ -337,6 +311,8 @@ export default function Chapter() {
         Cost follows directly from throughput. The same GPU at the same hourly price produces tokens many times cheaper at batch 32 than at batch 1,
         and an idle GPU (no requests to serve at 3 a.m.) still costs money, which is why the busy fraction matters too.
       </p>
+      <TokenMeter />
+      <p>The meter assumes the GPU is busy for the whole hour. The calculator below starts at 60% busy, so its price is higher.</p>
       <Figure title="What does a million tokens cost?" caption="Same model and assumptions as above, 2K tokens of context per request. Change the price, batch and how busy the GPU is.">
         <CostCalc />
       </Figure>
@@ -347,6 +323,8 @@ export default function Chapter() {
         therefore report <strong>percentiles</strong>: <Term tip="The 50th percentile, or median: half the requests were faster than this.">p50</Term> is the typical request,
         and <Term tip="99% of requests were faster than this; 1 in 100 was slower.">p99</Term> is the slow tail that 1 in 100 users hit.
       </p>
+      <SlowFew />
+      <p>Next, the same idea with 1,000 requests, drawn as a chart. Now the height shows how many requests waited that long.</p>
       <Figure title="A few slow requests hide in the average" caption="1,000 simulated requests. Switch on a few huge prompts: the typical (p50) barely moves, the average shifts a bit, and p99 explodes.">
         <Percentiles />
       </Figure>

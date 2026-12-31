@@ -6,6 +6,9 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette,
   Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
+import { ShelvesAndSlots } from "@/components/figures/anatomy/shelves";
+import { ReachOrDetail } from "@/components/figures/anatomy/budget";
+import { StuckSum } from "@/components/figures/anatomy/ratchet";
 
 /* ----------------------------------------------------------------------------
  * 1. Scientific notation: the decimal point floats.
@@ -465,6 +468,8 @@ export default function Chapter() {
           The mantissa then picks one of a fixed number of evenly spaced slots on that shelf. Every shelf has the same number of slots, so wide shelves have wide gaps.
         </p>
       </Picture>
+      <p>Here are four of those shelves. Pick a number and watch where the crane puts it.</p>
+      <ShelvesAndSlots />
 
       <h2>Where the values sit</h2>
       <p>
@@ -491,6 +496,8 @@ export default function Chapter() {
         Every floating-point format is the same recipe with a different split of bits. More exponent bits buy <strong>range</strong> (how big and how small);
         more mantissa bits buy <strong>precision</strong> (how many significant digits).
       </p>
+      <p>The total number of bits is fixed, so a bit given to the exponent is taken from the mantissa. Slide the divider and watch both tools change.</p>
+      <ReachOrDetail />
       <Figure title="Where each format spends its bits" caption="Bit budgets. BF16 keeps FP32's 8 exponent bits and cuts the mantissa; FP16 does the opposite; FP8 comes in two splits; FP4 has just 4 bits in total.">
         <FormatBars />
       </Figure>
@@ -532,8 +539,10 @@ export default function Chapter() {
       <p>
         Every operation on floats rounds its result to the nearest representable value. Usually that is harmless, but it has a nasty effect on long sums.
         In FP16, numbers between 2048 and 4096 are spaced <strong>2</strong> apart. So 2048 + 1 = 2049 rounds right back to 2048, and a running total
-        that keeps adding 1 gets stuck there forever:
+        that keeps adding 1 gets stuck there forever. Push the total yourself:
       </p>
+      <StuckSum />
+      <p>Over thousands of additions, the same thing looks like this:</p>
       <Figure title="The sum gets stuck" caption="Adding the same small number over and over, rounding to FP16 after each step. The red line stalls once the gap between FP16 values grows larger than the increment.">
         <SumStall />
       </Figure>

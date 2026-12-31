@@ -5,6 +5,9 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Label, DataTable, Tex, palette, fmt,
   Analogy, Picture, Recap, Stats, Choice, Bars, Term,
 } from "@/components/kit";
+import { SwitchScale } from "@/components/figures/anatomy/switches";
+import { BitOdometer } from "@/components/figures/anatomy/odometer";
+import { WeightBelt } from "@/components/figures/anatomy/belt";
 
 /* ----------------------------------------------------------------------------
  * 1. Switches: how many patterns do N switches make?
@@ -51,79 +54,6 @@ function SwitchPatterns() {
         </Svg>
       );
     }} />
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 2. Byte flipper: 8 bulbs, place values, decimal and hex.
- * ------------------------------------------------------------------------- */
-function ByteFlipper() {
-  const [bits, setBits] = useState([0, 0, 1, 0, 1, 0, 1, 0]);
-  const value = bits.reduce((a, b) => a * 2 + b, 0);
-  const W = 640, cw = 72, x0 = (W - cw * 8) / 2;
-  const hex = value.toString(16).toUpperCase().padStart(2, "0");
-  return (
-    <div>
-      <Svg w={W} h={210} label="Eight bits with place values 128 down to 1; click a bulb to flip it">
-        {bits.map((b, i) => {
-          const pv = 2 ** (7 - i);
-          const cx = x0 + i * cw + cw / 2;
-          return (
-            <g key={i} onClick={() => setBits(bits.map((v, k) => (k === i ? 1 - v : v)))} style={{ cursor: "pointer" }}
-              role="button" tabIndex={0} aria-label={`bit worth ${pv}, currently ${b}`}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setBits(bits.map((v, k) => (k === i ? 1 - v : v))); } }}>
-              <text x={cx} y={22} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.blue}>{pv}</text>
-              <Bulb x={cx} y={60} on={b === 1} r={22} />
-              <motion.text x={cx} y={112} textAnchor="middle" fontSize={12} fontFamily="var(--font-code)" initial={false}
-                animate={{ opacity: b ? 1 : 0.3 }} fill={palette.ink}>{b ? `+${pv}` : "+0"}</motion.text>
-            </g>
-          );
-        })}
-        <line x1={x0} x2={x0 + cw * 8} y1={126} y2={126} stroke={palette.line} />
-        <line x1={x0 + cw * 4} x2={x0 + cw * 4} y1={34} y2={90} stroke={palette.line} strokeDasharray="3 4" />
-        <Label x={x0 + cw * 2} y={146} size={12} tone="plum" bold>hex digit: {hex[0]}</Label>
-        <Label x={x0 + cw * 6} y={146} size={12} tone="plum" bold>hex digit: {hex[1]}</Label>
-        <text x={W / 2} y={186} textAnchor="middle" fontSize={20} fontWeight={700} fill={palette.ink}>
-          {bits.join("")} <tspan fill={palette.muted} fontSize={14}>in binary</tspan>  =  {value} <tspan fill={palette.muted} fontSize={14}>in decimal</tspan>  =  0x{hex}
-        </text>
-      </Svg>
-      <div className="mt-3 flex flex-wrap justify-center gap-2 font-sans text-sm">
-        {[0, 1, 2, 7, 42, 128, 255].map((v) => (
-          <button key={v} onClick={() => setBits(Array.from({ length: 8 }, (_, i) => (v >> (7 - i)) & 1))}
-            className="min-h-9 cursor-pointer rounded-full bg-sunken px-4 py-1.5 font-sans text-[0.92rem] font-medium text-ink transition hover:bg-hover">{v}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 3. Counting: the odometer. Each bit flips half as often as the one to its right.
- * ------------------------------------------------------------------------- */
-function Odometer() {
-  const [v, setV] = useState(5);
-  const W = 640;
-  return (
-    <div>
-      <Svg w={W} h={150} label="Counting from 0 to 15 in binary with 4 bits">
-        {[3, 2, 1, 0].map((b, i) => {
-          const on = ((v >> b) & 1) === 1;
-          const cx = 160 + i * 100;
-          return (
-            <g key={b}>
-              <Label x={cx} y={20} size={12} tone="blue" bold>{2 ** b}s</Label>
-              <motion.rect x={cx - 30} y={30} width={60} height={70} rx={10} stroke={palette.ochre} strokeWidth={1.8} initial={false}
-                animate={{ fill: on ? palette.ochre : palette.card, fillOpacity: on ? 0.6 : 1 }} />
-              <motion.text key={`${b}-${on}`} initial={{ y: 52 }} animate={{ y: 76 }} x={cx} textAnchor="middle" fontSize={30} fontWeight={700} fill={palette.ink}>{on ? 1 : 0}</motion.text>
-              <Label x={cx} y={122} size={11}>{2 ** b === 1 ? "every step" : `every ${2 ** b} steps`}</Label>
-            </g>
-          );
-        })}
-        <text x={580} y={76} textAnchor="middle" fontSize={30} fontWeight={700} fill={palette.clay}>= {v}</text>
-      </Svg>
-      <Slider label="Count" value={v} min={0} max={15} onChange={setV} />
-      <p className="mt-2 text-center font-sans text-xs text-muted">Drag slowly: the rightmost bit flips every step, the next every 2 steps, the next every 4, like an odometer with only the digits 0 and 1.</p>
-    </div>
   );
 }
 
@@ -249,16 +179,13 @@ export default function Chapter() {
         Binary is the same idea with only two digits, so each place is worth <strong>2×</strong> the one to its right: 1, 2, 4, 8, 16, 32,
         64, 128. To read a binary number, add up the place values wherever there is a 1.
       </p>
-      <Figure title="Add up the lit bulbs" caption="Click the bulbs to flip bits (or pick a number below). Add up the place values of the lit bulbs to get the number.">
-        <ByteFlipper />
-      </Figure>
+      <p>Here is a scale with eight levers. Each lever lowers a weight worth twice the one to its right.</p>
+      <SwitchScale />
       <p>
         For example, <code>00101010</code> has 1s in the 32, 8 and 2 places: <Tex>{"32 + 8 + 2 = 42"}</Tex>. Counting up in binary works
-        just like a car&apos;s odometer, except each wheel only has 0 and 1 on it, so it rolls over after every single step:
+        just like a car&apos;s odometer, except each wheel only has 0 and 1 on it. Every second step, a wheel is back at 0 and pushes the wheel to its left:
       </p>
-      <Figure title="Each bit flips half as often as the next" caption="Count from 0 to 15 with 4 bits. Each bit flips half as often as the one to its right.">
-        <Odometer />
-      </Figure>
+      <BitOdometer />
 
       <h2>How many values fit in N bits?</h2>
       <p>
@@ -336,6 +263,8 @@ export default function Chapter() {
           Much of the work in AI inference is shrinking the boxes without losing what is inside them.
         </p>
       </Picture>
+      <p>Run the belt with each box size. The belt never changes speed, but the counter does.</p>
+      <WeightBelt />
       <p>
           But nothing is free. Fewer bits means fewer patterns, so each number becomes less exact. How to spend a small number of bits well is the
           question of this whole lesson.

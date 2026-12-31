@@ -5,81 +5,11 @@ import {
   Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, MatrixGrid, Tex, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
+import { MarbleAdder } from "@/components/figures/anatomy/adder";
+import { MultiplierGrid } from "@/components/figures/anatomy/grid";
+import { MacMachine } from "@/components/figures/anatomy/mac";
+import { OneFetchManyUses } from "@/components/figures/anatomy/reuse";
 import { EnergyCubes } from "@/components/figures/solids";
-
-/* ----------------------------------------------------------------------------
- * 1. Adding by hand: the ripple-carry adder.
- * ------------------------------------------------------------------------- */
-const A = [0, 1, 1, 0]; // 6, MSB first
-const B = [0, 1, 1, 1]; // 7
-function rippleSteps() {
-  // column i from the right (LSB) = index 3-i
-  const sums: (number | null)[] = [null, null, null, null];
-  const carries: number[] = [0, 0, 0, 0, 0]; // carry INTO column k (k from right), carries[0]=0
-  const out: { sums: (number | null)[]; carry: number[] }[] = [];
-  for (let k = 0; k < 4; k++) {
-    const idx = 3 - k;
-    const s = A[idx] + B[idx] + carries[k];
-    sums[idx] = s % 2;
-    carries[k + 1] = s >= 2 ? 1 : 0;
-    out.push({ sums: [...sums], carry: [...carries] });
-  }
-  return out;
-}
-const RIPPLE = rippleSteps();
-
-function RippleAdder() {
-  const steps = [
-    { title: "Two 4-bit numbers", text: <>0110 (6) + 0111 (7). Like school addition, we start at the right-hand column.</> },
-    ...RIPPLE.map((_, k) => ({
-      title: `Column ${k + 1} (worth ${2 ** k})`,
-      text: k === 0
-        ? <>0 + 1 = 1, no carry. One small circuit, a <strong>full adder</strong>, handles one column: two bits plus a carry in, giving a sum bit and a carry out.</>
-        : <>{A[3 - k]} + {B[3 - k]} + carry {RIPPLE[k - 1].carry[k]} → write {RIPPLE[k].sums[3 - k]}, carry {RIPPLE[k].carry[k + 1]}. Each column must wait for the carry from its right-hand neighbour.</>,
-    })),
-    { title: "Result: 1101 = 13", text: <>Four full adders in a row, one per bit. An 8-bit adder needs 8, a 32-bit adder 32: the cost of adding grows in a <strong>straight line</strong> with the number of bits.</> },
-  ];
-  return (
-    <Stepper steps={steps} render={(s) => {
-      const k = Math.min(s, 4); // columns done
-      const st = k > 0 ? RIPPLE[k - 1] : { sums: [null, null, null, null], carry: [0, 0, 0, 0, 0] };
-      const colX = (idx: number) => 170 + idx * 90;
-      return (
-        <Svg w={620} h={250} label="A 4-bit ripple carry adder adding 0110 and 0111 column by column">
-          <Label x={70} y={62} size={13} tone="ink" bold>A = 6</Label>
-          <Label x={70} y={104} size={13} tone="ink" bold>B = 7</Label>
-          <Label x={70} y={200} size={13} tone="ink" bold>A + B</Label>
-          {[0, 1, 2, 3].map((idx) => {
-            const active = s >= 1 && s <= 4 && idx === 4 - s;
-            const carryIn = st.carry[3 - idx];
-            return (
-              <g key={idx}>
-                <Label x={colX(idx)} y={30} size={11}>{`×${2 ** (3 - idx)}`}</Label>
-                <text x={colX(idx)} y={66} textAnchor="middle" fontSize={20} fontFamily="var(--font-code)" fill={palette.ink}>{A[idx]}</text>
-                <text x={colX(idx)} y={108} textAnchor="middle" fontSize={20} fontFamily="var(--font-code)" fill={palette.ink}>{B[idx]}</text>
-                <motion.rect x={colX(idx) - 32} y={124} width={64} height={46} rx={10} stroke={palette.plum} strokeWidth={1.5}
-                  animate={{ fill: active ? palette.plum : palette.card, fillOpacity: active ? 0.25 : 1 }} />
-                <text x={colX(idx)} y={152} textAnchor="middle" fontSize={11} fill={palette.ink}>full adder</text>
-                <motion.text x={colX(idx)} y={206} textAnchor="middle" fontSize={22} fontWeight={700} fontFamily="var(--font-code)" fill={palette.clay}
-                  animate={{ opacity: st.sums[idx] === null ? 0 : 1 }}>{st.sums[idx] ?? 0}</motion.text>
-                {idx > 0 && (
-                  <g>
-                    <motion.path d={`M ${colX(idx) - 32} 147 L ${colX(idx - 1) + 34} 147`} stroke={palette.ochre} strokeWidth={2} markerEnd="url(#arrow)"
-                      animate={{ opacity: 3 - idx < k ? 1 : 0.2 }} />
-                    <motion.text x={(colX(idx) + colX(idx - 1)) / 2} y={140} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ochre}
-                      animate={{ opacity: 3 - idx < k ? 1 : 0 }}>{`carry ${carryIn === undefined ? 0 : st.carry[4 - idx]}`}</motion.text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
-          <line x1={120} x2={500} y1={180} y2={180} stroke={palette.line} />
-          <Label x={310} y={240} size={11}>carries ripple right to left, one column at a time</Label>
-        </Svg>
-      );
-    }} />
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * 2. Multiplying by hand: partial products.
@@ -126,48 +56,6 @@ function LongMultiply() {
         </Svg>
       );
     }} />
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 3. Area grows with width²: compare formats.
- * ------------------------------------------------------------------------- */
-const FORMATS = [
-  { name: "FP4 E2M1", n: 2, kind: "float" },
-  { name: "INT4", n: 4, kind: "int" },
-  { name: "FP8 E5M2", n: 3, kind: "float" },
-  { name: "FP8 E4M3", n: 4, kind: "float" },
-  { name: "INT8", n: 8, kind: "int" },
-  { name: "BF16", n: 8, kind: "float" },
-  { name: "FP16", n: 11, kind: "float" },
-  { name: "FP32", n: 24, kind: "float" },
-];
-
-function MultiplierArea() {
-  const [sel, setSel] = useState(6);
-  const f = FORMATS[sel];
-  const cell = Math.floor(230 / f.n);
-  const maxN2 = 24 * 24;
-  return (
-    <div>
-      <Svg w={620} h={330} label="Partial product array for the selected multiplier width next to relative multiplier size of each format">
-        <MatrixGrid x={20 + (230 - cell * f.n) / 2} y={44} rows={f.n} cols={f.n} cell={cell} hl={() => "clay"} label={`${f.name}: ${f.n}×${f.n} grid`} />
-        <Label x={135} y={44 + 230 + 22} size={12} tone="ink" bold>{f.n * f.n} AND gates + adder tree</Label>
-        {FORMATS.map((x, i) => {
-          const y = 28 + i * 34, w = (x.n * x.n / maxN2) * 190;
-          return (
-            <g key={x.name} onClick={() => setSel(i)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Select ${x.name}`}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(i); } }}>
-              <rect x={290} y={y - 3} width={320} height={30} rx={6} fill={i === sel ? palette.clay : "transparent"} fillOpacity={0.08} />
-              <Label x={298} y={y + 16} anchor="start" size={12} tone="ink" bold={i === sel}>{x.name}</Label>
-              <motion.rect x={378} y={y + 2} height={20} rx={4} initial={false} animate={{ width: Math.max(w, 3) }} fill={palette.clay} fillOpacity={i === sel ? 0.6 : 0.25} stroke={palette.clay} />
-              <Label x={384 + Math.max(w, 3)} y={y + 16} anchor="start" size={11}>{x.n * x.n}</Label>
-            </g>
-          );
-        })}
-        <Label x={450} y={316} size={11}>significand width² ≈ relative multiplier size</Label>
-      </Svg>
-    </div>
   );
 }
 
@@ -289,63 +177,6 @@ function Accumulate() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 7. A MAC unit.
- * ------------------------------------------------------------------------- */
-function MacUnit() {
-  const steps = [
-    { title: "Two narrow inputs", text: "A weight and an activation arrive, say in FP8 or INT8: 8 bits each." },
-    { title: "Multiply", text: "The small multiplier produces a product. Two 8-bit integers give up to a 16-bit result, so the product is already wider than the inputs." },
-    { title: "Add to the running total", text: "The product is added into an accumulator that is much wider (32 bits). This is the 'accumulate' in multiply-accumulate." },
-    { title: "Repeat thousands of times", text: "The same unit loops over a whole row of a matrix. Only at the end is the total rounded back down to a narrow format and written out." },
-  ];
-  return (
-    <Stepper steps={steps} render={(s) => (
-      <Svg w={620} h={200} label="A multiply-accumulate unit: narrow inputs, a multiplier, and a wide accumulator in a loop">
-        <Box x={20} y={30} w={110} h={44} label="weight" sub="8 bits" tone="blue" fill active={s >= 0} />
-        <Box x={20} y={110} w={110} h={44} label="activation" sub="8 bits" tone="blue" fill active={s >= 0} />
-        <Arrow x1={130} y1={52} x2={188} y2={82} active={s >= 1} />
-        <Arrow x1={130} y1={132} x2={188} y2={102} active={s >= 1} />
-        <Box x={190} y={66} w={90} h={52} label="×" sub="multiplier" tone="clay" fill active={s >= 1} size={18} />
-        <Arrow x1={280} y1={92} x2={338} y2={92} active={s >= 2} />
-        <Label x={309} y={84} size={11}>16 bits</Label>
-        <Box x={340} y={66} w={80} h={52} label="+" sub="adder" tone="sage" fill active={s >= 2} size={18} />
-        <Arrow x1={420} y1={92} x2={468} y2={92} active={s >= 2} />
-        <Box x={470} y={60} w={130} h={64} label="accumulator" sub="32 bits wide" tone="plum" fill active={s >= 2} />
-        <motion.path d="M 535 124 V 170 H 380 V 120" fill="none" stroke={palette.plum} strokeWidth={2} markerEnd="url(#arrow)" animate={{ opacity: s >= 3 ? 1 : 0.15 }} />
-        <Label x={458} y={188} size={11} tone="plum">running total fed back in</Label>
-      </Svg>
-    )} />
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 8. Energy per MAC with and without reuse.
- * ------------------------------------------------------------------------- */
-function MacEnergy() {
-  const [bits, setBits] = useState(16);
-  const [lg, setLg] = useState(0);
-  const reuse = 2 ** lg;
-  const compute = 1.5; // FP16 multiply + add, rough (pJ, 45 nm)
-  const fetch = (1300 / 64) * bits; // pJ per weight from DRAM
-  const mem = fetch / reuse;
-  const total = compute + mem;
-  const W = 560;
-  return (
-    <div>
-      <Choice label="Weight stored as" value={bits} onChange={setBits} options={[16, 8, 4].map((b) => ({ value: b, label: `${b}-bit` }))} />
-      <div className="mt-3"><Slider label="Times each fetched weight is reused" value={lg} min={0} max={10} onChange={setLg} format={() => String(reuse)} /></div>
-      <Svg w={620} h={96} label="Energy per multiply-accumulate split into compute and memory fetch">
-        <motion.rect x={20} y={28} height={34} initial={false} animate={{ width: (compute / total) * W }} fill={palette.clay} fillOpacity={0.5} stroke={palette.clay} />
-        <motion.rect y={28} height={34} initial={false} animate={{ x: 20 + (compute / total) * W, width: (mem / total) * W }} fill={palette.ochre} fillOpacity={0.5} stroke={palette.ochre} />
-        <Label x={20} y={18} anchor="start" size={12} tone="clay" bold>arithmetic {compute} pJ</Label>
-        <Label x={20 + W} y={18} anchor="end" size={12} tone="ochre" bold>fetching the weight {mem < 1 ? mem.toFixed(2) : mem.toFixed(0)} pJ</Label>
-        <Label x={20} y={86} anchor="start" size={12} tone="ink">total ≈ {total < 10 ? total.toFixed(1) : total.toFixed(0)} pJ per MAC · data movement is {Math.round((mem / total) * 100)}% of it</Label>
-      </Svg>
-    </div>
-  );
-}
-
 export default function Chapter() {
   return (
     <>
@@ -366,9 +197,8 @@ export default function Chapter() {
       <p>
         To add two whole numbers, line up one full adder per bit, exactly like column addition at school:
       </p>
-      <Figure title="Add column by column" caption="Step through a 4-bit addition. One full adder per column; the carry passes leftward.">
-        <RippleAdder />
-      </Figure>
+      <p>In this machine a marble is a 1, and each box is one full adder.</p>
+      <MarbleAdder />
       <Picture>
         <p>
           An n-bit adder is a <strong>row</strong> of n small boxes. Double the bits, double the boxes. Adding is cheap and grows in a straight line.
@@ -402,9 +232,8 @@ export default function Chapter() {
         <strong> significands</strong> (the mantissa bits plus the hidden leading 1); the exponents are only <em>added</em>. So the width that matters is the
         significand: 24 for FP32, 11 for FP16, 8 for BF16, 4 for FP8 E4M3. That is why BF16, with the same 16 bits as FP16, needs a noticeably smaller multiplier.
       </p>
-      <Figure title="Half the bits, a quarter of the area" caption="Click a format to draw its multiplier grid. FP32's is about 36× the size of FP8 E4M3's, and about 9× BF16's.">
-        <MultiplierArea />
-      </Figure>
+      <p>Pick a format and watch the grid. FP32&apos;s is 36 times the size of FP8 E4M3&apos;s, and 9 times BF16&apos;s.</p>
+      <MultiplierGrid />
       <p>
         Floating-point <em>addition</em> has its own cost. Before two floats can be added, the one with the smaller exponent must be shifted
         to line up the binary points, and afterwards the result must be shifted again and rounded. Those shifters are a big part of a float adder.
@@ -441,9 +270,7 @@ export default function Chapter() {
         Remember that neural networks are mostly <strong>multiply-accumulate</strong> (MAC) operations: multiply a weight by an
         input and add it to a running total. In hardware, a MAC unit is a multiplier feeding an adder that keeps a running total in a tiny storage slot called the <strong>accumulator</strong>. AI chips contain thousands to hundreds of thousands of them, packed into grids.
       </p>
-      <Figure title="Narrow inputs, a wide total" caption="Step through one MAC unit. Inputs are narrow; the accumulator is wide.">
-        <MacUnit />
-      </Figure>
+      <MacMachine />
 
       <h3>Why the accumulator stays wide</h3>
       <p>
@@ -495,9 +322,8 @@ export default function Chapter() {
       </p>
 
       <Figure title="The memory trip dwarfs the math" caption="Drag to turn. The volume of each cube is its energy, with the smallest on the left. Rough numbers for an older 45 nm chip."><EnergyCubes /></Figure>
-      <Figure title="Reuse makes the memory trip cheap" caption="Rough 45 nm model: an FP16 MAC ≈ 1.5 pJ; DRAM ≈ 1,300 pJ per 64 bits. Slide reuse from 1 (one input per weight) up to 1,024.">
-        <MacEnergy />
-      </Figure>
+      <p>Now let several uses share one fetch, and watch what each of them pays. The math stays at 1.5 pJ, the cost of one FP16 multiply-add, whatever the weight is stored as.</p>
+      <OneFetchManyUses />
       <Callout>
         Lower precision helps twice. Fewer bits per weight means fewer bytes fetched from memory (the big cost), and smaller multipliers mean more
         MACs fit in the same silicon and power budget (the small cost). With little reuse, the first effect is what matters.

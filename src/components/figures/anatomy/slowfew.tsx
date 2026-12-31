@@ -42,8 +42,10 @@ const BACK = (() => {
 const scale = (size: number) => Array.from({ length: TOP - 1 }, (_, i) => k.faceTextSvg(k.sideMatrix([WALL.x + 7, WALL.y], zOf(i + 1) + 2.6, P, "left"), `${i + 1} s`, { size, tone: "hi" })).join("");
 /** The rack: a wooden block with 100 holes, a mark every ten rods. */
 const RACK = (() => {
-  const plan = box(X(0) - 7, -8, GAP * 99 + 14, 11, 1.4), t = k.sideTicks(X(9), X(99), GAP * 10, 5, plan.y + plan.d, Z0, [3, 5], P);
-  return K.slab(box(plan.x - 2, -8, plan.w + 4, 13, 1.4), 0, 3) + K.slab(plan, 3, Z0 - 3, { tone: "hi" }) + L(t.minor) + L(t.major, { tone: "mid" });
+  const plan = box(X(0) - 7, -8, GAP * 99 + 14, 11, 1.4);
+  // one mark under every tenth rod, a longer one under rods 50 and 100
+  const mark = (i: number, len: number) => k.segment([X(i), plan.y + plan.d, Z0], [X(i), plan.y + plan.d, Z0 - len], P);
+  return K.slab(box(plan.x - 2, -8, plan.w + 4, 13, 1.4), 0, 3) + K.slab(plan, 3, Z0 - 3, { tone: "hi" }) + L([9, 19, 29, 39, 59, 69, 79, 89].map((i) => mark(i, 3)).join("")) + L(mark(49, 5) + mark(99, 5), { tone: "mid" });
 })();
 const rod = (x: number, h: number, hue?: Hue) => S(k.cylinder(x, -4, 1.75, Z0, h, P, 12), { tone: "mid", hue, crease: "none" });
 

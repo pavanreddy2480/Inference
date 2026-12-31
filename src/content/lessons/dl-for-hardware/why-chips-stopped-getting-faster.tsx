@@ -5,6 +5,10 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, palette, DataTable,
   Analogy, Picture, Recap, Stats, Choice, Bars,
 } from "@/components/kit";
+import { LeakyGate } from "@/components/figures/anatomy/leak";
+import { ManySlowCores } from "@/components/figures/anatomy/cores";
+import { SharedEnvelope } from "@/components/figures/anatomy/envelope";
+import { ChargeBucket } from "@/components/figures/anatomy/bucket";
 import { TwoLaws, DarkSilicon } from "@/components/figures/basics";
 import { Picture3D } from "@/components/kit/picture3d";
 
@@ -78,81 +82,6 @@ function ShrinkLab() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 3. Leakage grows ten-fold for every ~90 mV of threshold.
- * ------------------------------------------------------------------------- */
-function Leak() {
-  const [mv, setMv] = useState(400);
-  const leak = Math.pow(10, (400 - mv) / 90);
-  const drops = Math.min(60, Math.max(1, Math.round(leak / 10)));
-  const y = +(150 - (mv / 450) * 110).toFixed(1);
-  return (
-    <div>
-      <Svg w={560} h={190} label="A tap whose threshold barrier gets lower; the lower the barrier, the more current leaks over it">
-        <rect x={20} y={40} width={200} height={112} rx={6} fill={palette.blue} fillOpacity={0.35} />
-        <Label x={120} y={100} size={13} tone="ink" bold>charge waiting</Label>
-        <motion.rect x={222} width={26} fill={palette.ochre} fillOpacity={0.8} initial={false} animate={{ y, height: 152 - y }} />
-        <Label x={235} y={172} size={12} tone="ochre" bold>threshold barrier</Label>
-        <line x1={20} y1={152} x2={540} y2={152} stroke={palette.line} strokeWidth={1.5} />
-        {Array.from({ length: drops }).map((_, i) => (
-          <motion.circle key={i} cx={268 + (i % 15) * 18} cy={142 - Math.floor(i / 15) * 18} r={5} fill={palette.clay} initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} />
-        ))}
-        <Label x={394} y={34} size={13} tone="ink" bold>current leaking while &quot;off&quot;</Label>
-        <Label x={394} y={56} size={14} tone="clay" bold>{leak < 10 ? leak.toFixed(1) : Math.round(leak).toLocaleString("en-US")}×</Label>
-      </Svg>
-      <Slider label="Threshold voltage" value={mv} min={150} max={400} step={10} onChange={setMv} format={(x) => `${(x / 1000).toFixed(2)} V`} />
-      <p className="mt-2 text-center text-sm text-soft">Leakage relative to a 0.40 V threshold, using a rule of ten times more leakage per 0.09 V.</p>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 4. A fixed power budget shared by n cores. V tracks f until it hits a floor.
- * ------------------------------------------------------------------------- */
-function share(n: number) {
-  const floor = 0.6;
-  let f = Math.pow(n, -1 / 3);
-  if (f < floor) f = 1 / (n * floor * floor);
-  return { f, v: Math.max(floor, f), t: n * f };
-}
-function CoresVsClock() {
-  const [n, setN] = useState(1);
-  const { f, v, t } = share(n);
-  return (
-    <div>
-      <div className="grid grid-cols-8 gap-1.5" aria-label={`${n} cores, each at ${(f * 100).toFixed(0)} percent of full clock`}>
-        {Array.from({ length: 16 }).map((_, i) => (
-          <div key={i} className="relative h-14 overflow-hidden rounded-lg border border-line bg-sunken">
-            {i < n && <motion.div className="absolute inset-x-0 bottom-0" style={{ background: palette.clay, opacity: 0.65 }} initial={false} animate={{ height: `${f * 100}%` }} />}
-          </div>
-        ))}
-      </div>
-      <p className="mb-3 mt-1 text-center text-xs text-muted">Each box is one core. The fill is its clock speed. All chips here use the same total power.</p>
-      <Slider label="Cores" value={n} min={1} max={16} onChange={setN} />
-      <Stats items={[["Clock per core", `${(f * 100).toFixed(0)}%`], ["Voltage", `${(v * 100).toFixed(0)}%`], ["Total power", "100%"], ["Total work", `${t.toFixed(2)}×`]]} />
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 5. Sharing one instruction's overhead across many lanes.
- * ------------------------------------------------------------------------- */
-function Overhead() {
-  const [e, setE] = useState(0);
-  const lanes = 2 ** e, math = 4.6, over = 70 / lanes, tot = math + over;
-  return (
-    <div>
-      <div className="flex h-12 overflow-hidden rounded-xl border border-line text-xs">
-        <motion.div className="grid place-items-center overflow-hidden whitespace-nowrap" style={{ background: `color-mix(in srgb, ${palette.ochre} 40%, transparent)` }} initial={false} animate={{ width: `${(over / 74.6) * 100}%` }}>{over > 12 ? "running the instruction" : ""}</motion.div>
-        <motion.div className="grid place-items-center overflow-hidden" style={{ background: `color-mix(in srgb, ${palette.clay} 60%, transparent)` }} initial={false} animate={{ width: `${(math / 74.6) * 100}%` }} />
-      </div>
-      <p className="mb-3 mt-1 text-xs text-muted">Energy for one multiply-add. Ochre is overhead, the terracotta sliver is the arithmetic itself.</p>
-      <Slider label="Lanes per instruction" value={e} min={0} max={8} onChange={setE} format={(x) => `${2 ** x}`} />
-      <Stats items={[["Energy per multiply-add", `${tot.toFixed(1)} pJ`], ["Spent on arithmetic", `${((math / tot) * 100).toFixed(0)}%`], ["Work per joule", `${(74.6 / tot).toFixed(1)}×`]]} />
-    </div>
-  );
-}
-
 export default function Chapter() {
   return (
     <>
@@ -192,6 +121,8 @@ export default function Chapter() {
           be pushed up twice as far. Every tick, millions of these buckets are filled and emptied, and the water is never reused. It leaves the chip as heat.
         </p>
       </Analogy>
+      <p>Set the height to 1, 2 and 3 and count the cubes: 1, 4, 9. Then change the width, and the cost only doubles.</p>
+      <ChargeBucket />
       <p>One full fill-and-empty costs about C × V². Multiply by how many switches flip and how often, and you have the chip&apos;s power:</p>
       <Tex block>{"P = \\alpha \\, N \\, C \\, V^2 f"}</Tex>
       <p>
@@ -241,9 +172,8 @@ export default function Chapter() {
         <em> far</em> more get over. Even an ideal transistor at room temperature leaks <strong>ten times more</strong> for every 0.06 volts you remove, and real ones are a
         little worse. This is set by temperature, not by size, so making the transistor smaller does not help at all.
       </p>
-      <Figure title="A small drop in the threshold, a hundredfold leak" caption="Lower the threshold and watch the leak. Going from 0.40 V to 0.22 V, less than a fifth of a volt, leaks 100 times more current, and it leaks all day long, even when the chip is doing nothing.">
-        <Leak />
-      </Figure>
+      <LeakyGate />
+      <p>Going from 0.40 V to 0.22 V, less than a fifth of a volt, lets 100 times more through. A real chip shakes like this all day long, even when it is doing nothing.</p>
       <p>
         So designers faced a choice between two kinds of waste: a high voltage wastes energy on every flip, and a low threshold wastes energy all the time.
         The best balance stopped moving at a little under one volt. Voltage scaling slowed after the 130 nm generation of about 2001 and has crept
@@ -277,9 +207,7 @@ export default function Chapter() {
         Take one core at full speed, using 1 unit of power. Now use two cores at 80% speed. Each uses 0.8 × 0.8 × 0.8 ≈ 0.51 units, so together they use
         about 1.02, the same as before. But together they do 2 × 0.8 = <strong>1.6 times the work</strong>.
       </p>
-      <Figure title="Many slow cores beat one fast one" caption="Add cores while the total power stays fixed. Work climbs quickly at first. Notice that it stops climbing after about five cores: the voltage has reached its floor, and slowing down no longer saves enough. The floor of 60% is illustrative.">
-        <CoresVsClock />
-      </Figure>
+      <ManySlowCores />
       <p>
         This is why your phone has eight cores and why a GPU runs thousands of simple units at under 2 GHz. There is a condition attached, though. Two
         slower cooks only beat one fast cook if the meal can be split between them. Many programs cannot be split. Neural networks can, almost perfectly.
@@ -299,9 +227,8 @@ export default function Chapter() {
       <p>
         The fix is to put more words in each envelope. If one instruction starts 8 multiply-adds at once, the 70 pJ is shared by 8. If it starts 256, the overhead almost disappears.
       </p>
-      <Figure title="Wide instructions share the overhead" caption="Widen the instruction. The arithmetic costs the same each time (4.6 pJ for a 32-bit floating-point multiply and add), but its share of the bill goes from 6% to over 90%. Simplified: it uses one overhead figure for every width and ignores memory.">
-        <Overhead />
-      </Figure>
+      <p>In the machine below, a word is one multiply-add, and the envelope is the 70 pJ of running one instruction. Choose how many words share an envelope, then send it.</p>
+      <SharedEnvelope />
       <p>
         That one idea, taken further and further, gives you the whole family of chips in this course: CPU instructions that work on many numbers at once, GPUs, the matrix units inside GPUs, and TPUs (Google&apos;s own AI chips), where a single instruction can start tens of thousands of multiply-adds. Each step gives up some freedom in what the chip can run and gets more work per joule in return.
       </p>

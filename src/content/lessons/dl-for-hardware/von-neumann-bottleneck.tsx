@@ -2,40 +2,12 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Svg, Box, Label, Slider, Tex, DataTable, palette, fmt,
-  Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay, type Tone,
+  Callout, Figure, Svg, Label, Slider, Tex, DataTable, palette, fmt,
+  Analogy, Picture, Recap, Bars, Term, type Tone,
 } from "@/components/kit";
-
-/* ----------------------------------------------------------------------------
- * 1. The von Neumann machine: one shared road between processor and memory.
- * ------------------------------------------------------------------------- */
-function VonNeumann() {
-  const [n, btn] = usePlay();
-  const items: { t: string; tone: Tone; dir: 1 | -1 }[] = [
-    { t: "instr", tone: "plum", dir: 1 }, { t: "w", tone: "blue", dir: 1 }, { t: "x", tone: "blue", dir: 1 },
-    { t: "instr", tone: "plum", dir: 1 }, { t: "y", tone: "sage", dir: -1 }, { t: "instr", tone: "plum", dir: 1 },
-  ];
-  return (
-    <div>
-      <Svg w={660} h={220} label="Processor and memory connected by one bus. Instructions and data take turns on the same road.">
-        <Box x={20} y={50} w={180} h={110} label="Processor" sub="ALU + registers" tone="clay" fill />
-        <Box x={460} y={30} w={180} h={150} label="Memory" sub="program + data, together" tone="blue" fill />
-        <rect x={200} y={92} width={260} height={26} rx={6} fill={palette.sunken} stroke={palette.line} />
-        <Label x={330} y={142} size={12} bold>one bus: a single road</Label>
-        <Label x={330} y={160} size={11}>instructions and data share it, one at a time</Label>
-        {n > 0 && items.map((it, i) => (
-          <motion.g key={`${n}-${i}`} initial={{ x: it.dir === 1 ? 230 : 0, opacity: 0 }}
-            animate={{ x: it.dir === 1 ? 0 : 230, opacity: [0, 1, 1, 0] }} transition={{ duration: 1.1, delay: i * 0.75, ease: "linear" }}>
-            <rect x={212} y={96} width={36} height={18} rx={9} fill={palette[it.tone]} fillOpacity={0.35} stroke={palette[it.tone]} />
-            <text x={230} y={109} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>{it.t}</text>
-          </motion.g>
-        ))}
-        <Label x={330} y={200} size={11}>purple: instructions · blue: data in · green: results out</Label>
-      </Svg>
-      <div className="mt-2 font-sans">{btn}</div>
-    </div>
-  );
-}
+import { OneRoad } from "@/components/figures/anatomy/road";
+import { NearOrBig } from "@/components/figures/anatomy/ladder";
+import { CacheShelf } from "@/components/figures/anatomy/cache";
 
 /* ----------------------------------------------------------------------------
  * 2. A fast chef waiting at a slow door: compute vs bandwidth timeline.
@@ -68,64 +40,6 @@ function WaitingChef() {
       </Svg>
       <Slider label="Uses of each value" value={Math.log2(reuse)} min={0} max={10} onChange={(v) => setReuse(2 ** v)} format={() => `${reuse}×`} />
       <p className="mt-2 text-center text-xs text-muted">H100-class numbers: about 990 TFLOP/s of BF16 math, about 3.35 TB/s from memory. The ALU only catches up at roughly 300 uses per value.</p>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 3. The memory hierarchy, clickable, for a CPU and a GPU.
- * ------------------------------------------------------------------------- */
-type Lvl = { n: string; size: string; lat: string; bw: string; note: string; tone: Tone };
-const CPU_LV: Lvl[] = [
-  { n: "Registers", size: "a few KB per core", lat: "< 1 ns (same tick)", bw: "huge", note: "Operands the ALU is using right now.", tone: "clay" },
-  { n: "L1 cache", size: "~48 KB data per core", lat: "~1 ns (4–5 ticks)", bw: "hundreds of GB/s per core", note: "Tiny, private to each core, built from fast SRAM.", tone: "ochre" },
-  { n: "L2 cache", size: "~1–2 MB per core", lat: "~3–4 ns", bw: "~100+ GB/s per core", note: "Larger, still private to a core.", tone: "sage" },
-  { n: "L3 cache", size: "~32–128 MB, shared", lat: "~10–15 ns", bw: "shared by all cores", note: "Shared by all cores on the chip.", tone: "teal" },
-  { n: "DRAM (DDR5)", size: "16–256 GB", lat: "~80–100 ns", bw: "~60–100 GB/s (desktop)", note: "Main memory on separate chips (DIMMs) on the motherboard.", tone: "blue" },
-  { n: "SSD", size: "1–8 TB", lat: "~50–100 µs", bw: "~7–14 GB/s (NVMe)", note: "Storage: survives power off. Models are loaded from here once.", tone: "plum" },
-];
-const GPU_LV: Lvl[] = [
-  { n: "Registers", size: "256 KB per SM (33 MB total)", lat: "same tick", bw: "huge", note: "Each of the 132 SMs (GPU cores) has its own big register file.", tone: "clay" },
-  { n: "L1 / shared memory", size: "256 KB per SM", lat: "~tens of ticks", bw: "tens of TB/s total", note: "Programmer-controlled scratchpad plus cache, inside each SM.", tone: "ochre" },
-  { n: "L2 cache", size: "50 MB, shared", lat: "~hundreds of ticks", bw: "several TB/s", note: "Shared by all SMs.", tone: "sage" },
-  { n: "HBM3", size: "80 GB", lat: "~500+ ns", bw: "3.35 TB/s", note: "Stacks of DRAM placed right beside the GPU die in the same package.", tone: "blue" },
-  { n: "CPU memory over PCIe", size: "up to TBs", lat: "~µs", bw: "~64 GB/s (PCIe 5 x16)", note: "Host memory. Reachable, but ~50× slower than HBM.", tone: "plum" },
-];
-
-function Hierarchy() {
-  const [which, setWhich] = useState<"cpu" | "gpu">("gpu");
-  const [sel, setSel] = useState(3);
-  const lv = which === "cpu" ? CPU_LV : GPU_LV;
-  const s = Math.min(sel, lv.length - 1);
-  const W = 640, top = 20, rowH = 40;
-  return (
-    <div>
-      <Choice value={which} onChange={(v) => { setWhich(v); setSel(v === "cpu" ? 4 : 3); }}
-        options={[{ value: "cpu", label: "Desktop CPU" }, { value: "gpu", label: "H100 GPU" }]} />
-      <Svg w={W} h={top + lv.length * rowH + 30} label="Memory hierarchy drawn as a pyramid: small and fast at the top, big and slow at the bottom. Click a level.">
-        {lv.map((l, i) => {
-          const wdt = 140 + (i / (lv.length - 1)) * 330;
-          const x = 240 - wdt / 2;
-          return (
-            <g key={l.n} onClick={() => setSel(i)} style={{ cursor: "pointer" }}>
-              <motion.rect x={x} y={top + i * rowH} width={wdt} height={rowH - 6} rx={8} stroke={palette[l.tone]} strokeWidth={i === s ? 2.5 : 1.5}
-                animate={{ fill: palette[l.tone], fillOpacity: i === s ? 0.35 : 0.12 }} />
-              <text x={x + wdt / 2} y={top + i * rowH + 22} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{l.n}</text>
-            </g>
-          );
-        })}
-        <Label x={580} y={top + 18} size={12} tone="clay" bold>smaller, faster,</Label>
-        <Label x={580} y={top + 34} size={12} tone="clay" bold>closer to the ALU</Label>
-        <Label x={580} y={top + (lv.length - 1) * rowH + 6} size={12} tone="blue" bold>bigger, slower,</Label>
-        <Label x={580} y={top + (lv.length - 1) * rowH + 22} size={12} tone="blue" bold>farther away</Label>
-        <line x1={580} y1={top + 44} x2={580} y2={top + (lv.length - 1) * rowH - 12} stroke={palette.muted} strokeWidth={1.5} markerEnd="url(#arrow)" />
-        <Label x={240} y={top + lv.length * rowH + 18} size={11}>width ≈ capacity (not to scale: the real range is about a billion to one)</Label>
-      </Svg>
-      <div className="mt-2 rounded-xl bg-sunken p-4 font-sans text-sm">
-        <div className="font-semibold" style={{ color: palette[lv[s].tone] }}>{lv[s].n}</div>
-        <div className="mt-1 text-soft">{lv[s].note}</div>
-      </div>
-      <Stats items={[["Size", lv[s].size], ["Latency", lv[s].lat], ["Bandwidth", lv[s].bw]]} />
     </div>
   );
 }
@@ -188,81 +102,6 @@ function ReuseEnergy() {
 }
 
 /* ----------------------------------------------------------------------------
- * 6. A tiny cache simulator: 4 slots, lines of 4 values.
- * ------------------------------------------------------------------------- */
-type Pattern = "sequential" | "reuse" | "random";
-const LINE = 4, SLOTS = 4, N = 24;
-function accesses(p: Pattern): number[] {
-  if (p === "sequential") return Array.from({ length: N }, (_, i) => i);
-  if (p === "reuse") return Array.from({ length: N }, (_, i) => [0, 1, 2, 3, 4, 5][i % 6]);
-  // deterministic "random" spread over 64 addresses
-  return Array.from({ length: N }, (_, i) => (i * 37 + 11) % 64);
-}
-function simulate(addrs: number[]) {
-  const cache: number[] = []; // LRU list of line ids
-  return addrs.map((a) => {
-    const line = Math.floor(a / LINE);
-    const k = cache.indexOf(line);
-    const hit = k >= 0;
-    if (hit) cache.splice(k, 1);
-    else if (cache.length >= SLOTS) cache.shift();
-    cache.push(line);
-    return { a, line, hit, cache: [...cache] };
-  });
-}
-
-function CacheSim() {
-  const [p, setP] = useState<Pattern>("sequential");
-  const [t, setT] = useState(N);
-  const trace = simulate(accesses(p));
-  const now = trace[Math.max(0, t - 1)];
-  const shown = trace.slice(0, t);
-  const hits = shown.filter((x) => x.hit).length;
-  const cellW = 22, x0 = 20, y0 = 40;
-  return (
-    <div>
-      <Choice value={p} onChange={(v) => { setP(v); setT(N); }} options={[
-        { value: "sequential", label: "Walk an array in order" },
-        { value: "reuse", label: "Reuse the same few values" },
-        { value: "random", label: "Jump around randomly" },
-      ]} />
-      <Svg w={660} h={230} label="Memory addresses grouped into cache lines; the cache holds four lines. Each access is a hit if its line is already in the cache.">
-        <Label x={x0} y={y0 - 14} anchor="start" size={12} bold tone="ink">memory (64 values, grouped into lines of 4)</Label>
-        {Array.from({ length: 64 }).map((_, a) => {
-          const line = Math.floor(a / LINE);
-          const inCache = now.cache.includes(line);
-          const isNow = t > 0 && now.a === a;
-          return (
-            <motion.rect key={a} x={x0 + (a % 32) * (cellW - 3) + Math.floor((a % 32) / LINE) * 4} y={y0 + Math.floor(a / 32) * 26} width={cellW - 6} height={20} rx={3}
-              stroke={isNow ? palette.ink : palette.line} strokeWidth={isNow ? 2 : 0.8}
-              animate={{ fill: isNow ? (now.hit ? palette.sage : palette.clay) : inCache ? palette.ochre : palette.sunken, fillOpacity: isNow ? 0.8 : inCache ? 0.35 : 1 }} />
-          );
-        })}
-        <Label x={x0} y={y0 + 76} anchor="start" size={12} bold tone="ink">cache (4 line slots)</Label>
-        {Array.from({ length: SLOTS }).map((_, k) => {
-          const line = now.cache[k];
-          return (
-            <g key={k}>
-              <rect x={x0 + k * 120} y={y0 + 86} width={108} height={30} rx={6} fill={line !== undefined ? palette.ochre : palette.card} fillOpacity={line !== undefined ? 0.25 : 1} stroke={palette.ochre} />
-              <text x={x0 + k * 120 + 54} y={y0 + 106} textAnchor="middle" fontSize={12} fill={palette.ink}>{line !== undefined ? `values ${line * LINE}–${line * LINE + 3}` : "empty"}</text>
-            </g>
-          );
-        })}
-        <Label x={x0} y={y0 + 146} anchor="start" size={12} bold tone="ink">access history</Label>
-        {shown.map((x, i) => (
-          <g key={i}>
-            <rect x={x0 + i * 26} y={y0 + 156} width={22} height={22} rx={4} fill={x.hit ? palette.sage : palette.clay} fillOpacity={0.5} />
-            <text x={x0 + i * 26 + 11} y={y0 + 171} textAnchor="middle" fontSize={10.5} fill={palette.ink}>{x.a}</text>
-          </g>
-        ))}
-      </Svg>
-      <Slider label="Accesses so far" value={t} min={1} max={N} onChange={setT} />
-      <Stats items={[["Hits (green)", hits], ["Misses (red): trips to DRAM", t - hits], ["Hit rate", `${((hits / t) * 100).toFixed(0)}%`]]} />
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
  * 7. Model weights vs on-chip memory sizes.
  * ------------------------------------------------------------------------- */
 function WeightsVsCache() {
@@ -293,9 +132,8 @@ export default function Chapter() {
         and the data, and a connection between them. Its strength is flexibility: change the program in memory and the same machine does a new job.
         Its weakness is that everything, every instruction and every number, must travel over that one connection.
       </p>
-      <Figure title="Everything shares one road" caption="Press Play. Instructions, inputs and results all queue for the same road.">
-        <VonNeumann />
-      </Figure>
+      <OneRoad />
+      <p>Doubling the processor&apos;s speed saved one minute of eight. Doubling the road&apos;s speed saved three.</p>
       <p>
         The phrase <strong>von Neumann bottleneck</strong> (coined by John Backus in 1977) names the problem: the processor can only work as fast as
         that road can feed it. For decades, processors got faster much more quickly than memory did, so the gap kept widening. People call this the
@@ -349,9 +187,9 @@ export default function Chapter() {
         the chip itself. Memory that is <strong>big</strong> must be cheap per bit, built from <Term tip="Dynamic RAM: each bit is one transistor and a tiny capacitor. Very dense and cheap, but slower, and it must be refreshed constantly. Lives on separate chips.">DRAM</Term> on
         separate chips, and therefore farther away. So computers stack several layers: a tiny, instant layer at the top, then bigger and slower ones below.
       </p>
-      <Figure title="Small and near, or big and far" caption="Click a level to see its size, latency and bandwidth. Figures are typical and approximate; check a specific chip's datasheet for exact values.">
-        <Hierarchy />
-      </Figure>
+      <p>Pick a store and time the runner. The number is the same size every time. Only the trip changes.</p>
+      <NearOrBig />
+      <p>The figures are typical and approximate. Check a chip&apos;s datasheet for exact values.</p>
       <p>
         <strong>Latency</strong> is how long you wait for the first byte. <strong>Bandwidth</strong> is how many bytes per second flow once data is
         moving. A useful picture: latency is the length of a pipe, bandwidth is its width. For AI, bandwidth usually matters more, because we stream
@@ -379,9 +217,8 @@ export default function Chapter() {
         <li><strong>Spatial locality:</strong> after using one address, you will probably use its neighbours (walking through an array).</li>
         <li><strong>Temporal locality:</strong> after using a value, you will probably use it again soon (a loop reusing the same weights).</li>
       </ul>
-      <Figure title="Neighbours come along for free" caption="A toy cache with 4 slots, each holding a line of 4 values. Pick an access pattern and drag through it. Green = hit, red = miss.">
-        <CacheSim />
-      </Figure>
+      <p>The rack is the cache, a crate is a cache line, and the store is DRAM.</p>
+      <CacheShelf />
       <p>
         Walking an array in order gets 3 hits for every miss (spatial locality). Reusing a few values gets nearly all hits (temporal locality). Jumping
         around randomly misses almost every time: the cache cannot help. Much of the work in writing fast AI code is rearranging computation so that values are reused while they are still in the cache. Cutting a big matrix multiply into small blocks for this reason is called <strong>tiling</strong>.

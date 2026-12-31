@@ -3,69 +3,13 @@ import { Watch } from "@/components/reader/Watch";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Stepper, Svg, Box, Arrow, Label, Tex, palette, fmt,
-  Analogy, Picture, Recap, Stats, Choice, Bars, Term, type Tone,
+  Callout, Figure, Slider, Svg, Label, Tex, palette, fmt,
+  Analogy, Picture, Recap, Stats, Choice, Bars, Term, 
 } from "@/components/kit";
+import { KitchenComputer } from "@/components/figures/anatomy/kitchenmap";
+import { SwitchGates } from "@/components/figures/anatomy/gates";
+import { ProgramMachine } from "@/components/figures/anatomy/program";
 import { Picture3D } from "@/components/kit/picture3d";
-
-/* ----------------------------------------------------------------------------
- * 1. The kitchen map: every part of a computer as a part of a kitchen.
- * ------------------------------------------------------------------------- */
-const KITCHEN: { id: string; name: string; real: string; what: string; tone: Tone }[] = [
-  { id: "alu", name: "Chef", real: "ALU (arithmetic logic unit)", what: "Does the actual work: add, multiply, compare. Fast, but can only touch what is on the counter.", tone: "clay" },
-  { id: "reg", name: "Counter", real: "Registers", what: "A handful of slots right next to the chef. Tiny (a few dozen numbers) but instant to reach.", tone: "ochre" },
-  { id: "recipe", name: "Recipe card", real: "Program (instructions)", what: "A list of tiny steps: fetch this, multiply those, store that. The chef follows it one line at a time.", tone: "plum" },
-  { id: "door", name: "Kitchen door", real: "Bus / memory interface", what: "The only way in or out of the pantry. Everything the chef uses has to come through it.", tone: "muted" },
-  { id: "mem", name: "Pantry", real: "Memory (DRAM)", what: "Huge storage for ingredients (data) and recipes (programs). Holds billions of numbers, but it is a walk away.", tone: "blue" },
-  { id: "clock", name: "Metronome", real: "Clock", what: "Ticks billions of times a second. Every step happens in time with a tick.", tone: "sage" },
-];
-
-function KitchenMap() {
-  const [sel, setSel] = useState("alu");
-  const on = (id: string) => sel === id;
-  const k = KITCHEN.find((x) => x.id === sel)!;
-  const hit = (id: string) => ({ onClick: () => setSel(id), style: { cursor: "pointer" } });
-  return (
-    <div>
-      <Svg w={660} h={260} label="A kitchen: chef at a counter, recipe card, a door to a large pantry, and a metronome, each mapped to a computer part">
-        {/* processor boundary */}
-        <rect x={14} y={20} width={350} height={220} rx={16} fill="none" stroke={palette.line} strokeDasharray="6 5" />
-        <Label x={30} y={40} anchor="start" size={11} bold>the processor (CPU core)</Label>
-        <g {...hit("alu")}><Box x={40} y={70} w={120} h={70} label="Chef" sub="ALU" tone="clay" fill={on("alu")} /></g>
-        <g {...hit("reg")}><Box x={190} y={70} w={140} h={70} label="Counter" sub="registers" tone="ochre" fill={on("reg")} /></g>
-        <g {...hit("recipe")}><Box x={40} y={165} w={120} h={56} label="Recipe card" sub="program" tone="plum" fill={on("recipe")} /></g>
-        <g {...hit("clock")}><Box x={190} y={165} w={140} h={56} label="Metronome" sub="clock" tone="sage" fill={on("clock")} /></g>
-        {/* door */}
-        <g {...hit("door")}>
-          <rect x={380} y={100} width={44} height={60} rx={4} fill={on("door") ? palette.sunken : palette.card} stroke={palette.ink} strokeWidth={1.5} />
-          <circle cx={414} cy={132} r={3} fill={palette.ink} />
-          <Label x={402} y={180} size={11} bold>door</Label>
-          <Label x={402} y={194} size={11}>(bus)</Label>
-        </g>
-        <Arrow x1={366} y1={118} x2={378} y2={118} />
-        <Arrow x1={438} y1={142} x2={426} y2={142} />
-        {/* pantry */}
-        <g {...hit("mem")}>
-          <rect x={440} y={20} width={206} height={220} rx={16} fill={on("mem") ? palette.blue : palette.card} fillOpacity={on("mem") ? 0.15 : 1} stroke={palette.blue} strokeWidth={1.5} />
-          <Label x={543} y={42} size={13} bold tone="ink">Pantry (memory)</Label>
-          {Array.from({ length: 5 }).map((_, r) => Array.from({ length: 7 }).map((__, c) => (
-            <rect key={`${r}${c}`} x={458 + c * 26} y={58 + r * 32} width={20} height={24} rx={3} fill={palette.sunken} stroke={palette.line} strokeWidth={0.8} />
-          )))}
-          <Label x={543} y={230} size={11}>billions of labelled shelves</Label>
-        </g>
-      </Svg>
-      <div className="mt-3 rounded-xl bg-sunken p-4 font-sans text-sm">
-        <span className="font-semibold" style={{ color: palette[k.tone] }}>{k.name} = {k.real}.</span>{" "}
-        <span className="text-soft">{k.what}</span>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2 font-sans text-xs">
-        {KITCHEN.map((x) => (
-          <button key={x.id} onClick={() => setSel(x.id)} className={`rounded-full border px-3 py-1 transition ${sel === x.id ? "border-line2 bg-[var(--card-strong)] text-ink" : "border-line text-muted hover:text-ink"}`}>{x.name}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * 2. Switches and gates.
@@ -78,40 +22,6 @@ function Bit({ x, y, v, onClick, label }: { x: number; y: number; v: number; onC
       <text x={x} y={y + 6} textAnchor="middle" fontSize={17} fontWeight={700} fill={palette.ink} fontFamily="var(--font-code)">{v}</text>
       {label && <text x={x} y={y - 26} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.muted}>{label}</text>}
     </g>
-  );
-}
-
-function Gates() {
-  const [a, setA] = useState(1);
-  const [b, setB] = useState(0);
-  const gates = [
-    { n: "AND", v: a & b, rule: "1 only if both are 1" },
-    { n: "OR", v: a | b, rule: "1 if either is 1" },
-    { n: "XOR", v: a ^ b, rule: "1 if they differ" },
-    { n: "NOT A", v: a ? 0 : 1, rule: "flips A" },
-  ];
-  return (
-    <div>
-      <Svg w={640} h={250} label="Two input bits feed four logic gates: AND, OR, XOR and NOT. Click the inputs to flip them.">
-        {/* transistor-as-switch inset */}
-        <Bit x={70} y={80} v={a} onClick={() => setA(a ? 0 : 1)} label="A (click)" />
-        <Bit x={70} y={170} v={b} onClick={() => setB(b ? 0 : 1)} label="B (click)" />
-        {gates.map((g, i) => {
-          const y = 40 + i * 54;
-          return (
-            <g key={g.n}>
-              <motion.line x1={90} y1={80} x2={250} y2={y + 18} stroke={a ? palette.clay : palette.line} strokeWidth={1.5} animate={{ opacity: a ? 0.9 : 0.4 }} />
-              {g.n !== "NOT A" && <motion.line x1={90} y1={170} x2={250} y2={y + 18} stroke={b ? palette.clay : palette.line} strokeWidth={1.5} animate={{ opacity: b ? 0.9 : 0.4 }} />}
-              <rect x={250} y={y} width={110} height={36} rx={18} fill={palette.card} stroke={palette.plum} strokeWidth={1.5} />
-              <text x={305} y={y + 23} textAnchor="middle" fontSize={13} fontWeight={700} fill={palette.ink}>{g.n}</text>
-              <motion.line x1={360} y1={y + 18} x2={430} y2={y + 18} stroke={g.v ? palette.clay : palette.line} strokeWidth={2} />
-              <Bit x={452} y={y + 18} v={g.v} />
-              <Label x={484} y={y + 23} anchor="start" size={12}>{g.rule}</Label>
-            </g>
-          );
-        })}
-      </Svg>
-    </div>
   );
 }
 
@@ -208,98 +118,6 @@ function Clock() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 5. Fetch-decode-execute of a tiny multiply-accumulate program.
- * ------------------------------------------------------------------------- */
-const PROG = [
-  { op: "LOAD  r1, [w]", say: "copy w from memory into register r1" },
-  { op: "LOAD  r2, [x]", say: "copy x from memory into register r2" },
-  { op: "MUL   r3, r1, r2", say: "r3 = r1 × r2" },
-  { op: "ADD   r0, r0, r3", say: "r0 = r0 + r3 (the running total)" },
-  { op: "STORE r0, [y]", say: "copy r0 back to memory at y" },
-];
-type St = { pc: number; phase: "fetch" | "decode" | "execute"; regs: (number | null)[]; mem: { w: number; x: number; y: number | null }; bus: "none" | "toCpu" | "toMem"; busWhat?: string; alu?: string };
-
-function buildStates(): St[] {
-  const s: St[] = [];
-  const regs: (number | null)[] = [10, null, null, null];
-  const mem = { w: 3, x: 4, y: null as number | null };
-  for (let pc = 0; pc < PROG.length; pc++) {
-    s.push({ pc, phase: "fetch", regs: [...regs], mem: { ...mem }, bus: "toCpu", busWhat: "instruction" });
-    s.push({ pc, phase: "decode", regs: [...regs], mem: { ...mem }, bus: "none" });
-    if (pc === 0) { regs[1] = 3; s.push({ pc, phase: "execute", regs: [...regs], mem: { ...mem }, bus: "toCpu", busWhat: "w = 3" }); }
-    if (pc === 1) { regs[2] = 4; s.push({ pc, phase: "execute", regs: [...regs], mem: { ...mem }, bus: "toCpu", busWhat: "x = 4" }); }
-    if (pc === 2) { regs[3] = 12; s.push({ pc, phase: "execute", regs: [...regs], mem: { ...mem }, bus: "none", alu: "3 × 4 = 12" }); }
-    if (pc === 3) { regs[0] = 22; s.push({ pc, phase: "execute", regs: [...regs], mem: { ...mem }, bus: "none", alu: "10 + 12 = 22" }); }
-    if (pc === 4) { mem.y = 22; s.push({ pc, phase: "execute", regs: [...regs], mem: { ...mem }, bus: "toMem", busWhat: "y = 22" }); }
-  }
-  return s;
-}
-const STATES = buildStates();
-
-function FetchDecodeExecute() {
-  const steps = STATES.map((st) => {
-    const ins = PROG[st.pc];
-    const text = st.phase === "fetch"
-      ? <>The control unit asks memory for instruction #{st.pc + 1} (the program counter says which). It travels over the bus.</>
-      : st.phase === "decode"
-        ? <>Decode <code>{ins.op}</code>: it means &quot;{ins.say}&quot;. The control unit sets up the right wires.</>
-        : st.alu
-          ? <>Execute: the ALU computes <strong>{st.alu}</strong>, all inside the core. No trip to memory needed.</>
-          : st.bus === "toMem"
-            ? <>Execute: the result travels back over the bus and is written to memory.</>
-            : <>Execute: the value travels from memory over the bus into a register.</>;
-    return { title: `${st.phase[0].toUpperCase() + st.phase.slice(1)}: ${ins.op}`, text };
-  });
-  return (
-    <Stepper steps={steps} autoPlayMs={1500} render={(i) => {
-      const st = STATES[i];
-      const busY = 130;
-      return (
-        <Svg w={660} h={290} label="A processor running a five-instruction program that multiplies two numbers and adds to a running total">
-          {/* CPU */}
-          <rect x={10} y={14} width={360} height={266} rx={14} fill="none" stroke={palette.line} strokeDasharray="6 5" />
-          <Label x={24} y={34} anchor="start" size={11} bold>processor</Label>
-          <Box x={24} y={44} w={150} h={52} label="Control unit" sub={`program counter = ${st.pc + 1}`} tone="plum" fill={st.phase !== "execute"} />
-          <Box x={24} y={210} w={150} h={56} label="ALU" sub={st.alu ?? "idle"} tone="clay" fill={!!st.alu} />
-          <text x={276} y={60} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}>registers</text>
-          {st.regs.map((r, k) => (
-            <g key={k}>
-              <rect x={200} y={70 + k * 44} width={150} height={36} rx={8} fill={palette.card} stroke={palette.ochre} strokeWidth={1.5} />
-              <text x={214} y={93 + k * 44} fontSize={12} fill={palette.muted} fontFamily="var(--font-code)">r{k}</text>
-              <motion.text key={`${k}-${r}`} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} x={300} y={94 + k * 44} textAnchor="middle" fontSize={15} fontWeight={700} fill={palette.ink} fontFamily="var(--font-code)">{r ?? "–"}</motion.text>
-            </g>
-          ))}
-          {/* bus */}
-          <rect x={370} y={busY - 10} width={84} height={20} rx={4} fill={palette.sunken} stroke={palette.line} />
-          <Label x={412} y={busY + 30} size={11} bold>bus</Label>
-          {st.bus !== "none" && (
-            <motion.g key={i} initial={{ x: st.bus === "toCpu" ? 70 : -70, opacity: 0 }} animate={{ x: 0, opacity: [0, 1, 1] }} transition={{ duration: 0.8 }}>
-              <rect x={370} y={busY - 30} width={84} height={18} rx={9} fill={palette.clay} fillOpacity={0.25} stroke={palette.clay} />
-              <text x={412} y={busY - 17} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>{st.busWhat}</text>
-            </motion.g>
-          )}
-          {/* memory */}
-          <rect x={454} y={14} width={196} height={266} rx={14} fill={palette.card} stroke={palette.blue} strokeWidth={1.5} />
-          <Label x={552} y={34} size={12} bold tone="ink">memory</Label>
-          {PROG.map((p, k) => (
-            <g key={p.op}>
-              <rect x={466} y={44 + k * 26} width={172} height={22} rx={5} fill={k === st.pc ? palette.plum : palette.sunken} fillOpacity={k === st.pc ? 0.25 : 1} stroke={palette.line} strokeWidth={0.8} />
-              <text x={474} y={59 + k * 26} fontSize={11} fill={palette.ink} fontFamily="var(--font-code)">{p.op}</text>
-            </g>
-          ))}
-          {[["w", st.mem.w], ["x", st.mem.x], ["y", st.mem.y]].map(([n, v], k) => (
-            <g key={n as string}>
-              <rect x={466} y={200 + k * 23} width={172} height={20} rx={5} fill={palette.sunken} stroke={palette.line} strokeWidth={0.8} />
-              <text x={474} y={214 + k * 23} fontSize={11} fill={palette.ink} fontFamily="var(--font-code)">{`${n} = ${v ?? "?"}`}</text>
-            </g>
-          ))}
-          <Label x={552} y={192} size={11} bold>data</Label>
-        </Svg>
-      );
-    }} />
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * 6. FLOP/s calculator.
@@ -347,9 +165,8 @@ export default function Chapter() {
         Keep one image in your head for the rest of the course: a <strong>kitchen</strong>. A chef cooks by following a recipe. The chef
         works on a small counter. Ingredients live in a big pantry down the hall, and everything has to come through one door.
       </p>
-      <Figure title="A computer is a kitchen" caption="Click any part of the kitchen to see the computer part it stands for.">
-        <KitchenMap />
-      </Figure>
+      <KitchenComputer />
+      <p>Press Cook one step and count how many ticks go on fetching and how many on cooking.</p>
       <Analogy>
         <p>
           The chef (the <strong>ALU</strong>) is astonishingly fast, but can only cook what is on the counter (the <strong>registers</strong>).
@@ -371,9 +188,8 @@ export default function Chapter() {
         One switch cannot do much. But wire a few together and you get <strong>logic gates</strong>, tiny circuits that take bits in and
         give a bit out according to a simple rule. A typical gate needs between 2 and 12 transistors.
       </p>
-      <Figure title="A few switches make a rule" caption="Click A and B to flip them. Each gate applies its rule instantly. Red wires carry a 1.">
-        <Gates />
-      </Figure>
+      <p>Below, the switches are metal contacts that you can see move. In a chip, transistors do the same job.</p>
+      <SwitchGates />
 
       <h2>From gates to arithmetic</h2>
       <p>
@@ -446,11 +262,9 @@ export default function Chapter() {
         Here is a real-looking program for the most important operation in AI, one multiply-accumulate: <Tex>{"y = y_{\\text{old}} + w \\times x"}</Tex>.
         The running total (10) is already in register r0.
       </p>
-      <Figure title="Most beats are spent carrying" caption="Step through all 15 beats, or press Play. Watch how many beats involve the bus versus the ALU.">
-        <FetchDecodeExecute />
-      </Figure>
+      <ProgramMachine />
       <p>
-        Count the beats. Of five instructions, only <strong>two do arithmetic</strong> (MUL and ADD). Two are loads and one is a store: pure
+        Count the beats. Eight of the fifteen used the bus, and only two did math. Of five instructions, only <strong>two do arithmetic</strong> (MUL and ADD). Two are loads and one is a store: pure
         data movement. And every instruction had to be fetched across the bus too. The actual math is a small fraction of the work. This is
         the first glimpse of the central problem of AI hardware.
       </p>

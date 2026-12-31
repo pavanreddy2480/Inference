@@ -5,6 +5,10 @@ import {
   Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt,
   Analogy, Picture, Recap, Stats, Choice, Term, usePlay, type Tone,
 } from "@/components/kit";
+import { LaundryLine } from "@/components/figures/anatomy/laundry";
+import { WideStamp } from "@/components/figures/anatomy/lanes";
+import { ExpertsOrArmy } from "@/components/figures/anatomy/workers";
+import { OneNarrowGate } from "@/components/figures/anatomy/serial";
 import { ManyCores } from "@/components/figures/basics";
 
 const WORKER_TONES: Tone[] = ["clay", "blue", "sage", "ochre", "plum", "teal"];
@@ -39,144 +43,6 @@ function ChefsRace() {
         <Label x={320} y={190} size={12}>{w} chef{w > 1 ? "s" : ""} · {rounds} round{rounds > 1 ? "s" : ""} of cooking · {(dishes / rounds).toFixed(0)}× faster than one chef</Label>
       </Svg>
       <div className="mt-2 font-sans">{btn}</div>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 2. Pipelining: laundry.
- * ------------------------------------------------------------------------- */
-function Laundry() {
-  const [mode, setMode] = useState<"one" | "pipe">("one");
-  const loads = 4, stages = ["wash", "dry", "fold"], st: Tone[] = ["blue", "ochre", "sage"];
-  const start = (l: number, s: number) => (mode === "one" ? l * 3 + s : l + s);
-  const total = mode === "one" ? loads * 3 : loads + 2;
-  const L = 80, slot = 44, rowH = 34;
-  return (
-    <div>
-      <Choice value={mode} onChange={setMode} options={[{ value: "one", label: "One load at a time" }, { value: "pipe", label: "Pipelined" }]} />
-      <Svg w={660} h={loads * rowH + 70} label="Gantt chart of four laundry loads through wash, dry and fold. Pipelining overlaps the stages.">
-        {Array.from({ length: 13 }).map((_, t) => (
-          <g key={t}>
-            <line x1={L + t * slot} x2={L + t * slot} y1={14} y2={14 + loads * rowH} stroke={palette.line} strokeOpacity={0.4} />
-            {t < 12 && <Label x={L + t * slot + slot / 2} y={loads * rowH + 32} size={11}>{t + 1}</Label>}
-          </g>
-        ))}
-        {Array.from({ length: loads }).map((_, l) => (
-          <g key={l}>
-            <Label x={L - 10} y={14 + l * rowH + 22} anchor="end" size={12} tone="ink">load {l + 1}</Label>
-            {stages.map((s, k) => (
-              <motion.g key={s} animate={{ x: start(l, k) * slot }} transition={{ type: "spring", stiffness: 120, damping: 18 }}>
-                <rect x={L + 2} y={14 + l * rowH + 4} width={slot - 4} height={rowH - 8} rx={6} fill={palette[st[k]]} fillOpacity={0.45} stroke={palette[st[k]]} />
-                <text x={L + slot / 2} y={14 + l * rowH + 22} textAnchor="middle" fontSize={11} fill={palette.ink}>{s}</text>
-              </motion.g>
-            ))}
-          </g>
-        ))}
-        <Label x={L + 6 * slot} y={loads * rowH + 56} size={12} bold tone={mode === "one" ? "clay" : "sage"}>
-          {`finished after ${total} hours${mode === "pipe" ? " (2× faster, and nearer 3× with many loads)" : ""}`}
-        </Label>
-      </Svg>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 3. SIMD: one instruction, many lanes.
- * ------------------------------------------------------------------------- */
-function Simd() {
-  const [lanes, setLanes] = useState(4);
-  const [n, btn] = usePlay();
-  const len = 16;
-  const instrs = len / lanes;
-  const A = Array.from({ length: len }, (_, i) => i + 1);
-  const B = Array.from({ length: len }, (_, i) => (i * 3) % 7);
-  const cell = 32, x0 = 66;
-  return (
-    <div>
-      <Choice label="Lanes per instruction" value={lanes} onChange={setLanes} options={[1, 4, 8, 16].map((v) => ({ value: v, label: String(v) }))} />
-      <Svg w={660} h={200} label="Adding two arrays of sixteen numbers. Each instruction adds as many pairs as there are lanes.">
-        {[["a", A], ["b", B]].map(([nm, arr], r) => (
-          <g key={nm as string}>
-            <Label x={x0 - 12} y={40 + r * 44} anchor="end" size={13} tone="ink" bold>{nm as string}</Label>
-            {(arr as number[]).map((v, i) => (
-              <g key={i}>
-                <rect x={x0 + i * cell + Math.floor(i / lanes) * 4} y={22 + r * 44} width={cell - 4} height={28} rx={5} fill={palette.sunken} stroke={palette.line} />
-                <text x={x0 + i * cell + Math.floor(i / lanes) * 4 + (cell - 4) / 2} y={41 + r * 44} textAnchor="middle" fontSize={12} fill={palette.ink}>{v}</text>
-              </g>
-            ))}
-          </g>
-        ))}
-        <Label x={x0 - 12} y={128} anchor="end" size={13} tone="ink" bold>a+b</Label>
-        {A.map((v, i) => {
-          const g = Math.floor(i / lanes);
-          return (
-            <g key={i}>
-              <rect x={x0 + i * cell + g * 4} y={110} width={cell - 4} height={28} rx={5} fill={palette.card} stroke={palette.line} />
-              <motion.rect key={`${n}-${lanes}-${i}`} x={x0 + i * cell + g * 4} y={110} width={cell - 4} height={28} rx={5} fill={palette[wt(g)]}
-                initial={{ opacity: n ? 0 : 0.4 }} animate={{ opacity: 0.4 }} transition={{ delay: n ? g * 0.35 : 0, duration: 0.15 }} />
-              <motion.text key={`t${n}-${lanes}-${i}`} x={x0 + i * cell + g * 4 + (cell - 4) / 2} y={129} textAnchor="middle" fontSize={12} fontWeight={600} fill={palette.ink}
-                initial={{ opacity: n ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: n ? g * 0.35 : 0 }}>{v + B[i]}</motion.text>
-            </g>
-          );
-        })}
-        <Label x={330} y={170} size={12}>{`each colour = one instruction · ${instrs} instruction${instrs > 1 ? "s" : ""} instead of 16`}</Label>
-        <Label x={330} y={188} size={11}>{lanes === 1 ? "scalar: one pair per instruction" : `SIMD: ${lanes} pairs per instruction (${lanes * 32}-bit register of FP32 values)`}</Label>
-      </Svg>
-      <div className="mt-2 font-sans">{btn}</div>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 4. CPU vs GPU: a few experts vs an army.
- * ------------------------------------------------------------------------- */
-function CpuVsGpu() {
-  const [which, setWhich] = useState<"cpu" | "gpu">("cpu");
-  return (
-    <div>
-      <Choice value={which} onChange={setWhich} options={[{ value: "cpu", label: "CPU: a few experts" }, { value: "gpu", label: "GPU: an army" }]} />
-      <Svg w={640} h={280} label="Floor plans: a CPU spends its area on a few big cores with large caches and control logic; a GPU on many small arithmetic units.">
-        {which === "cpu" ? (
-          <g>
-            <rect x={20} y={14} width={600} height={240} rx={14} fill="none" stroke={palette.line} />
-            {Array.from({ length: 16 }).map((_, i) => {
-              const x = 34 + (i % 8) * 72, y = 26 + Math.floor(i / 8) * 96;
-              return (
-                <g key={i}>
-                  <rect x={x} y={y} width={64} height={86} rx={8} fill={palette.card} stroke={palette.clay} strokeWidth={1.2} />
-                  <rect x={x + 6} y={y + 6} width={52} height={22} rx={4} fill={palette.plum} fillOpacity={0.3} />
-                  <rect x={x + 6} y={y + 32} width={52} height={18} rx={4} fill={palette.clay} fillOpacity={0.45} />
-                  <rect x={x + 6} y={y + 54} width={52} height={26} rx={4} fill={palette.ochre} fillOpacity={0.3} />
-                </g>
-              );
-            })}
-            <rect x={34} y={222} width={568} height={24} rx={6} fill={palette.teal} fillOpacity={0.3} />
-            <Label x={318} y={239} size={12} tone="ink">big shared L3 cache</Label>
-            <Label x={320} y={274} size={12}>16 big cores · purple: control and prediction · red: arithmetic · gold: private caches</Label>
-          </g>
-        ) : (
-          <g>
-            <rect x={20} y={14} width={600} height={240} rx={14} fill="none" stroke={palette.line} />
-            {Array.from({ length: 132 }).map((_, i) => {
-              const x = 30 + (i % 22) * 26.5, y = 24 + Math.floor(i / 22) * 32;
-              return (
-                <g key={i}>
-                  <rect x={x.toFixed(1)} y={y} width={23} height={28} rx={3} fill={palette.card} stroke={palette.line} strokeWidth={0.6} />
-                  <rect x={(x + 2).toFixed(1)} y={y + 2} width={19} height={18} rx={2} fill={palette.clay} fillOpacity={0.5} />
-                  <rect x={(x + 2).toFixed(1)} y={y + 22} width={19} height={4} rx={1} fill={palette.plum} fillOpacity={0.4} />
-                </g>
-              );
-            })}
-            <rect x={30} y={222} width={578} height={24} rx={6} fill={palette.sage} fillOpacity={0.3} />
-            <Label x={318} y={239} size={12} tone="ink">L2 cache (50 MB)</Label>
-            <Label x={320} y={274} size={12}>132 SMs · each with 128 FP32 lanes and 4 tensor cores · mostly arithmetic (red)</Label>
-          </g>
-        )}
-      </Svg>
-      <Stats items={which === "cpu"
-        ? [["Cores", "16"], ["Clock", "~5 GHz"], ["FP32 lanes in total", "~512"], ["Peak FP32", "~5 TFLOP/s"]]
-        : [["SMs (GPU cores)", "132"], ["Clock", "~1.8 GHz"], ["FP32 lanes in total", "16,896"], ["Peak FP32 / BF16 matrix", "~67 / ~990 TFLOP/s"]]} />
     </div>
   );
 }
@@ -335,9 +201,8 @@ export default function Chapter() {
         Laundry has three stages: wash, dry, fold, an hour each. Doing four loads one at a time takes 12 hours. But the washer is free as soon as load 1
         moves to the dryer, so start load 2 immediately. Every stage stays busy on a different load. That is a <strong>pipeline</strong>.
       </p>
-      <Figure title="Overlap the steps to finish more per hour" caption="Switch between the two schedules. Pipelining does not make any single load faster; it finishes more loads per hour.">
-        <Laundry />
-      </Figure>
+      <p>On the board, look for empty slots. Each one is an hour in which a machine had nothing to do.</p>
+      <LaundryLine />
       <p>
         Processors pipeline their fetch, decode and execute steps (the loop from <em>How a computer works</em>) the same way, so while one instruction executes, the next
         is already being decoded and the one after that fetched. Inside a multiplier, the work is pipelined too: a new multiplication can start every tick
@@ -350,9 +215,8 @@ export default function Chapter() {
         instructions. <strong>SIMD</strong> (single instruction, multiple data) widens the registers and the ALU so one instruction adds several pairs at
         once. Each position is a <strong>lane</strong>.
       </p>
-      <Figure title="One instruction, many additions" caption="Choose the number of lanes and press Play. Each colour is one instruction doing several additions at once.">
-        <Simd />
-      </Figure>
+      <WideStamp />
+      <p>Count the cards on the track. Each one is an instruction that had to be fetched and decoded.</p>
       <p>
         Modern CPUs have 256-bit (AVX2) or 512-bit (AVX-512) vector registers: 8 or 16 FP32 lanes. The saving is not only arithmetic; it is also 16× fewer
         instructions to fetch and decode. GPUs push the idea further: one instruction drives 32 threads at once, a group NVIDIA calls a
@@ -379,9 +243,8 @@ export default function Chapter() {
         possible. A GPU gives most of that up and fills the chip with <strong>simple arithmetic units</strong> instead, betting that there is so much
         independent work that some of it is always ready to run.
       </p>
-      <Figure title="A CPU is for haste, a GPU is for volume" caption="Schematic floor plans, not to scale. Numbers are for a 16-core desktop CPU (Zen 5 class) and an NVIDIA H100 SXM; approximate.">
-        <CpuVsGpu />
-      </Figure>
+      <ExpertsOrArmy />
+      <p>The numbers are approximate, for a 16-core desktop CPU (Zen 5 class) and an NVIDIA H100 SXM. For grids of BF16 numbers, the H100&apos;s special tensor cores reach about 990 TFLOP/s.</p>
       <DataTable
         head={["", "CPU", "GPU"]}
         rows={[
@@ -406,6 +269,8 @@ export default function Chapter() {
         shrink at all:
       </p>
       <Tex block>{"\\text{speedup} = \\frac{1}{(1-p) + \\dfrac{p}{N}} \\quad\\xrightarrow{N\\to\\infty}\\quad \\frac{1}{1-p}"}</Tex>
+      <p>Here is that formula as a machine. Each open door is a worker.</p>
+      <OneNarrowGate />
       <Figure title="The slow part sets the limit" caption="Drag the parallel fraction. Even at 95% parallel, no number of workers gets you past 20×.">
         <Amdahl />
       </Figure>

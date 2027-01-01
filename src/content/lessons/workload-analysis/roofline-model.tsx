@@ -3,9 +3,13 @@ import { Watch } from "@/components/reader/Watch";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Svg, Label, Tex, DataTable, Box, Arrow, palette, fmt, type Tone,
+  Callout, Figure, Slider, Svg, Label, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Stats, Choice, Term,
 } from "@/components/kit";
+import { BeltFactory } from "@/components/figures/anatomy/factory";
+import { LongerTime } from "@/components/figures/anatomy/twotimes";
+import { WhichFix } from "@/components/figures/anatomy/fixes";
+import { BallUnderRoof } from "@/components/figures/anatomy/roof";
 
 /* Peak dense FP16/BF16 tensor throughput and HBM bandwidth, from vendor datasheets. */
 const CHIPS = [
@@ -16,109 +20,6 @@ const CHIPS = [
   { id: "b200", name: "B200 (HGX)", peak: 2250e12, bw: 8e12, tone: "blue" as Tone },
 ];
 type Chip = (typeof CHIPS)[number];
-
-/* ----------------------------------------------------------------------------
- * 1. The factory: a conveyor belt feeding a team of workers.
- * ------------------------------------------------------------------------- */
-function Factory() {
-  const [belt, setBelt] = useState(4); // boxes per minute
-  const [workers, setWorkers] = useState(8); // each does 1 job per minute → 8 jobs/min
-  const [perBox, setPerBox] = useState(1); // jobs per box (intensity)
-  const supply = belt * perBox; // jobs/min the belt can feed
-  const done = Math.min(workers, supply);
-  const busy = Math.round(done);
-  const beltUtil = Math.min(1, workers / supply);
-  const pile = supply > workers;
-  const limit = supply < workers ? "the belt (memory)" : supply > workers ? "the workers (compute)" : "both, exactly balanced";
-  return (
-    <div>
-      <Svg w={640} h={230} label="A conveyor belt carries boxes from a warehouse to a factory of workers; either the belt or the workers limit output">
-        <rect x={10} y={60} width={90} height={100} rx={10} fill={palette.card} stroke={palette.ochre} strokeWidth={1.5} />
-        <Label x={55} y={104} size={12} tone="ink" bold>Warehouse</Label>
-        <Label x={55} y={122} size={11}>(memory)</Label>
-        {/* belt */}
-        <rect x={100} y={128} width={250} height={14} rx={7} fill={palette.sunken} stroke={palette.line} />
-        {Array.from({ length: belt }).map((_, i) => (
-          <motion.rect key={`${belt}-${i}`} y={106} width={18} height={18} rx={3} fill={palette.ochre} fillOpacity={0.6} stroke={palette.ochre}
-            initial={false} animate={{ x: 110 + (i * 220) / belt }} />
-        ))}
-        <Label x={225} y={164} size={11}>belt: {belt} boxes / min</Label>
-        {/* pile at the door */}
-        {pile && Array.from({ length: 3 }).map((_, i) => (
-          <rect key={"p" + i} x={352 + (i % 2) * 10} y={108 - Math.floor(i / 2) * 20 - (i % 2) * 0} width={18} height={18} rx={3} fill={palette.ochre} fillOpacity={0.35} stroke={palette.ochre} strokeDasharray="3 2" />
-        ))}
-        {pile && <Label x={366} y={70} size={11} tone="ochre" bold>piling up</Label>}
-        <rect x={384} y={30} width={246} height={170} rx={12} fill={palette.card} stroke={palette.clay} strokeWidth={1.5} />
-        <Label x={507} y={50} size={12} tone="ink" bold>Factory (compute)</Label>
-        {Array.from({ length: workers }).map((_, i) => {
-          const isBusy = i < busy;
-          const cx = 412 + (i % 8) * 27, cy = 80 + Math.floor(i / 8) * 34;
-          return (
-            <g key={i}>
-              <motion.circle cx={cx} cy={cy} r={9} stroke={palette.clay} strokeWidth={1.5}
-                initial={false} animate={{ fill: isBusy ? palette.clay : palette.card, fillOpacity: isBusy ? 0.6 : 1 }} />
-              <rect x={cx - 7} y={cy + 11} width={14} height={9} rx={3} fill={isBusy ? palette.clay : palette.sunken} fillOpacity={isBusy ? 0.4 : 1} />
-            </g>
-          );
-        })}
-        <Label x={507} y={186} size={11}>{busy} of {workers} workers busy · each box holds {perBox} job{perBox > 1 ? "s" : ""}</Label>
-      </Svg>
-      <div className="mt-3 space-y-2">
-        <Slider label="Belt speed (bandwidth)" value={belt} min={1} max={10} onChange={setBelt} format={(v) => `${v} box/min`} />
-        <Slider label="Workers (compute)" value={workers} min={1} max={24} onChange={setWorkers} format={(v) => `${v} jobs/min`} />
-        <Slider label="Jobs per box (intensity)" value={perBox} min={1} max={8} onChange={setPerBox} format={(v) => `${v}`} />
-      </div>
-      <Stats items={[["Jobs the belt can feed", `${supply}/min`], ["Jobs finished", `${done}/min`], ["Belt busy", `${Math.round(beltUtil * 100)}%`], ["Workers busy", `${Math.round((done / workers) * 100)}%`]]} />
-      <p className="mt-3 text-center text-sm font-medium text-ink">Output is limited by {limit}.</p>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 2. Time = max(compute time, memory time), for real workloads on a chosen chip.
- * ------------------------------------------------------------------------- */
-const JOBS = [
-  { id: "add", name: "Add two 100M-number tensors", flops: 1e8, bytes: 6e8 },
-  { id: "dec1", name: "8B model: decode, 1 user", flops: 16e9, bytes: 16e9 },
-  { id: "dec64", name: "8B model: decode, 64 users", flops: 64 * 16e9, bytes: 16e9 + 64 * 2 * 4096 * 2 * 32 },
-  { id: "pre", name: "8B model: prefill 2,048 tokens", flops: 2048 * 16e9, bytes: 16e9 + 2048 * 4096 * 2 * 32 * 2 },
-];
-const fmtTime = (s: number) => (s >= 1e-3 ? `${(s * 1e3).toFixed(s >= 1e-2 ? 1 : 2)} ms` : `${(s * 1e6).toFixed(s >= 1e-5 ? 1 : 2)} µs`);
-
-function TimeBars() {
-  const [job, setJob] = useState("dec1");
-  const [chipId, setChipId] = useState("h100");
-  const j = JOBS.find((x) => x.id === job)!;
-  const c = CHIPS.find((x) => x.id === chipId)!;
-  const tc = j.flops / c.peak, tm = j.bytes / c.bw;
-  const total = Math.max(tc, tm);
-  const W = 600, L = 140, BW = 420;
-  const bar = (y: number, label: string, t: number, tone: Tone, note: string) => (
-    <g>
-      <Label x={L - 10} y={y + 18} anchor="end" size={12} tone="ink" bold>{label}</Label>
-      <rect x={L} y={y} width={BW} height={28} rx={6} fill={palette.sunken} />
-      <motion.rect x={L} y={y} height={28} rx={6} fill={palette[tone]} fillOpacity={0.6} initial={false} animate={{ width: Math.max(2, (t / total) * BW) }} transition={{ duration: 0.6 }} />
-      <Label x={L + 8} y={y + 46} anchor="start" size={11}>{note}: {fmtTime(t)}</Label>
-    </g>
-  );
-  return (
-    <div>
-      <div className="space-y-3">
-        <Choice label="Job" value={job} onChange={setJob} options={JOBS.map((x) => ({ value: x.id, label: x.name.replace("8B model: ", "") }))} />
-        <Choice label="Chip" value={chipId} onChange={setChipId} options={CHIPS.map((x) => ({ value: x.id, label: x.name.split(" ")[0] }))} />
-      </div>
-      <Svg w={W} h={200} label="Two bars: time to do the arithmetic and time to move the bytes; the longer one sets the total">
-        {bar(20, "Arithmetic", tc, "clay", `${fmt(j.flops)}FLOP ÷ ${fmt(c.peak)}FLOP/s`)}
-        {bar(90, "Memory", tm, "ochre", `${fmt(j.bytes)}B ÷ ${fmt(c.bw)}B/s`)}
-        <motion.line y1={10} y2={130} stroke={palette.ink} strokeWidth={2} strokeDasharray="4 3" initial={false} animate={{ x1: L + BW, x2: L + BW }} />
-        <Label x={W / 2 + 40} y={176} size={13} tone="ink" bold>
-          Best possible time ≈ {fmtTime(total)} · limited by {tm > tc ? "memory" : "arithmetic"} ({(Math.max(tc, tm) / Math.min(tc, tm)).toFixed(0)}× longer)
-        </Label>
-      </Svg>
-      <p className="mt-1 text-center text-xs text-muted">{j.name}. FP16 weights; FLOPs ≈ 2 × 8B per token. Peak dense FP16/BF16 figures from vendor datasheets.</p>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------------------
  * Shared log-log axes.
@@ -263,33 +164,6 @@ function Ceilings() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 6. What to do once you know where you are.
- * ------------------------------------------------------------------------- */
-function Diagnose() {
-  return (
-    <Svg w={640} h={300} label="Decision diagram: compute intensity, compare with the ridge, then choose memory or compute optimizations">
-      <Box x={220} y={10} w={200} h={46} label="Count FLOPs and bytes" sub="intensity I = FLOPs / bytes" tone="blue" fill />
-      <Arrow x1={320} y1={58} x2={320} y2={84} />
-      <Box x={220} y={86} w={200} h={46} label="Compare with ridge P / B" sub="of your chip" tone="plum" fill />
-      <Arrow x1={260} y1={134} x2={140} y2={168} />
-      <Arrow x1={380} y1={134} x2={500} y2={168} />
-      <Label x={170} y={146} size={11} tone="ochre" bold>I below ridge</Label>
-      <Label x={472} y={146} size={11} tone="clay" bold>I above ridge</Label>
-      <Box x={20} y={170} w={250} h={120} tone="ochre" />
-      <Label x={145} y={192} size={13} tone="ink" bold>Memory-bound: move fewer bytes</Label>
-      {["batch more requests (reuse weights)", "quantize: fewer bytes per number", "fuse operations: skip round trips", "buy bandwidth (HBM3e, more chips)"].map((t, i) => (
-        <Label key={t} x={36} y={216 + i * 19} anchor="start" size={11}>• {t}</Label>
-      ))}
-      <Box x={370} y={170} w={250} h={120} tone="clay" />
-      <Label x={495} y={192} size={13} tone="ink" bold>Compute-bound: do less math</Label>
-      {["use faster units (Tensor Cores, FP8)", "skip work (sparsity, pruning)", "smaller models, fewer tokens", "check: is the kernel near the roof?"].map((t, i) => (
-        <Label key={t} x={386} y={216 + i * 19} anchor="start" size={11}>• {t}</Label>
-      ))}
-    </Svg>
-  );
-}
-
 export default function Chapter() {
   return (
     <>
@@ -311,9 +185,8 @@ export default function Chapter() {
           slower, and how many jobs each box holds decides which one that is.
         </p>
       </Analogy>
-      <Figure title="A road and a factory" caption="Play with the factory. Try 1 job per box (like decode) and then 8 jobs per box (like prefill), and watch which side sits idle.">
-        <Factory />
-      </Figure>
+      <p>Start with 1 job per box, like decode, and then press 8 jobs per box, like prefill. Watch who waits.</p>
+      <BeltFactory />
       <p>Map it onto a chip:</p>
       <DataTable
         head={["Factory", "Chip", "Unit"]}
@@ -330,9 +203,8 @@ export default function Chapter() {
         seconds. A well-written kernel overlaps them (fetching the next numbers while computing on the current ones), so the total is set by the longer one:
       </p>
       <Tex block>{"t \\;\\geq\\; \\max\\!\\left(\\frac{\\text{FLOPs}}{P},\\; \\frac{\\text{bytes}}{B}\\right)"}</Tex>
-      <Figure title="The longer bar is the limit" caption="Pick a job and a chip. The longer bar is the bottleneck; shrinking the shorter bar would gain nothing.">
-        <TimeBars />
-      </Figure>
+      <p>Pick a job and a chip. Both trucks leave together, and the gate opens when the later one arrives.</p>
+      <LongerTime />
       <p>
         Look at decode for one user on an H100: the arithmetic would take about 16 microseconds, but reading 16 GB of weights takes about 4.8 milliseconds,
         roughly 300 times longer. The chip&apos;s enormous compute is almost entirely idle. Now flip to prefill: the same weights are read once, but there is
@@ -354,8 +226,10 @@ export default function Chapter() {
           can reach 10 × 2 = 20 FLOP/s, a fifth of the peak. One with intensity 50 would need only 100 ÷ 50 = 2 bytes/s, so the belt is no problem, and it runs at
           the peak of 100.
         </p>
+      <p>Here is that toy chip as a real roof. Slide the ball along, then double one side of the chip and see if the ball can rise.</p>
+      <BallUnderRoof />
       <p>
-        Plot that on logarithmic axes (each grid line 10× the last) and you get the shape of a roof. Every operation lives somewhere under it.
+        Real chips span a far wider range, so we plot them on logarithmic axes (each grid line 10× the last) and you get the shape of a roof. Every operation lives somewhere under it.
       </p>
       <Figure title="The slope is memory, the roof is math" caption="The roofline. Blue dots are real operations; the red dot is a decode-step weight matmul whose batch size you control. Defaults are an H100 SXM.">
         <Roofline />
@@ -410,9 +284,8 @@ export default function Chapter() {
       </p>
 
       <h2>Using the roofline to decide what to do</h2>
-      <Figure title="Where you are tells you what to fix" caption="The roofline turns 'make it faster' into a short list of things that can actually work.">
-        <Diagnose />
-      </Figure>
+      <p>Count the FLOPs and bytes, divide to get the intensity, and compare it with the ridge point. That tells you which of two gates is the narrow one. Pick a job below, and try to speed it up.</p>
+      <WhichFix />
       <p>
         One more use: compare a measured speed with the roof. If you measure above the roof, your measurement is wrong. If you are far below it, the kernel
         itself is wasting time (poor tiling, time lost starting each kernel, a bad order of reading memory), and that gap is your opportunity.

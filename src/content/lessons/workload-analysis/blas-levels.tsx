@@ -2,9 +2,12 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, DataTable, Box, Arrow, palette, fmt, type Tone,
+  Callout, Figure, Slider, Svg, Label, MatrixGrid, Tex, DataTable, palette, type Tone,
   Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
+import { ThreeLevels } from "@/components/figures/anatomy/wear";
+import { FullBus } from "@/components/figures/anatomy/bus";
+import { PrivateNotes } from "@/components/figures/anatomy/notes";
 import { LineSheetCube } from "@/components/figures/solids";
 
 const S = 2; // FP16 bytes
@@ -37,56 +40,6 @@ function Levels() {
 }
 
 /* ----------------------------------------------------------------------------
- * 2. Reuse map: how many times is each loaded number used?
- * ------------------------------------------------------------------------- */
-function ReuseMap() {
-  const [lvl, setLvl] = useState<1 | 2 | 3>(2);
-  const n = 4, cell = 28;
-  const t = (u: number): Tone => (u >= 4 ? "sage" : u >= 2 ? "ochre" : "clay");
-  const stats = {
-    1: { flops: 2 * n, loaded: 2 * n + 1, text: "dot product of two 4-vectors" },
-    2: { flops: 2 * n * n, loaded: n * n + n + n, text: "4×4 matrix times a 4-vector" },
-    3: { flops: 2 * n * n * n, loaded: 3 * n * n, text: "4×4 matrix times a 4×4 matrix" },
-  }[lvl];
-  return (
-    <div>
-      <Choice value={lvl} onChange={setLvl} options={[{ value: 1, label: "Level 1" }, { value: 2, label: "Level 2 (GEMV)" }, { value: 3, label: "Level 3 (GEMM)" }]} />
-      <Svg w={600} h={200} label="Operands with the number of times each element is used written in each cell">
-        <motion.g key={lvl} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-          {lvl === 1 && <>
-            <MatrixGrid x={60} y={70} rows={1} cols={n} cell={cell} values={() => 1} hl={() => t(1)} label="x" />
-            <Label x={190} y={92} size={18} tone="ink">·</Label>
-            <MatrixGrid x={210} y={70} rows={1} cols={n} cell={cell} values={() => 1} hl={() => t(1)} label="y" />
-            <Label x={340} y={92} size={18} tone="ink">=</Label>
-            <MatrixGrid x={360} y={70} rows={1} cols={1} cell={cell} label="1 number" />
-          </>}
-          {lvl === 2 && <>
-            <MatrixGrid x={60} y={40} rows={n} cols={n} cell={cell} values={() => 1} hl={() => t(1)} label="A (weights)" />
-            <Label x={190} y={100} size={18} tone="ink">×</Label>
-            <MatrixGrid x={210} y={40} rows={n} cols={1} cell={cell} values={() => n} hl={() => t(n)} label="x" />
-            <Label x={260} y={100} size={18} tone="ink">=</Label>
-            <MatrixGrid x={280} y={40} rows={n} cols={1} cell={cell} label="y" />
-          </>}
-          {lvl === 3 && <>
-            <MatrixGrid x={60} y={40} rows={n} cols={n} cell={cell} values={() => n} hl={() => t(n)} label="A (weights)" />
-            <Label x={190} y={100} size={18} tone="ink">×</Label>
-            <MatrixGrid x={210} y={40} rows={n} cols={n} cell={cell} values={() => n} hl={() => t(n)} label="B (4 vectors)" />
-            <Label x={340} y={100} size={18} tone="ink">=</Label>
-            <MatrixGrid x={360} y={40} rows={n} cols={n} cell={cell} label="C" />
-          </>}
-        </motion.g>
-        <Label x={510} y={60} size={12} tone="ink" bold>number in a cell =</Label>
-        <Label x={510} y={78} size={12}>times it is used</Label>
-        <rect x={470} y={96} width={14} height={14} rx={3} fill={palette.clay} fillOpacity={0.55} /><Label x={490} y={108} anchor="start" size={11}>used once</Label>
-        <rect x={470} y={118} width={14} height={14} rx={3} fill={palette.sage} fillOpacity={0.55} /><Label x={490} y={130} anchor="start" size={11}>reused 4×</Label>
-        <Label x={300} y={190} size={12}>{stats.text}</Label>
-      </Svg>
-      <Stats items={[["FLOPs", stats.flops], ["Numbers loaded or stored", stats.loaded], ["FLOPs per number", (stats.flops / stats.loaded).toFixed(2)]]} />
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
  * 3. Scaling n: intensity of each level.
  * ------------------------------------------------------------------------- */
 function LevelScaling() {
@@ -107,61 +60,6 @@ function LevelScaling() {
         ]} />
       </div>
       <p className="mt-2 text-center text-xs text-muted">FP16 (2 bytes per number), ideal traffic. Levels 1 and 2 never move as n grows; level 3 climbs past the ridge.</p>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * 4. GEMV → GEMM: share one weight matrix among N vectors (kept, polished).
- * ------------------------------------------------------------------------- */
-const M0 = 4096, K0 = 4096;
-const intensity = (n: number) => (2 * M0 * K0 * n) / (S * (M0 * K0 + K0 * n + M0 * n));
-
-function GemvToGemm() {
-  const [lg, setLg] = useState(0);
-  const n = 2 ** lg;
-  const gridN = Math.min(n, 6);
-  const ai = intensity(n);
-  const W = 600, H = 250, cell = 24;
-  const PX = 340, PW = 240, PY = 24, PH = 170;
-  const X = (v: number) => PX + (Math.log2(v) / 12) * PW;
-  const Y = (v: number) => PY + (1 - (Math.log2(v) + 1) / 12) * PH;
-  const pts = Array.from({ length: 13 }, (_, i) => `${i === 0 ? "M" : "L"} ${X(2 ** i).toFixed(1)} ${Y(intensity(2 ** i)).toFixed(1)}`).join(" ");
-  return (
-    <div>
-      <Svg w={W} h={H} label="A weight matrix multiplied by N activation vectors, and the resulting arithmetic intensity curve">
-        <MatrixGrid x={20} y={48} rows={6} cols={6} cell={cell} hl={() => "blue"} label="Weights W" />
-        <Label x={178} y={48 + 76} size={20} tone="ink">×</Label>
-        <MatrixGrid x={196} y={48} rows={6} cols={gridN} cell={cell} hl={() => "sage"} label={n === 1 ? "x (one vector)" : `X (${n} vectors)`} />
-        <Label x={92} y={48 + 6 * cell + 20} size={12} tone="ink" bold>each weight is used {n}×</Label>
-        <Label x={92} y={48 + 6 * cell + 38} size={12}>{n === 1 ? "read once, used once: GEMV" : n < 16 ? "skinny GEMM" : "full GEMM"}</Label>
-        {[1, 4, 16, 64, 256, 1024, 4096].map((v) => (
-          <g key={v}>
-            <line x1={X(v)} x2={X(v)} y1={PY} y2={PY + PH} stroke={palette.line} strokeOpacity={0.3} />
-            <Label x={X(v)} y={PY + PH + 16} size={11}>{v}</Label>
-          </g>
-        ))}
-        {[1, 8, 64, 512].map((v) => (
-          <g key={v}>
-            <line x1={PX} x2={PX + PW} y1={Y(v)} y2={Y(v)} stroke={palette.line} strokeOpacity={0.3} />
-            <Label x={PX - 6} y={Y(v) + 4} anchor="end" size={11}>{v}</Label>
-          </g>
-        ))}
-        <Label x={PX + PW / 2} y={PY + PH + 36} size={12} bold>N (vectors sharing the weights)</Label>
-        <Label x={PX - 30} y={PY - 8} anchor="start" size={11} bold>FLOP/B</Label>
-        <line x1={PX} x2={PX + PW} y1={Y(RIDGE)} y2={Y(RIDGE)} stroke={palette.plum} strokeDasharray="5 4" strokeWidth={1.5} />
-        <Label x={PX + 4} y={Y(RIDGE) - 6} anchor="start" size={11} tone="plum" bold>H100 ridge ≈ 295</Label>
-        <path d={pts} fill="none" stroke={palette.ink} strokeWidth={2} />
-        <motion.circle animate={{ cx: X(n), cy: Y(ai) }} r={7} fill={palette.clay} stroke="var(--card-strong)" strokeWidth={2} />
-      </Svg>
-      <div className="mt-2">
-        <Slider label="N (tokens or users)" value={lg} min={0} max={12} onChange={setLg} format={() => String(n)} />
-      </div>
-      <p className="mt-3 text-center text-sm text-soft">
-        Intensity <span className="font-mono text-ink">{ai.toFixed(ai < 10 ? 2 : 0)} FLOP/B</span> ·{" "}
-        {ai < RIDGE ? <span style={{ color: palette.clay }}>memory-bound on an H100</span> : <span style={{ color: palette.sage }}>compute-bound on an H100</span>}
-        {" "}· weight matrix 4096×4096 in FP16 ({fmt(M0 * K0 * S, "B")})
-      </p>
     </div>
   );
 }
@@ -234,29 +132,6 @@ function DecodePrefill() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 7. Batching: weights are shared, KV caches are not.
- * ------------------------------------------------------------------------- */
-function SharedVsPrivate() {
-  const users = ["Ana", "Bo", "Cy", "Di"];
-  return (
-    <Svg w={620} h={240} label="Four users share one set of weights but each has a private KV cache">
-      <Box x={230} y={20} w={160} h={56} label="Weights (shared)" sub="read once per step" tone="blue" fill />
-      {users.map((u, i) => {
-        const x = 30 + i * 150;
-        return (
-          <g key={u}>
-            <Box x={x} y={120} w={110} h={40} label={u} sub="1 new token" tone="sage" />
-            <Arrow x1={310} y1={78} x2={x + 55} y2={118} />
-            <Box x={x} y={184} w={110} h={42} label={`${u}'s KV cache`} sub="private" tone="clay" fill />
-            <Arrow x1={x + 55} y1={182} x2={x + 55} y2={162} />
-          </g>
-        );
-      })}
-    </Svg>
-  );
-}
-
 export default function Chapter() {
   return (
     <>
@@ -281,11 +156,9 @@ export default function Chapter() {
 
       <h2>Seeing reuse</h2>
       <p>
-        Here is the same idea at a size you can count on your fingers. Every cell shows how many multiply-adds use that number. Remember that fetching a number costs the same whether it is then used once or a hundred times, so big numbers in the cells are what we want.
+        Here is the same idea at a size you can count on your fingers. Every peg is one number you fetched, and it gets one ring for each multiply-add that uses it. Remember that fetching a number costs the same whether it is then used once or a hundred times, so tall stacks are what we want.
       </p>
-      <Figure title="Used once or used many times" caption="Switch levels. In a GEMV, the big matrix (the expensive part to fetch) is used once per entry; in a GEMM, every number is reused.">
-        <ReuseMap />
-      </Figure>
+      <ThreeLevels />
       <Analogy title="A bus and its passengers">
         <p>
           Think of the weight matrix as a bus that is expensive to drive from the depot (memory) to the city (the compute units). A GEMV is driving the whole bus
@@ -324,9 +197,8 @@ export default function Chapter() {
         Because the weights dominate the bytes and are read once however many vectors use them, intensity rises almost exactly in step with <Tex>{"N"}</Tex>:
         double the vectors, double the useful work per byte, at nearly no extra memory cost.
       </p>
-      <Figure title="Stack the vectors and reuse the weights" caption="Drag N. Each weight is reused N times, and the dot walks up the intensity curve toward the line where an H100 stops waiting for memory.">
-        <GemvToGemm />
-      </Figure>
+      <p>Here is the bus from before, with real numbers. Add passengers and watch the marker move toward 295, the line where an H100 stops waiting for memory.</p>
+      <FullBus />
 
       <h2>From reuse on paper to reuse in practice</h2>
       <p>
@@ -357,9 +229,8 @@ export default function Chapter() {
         <li><strong>Decode for one user</strong> produces one token at a time: a GEMV against every weight matrix in the model, memory-bound.</li>
         <li><strong>Decode for many users at once</strong> (batching) stacks their tokens: the weight multiplies become GEMMs with <Tex>{"N"}</Tex> = batch size. This is why batching raises throughput almost for free, up to a point.</li>
       </ul>
-      <Figure title="The weights are shared, the caches are private" caption="Batching helps the weights, not the caches. Each user's KV cache (the model's notes on that user's text) is private and must still be read in full for their token.">
-        <SharedVsPrivate />
-      </Figure>
+      <p>Press One step, then add users or make their texts longer. The red counter stays at 1, and the gold one grows.</p>
+      <PrivateNotes />
       <Callout kind="warn" title="Batching does not rescue attention">
         Weights are shared across users; KV caches are not. When a new token looks back at the earlier text, it reads that user&apos;s own notes, and nobody else can use them. So this traffic grows with both the number of users and the length of their texts. Part D and Part E return to it.
       </Callout>

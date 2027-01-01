@@ -1,53 +1,10 @@
 "use client";
 /** Small drawings for the first half of the course: foundations, the language model, and CPUs and GPUs. */
 import { useState } from "react";
-import { Arrow, Box, Choice, fmt, Label, palette, Slider, Stats, Stepper, Svg, type Tone } from "@/components/kit";
+import { Arrow, Box, Choice, Label, palette, Slider, Stats, Stepper, Svg, type Tone } from "@/components/kit";
 
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const soft = (t: Tone, on = true, strong = 0.6) => ({ fill: on ? palette[t] : palette.sunken, fillOpacity: on ? strong : 1 });
-
-const BILLS = {
-  add: { name: "Add two lists", flops: 1e6, bytes: 12e6, say: "1 million numbers in each list" },
-  mv: { name: "Matrix × list", flops: 2 * 4096 ** 2, bytes: 4 * (4096 ** 2 + 2 * 4096), say: "a 4,096 × 4,096 matrix" },
-  mm: { name: "Matrix × matrix", flops: 2 * 4096 ** 3, bytes: 4 * 3 * 4096 ** 2, say: "both 4,096 × 4,096" },
-};
-export function TwoBills() {
-  const [k, setK] = useState<keyof typeof BILLS>("mv");
-  const b = BILLS[k], r = b.flops / b.bytes, w = (v: number) => Math.max(4, ((Math.log10(v) - 5) / 6.5) * 440);
-  return (
-    <>
-      <Choice value={k} onChange={setK} options={(Object.keys(BILLS) as (keyof typeof BILLS)[]).map((v) => ({ value: v, label: BILLS[v].name }))} />
-      <Svg w={640} h={150} label={`${b.name}: ${fmt(b.flops)} FLOPs and ${fmt(b.bytes)} bytes`}>
-        {([["Cooking (FLOPs)", b.flops, "clay"], ["Deliveries (bytes)", b.bytes, "teal"]] as const).map(([t, v, c], i) => (
-          <g key={t}>
-            <Label x={0} y={38 + i * 56} anchor="start" size={13} tone="ink" bold>{t}</Label>
-            <rect x={140} y={18 + i * 56} height={32} rx={3} width={w(v)} {...soft(c)} style={{ transition: "width .4s" }} />
-            <Label x={150 + w(v)} y={39 + i * 56} anchor="start" size={13} tone="ink">{fmt(v)}</Label>
-          </g>
-        ))}
-        <Label x={140} y={138} anchor="start" size={11}>log scale; {b.say}, 4 bytes per number</Label>
-      </Svg>
-      <Stats items={[["FLOPs for every byte", r < 1 ? r.toFixed(2) : r.toFixed(1)], ["Who waits?", r < 10 ? "The cook" : "The driver"]]} />
-    </>
-  );
-}
-
-export function PairsGrow() {
-  const [n, setN] = useState(6);
-  const c = Math.min(20, 220 / n);
-  return (
-    <>
-      <Svg w={600} h={250} label={`${n} by ${n} grid of token pairs`}>
-        {seq(n * n).map((i) => <rect key={i} x={40 + (i % n) * c} y={16 + Math.floor(i / n) * c} width={c - 1.5} height={c - 1.5} rx={2} {...soft("clay", true, i >= n * (n - 1) ? 0.95 : 0.4)} />)}
-        <Label x={320} y={50} anchor="start" size={14} tone="ink" bold>Every square is one pair of tokens</Label>
-        <rect x={320} y={74} width={14} height={14} rx={2} {...soft("clay", true, 0.4)} /><Label x={342} y={86} anchor="start" size={13}>pairs for reading the whole text</Label>
-        <rect x={320} y={100} width={14} height={14} rx={2} {...soft("clay", true, 0.95)} /><Label x={342} y={112} anchor="start" size={13}>pairs for the newest token alone</Label>
-      </Svg>
-      <Slider label="Tokens" value={n} min={2} max={24} onChange={setN} />
-      <Stats items={[["Pairs", n * n], ["FLOPs for the whole text (d = 8)", (n * n * 32).toLocaleString("en-US")], ["FLOPs for one new token", (n * 32).toLocaleString("en-US")]]} />
-    </>
-  );
-}
 
 export function ManyCores() {
   const [n, setN] = useState(8);

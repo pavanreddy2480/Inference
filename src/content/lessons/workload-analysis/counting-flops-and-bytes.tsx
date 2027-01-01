@@ -1,78 +1,14 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Callout, Figure, Slider, Stepper, Svg, Label, MatrixGrid, Tex, DataTable, palette, fmt, type Tone,
   Analogy, Picture, Recap, Stats, Choice, Bars, Term, usePlay,
 } from "@/components/kit";
-import { TwoBills, PairsGrow } from "@/components/figures/basics";
-
-/* ----------------------------------------------------------------------------
- * 1. A dot product, counted one pair at a time.
- * ------------------------------------------------------------------------- */
-const DA = [3, 1, 4, 1, 5, 9];
-const DB = [2, 7, 1, 8, 2, 8];
-function DotCounter() {
-  const n = DA.length;
-  const steps = [
-    { title: "Start: nothing loaded, accumulator = 0", text: "Two vectors of 6 numbers each live in main memory, stored in FP16 (2 bytes per number). The processor has an empty running total." },
-    ...DA.map((_, i) => ({
-      title: `Pair ${i + 1}: load, multiply, add`,
-      text: <>Fetch <strong>a{i + 1} = {DA[i]}</strong> and <strong>b{i + 1} = {DB[i]}</strong> (4 bytes). Multiply them (1 FLOP), add to the total (1 FLOP). That multiply-then-add is one <strong>MAC</strong> = 2 FLOPs.</>,
-    })),
-    { title: "Done: read the bill", text: <>6 MACs = 12 FLOPs of work, for 24 bytes of data moved. That is 0.5 FLOP per byte. Every number was used once and thrown away.</> },
-  ];
-  return (
-    <Stepper steps={steps} render={(s) => {
-      const k = Math.min(Math.max(s, 0), n); // pairs processed
-      const acc = DA.slice(0, k).reduce((a, v, i) => a + v * DB[i], 0);
-      const active = s >= 1 && s <= n ? s - 1 : -1;
-      return (
-        <Svg w={640} h={220} label="A dot product: each pair of numbers is loaded, multiplied and added to a running total, while FLOP and byte counters grow">
-          <Label x={20} y={22} anchor="start" size={12} bold tone="ink">Main memory</Label>
-          {DA.map((v, i) => (
-            <g key={"a" + i}>
-              <motion.rect x={20 + i * 40} y={34} width={34} height={30} rx={6} stroke={palette.blue} strokeWidth={1.2}
-                animate={{ fill: i === active ? palette.blue : palette.card, fillOpacity: i === active ? 0.35 : i < k ? 0.4 : 1, opacity: i < k && i !== active ? 0.4 : 1 }} />
-              <text x={37 + i * 40} y={54} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{v}</text>
-            </g>
-          ))}
-          {DB.map((v, i) => (
-            <g key={"b" + i}>
-              <motion.rect x={20 + i * 40} y={74} width={34} height={30} rx={6} stroke={palette.sage} strokeWidth={1.2}
-                animate={{ fill: i === active ? palette.sage : palette.card, fillOpacity: i === active ? 0.35 : 1, opacity: i < k && i !== active ? 0.4 : 1 }} />
-              <text x={37 + i * 40} y={94} textAnchor="middle" fontSize={13} fontWeight={600} fill={palette.ink}>{v}</text>
-            </g>
-          ))}
-          <Label x={10} y={54} anchor="end" size={11}>a</Label>
-          <Label x={10} y={94} anchor="end" size={11}>b</Label>
-          {/* data path to the processor */}
-          <line x1={262} y1={70} x2={330} y2={70} stroke={palette.line} strokeWidth={6} strokeLinecap="round" />
-          {active >= 0 && (
-            <motion.g key={active} initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.5 }}>
-              <rect x={286} y={56} width={30} height={28} rx={6} fill={palette.ochre} fillOpacity={0.35} stroke={palette.ochre} />
-              <text x={301} y={75} textAnchor="middle" fontSize={11} fontWeight={600} fill={palette.ink}>4 B</text>
-            </motion.g>
-          )}
-          <rect x={340} y={30} width={170} height={84} rx={12} fill={palette.card} stroke={palette.clay} strokeWidth={1.8} />
-          <Label x={425} y={50} size={12} bold tone="ink">Processor</Label>
-          <text x={425} y={76} textAnchor="middle" fontSize={13} fontFamily="var(--font-code)" fill={palette.ink}>
-            {active >= 0 ? `${DA[active]} × ${DB[active]} = ${DA[active] * DB[active]}` : "—"}
-          </text>
-          <text x={425} y={100} textAnchor="middle" fontSize={13} fontFamily="var(--font-code)" fill={palette.clay} fontWeight={700}>total = {acc}</text>
-          {/* counters */}
-          {[["MACs", k, "clay"], ["FLOPs", 2 * k, "clay"], ["Bytes moved", 4 * k, "ochre"], ["FLOP per byte", k ? (2 * k / (4 * k)).toFixed(2) : "–", "plum"]].map(([name, v, t], i) => (
-            <g key={name as string}>
-              <rect x={20 + i * 152} y={140} width={140} height={58} rx={10} fill={palette.sunken} />
-              <Label x={90 + i * 152} y={161} size={11}>{name as string}</Label>
-              <text x={90 + i * 152} y={186} textAnchor="middle" fontSize={18} fontWeight={700} fontFamily="var(--font-code)" fill={palette[t as Tone]}>{v as ReactNode}</text>
-            </g>
-          ))}
-        </Svg>
-      );
-    }} />
-  );
-}
+import { UsedOnce } from "@/components/figures/anatomy/once";
+import { SixBytesOneAdd } from "@/components/figures/anatomy/sixbytes";
+import { TwoMeters } from "@/components/figures/anatomy/bills";
+import { PairBoard } from "@/components/figures/anatomy/pairs";
 
 /* ----------------------------------------------------------------------------
  * 2. Matmul: where 2MNK comes from (kept from the first version).
@@ -224,31 +160,6 @@ function ConvCalc() {
   );
 }
 
-/* ----------------------------------------------------------------------------
- * 6. Elementwise: almost no work, all traffic.
- * ------------------------------------------------------------------------- */
-function Elementwise() {
-  return (
-    <Svg w={600} h={150} label="Elementwise add: read two numbers, do one addition, write one number">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <g key={i}>
-          <rect x={30 + i * 36} y={20} width={30} height={26} rx={5} fill={palette.card} stroke={palette.blue} />
-          <rect x={30 + i * 36} y={56} width={30} height={26} rx={5} fill={palette.card} stroke={palette.blue} />
-          <Label x={45 + i * 36} y={98} size={14} tone="ink">+</Label>
-          <rect x={30 + i * 36} y={106} width={30} height={26} rx={5} fill={palette.clay} fillOpacity={0.3} stroke={palette.clay} />
-        </g>
-      ))}
-      <Label x={230} y={38} anchor="start" size={12}>x  (read 2 bytes each)</Label>
-      <Label x={230} y={74} anchor="start" size={12}>y  (read 2 bytes each)</Label>
-      <Label x={230} y={124} anchor="start" size={12}>x + y  (write 2 bytes each)</Label>
-      <rect x={410} y={34} width={170} height={84} rx={12} fill={palette.sunken} />
-      <Label x={495} y={58} size={12} tone="ink" bold>per element</Label>
-      <Label x={495} y={80} size={12}>1 FLOP, 6 bytes</Label>
-      <Label x={495} y={102} size={13} tone="clay" bold>≈ 0.17 FLOP/B</Label>
-    </Svg>
-  );
-}
-
 export default function Chapter() {
   return (
     <>
@@ -280,7 +191,8 @@ export default function Chapter() {
       </ul>
       <p>Their ratio is the arithmetic intensity you met with matrix multiplication. Here is its exact form:</p>
 
-      <Figure title="Some jobs cook, some jobs deliver" caption="Switch between the three jobs and compare the two bars."><TwoBills /></Figure>
+      <p>Push in a job card and read the two meters. The pointer shows who has to wait.</p>
+      <TwoMeters />
       <Tex block>{"\\text{arithmetic intensity } I = \\frac{\\text{FLOPs}}{\\text{bytes moved}} \\quad \\left[\\tfrac{\\text{FLOP}}{\\text{byte}}\\right]"}</Tex>
       <Picture>
         <p>
@@ -297,9 +209,7 @@ export default function Chapter() {
       <p>
         Multiply two lists pairwise and add up the results. Watch the counters: each pair costs 4 bytes to bring in (two FP16 numbers) and buys 2 FLOPs of work.
       </p>
-      <Figure title="Fetch, use once, throw away" caption="Step through a 6-element dot product. Each pair is fetched, used once and discarded.">
-        <DotCounter />
-      </Figure>
+      <UsedOnce />
       <p>
         However long the vectors are, the ratio never changes: 2 FLOPs per 4 bytes, <strong>0.5 FLOP/byte</strong>. Nothing is reused. That makes a dot product
         on its own a &ldquo;grocery-heavy&rdquo; recipe, and as we will see, a modern GPU needs hundreds of FLOPs per byte to stay busy.
@@ -365,9 +275,8 @@ export default function Chapter() {
         Element-wise operations, such as activation functions, adding two tensors and scaling, touch every number but do only a handful of FLOPs each. They look free on a FLOP count,
         but they are pure grocery runs:
       </p>
-      <Figure title="One addition for every six bytes" caption="Adding two tensors: 1 FLOP for every 6 bytes. On a GPU this is limited entirely by memory speed.">
-        <Elementwise />
-      </Figure>
+      <SixBytesOneAdd />
+      <p>On a GPU, a job like this is limited entirely by memory speed.</p>
       <p>This is why the fusion from <em>Models as computational graphs</em> pays off: if the data is already on-chip, the extra trip disappears.</p>
 
       <h2>A preview: attention grows with the square of the length</h2>
@@ -377,7 +286,8 @@ export default function Chapter() {
         and for every <em>pair</em> of tokens the model does two small jobs.
       </p>
 
-      <Figure title="Twice the text, four times the pairs" caption="Drag the slider. The whole square grows fast, but the last row grows slowly."><PairsGrow /></Figure>
+      <p>In the loom below, each pair costs 32 FLOPs, because the lists are short, with <Tex>{"d = 8"}</Tex>. The two jobs under it show where that number comes from.</p>
+      <PairBoard />
       <ol>
         <li><strong>Compare.</strong> A dot product of two lists of length <Tex>{"d"}</Tex> says how well the pair matches: <Tex>{"2d"}</Tex> FLOPs.</li>
         <li><strong>Collect.</strong> One list is scaled by that match and added to a running total: another <Tex>{"2d"}</Tex> FLOPs.</li>
